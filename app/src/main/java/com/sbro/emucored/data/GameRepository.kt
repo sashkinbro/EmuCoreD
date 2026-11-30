@@ -455,8 +455,11 @@ class GameRepository {
                     val displayName = name.substringAfterLast('/')
                     val title = EmulatorBridge.cleanGameDisplayTitle(displayName.substringBeforeLast('.'), displayName)
                     val cached = cachedGamesByPath[identity]
+                    // Read under the same key downloadCoverForGame writes (coverLookupTitles),
+                    // not the cleaned display title, or archived games never hit their cover.
+                    val lookupTitle = GameItem.resolveCoverLookupTitles(platform, title, displayName).firstOrNull()
                     val cover = custom.findCustomCoverPath(identity)
-                        ?: covers.findCachedCoverPath(null, title = title, platform = platform)
+                        ?: covers.findCachedCoverPath(null, title = lookupTitle, platform = platform)
                         ?: cached?.coverArtPath
                     GamePlatform.remember(identity, platform)
                     GameItem(title, identity, displayName, sourceSize, lastModified, cover, platform = platform)
