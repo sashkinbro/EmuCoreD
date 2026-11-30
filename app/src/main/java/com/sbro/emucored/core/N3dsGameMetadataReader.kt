@@ -134,7 +134,7 @@ object N3dsGameMetadataReader {
     }.getOrNull()
 
     fun extractIcon(context: Context, path: String): String? = runCatching {
-        val directory = File(context.cacheDir, "game-covers/embedded-v3").apply { mkdirs() }
+        val directory = java.io.File(com.sbro.emucored.data.CoverStorage.coverRoot(context), "embedded-v3").apply { mkdirs() }
         val identity = cacheIdentity(context, path)
         val hash = MessageDigest.getInstance("SHA-256").digest(identity.toByteArray())
             .joinToString("") { "%02x".format(it) }

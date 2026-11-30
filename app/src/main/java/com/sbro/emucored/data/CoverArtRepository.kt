@@ -38,8 +38,9 @@ class CoverArtRepository(context: Context) {
 
     private val context = context.applicationContext
 
-    private val coverCacheDirectory = File(this.context.cacheDir, "game-covers")
-    private val remoteImageCacheDirectory = File(this.context.cacheDir, "remote-image-cache")
+    private val coverCacheDirectory = CoverStorage.coverRoot(this.context)
+    private val remoteImageCacheDirectory = CoverStorage.remoteImageRoot(this.context)
+    private val legacyCacheRoots = CoverStorage.legacyRoots(this.context)
 
     private val darkTheme: Boolean by lazy {
         AppPreferences(context).getIsDarkThemeSync()
@@ -52,15 +53,16 @@ class CoverArtRepository(context: Context) {
     }
 
     /** Clears only automatically downloaded covers. User-selected covers live in filesDir and are preserved. */
-    fun clearCache(): CoverCacheClearResult = clearDirectories(listOf(coverCacheDirectory))
+    fun clearCache(): CoverCacheClearResult = clearDirectories(listOf(coverCacheDirectory, legacyCacheRoots.first()))
 
     /** Clears all temporary cover/image downloads without touching library metadata or custom artwork. */
     fun clearAllTemporaryImageCaches(): CoverCacheClearResult =
-        clearDirectories(listOf(coverCacheDirectory, remoteImageCacheDirectory))
+        clearDirectories(listOf(coverCacheDirectory, remoteImageCacheDirectory) + legacyCacheRoots)
 
 
     fun isManagedCoverCachePath(path: String?): Boolean =
-        CoverCachePolicy.isPathInside(path, coverCacheDirectory)
+        CoverCachePolicy.isPathInside(path, coverCacheDirectory) ||
+            legacyCacheRoots.any { CoverCachePolicy.isPathInside(path, it) }
 
     /** ROM-extracted SMDH icons are not box art; never present them as covers. */
     fun isEmbeddedIconPath(path: String?): Boolean =
@@ -115,12 +117,16 @@ class CoverArtRepository(context: Context) {
             return null
         }
         val preferredFiles = if (style == AppPreferences.COVER_ART_STYLE_3D) {
-            val suffix = if (darkTheme) "_3d_dark" else "_3d"
-            listOf(
-                File(cacheDirectory, "$normalizedSerial$suffix.webp"),
-                File(cacheDirectory, "$normalizedSerial$suffix.png"),
-                File(cacheDirectory, "$normalizedSerial$suffix.jpg")
-            )
+            // Prefer the theme-matched variant, but a theme flip (system day/night) must not
+            // make an already downloaded cover vanish offline or trigger a second download.
+            val suffixes = if (darkTheme) listOf("_3d_dark", "_3d") else listOf("_3d", "_3d_dark")
+            suffixes.flatMap { suffix ->
+                listOf(
+                    File(cacheDirectory, "$normalizedSerial$suffix.webp"),
+                    File(cacheDirectory, "$normalizedSerial$suffix.png"),
+                    File(cacheDirectory, "$normalizedSerial$suffix.jpg")
+                )
+            }
         } else {
             listOf(
                 File(cacheDirectory, "$normalizedSerial.jpg"),
@@ -367,7 +373,11 @@ class CoverArtRepository(context: Context) {
                         }
                     }
                     val actual = digest.digest().joinToString("") { "%02x".format(it) }
-                    if (actual != expectedSha256) return null
+                    if (actual != expectedSha256) {
+                        // Without a marker a stale index hash re-downloads the same file every sync.
+                        recordMiss(missFile, permanent = false)
+                        return null
+                    }
                 }
                 if (!isUsableCoverFile(tempFile)) {
                     Log.w(TAG, "$sourceName: Downloaded file is not a valid image")
@@ -392,7 +402,9 @@ class CoverArtRepository(context: Context) {
             }
         } catch (e: Exception) {
             Log.e(TAG, "$sourceName: Error: ${e.message}", e)
-            recordMiss(missFile, permanent = false)
+            // No connectivity is not a miss: an offline start must not block downloads
+            // for hours once the network is back.
+            if (e !is java.io.IOException) recordMiss(missFile, permanent = false)
             null
         } finally {
             connection.disconnect()

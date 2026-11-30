@@ -1109,7 +1109,6 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         val context = getApplication<Application>()
         val coverRepository = CoverArtRepository(context)
         val customCoverRepository = CustomGameCoverRepository(context)
-        val cachePrefix = java.io.File(context.cacheDir, "game-covers").absolutePath
 
         synchronized(this) {
             allGames = allGames.map { game ->
@@ -1117,7 +1116,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                 if (customCoverRepository.isCustomCoverPath(currentPath)) {
                     return@map game
                 }
-                if (currentPath != null && currentPath.startsWith(cachePrefix, ignoreCase = true)) {
+                if (coverRepository.isManagedCoverCachePath(currentPath)) {
                     game.copy(coverArtPath = coverRepository.findCachedCoverPath(game.serial, title = game.coverLookupTitle, platform = game.platform))
                 } else {
                     game
