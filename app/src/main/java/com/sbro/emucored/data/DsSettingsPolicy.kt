@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
 object DsSettingsPolicy {
     const val RENDERER_SOFTWARE = 13
     const val RENDERER_VULKAN = 14
-    const val DEFAULT_RENDERER = RENDERER_SOFTWARE
+    const val DEFAULT_RENDERER = RENDERER_VULKAN
     // Native resolution is the default; DS 2D artwork gains little from upscaling.
     const val DEFAULT_UPSCALE_MULTIPLIER = 1f
     const val MAX_UPSCALE_MULTIPLIER = 8
