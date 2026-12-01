@@ -78,8 +78,8 @@ private:
     void DetachVulkanSurfaceLocked();
     void AttachVulkanSecondarySurfaceLocked();
     void DetachVulkanSecondarySurfaceLocked();
-    void ConfigureVulkanSurfaceLocked();
-    void ConfigureVulkanSecondarySurfaceLocked();
+    void ConfigureVulkanSurfaceWithPresentLock();
+    void ConfigureVulkanSecondarySurfaceWithPresentLock();
 
     std::unique_ptr<melonDS::NDS> nds_;
     std::unique_ptr<MelonDSAndroid::VulkanOutput> vulkan_output_;

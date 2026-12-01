@@ -30,6 +30,7 @@
 #include "SPU.h"
 #include "renderer/FrameQueue.h"
 #include "renderer/VulkanOutput.h"
+#include "renderer/VulkanSurfacePresenter.h"
 #include "xxhash/xxhash.h"
 
 namespace EmuCoreDS {
@@ -51,14 +52,17 @@ namespace {
 struct CliOptions {
     bool self_test = false;
     bool bench = false;
+    bool lifecycle_test = false;
     bool bisect = false;
     bool lockstep = false;
     bool strict_cycles = true;
     std::string rom_path;
+    std::vector<std::string> lifecycle_roms;
     std::string mode = "vulkan_1x";
     std::string dump_ppm;
     int warmup = 120;
     int frames = 180;
+    int cycles = 6;
     int fastmem = -1; // -1 = default/auto
     int block_size = 32;
     int lit_opt = 1;
@@ -993,6 +997,142 @@ int RunBenchmark(const CliOptions& opt) {
     return 0;
 }
 
+int RunLifecycleTest(const CliOptions& opt) {
+    if (opt.lifecycle_roms.empty()) {
+        std::cerr << "--lifecycle-test requires at least one ROM path\n";
+        return 2;
+    }
+
+    const int num_cycles = std::max(2, opt.cycles);
+    const int frames_per_cycle = std::clamp(opt.frames, 10, 600);
+    const int scale = 1;
+
+    for (int cycle = 0; cycle < num_cycles; ++cycle) {
+        const std::string& rom_path = opt.lifecycle_roms[static_cast<size_t>(cycle) % opt.lifecycle_roms.size()];
+        JITArgs jit{};
+        jit.MaxBlockSize = opt.block_size;
+        jit.LiteralOptimizations = opt.lit_opt != 0;
+        jit.BranchOptimizations = opt.branch_opt != 0;
+        jit.FastMemory = (opt.fastmem < 0) ? ARMJIT_Memory::IsFastMemSupported() : (opt.fastmem != 0);
+
+        auto nds = CreateRomNds(rom_path, jit, true, scale, false);
+        if (!nds) {
+            std::cerr << "Lifecycle cycle " << cycle << ": failed to open ROM: " << rom_path << "\n";
+            return 2;
+        }
+
+        auto vk_out = std::make_unique<MelonDSAndroid::VulkanOutput>(true);
+        if (!vk_out->init()) {
+            std::cerr << "Lifecycle cycle " << cycle << ": VulkanOutput::init() failed\n";
+            nds->Stop();
+            return 3;
+        }
+
+        auto surface_presenter = std::make_unique<MelonDSAndroid::VulkanSurfacePresenter>(true);
+        if (!surface_presenter->init()) {
+            std::cerr << "Lifecycle cycle " << cycle << ": VulkanSurfacePresenter::init() failed\n";
+            vk_out->shutdown();
+            nds->Stop();
+            return 3;
+        }
+        if (surface_presenter->attachSurface(nullptr, 640, 480) != 0) {
+            std::cerr << "Lifecycle cycle " << cycle << ": attachSurface(nullptr) unexpectedly succeeded\n";
+            surface_presenter->shutdown();
+            vk_out->shutdown();
+            nds->Stop();
+            return 3;
+        }
+
+        std::array<std::unique_ptr<Frame>, 3> vk_frames;
+        for (auto& f : vk_frames) f = std::make_unique<Frame>();
+        size_t vk_cursor = 0;
+        u64 vk_frame_id = 0;
+        Frame* last_composed_frame = nullptr;
+
+        for (int f = 0; f < frames_per_cycle; ++f) {
+            ApplyScriptedInput(*nds, f);
+            if (vk_out->ensureFaithfulAtlas()) {
+                vk_out->uploadFaithfulAtlasPreFrame(nds->GPU);
+                vk_out->publishFaithfulCertifiedCaptureTerminals(nds->GPU, static_cast<u32>(scale));
+            }
+            nds->RunFrame();
+            if (auto* r2d = dynamic_cast<GPU2D::SoftRenderer*>(&nds->GPU.GetRenderer2D())) {
+                r2d->PublishCompletedFaithfulFrame();
+            }
+            vk_out->uploadFaithfulAtlas(nds->GPU);
+
+            Frame* frame = vk_frames[vk_cursor].get();
+            vk_cursor = (vk_cursor + 1) % vk_frames.size();
+            const u32 fw = static_cast<u32>(256 * scale);
+            const u32 fh = static_cast<u32>(386 * scale);
+            frame->backend = FrameBackend::VulkanImage;
+            frame->width = fw;
+            frame->height = fh;
+            frame->frameId = ++vk_frame_id;
+            frame->publicationGeneration = frame->frameId;
+            if (vk_out->ensureFrameResources(frame, fw, fh)) {
+                auto* r3d = dynamic_cast<VulkanRenderer3D*>(&nds->GPU.GetRenderer3D());
+                vk_out->solicitarSnapshotEnCompose(r3d, false);
+                MelonDSAndroid::VulkanCompositionInputs inputs{};
+                inputs.needsReadback = (f == frames_per_cycle - 1);
+                if (vk_out->buildCompositionInputs(frame, *r3d, scale,
+                                                   MelonDSAndroid::VulkanFilterMode::Nearest,
+                                                   false, false, false, inputs)) {
+                    if (vk_out->composeAndSubmitFrame(frame, inputs)) {
+                        last_composed_frame = frame;
+                    }
+                }
+                vk_out->solicitarSnapshotEnCompose(nullptr, false);
+            }
+        }
+
+        if (last_composed_frame == nullptr) {
+            std::cerr << "Lifecycle cycle " << cycle << ": no composed frame produced\n";
+            surface_presenter->shutdown();
+            surface_presenter.reset();
+            vk_out->shutdown();
+            vk_out.reset();
+            for (auto& f : vk_frames) f.reset();
+            nds->Stop();
+            nds.reset();
+            return 4;
+        }
+
+        const u32 fw = static_cast<u32>(256 * scale);
+        const u32 fh = static_cast<u32>(386 * scale);
+        std::vector<u32> px(static_cast<size_t>(fw) * fh);
+        if (!vk_out->readFramePixels(last_composed_frame, px.data(), px.size(), 1'000'000'000ull)) {
+            std::cerr << "Lifecycle cycle " << cycle << ": readFramePixels failed\n";
+            surface_presenter->shutdown();
+            surface_presenter.reset();
+            vk_out->shutdown();
+            vk_out.reset();
+            for (auto& f : vk_frames) f.reset();
+            nds->Stop();
+            nds.reset();
+            return 4;
+        }
+
+        const u64 frame_hash = HashBytes(px.data(), px.size() * sizeof(u32));
+        surface_presenter->shutdown();
+        surface_presenter.reset();
+        vk_out->shutdown();
+        vk_out.reset();
+        for (auto& f : vk_frames) f.reset();
+        nds->Stop();
+        nds.reset();
+
+        std::cout << "LIFECYCLE cycle=" << cycle
+                  << " rom=" << rom_path
+                  << " frames=" << frames_per_cycle
+                  << " hash=0x" << std::hex << frame_hash << std::dec
+                  << " PASS\n";
+    }
+
+    std::cout << "LIFECYCLE PASS cycles=" << num_cycles << "\n";
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1008,11 +1148,17 @@ int main(int argc, char** argv) {
         };
         if (a == "--self-test") opt.self_test = true;
         else if (a == "--bench") opt.bench = true;
+        else if (a == "--lifecycle-test") opt.lifecycle_test = true;
         else if (a == "--bisect") opt.bisect = true;
         else if (a == "--lockstep") opt.lockstep = true;
         else if (a == "--verbose") opt.verbose = true;
         else if (a == "--no-strict-cycles") opt.strict_cycles = false;
-        else if (a == "--rom") opt.rom_path = next("--rom");
+        else if (a == "--rom") {
+            const std::string path = next("--rom");
+            if (opt.rom_path.empty()) opt.rom_path = path;
+            opt.lifecycle_roms.push_back(path);
+        }
+        else if (a == "--cycles") opt.cycles = std::stoi(next("--cycles"));
         else if (a == "--mode") opt.mode = next("--mode");
         else if (a == "--dump-ppm") opt.dump_ppm = next("--dump-ppm");
         else if (a == "--warmup") opt.warmup = std::stoi(next("--warmup"));
@@ -1024,11 +1170,13 @@ int main(int argc, char** argv) {
     }
 
     if (opt.self_test) return RunSelfTests(opt);
+    if (opt.lifecycle_test) return RunLifecycleTest(opt);
     if (opt.bench) return RunBenchmark(opt);
     if (!opt.rom_path.empty()) return RunRomDiffTest(opt);
 
     std::cout << "Usage:\n"
               << "  --self-test [--fastmem 0|1] [--no-strict-cycles]\n"
+              << "  --lifecycle-test --rom <a.nds> [--rom <b.nds> ...] [--cycles N] [--frames N]\n"
               << "  --rom <path.nds> --frames N [--fastmem 0|1] [--block-size N] [--lit-opt 0|1] [--branch-opt 0|1] [--bisect]\n"
               << "  --bench --rom <path.nds> --mode interp|jit_nofastmem|jit_fastmem|soft_1x|vulkan_1x|vulkan_2x|vulkan_4x [--warmup W] [--frames N] [--dump-ppm out.ppm]\n";
     return 0;

@@ -1049,6 +1049,10 @@ int VulkanSurfacePresenter::attachSurface(ANativeWindow* window, u32 width, u32 
     if (!initialized || window == nullptr)
         return 0;
 
+    // Acquire an independent window reference so callers retain their own
+    // ownership without risking double-release on attach failure or detach.
+    ANativeWindow_acquire(window);
+
     SurfaceState surfaceState{};
     surfaceState.id = nextSurfaceId++;
     surfaceState.surfaceEpoch = nextSurfaceEpoch++;
@@ -2685,7 +2689,10 @@ void VulkanSurfacePresenter::destroySurfaceStateResources(SurfaceState& surfaceS
         vkDestroySurfaceKHR(instance, surfaceState.surface, nullptr);
 
     if (surfaceState.window != nullptr)
+    {
         ANativeWindow_release(surfaceState.window);
+        surfaceState.window = nullptr;
+    }
 }
 
 void VulkanSurfacePresenter::destroyDirectCarryResources(SurfaceState& surfaceState)

@@ -263,6 +263,7 @@ bool DsEmulator::Start(const std::string& rom_path, const std::string& sram_path
     nds_->SetNDSCart(std::move(cart));
     const int scale = std::clamp(requested_scale_.load(std::memory_order_relaxed), 1, 8);
     active_scale_.store(scale, std::memory_order_relaxed);
+    pending_scale_.store(0, std::memory_order_relaxed);
     if (auto* renderer3d = dynamic_cast<melonDS::VulkanRenderer3D*>(&nds_->GPU.GetRenderer3D())) {
         renderer3d->SetRenderSettings(false, true, scale, false, 0.0f, 0.0f, false, false, false,
                                       nds_->GPU);
@@ -306,12 +307,20 @@ bool DsEmulator::Start(const std::string& rom_path, const std::string& sram_path
 
     {
         std::lock_guard lock(surface_mutex_);
-        if (vulkan_output_) {
+        if (vulkan_output_ && surface_presenter_) {
+            if (presenter_) presenter_->SetSurface(nullptr);
+            if (secondary_presenter_) secondary_presenter_->SetSurface(nullptr);
             AttachVulkanSurfaceLocked();
             AttachVulkanSecondarySurfaceLocked();
         } else {
-            if (!presenter_) presenter_ = std::make_unique<DsPresenter>();
-            presenter_->SetSurface(window_);
+            if (window_) {
+                if (!presenter_) presenter_ = std::make_unique<DsPresenter>();
+                presenter_->SetSurface(window_);
+            }
+            if (secondary_window_) {
+                if (!secondary_presenter_) secondary_presenter_ = std::make_unique<DsPresenter>();
+                secondary_presenter_->SetSurface(secondary_window_);
+            }
         }
     }
 
@@ -347,30 +356,41 @@ void DsEmulator::StopLocked() {
     if (thread_.joinable()) thread_.join();
     stop_requested_ = false;
     g_save_writer.Flush();
-    if (!was_running) {
-        {
-            std::lock_guard lock(surface_mutex_);
-            DetachVulkanSurfaceLocked();
-            surface_presenter_.reset();
-            if (presenter_) presenter_->ReleaseGraphicsContext();
-            if (secondary_presenter_) secondary_presenter_->ReleaseGraphicsContext();
-        }
-        StopAudio();
-        vulkan_output_.reset();
-        for (auto& frame : vulkan_frames_) frame.reset();
-        if (nds_) nds_.reset();
-        return;
-    }
     StopAudio();
+
     {
         std::lock_guard lock(surface_mutex_);
         DetachVulkanSurfaceLocked();
-        surface_presenter_.reset();
+        {
+            std::lock_guard present_lock(vulkan_present_mutex_);
+            if (surface_presenter_) {
+                surface_presenter_->shutdown();
+                surface_presenter_.reset();
+            }
+        }
+        if (presenter_) presenter_->Release();
+        if (secondary_presenter_) secondary_presenter_->Release();
+        if (window_) {
+            ANativeWindow_release(window_);
+            window_ = nullptr;
+        }
+        if (secondary_window_) {
+            ANativeWindow_release(secondary_window_);
+            secondary_window_ = nullptr;
+        }
     }
-    vulkan_output_.reset();
+
+    if (vulkan_output_) {
+        vulkan_output_->shutdown();
+        vulkan_output_.reset();
+    }
     for (auto& frame : vulkan_frames_) frame.reset();
+    vulkan_frame_cursor_ = 0;
+    vulkan_frame_id_ = 0;
+    vulkan_readback_.clear();
+
     if (nds_) {
-        nds_->Stop();
+        if (was_running) nds_->Stop();
         nds_.reset();
     }
 }
@@ -641,12 +661,15 @@ void DsEmulator::PresentVulkanFrame() {
         }
     }
 
-    bool presented = false;
-    bool using_vulkan_presenter = false;
     {
         std::unique_lock present_lock(vulkan_present_mutex_, std::try_to_lock);
-        using_vulkan_presenter = surface_presenter_ && vulkan_surface_id_ != 0;
-        if (present_lock.owns_lock() && using_vulkan_presenter) {
+        if (!present_lock.owns_lock()) {
+            vulkan_output_->solicitarSnapshotEnCompose(nullptr, false);
+            return;
+        }
+        const bool has_vulkan_presenter = surface_presenter_ != nullptr;
+        const bool has_vulkan_surface = has_vulkan_presenter && vulkan_surface_id_ != 0;
+        if (has_vulkan_surface) {
             const auto wait_runner = [](const char*,
                                         const MelonDSAndroid::VulkanCausalWaitOperation& operation) {
                 return operation() ? MelonDSAndroid::VulkanCausalWaitResult::Ready
@@ -656,8 +679,7 @@ void DsEmulator::PresentVulkanFrame() {
                 frame, *vulkan_output_, inputs, 100'000'000ull, 16'000'000ull,
                 wait_runner);
             vulkan_output_->solicitarSnapshotEnCompose(nullptr, false);
-            presented = result == MelonDSAndroid::VulkanPresentationResult::Presented;
-            if (!presented) {
+            if (result != MelonDSAndroid::VulkanPresentationResult::Presented) {
                 static int presenter_log = 0;
                 if ((presenter_log++ % 120) == 0) {
                     EMUCORED_DIAGNOSTIC_LOG(__android_log_print(ANDROID_LOG_WARN, "EmuCoreDS",
@@ -666,10 +688,14 @@ void DsEmulator::PresentVulkanFrame() {
                                         (unsigned long long)frame->frameId));
                 }
             }
+            return;
+        }
+        if (has_vulkan_presenter) {
+            // Surface is detached or pending re-attach; never bind GLES onto a Vulkan session.
+            vulkan_output_->solicitarSnapshotEnCompose(nullptr, false);
+            return;
         }
     }
-    // Never fall through to GLES DsPresenter while Vulkan owns this ANativeWindow.
-    if (presented || using_vulkan_presenter) return;
 
     if (!presenter_) return;
     const size_t readback_size = static_cast<size_t>(frame_width) * frame_height;
@@ -726,16 +752,17 @@ void DsEmulator::ApplyRenderScaleLocked() {
 void DsEmulator::AttachVulkanSurfaceLocked() {
     if (!surface_presenter_ || !window_ || vulkan_surface_id_ != 0) return;
 
-    ANativeWindow_acquire(window_);
     const uint32_t width = static_cast<uint32_t>(std::max(1, ANativeWindow_getWidth(window_)));
     const uint32_t height = static_cast<uint32_t>(std::max(1, ANativeWindow_getHeight(window_)));
-    vulkan_surface_id_ = surface_presenter_->attachSurface(window_, width, height);
-    if (vulkan_surface_id_ == 0) {
-        ANativeWindow_release(window_);
-        EMUCORED_DIAGNOSTIC_LOG(__android_log_print(ANDROID_LOG_WARN, "EmuCoreDS", "Vulkan presenter surface attach failed"));
-        return;
+    {
+        std::lock_guard present_lock(vulkan_present_mutex_);
+        vulkan_surface_id_ = surface_presenter_->attachSurface(window_, width, height);
+        if (vulkan_surface_id_ == 0) {
+            EMUCORED_DIAGNOSTIC_LOG(__android_log_print(ANDROID_LOG_WARN, "EmuCoreDS", "Vulkan presenter surface attach failed"));
+            return;
+        }
+        ConfigureVulkanSurfaceWithPresentLock();
     }
-    ConfigureVulkanSurfaceLocked();
     EMUCORED_DIAGNOSTIC_LOG(__android_log_print(ANDROID_LOG_INFO, "EmuCoreDS", "Vulkan presenter surface=%d %ux%u",
                         vulkan_surface_id_, width, height));
 }
@@ -746,8 +773,8 @@ void DsEmulator::DetachVulkanSurfaceLocked() {
     {
         std::lock_guard present_lock(vulkan_present_mutex_);
         surface_presenter_->detachSurface(vulkan_surface_id_);
+        vulkan_surface_id_ = 0;
     }
-    vulkan_surface_id_ = 0;
 }
 
 void DsEmulator::AttachVulkanSecondarySurfaceLocked() {
@@ -756,16 +783,15 @@ void DsEmulator::AttachVulkanSecondarySurfaceLocked() {
         return;
     }
 
-    ANativeWindow_acquire(secondary_window_);
     const uint32_t width = static_cast<uint32_t>(std::max(1, ANativeWindow_getWidth(secondary_window_)));
     const uint32_t height = static_cast<uint32_t>(std::max(1, ANativeWindow_getHeight(secondary_window_)));
+    std::lock_guard present_lock(vulkan_present_mutex_);
     vulkan_secondary_surface_id_ = surface_presenter_->attachSurface(secondary_window_, width, height);
     if (vulkan_secondary_surface_id_ == 0) {
-        ANativeWindow_release(secondary_window_);
         EMUCORED_DIAGNOSTIC_LOG(__android_log_print(ANDROID_LOG_WARN, "EmuCoreDS", "Vulkan secondary presenter surface attach failed"));
         return;
     }
-    ConfigureVulkanSecondarySurfaceLocked();
+    ConfigureVulkanSecondarySurfaceWithPresentLock();
 }
 
 void DsEmulator::DetachVulkanSecondarySurfaceLocked() {
@@ -773,11 +799,11 @@ void DsEmulator::DetachVulkanSecondarySurfaceLocked() {
     {
         std::lock_guard present_lock(vulkan_present_mutex_);
         surface_presenter_->detachSurface(vulkan_secondary_surface_id_);
+        vulkan_secondary_surface_id_ = 0;
     }
-    vulkan_secondary_surface_id_ = 0;
 }
 
-void DsEmulator::ConfigureVulkanSecondarySurfaceLocked() {
+void DsEmulator::ConfigureVulkanSecondarySurfaceWithPresentLock() {
     if (!surface_presenter_ || !secondary_window_ || vulkan_secondary_surface_id_ == 0) return;
 
     const int window_width = std::max(1, ANativeWindow_getWidth(secondary_window_));
@@ -810,7 +836,7 @@ void DsEmulator::ConfigureVulkanSecondarySurfaceLocked() {
     surface_presenter_->configureSurface(vulkan_secondary_surface_id_, config, background);
 }
 
-void DsEmulator::ConfigureVulkanSurfaceLocked() {
+void DsEmulator::ConfigureVulkanSurfaceWithPresentLock() {
     if (!surface_presenter_ || !window_ || vulkan_surface_id_ == 0) return;
 
     const int window_width = std::max(1, ANativeWindow_getWidth(window_));
@@ -872,26 +898,54 @@ void DsEmulator::ConfigureVulkanSurfaceLocked() {
 
 void DsEmulator::SetSurface(ANativeWindow* window) {
     std::lock_guard lock(surface_mutex_);
+    if (window != nullptr && window == window_) {
+        if (surface_presenter_ && vulkan_surface_id_ != 0) {
+            const uint32_t width = static_cast<uint32_t>(std::max(1, ANativeWindow_getWidth(window)));
+            const uint32_t height = static_cast<uint32_t>(std::max(1, ANativeWindow_getHeight(window)));
+            std::lock_guard present_lock(vulkan_present_mutex_);
+            surface_presenter_->resizeSurface(vulkan_surface_id_, width, height);
+            ConfigureVulkanSurfaceWithPresentLock();
+            presentation_dirty_.store(true, std::memory_order_relaxed);
+            return;
+        }
+        if (surface_presenter_) {
+            AttachVulkanSurfaceLocked();
+            if (vulkan_surface_id_ != 0) {
+                AttachVulkanSecondarySurfaceLocked();
+                presentation_dirty_.store(true, std::memory_order_relaxed);
+                return;
+            }
+        }
+        if (!surface_presenter_ && presenter_) return;
+    }
+
     if (window) ANativeWindow_acquire(window);
     ANativeWindow* previous = window_;
     window_ = window;
 
     DetachVulkanSurfaceLocked();
     AttachVulkanSurfaceLocked();
+    if (vulkan_surface_id_ != 0) {
+        AttachVulkanSecondarySurfaceLocked();
+    }
 
-    if (!presenter_) presenter_ = std::make_unique<DsPresenter>();
-    // Never bind GLES onto a window owned by VulkanSurfacePresenter.
-    presenter_->SetSurface(vulkan_surface_id_ == 0 ? window : nullptr);
+    if (!surface_presenter_) {
+        if (!presenter_) presenter_ = std::make_unique<DsPresenter>();
+        presenter_->SetSurface(window);
+    } else if (presenter_) {
+        presenter_->SetSurface(nullptr);
+    }
 
     if (previous) ANativeWindow_release(previous);
+    presentation_dirty_.store(true, std::memory_order_relaxed);
 }
 
 void DsEmulator::SetSwapScreens(bool swap) {
     if (swap_screens_.exchange(swap) == swap) return;
     std::lock_guard surface_lock(surface_mutex_);
     std::lock_guard present_lock(vulkan_present_mutex_);
-    ConfigureVulkanSurfaceLocked();
-    ConfigureVulkanSecondarySurfaceLocked();
+    ConfigureVulkanSurfaceWithPresentLock();
+    ConfigureVulkanSecondarySurfaceWithPresentLock();
     presentation_dirty_.store(true, std::memory_order_relaxed);
 }
 
@@ -904,23 +958,53 @@ void DsEmulator::SetScreenLayout(int mode) {
         DetachVulkanSecondarySurfaceLocked();
     }
     if (secondary_presenter_) {
-        secondary_presenter_->SetSurface(vulkan_secondary_surface_id_ == 0 ? secondary_window_ : nullptr);
+        secondary_presenter_->SetSurface(!surface_presenter_ ? secondary_window_ : nullptr);
     }
-    std::lock_guard present_lock(vulkan_present_mutex_);
-    ConfigureVulkanSurfaceLocked();
-    ConfigureVulkanSecondarySurfaceLocked();
+    {
+        std::lock_guard present_lock(vulkan_present_mutex_);
+        ConfigureVulkanSurfaceWithPresentLock();
+        ConfigureVulkanSecondarySurfaceWithPresentLock();
+    }
     presentation_dirty_.store(true, std::memory_order_relaxed);
 }
 
 void DsEmulator::SetSecondarySurface(ANativeWindow* window) {
     std::lock_guard lock(surface_mutex_);
-    DetachVulkanSecondarySurfaceLocked();
+    if (window != nullptr && window == secondary_window_) {
+        if (surface_presenter_ && vulkan_secondary_surface_id_ != 0) {
+            const uint32_t width = static_cast<uint32_t>(std::max(1, ANativeWindow_getWidth(window)));
+            const uint32_t height = static_cast<uint32_t>(std::max(1, ANativeWindow_getHeight(window)));
+            std::lock_guard present_lock(vulkan_present_mutex_);
+            surface_presenter_->resizeSurface(vulkan_secondary_surface_id_, width, height);
+            ConfigureVulkanSecondarySurfaceWithPresentLock();
+            presentation_dirty_.store(true, std::memory_order_relaxed);
+            return;
+        }
+        if (surface_presenter_ && vulkan_surface_id_ != 0) {
+            AttachVulkanSecondarySurfaceLocked();
+            presentation_dirty_.store(true, std::memory_order_relaxed);
+            return;
+        }
+        if (!surface_presenter_ && secondary_presenter_) return;
+    }
+
+    if (window) ANativeWindow_acquire(window);
+    ANativeWindow* previous = secondary_window_;
     secondary_window_ = window;
+
+    DetachVulkanSecondarySurfaceLocked();
     if (surface_presenter_ && vulkan_surface_id_ != 0) {
         AttachVulkanSecondarySurfaceLocked();
     }
-    if (!secondary_presenter_) secondary_presenter_ = std::make_unique<DsPresenter>();
-    secondary_presenter_->SetSurface(vulkan_secondary_surface_id_ == 0 ? window : nullptr);
+    if (!surface_presenter_) {
+        if (!secondary_presenter_) secondary_presenter_ = std::make_unique<DsPresenter>();
+        secondary_presenter_->SetSurface(window);
+    } else if (secondary_presenter_) {
+        secondary_presenter_->SetSurface(nullptr);
+    }
+
+    if (previous) ANativeWindow_release(previous);
+    presentation_dirty_.store(true, std::memory_order_relaxed);
 }
 
 void DsEmulator::SetKeyMask(uint32_t mask) {

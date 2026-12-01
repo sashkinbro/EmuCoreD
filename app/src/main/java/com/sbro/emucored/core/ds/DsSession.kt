@@ -30,6 +30,7 @@ object DsSession {
     @Volatile
     private var secondarySurface: Surface? = null
 
+    private val surfaceLock = Any()
     private val inputLock = Any()
     @Volatile
     private var keyMask: Int = 0xFFF
@@ -111,13 +112,15 @@ object DsSession {
         )
         trace(appContext, "nativeStart returned $started")
         if (!started) return false
-        isActive = true
-        isPaused = startPaused
-        keyMask = 0xFFF
-        EmuCoreDsNative.nativeSetScreenLayout(layoutMode)
-        EmuCoreDsNative.nativeSetSwapScreens(swapScreens)
-        surface?.let { EmuCoreDsNative.nativeSurfaceChanged(it) }
-        secondarySurface?.let { EmuCoreDsNative.nativeSecondarySurfaceChanged(it) }
+        synchronized(surfaceLock) {
+            isActive = true
+            isPaused = startPaused
+            keyMask = 0xFFF
+            EmuCoreDsNative.nativeSetScreenLayout(layoutMode)
+            EmuCoreDsNative.nativeSetSwapScreens(swapScreens)
+            surface?.takeIf { it.isValid }?.let { EmuCoreDsNative.nativeSurfaceChanged(it) }
+            secondarySurface?.takeIf { it.isValid }?.let { EmuCoreDsNative.nativeSecondarySurfaceChanged(it) }
+        }
         return true
     }
 
@@ -129,24 +132,35 @@ object DsSession {
     @Synchronized
     fun stop() {
         performanceSampler.reset()
-        if (!isActive) return
-        isActive = false
-        isPaused = false
+        synchronized(surfaceLock) {
+            if (!isActive) {
+                surface = null
+                secondarySurface = null
+                return
+            }
+            isActive = false
+            isPaused = false
+            runCatching { EmuCoreDsNative.nativeSecondarySurfaceDestroyed() }
+            runCatching { EmuCoreDsNative.nativeSurfaceDestroyed() }
+            surface = null
+            secondarySurface = null
+        }
         runCatching { EmuCoreDsNative.nativeStop() }
-        surface = null
-        secondarySurface = null
         stateDirectory = null
         keyMask = 0xFFF
-        appliedCheats=emptyList()
+        appliedCheats = emptyList()
     }
 
     fun setSecondarySurface(surface: Surface?) {
-        this.secondarySurface = surface
-        if (!isActive) return
-        if (surface != null) {
-            EmuCoreDsNative.nativeSecondarySurfaceChanged(surface)
-        } else {
-            EmuCoreDsNative.nativeSecondarySurfaceDestroyed()
+        val validSurface = surface?.takeIf { it.isValid }
+        synchronized(surfaceLock) {
+            this.secondarySurface = validSurface
+            if (!isActive) return
+            if (validSurface != null) {
+                runCatching { EmuCoreDsNative.nativeSecondarySurfaceChanged(validSurface) }
+            } else {
+                runCatching { EmuCoreDsNative.nativeSecondarySurfaceDestroyed() }
+            }
         }
     }
 
@@ -194,8 +208,8 @@ object DsSession {
         val swap = swapScreens
         val layout = layoutMode
         val scale = renderScale
-        val surface = this.surface
-        val secondary = this.secondarySurface
+        val savedSurface = synchronized(surfaceLock) { this.surface?.takeIf { it.isValid } }
+        val savedSecondary = synchronized(surfaceLock) { this.secondarySurface?.takeIf { it.isValid } }
         val checkpoint = runCatching {
             File.createTempFile("ds-renderer-", ".dss", context.cacheDir)
         }.getOrElse {
@@ -211,8 +225,10 @@ object DsSession {
 
         fun restartAndRestore(target: Int): Boolean = runCatching {
             stop()
-            this.surface = surface
-            this.secondarySurface = secondary
+            synchronized(surfaceLock) {
+                this.surface = savedSurface?.takeIf { it.isValid }
+                this.secondarySurface = savedSecondary?.takeIf { it.isValid }
+            }
             if (!start(context, path, identity, scale, target, startPaused = true, swapped = swap)) return@runCatching false
             setLayout(layout)
             setSwapScreens(swap)
@@ -283,12 +299,15 @@ object DsSession {
     }
 
     fun setSurface(surface: Surface?) {
-        this.surface = surface
-        if (!isActive) return
-        if (surface != null) {
-            EmuCoreDsNative.nativeSurfaceChanged(surface)
-        } else {
-            EmuCoreDsNative.nativeSurfaceDestroyed()
+        val validSurface = surface?.takeIf { it.isValid }
+        synchronized(surfaceLock) {
+            this.surface = validSurface
+            if (!isActive) return
+            if (validSurface != null) {
+                runCatching { EmuCoreDsNative.nativeSurfaceChanged(validSurface) }
+            } else {
+                runCatching { EmuCoreDsNative.nativeSurfaceDestroyed() }
+            }
         }
     }
 

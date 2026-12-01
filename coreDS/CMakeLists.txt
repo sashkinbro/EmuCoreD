@@ -28,6 +28,8 @@ if (ANDROID AND EMUCORED_BUILD_DS_TOOLS)
         bridge/platform_android.cpp
         bridge/melonds_android_stubs.cpp
         bridge/renderer/VulkanOutput.cpp
+        bridge/renderer/VulkanSurfacePresenter.cpp
+        bridge/renderer/VulkanRetroArchFilterChainStub.cpp
     )
     target_include_directories(emucored_ds_jit_difftest PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/bridge
