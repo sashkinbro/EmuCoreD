@@ -75,4 +75,5 @@ target_compile_definitions(emucored_n64 PRIVATE EMUCORED_DIAGNOSTICS=$<BOOL:${EM
 target_compile_features(emucored_n64 PRIVATE cxx_std_17)
 target_include_directories(emucored_n64 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/mupen64plus/libretro-common/include" "${CMAKE_CURRENT_SOURCE_DIR}/../core-common")
 target_link_libraries(emucored_n64 PRIVATE n64_retro android aaudio EGL GLESv3 log)
+target_link_options(emucored_n64 PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--exclude-libs,ALL")
 add_dependencies(emucored_n64 n64_retro_build)

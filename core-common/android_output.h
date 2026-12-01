@@ -21,10 +21,14 @@ struct AndroidOutput {
   EGLSurface surface = EGL_NO_SURFACE;
   EGLContext context = EGL_NO_CONTEXT;
   bool displayInitialized = false;
-  GLuint program = 0, texture = 0;
-  GLint uBgra = -1;
-  int texWidth = 0, texHeight = 0;
-  int lastLinear = -1;
+  static constexpr int kTextureCount = 2;
+  GLuint program = 0, vbo = 0;
+  GLuint textures[kTextureCount]{0, 0};
+  GLint uBgra = -1, uImage = -1;
+  int texIndex = 0;
+  int texWidths[kTextureCount]{0, 0};
+  int texHeights[kTextureCount]{0, 0};
+  int texLinear[kTextureCount]{-1, -1};
   bool muted = false, linear = false;
   double defaultAspect = 0, displayAspect = 0;
   bool setAspectOption(const std::string& value) {
@@ -91,6 +95,17 @@ struct AndroidOutput {
   }
   void resetGraphics() {
     if (displayInitialized) {
+      if (context != EGL_NO_CONTEXT && surface != EGL_NO_SURFACE &&
+          (eglGetCurrentContext() != context || eglGetCurrentSurface(EGL_DRAW) != surface)) {
+        eglMakeCurrent(display, surface, surface, context);
+      }
+      if (eglGetCurrentContext() == context) {
+        if (vbo) glDeleteBuffers(1, &vbo);
+        for (int i = 0; i < kTextureCount; ++i) {
+          if (textures[i]) glDeleteTextures(1, &textures[i]);
+        }
+        if (program) glDeleteProgram(program);
+      }
       eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
       if (surface != EGL_NO_SURFACE)
         eglDestroySurface(display, surface);
@@ -101,10 +116,14 @@ struct AndroidOutput {
     surface = EGL_NO_SURFACE;
     context = EGL_NO_CONTEXT;
     displayInitialized = false;
-    program = texture = 0;
-    uBgra = -1;
-    texWidth = texHeight = 0;
-    lastLinear = -1;
+    program = vbo = 0;
+    for (int i = 0; i < kTextureCount; ++i) {
+      textures[i] = 0;
+      texWidths[i] = texHeights[i] = 0;
+      texLinear[i] = -1;
+    }
+    texIndex = 0;
+    uBgra = uImage = -1;
   }
   void detach() {
     resetGraphics();
@@ -343,10 +362,37 @@ struct AndroidOutput {
     glGetProgramiv(program, GL_LINK_STATUS, &linked);
     if (linked != GL_TRUE) return fail();
     uBgra = glGetUniformLocation(program, "u_bgra");
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    uImage = glGetUniformLocation(program, "image");
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glClearColor(0, 0, 0, 1);
+    glUseProgram(program);
+    if (uImage >= 0) glUniform1i(uImage, 0);
+
+    static const GLfloat kQuadVertices[] = {
+        -1.0f, -1.0f, 0.0f, 1.0f,
+         1.0f, -1.0f, 1.0f, 1.0f,
+        -1.0f,  1.0f, 0.0f, 0.0f,
+         1.0f,  1.0f, 1.0f, 0.0f,
+    };
+    glGenBuffers(1, &vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(kQuadVertices), kQuadVertices, GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), reinterpret_cast<const void*>(0));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat),
+                          reinterpret_cast<const void*>(2 * sizeof(GLfloat)));
+    glEnableVertexAttribArray(0);
+    glEnableVertexAttribArray(1);
+
+    glGenTextures(kTextureCount, textures);
+    for (int i = 0; i < kTextureCount; ++i) {
+      glBindTexture(GL_TEXTURE_2D, textures[i]);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+      texWidths[i] = texHeights[i] = 0;
+      texLinear[i] = -1;
+    }
+    texIndex = 0;
     return true;
   }
   void present(const uint32_t *pixels, int w, int h, bool bgra = false) {
@@ -366,7 +412,6 @@ struct AndroidOutput {
     if (sw <= 0 || sh <= 0)
       return;
     glViewport(0, 0, sw, sh);
-    glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     const double ratio = displayAspect > 0 ? displayAspect :
         (displayAspect == 0 && defaultAspect > 0 ? defaultAspect : double(w) / h);
@@ -375,26 +420,29 @@ struct AndroidOutput {
     glViewport(viewport.x, viewport.y, viewport.width, viewport.height);
     glUseProgram(program);
     if (uBgra >= 0) glUniform1i(uBgra, bgra ? 1 : 0);
+
+    texIndex = (texIndex + 1) % kTextureCount;
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture);
+    glBindTexture(GL_TEXTURE_2D, textures[texIndex]);
     const int wantLinear = linear ? 1 : 0;
-    if (lastLinear != wantLinear) {
+    if (texLinear[texIndex] != wantLinear) {
       const GLint filter = linear ? GL_LINEAR : GL_NEAREST;
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
-      lastLinear = wantLinear;
+      texLinear[texIndex] = wantLinear;
     }
-    if (texWidth != w || texHeight != h) {
+    if (texWidths[texIndex] != w || texHeights[texIndex] != h) {
       glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-      texWidth = w;
-      texHeight = h;
+      texWidths[texIndex] = w;
+      texHeights[texIndex] = h;
     } else {
       glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     }
-    const GLfloat p[] = {-1, -1, 1, -1, -1, 1, 1, 1},
-                  uv[] = {0, 1, 1, 1, 0, 0, 1, 0};
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, p);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 0, uv);
+
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), reinterpret_cast<const void*>(0));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat),
+                          reinterpret_cast<const void*>(2 * sizeof(GLfloat)));
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
