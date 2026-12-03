@@ -453,6 +453,13 @@ internal object CoreRuntime {
         return floatArrayOf(0f, 0f, width.toFloat(), height.toFloat())
     }
 
+    fun surfaceSize(): Pair<Int, Int>? {
+        val width = surfaceWidth
+        val height = surfaceHeight
+        if (width <= 0 || height <= 0) return null
+        return width to height
+    }
+
     fun setDisplayAspectRatio(type: Int) {
         // Aspect handling belongs to the core layout; keep the preference so a
         // later config write can translate it into layout_option.
@@ -478,20 +485,48 @@ internal object CoreRuntime {
     }
 
     fun setTouchState(x: Int, y: Int, pressed: Boolean) {
+        val width = surfaceWidth
+        val height = surfaceHeight
+        val scaledX = if (width > 0) (x.coerceIn(0, FRAMEBUFFER_WIDTH) * width.toFloat() / FRAMEBUFFER_WIDTH) else x.toFloat()
+        val scaledY = if (height > 0) (y.coerceIn(0, FRAMEBUFFER_HEIGHT) * height.toFloat() / FRAMEBUFFER_HEIGHT) else y.toFloat()
         if (AdditionalConsoleSession.isActive) {
-            AdditionalConsoleSession.session?.setTouch(
-                (x.coerceIn(0, FRAMEBUFFER_WIDTH) * surfaceWidth.toLong() / FRAMEBUFFER_WIDTH).toInt(),
-                (y.coerceIn(0, FRAMEBUFFER_HEIGHT) * surfaceHeight.toLong() / FRAMEBUFFER_HEIGHT).toInt(), pressed)
+            AdditionalConsoleSession.session?.setTouch(Math.round(scaledX), Math.round(scaledY), pressed)
             return
         }
         if (!running) return
         runCatching {
             EmuCoreNative.onTouchEvent(
-                x.toFloat(),
-                y.toFloat(),
+                if (pressed) scaledX else 0f,
+                if (pressed) scaledY else 0f,
                 pressed
             )
         }
+    }
+
+    fun onPrimaryTouchDown(x: Float, y: Float): Boolean {
+        if (AdditionalConsoleSession.isActive) {
+            return AdditionalConsoleSession.session?.setTouch(Math.round(x), Math.round(y), true) == true
+        }
+        if (!running) return false
+        return runCatching { EmuCoreNative.onTouchEvent(x, y, true) }.getOrDefault(false)
+    }
+
+    fun onPrimaryTouchMove(x: Float, y: Float) {
+        if (AdditionalConsoleSession.isActive) {
+            AdditionalConsoleSession.session?.setTouch(Math.round(x), Math.round(y), true)
+            return
+        }
+        if (!running) return
+        runCatching { EmuCoreNative.onTouchMoved(x, y) }
+    }
+
+    fun onPrimaryTouchUp() {
+        if (AdditionalConsoleSession.isActive) {
+            AdditionalConsoleSession.session?.setTouch(0, 0, false)
+            return
+        }
+        if (!running) return
+        runCatching { EmuCoreNative.onTouchEvent(0f, 0f, false) }
     }
 
     internal fun replayAdditionalInput() {

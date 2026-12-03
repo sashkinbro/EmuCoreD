@@ -141,6 +141,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -1060,7 +1063,37 @@ fun EmulationScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(if (isNds) Color.Black else Color.Transparent)) {
+    var rootPositionInWindow by remember { mutableStateOf(Offset.Zero) }
+    var gameSurfaceBoundsInRoot by remember { mutableStateOf(Rect.Zero) }
+    val surfaceBoundsInContainer = if (gameSurfaceBoundsInRoot == Rect.Zero) {
+        Rect.Zero
+    } else {
+        gameSurfaceBoundsInRoot.translate(-rootPositionInWindow.x, -rootPositionInWindow.y)
+    }
+    var directSurfaceTouchPointerId by remember { mutableStateOf<Int?>(null) }
+    DisposableEffect(shouldShowOverlay, uiState.showMenu, showControlsEditor, isNds) {
+        if (shouldShowOverlay || uiState.showMenu || showControlsEditor || isNds) {
+            if (directSurfaceTouchPointerId != null) {
+                directSurfaceTouchPointerId = null
+                if (!isNds) NativeApp.onPrimaryTouchUp()
+            }
+        }
+        onDispose {
+            if (directSurfaceTouchPointerId != null) {
+                directSurfaceTouchPointerId = null
+                if (!isNds) NativeApp.onPrimaryTouchUp()
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(if (isNds) Color.Black else Color.Transparent)
+            .onGloballyPositioned { coordinates ->
+                rootPositionInWindow = coordinates.positionInRoot()
+            }
+    ) {
         // Game surface
         val surfaceGeneration = presentationSurfaceGeneration
         key(surfaceGeneration) {
@@ -1109,6 +1142,9 @@ fun EmulationScreen(
                     },
                     modifier = Modifier
                         .fillMaxSize()
+                        .onGloballyPositioned { coordinates ->
+                            gameSurfaceBoundsInRoot = coordinates.boundsInRoot()
+                        }
                         .pointerInteropFilter { event ->
                             if (!isNds && !singleScreenConsole && !showControlsEditor && !uiState.showMenu && event.actionMasked == MotionEvent.ACTION_DOWN) {
                                 val timestamp = event.eventTime
@@ -1124,6 +1160,69 @@ fun EmulationScreen(
                                     lastTapTimestamp = timestamp
                                     lastTapX = event.x
                                     lastTapY = event.y
+                                }
+                            }
+                            if (!isNds && !showControlsEditor && !uiState.showMenu &&
+                                !shouldShowOverlay && overlayPolicy.guestTouch
+                            ) {
+                                val surfaceSize = NativeApp.getSurfaceSize() ?: return@pointerInteropFilter false
+                                val localBounds = Rect(
+                                    0f,
+                                    0f,
+                                    gameSurfaceBoundsInRoot.width,
+                                    gameSurfaceBoundsInRoot.height
+                                )
+                                when (event.actionMasked) {
+                                    MotionEvent.ACTION_DOWN -> {
+                                        val idx = event.actionIndex
+                                        val pid = event.getPointerId(idx)
+                                        val mapped = mapOverlayTouchToSurface(
+                                            x = event.getX(idx),
+                                            y = event.getY(idx),
+                                            phase = GuestTouchPhase.DOWN,
+                                            surfaceBoundsInContainer = localBounds,
+                                            surfaceWidth = surfaceSize.first,
+                                            surfaceHeight = surfaceSize.second
+                                        )
+                                        if (mapped != null) {
+                                            directSurfaceTouchPointerId = pid
+                                            NativeApp.onPrimaryTouchDown(mapped.x, mapped.y)
+                                            return@pointerInteropFilter true
+                                        }
+                                    }
+                                    MotionEvent.ACTION_MOVE -> {
+                                        val activePid = directSurfaceTouchPointerId ?: return@pointerInteropFilter false
+                                        val idx = event.findPointerIndex(activePid)
+                                        if (idx >= 0) {
+                                            val mapped = mapOverlayTouchToSurface(
+                                                x = event.getX(idx),
+                                                y = event.getY(idx),
+                                                phase = GuestTouchPhase.MOVE,
+                                                surfaceBoundsInContainer = localBounds,
+                                                surfaceWidth = surfaceSize.first,
+                                                surfaceHeight = surfaceSize.second
+                                            )
+                                            if (mapped != null) {
+                                                NativeApp.onPrimaryTouchMove(mapped.x, mapped.y)
+                                            }
+                                            return@pointerInteropFilter true
+                                        }
+                                    }
+                                    MotionEvent.ACTION_POINTER_UP -> {
+                                        val activePid = directSurfaceTouchPointerId ?: return@pointerInteropFilter false
+                                        if (event.getPointerId(event.actionIndex) == activePid) {
+                                            directSurfaceTouchPointerId = null
+                                            NativeApp.onPrimaryTouchUp()
+                                            return@pointerInteropFilter true
+                                        }
+                                    }
+                                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                        if (directSurfaceTouchPointerId != null) {
+                                            directSurfaceTouchPointerId = null
+                                            NativeApp.onPrimaryTouchUp()
+                                            return@pointerInteropFilter true
+                                        }
+                                    }
                                 }
                             }
                             false
@@ -1599,6 +1698,7 @@ fun EmulationScreen(
                         bottom = overlayBottomSafeInset
                     ),
                     onScreenDoubleTap = { if (!isNds && !singleScreenConsole) secondScreenTabRevealSignal++ },
+                    surfaceBoundsInContainer = surfaceBoundsInContainer,
                     dsMode = isNds,
                     consolePolicy = overlayPolicy
                 )
@@ -2282,9 +2382,11 @@ internal fun OnScreenControls(
     onScreenDoubleTap: () -> Unit = {},
     respectSystemInsets: Boolean = true,
     safeInsets: PaddingValues? = null,
+    surfaceBoundsInContainer: Rect = Rect.Zero,
     dsMode: Boolean = false,
     consolePolicy: ConsoleOverlayPolicy = ConsoleOverlayPolicy.forPlatform(com.sbro.emucored.core.platform.ConsolePlatform.N3DS)
 ) {
+    val currentSurfaceBoundsInContainer by rememberUpdatedState(surfaceBoundsInContainer)
     val density = LocalDensity.current
     val safeDrawingPadding = safeInsets ?: WindowInsets.safeDrawing.asPaddingValues()
     val safeLeft = if (respectSystemInsets) {
@@ -2582,6 +2684,9 @@ internal fun OnScreenControls(
                 onPadInput = onPadInput,
                 onScreenDoubleTap = onScreenDoubleTap,
                 guestTouchEnabled = consolePolicy.guestTouch && !dsMode,
+                onGuestTouch = { x, y, phase ->
+                    forwardOverlayGuestTouch(x, y, phase, currentSurfaceBoundsInContainer)
+                },
                 visualStyle = visualStyle,
                 pressEffect = pressEffect,
                 onTouchHaptic = ::performTouchHaptic
@@ -2690,18 +2795,30 @@ internal fun OnScreenControls(
     }
 }
 
-internal fun forwardOverlayGuestTouch(x: Float, y: Float, pressed: Boolean) {
-    val rect = NativeApp.getDisplayDrawRect() ?: return
-    val width = rect[2] - rect[0]
-    val height = rect[3] - rect[1]
-    if (width <= 0f || height <= 0f) return
-    val fractionX = ((x - rect[0]) / width).coerceIn(0f, 1f)
-    val fractionY = ((y - rect[1]) / height).coerceIn(0f, 1f)
-    NativeApp.setTouchState(
-        x = (fractionX * FRAMEBUFFER_TOUCH_WIDTH).roundToInt(),
-        y = (fractionY * FRAMEBUFFER_TOUCH_HEIGHT).roundToInt(),
-        pressed = pressed
-    )
+internal fun forwardOverlayGuestTouch(
+    x: Float,
+    y: Float,
+    phase: GuestTouchPhase,
+    surfaceBoundsInContainer: Rect = Rect.Zero
+) {
+    if (phase == GuestTouchPhase.UP) {
+        NativeApp.onPrimaryTouchUp()
+        return
+    }
+    val surfaceSize = NativeApp.getSurfaceSize() ?: return
+    val mapped = mapOverlayTouchToSurface(
+        x = x,
+        y = y,
+        phase = phase,
+        surfaceBoundsInContainer = surfaceBoundsInContainer,
+        surfaceWidth = surfaceSize.first,
+        surfaceHeight = surfaceSize.second
+    ) ?: return
+    when (mapped.phase) {
+        GuestTouchPhase.DOWN -> NativeApp.onPrimaryTouchDown(mapped.x, mapped.y)
+        GuestTouchPhase.MOVE -> NativeApp.onPrimaryTouchMove(mapped.x, mapped.y)
+        GuestTouchPhase.UP -> NativeApp.onPrimaryTouchUp()
+    }
 }
 
 @Composable
@@ -2724,7 +2841,9 @@ internal fun TouchButtonGroup(
     onTouchHaptic: (ButtonPhase) -> Unit,
     modifier: Modifier = Modifier,
     guestTouchEnabled: Boolean = true,
-    onGuestTouch: (Float, Float, Boolean) -> Unit = ::forwardOverlayGuestTouch
+    onGuestTouch: (Float, Float, GuestTouchPhase) -> Unit = { x, y, phase ->
+        forwardOverlayGuestTouch(x, y, phase)
+    }
 ) {
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -2952,13 +3071,13 @@ internal fun TouchButtonGroup(
      * coordinates and forwards it to the core, which decides whether the point
      * lands on the emulated bottom screen.
      */
-    fun forwardTouchscreenPointer(x: Float, y: Float, pressed: Boolean) {
-        if (currentGuestTouchEnabled) currentOnGuestTouch(x, y, pressed)
+    fun forwardTouchscreenPointer(x: Float, y: Float, phase: GuestTouchPhase) {
+        if (currentGuestTouchEnabled) currentOnGuestTouch(x, y, phase)
     }
 
     fun releaseTouchscreenPointer() {
         if (touchPointerId == null) return
-        currentOnGuestTouch(0f, 0f, false)
+        currentOnGuestTouch(0f, 0f, GuestTouchPhase.UP)
         touchPointerId = null
     }
 
@@ -3063,7 +3182,7 @@ internal fun TouchButtonGroup(
                                         forwardTouchscreenPointer(
                                             change.position.x,
                                             change.position.y,
-                                            pressed = true
+                                            GuestTouchPhase.DOWN
                                         )
                                         change.consume()
                                     }
@@ -3145,7 +3264,7 @@ internal fun TouchButtonGroup(
                                     forwardTouchscreenPointer(
                                         change.position.x,
                                         change.position.y,
-                                        pressed = true
+                                        GuestTouchPhase.MOVE
                                     )
                                     change.consume()
                                 }
@@ -6712,10 +6831,6 @@ private fun QuickIconActionButton(
 }
 
 private const val FLOATING_QUICK_ACTION_SIZE_DP = 54
-
-/** Emulated 3DS framebuffer the core expects touch coordinates in. */
-private const val FRAMEBUFFER_TOUCH_WIDTH = 400f
-private const val FRAMEBUFFER_TOUCH_HEIGHT = 240f
 
 @Composable
 private fun FloatingQuickActionsLayer(

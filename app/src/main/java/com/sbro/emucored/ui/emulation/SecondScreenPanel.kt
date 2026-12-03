@@ -41,7 +41,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucored.ui.theme.style.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -604,6 +606,17 @@ private fun SecondaryScreenSurface(
     interactive: Boolean = true
 ) {
     val holder = remember { mutableStateOf<Surface?>(null) }
+    val touchActive = remember { mutableStateOf(false) }
+    DisposableEffect(interactive) {
+        onDispose {
+            if (touchActive.value) {
+                touchActive.value = false
+                if (EmuCoreNative.isLoaded) {
+                    runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
+                }
+            }
+        }
+    }
     AndroidView(
         factory = { ctx ->
             TextureView(ctx).apply {
@@ -631,6 +644,12 @@ private fun SecondaryScreenSurface(
                     }
 
                     override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
+                        if (touchActive.value) {
+                            touchActive.value = false
+                            if (EmuCoreNative.isLoaded) {
+                                runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
+                            }
+                        }
                         EmulatorBridge.onSecondarySurfaceDestroyed()
                         holder.value?.let { surface ->
                             holder.value = null
@@ -644,23 +663,29 @@ private fun SecondaryScreenSurface(
             }
         },
         modifier = if (interactive) {
-            modifier.pointerInteropFilter { event -> forwardSecondaryTouch(event) }
+            modifier.pointerInteropFilter { event -> forwardSecondaryTouch(event, touchActive) }
         } else {
             modifier
         }
     )
 }
 
-private fun forwardSecondaryTouch(event: MotionEvent): Boolean {
+private fun forwardSecondaryTouch(
+    event: MotionEvent,
+    touchActive: MutableState<Boolean>
+): Boolean {
     if (!EmuCoreNative.isLoaded) return true
     return runCatching {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN ->
-                EmuCoreNative.onSecondaryTouchEvent(event.x, event.y, true)
-            MotionEvent.ACTION_MOVE ->
+                touchActive.value = EmuCoreNative.onSecondaryTouchEvent(event.x, event.y, true)
+            MotionEvent.ACTION_MOVE -> if (touchActive.value) {
                 EmuCoreNative.onSecondaryTouchMoved(event.x, event.y)
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (touchActive.value) {
+                touchActive.value = false
                 EmuCoreNative.onSecondaryTouchEvent(event.x, event.y, false)
+            }
             else -> Unit
         }
         true

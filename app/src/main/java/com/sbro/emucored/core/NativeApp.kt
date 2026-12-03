@@ -96,6 +96,7 @@ object NativeApp {
     @JvmStatic fun getPerformanceMetricsSnapshot(): String? = CoreRuntime.performanceMetricsSnapshot()
 
     @JvmStatic fun getDisplayDrawRect(): FloatArray? = CoreRuntime.displayRect()
+    @JvmStatic fun getSurfaceSize(): Pair<Int, Int>? = CoreRuntime.surfaceSize()
 
     @JvmStatic fun getCoreName(): String? = "Azahar"
 
@@ -176,6 +177,15 @@ object NativeApp {
 
     @JvmStatic fun setTouchState(x: Int, y: Int, pressed: Boolean) =
         CoreRuntime.setTouchState(x, y, pressed)
+
+    @JvmStatic fun onPrimaryTouchDown(x: Float, y: Float): Boolean =
+        CoreRuntime.onPrimaryTouchDown(x, y)
+
+    @JvmStatic fun onPrimaryTouchMove(x: Float, y: Float) =
+        CoreRuntime.onPrimaryTouchMove(x, y)
+
+    @JvmStatic fun onPrimaryTouchUp() =
+        CoreRuntime.onPrimaryTouchUp()
 
     @JvmStatic fun onHostKeyEvent(keyCode: Int, pressed: Boolean) {
         setPadButton(0, keyCode, 0, pressed)
