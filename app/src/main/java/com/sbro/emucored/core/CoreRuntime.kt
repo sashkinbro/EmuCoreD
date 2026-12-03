@@ -67,6 +67,7 @@ internal object CoreRuntime {
     @Volatile private var surface: Surface? = null
     @Volatile private var surfaceWidth = 0
     @Volatile private var surfaceHeight = 0
+    @Volatile private var secondarySurface: Surface? = null
 
     private val presentationHandler by lazy { Handler(Looper.getMainLooper()) }
     private val presentationFrameCallback = object : Choreographer.FrameCallback {
@@ -207,6 +208,10 @@ internal object CoreRuntime {
             if (window != null && window.isValid) {
                 EmuCoreNative.surfaceChanged(window)
             }
+            val secondaryWindow = secondarySurface
+            if (secondaryWindow != null && secondaryWindow.isValid) {
+                EmuCoreNative.secondarySurfaceChanged(secondaryWindow)
+            }
         }.onFailure { error ->
             Log.e(TAG, "Unable to start emulation", error)
             _failure.value = RuntimeFailure(error.message ?: "core_start_failed")
@@ -280,6 +285,7 @@ internal object CoreRuntime {
         if (!running) return
         paused = false
         attachSurface(surface, surfaceWidth, surfaceHeight)
+        attachSecondarySurface(secondarySurface)
         runCatching { EmuCoreNative.unPauseEmulation() }
             .onFailure { Log.e(TAG, "Unable to resume emulation", it) }
         startPresentationFrames()
@@ -424,14 +430,17 @@ internal object CoreRuntime {
     fun hasAttachedSurface(value: Surface?, width: Int, height: Int): Boolean =
         surface === value && surfaceWidth == width && surfaceHeight == height
 
-    /** Attaches the pull-out bottom-screen surface; may happen mid-session. */
+    /** Attaches the pull-out or external bottom-screen surface; may happen mid-session. */
     fun attachSecondarySurface(value: Surface?) {
-        if (value == null || !value.isValid) return
-        runCatching { EmuCoreNative.secondarySurfaceChanged(value) }
+        val validSurface = value?.takeIf { it.isValid }
+        secondarySurface = validSurface
+        if (validSurface == null) return
+        runCatching { EmuCoreNative.secondarySurfaceChanged(validSurface) }
             .onFailure { Log.e(TAG, "Unable to attach the secondary surface", it) }
     }
 
     fun detachSecondarySurface() {
+        secondarySurface = null
         runCatching { EmuCoreNative.secondarySurfaceDestroyed() }
             .onFailure { Log.e(TAG, "Unable to detach the secondary surface", it) }
     }

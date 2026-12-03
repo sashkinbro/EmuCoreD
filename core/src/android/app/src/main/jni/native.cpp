@@ -694,16 +694,21 @@ void Java_com_sbro_emucored_core_EmuCoreNative_secondarySurfaceDestroyed(
     JNIEnv* env, [[maybe_unused]] jobject obj) {
     std::scoped_lock lock(surface_mutex);
 
+    auto& system = Core::System::GetInstance();
+
+    // Clear the window's surface pointer and tear down any secondary swapchain
+    // before releasing the ANativeWindow handle so Vulkan never destroys a
+    // surface after Android invalidates the underlying BufferQueue.
+    if (secondary_window) {
+        secondary_window->OnSurfaceChanged(nullptr);
+    }
+    if (system.IsPoweredOn()) {
+        system.GPU().Renderer().NotifySurfaceChanged(true);
+    }
+
     if (s_secondary_surface != nullptr) {
         ANativeWindow_release(s_secondary_surface);
         s_secondary_surface = nullptr;
-    }
-
-    // Clear the window's surface pointer but keep the presenter alive: the
-    // frontend can re-attach a surface later (panel closed and re-opened)
-    // and the renderer skips the secondary window while it has no surface.
-    if (secondary_window) {
-        secondary_window->OnSurfaceChanged(nullptr);
     }
 
     LOG_INFO(Frontend, "Secondary Surface Destroyed");

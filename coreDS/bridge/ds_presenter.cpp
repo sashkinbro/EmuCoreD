@@ -125,7 +125,8 @@ void DsPresenter::DestroyContextLocked() {
         eglMakeCurrent(display_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         if (surface_ != EGL_NO_SURFACE) eglDestroySurface(display_, surface_);
         if (context_ != EGL_NO_CONTEXT) eglDestroyContext(display_, context_);
-        eglTerminate(display_);
+        // EGL_DEFAULT_DISPLAY is shared process-wide across primary and secondary
+        // presenters; terminating it here would invalidate the other presenter's context.
     }
     display_ = EGL_NO_DISPLAY;
     context_ = EGL_NO_CONTEXT;

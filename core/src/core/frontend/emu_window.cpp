@@ -192,7 +192,8 @@ void EmuWindow::UpdateCurrentFramebufferLayout(u32 width, u32 height, bool is_po
 
     const Settings::PortraitLayoutOption portrait_layout_option =
         Settings::values.portrait_layout_option.GetValue();
-    const auto min_size = is_portrait_mode
+    const bool single_screen_layout = layout_option == Settings::LayoutOption::SingleScreen;
+    const auto min_size = (is_portrait_mode && !single_screen_layout)
                               ? Layout::GetMinimumSizeFromPortraitLayout()
                               : Layout::GetMinimumSizeFromLayout(
                                     layout_option, Settings::values.upright_screen.GetValue());
@@ -202,7 +203,10 @@ void EmuWindow::UpdateCurrentFramebufferLayout(u32 width, u32 height, bool is_po
     if (render_full_stereo) {
         width = width / 2;
     }
-    if (is_portrait_mode) {
+    if (single_screen_layout) {
+        layout = Layout::SingleFrameLayout(width, height, Settings::values.swap_screen.GetValue(),
+                                           Settings::values.upright_screen.GetValue());
+    } else if (is_portrait_mode) {
         switch (portrait_layout_option) {
         case Settings::PortraitLayoutOption::PortraitTopFullWidth:
             layout = Layout::PortraitTopFullFrameLayout(width, height,

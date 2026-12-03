@@ -1166,15 +1166,20 @@ void RendererVulkan::SwapBuffers() {
 #endif
 
 #ifdef ANDROID
-    if (secondary_window && secondary_window->GetWindowInfo().render_surface) {
-        const auto& secondary_layout = secondary_window->GetFramebufferLayout();
-        if (!secondary_present_window_ptr) {
-            secondary_present_window_ptr = std::make_unique<PresentWindow>(
-                *secondary_window, instance, scheduler, IsLowRefreshRate());
+    {
+        std::scoped_lock lock{secondary_present_mutex};
+        if (secondary_window && secondary_window->GetWindowInfo().render_surface) {
+            const auto& secondary_layout = secondary_window->GetFramebufferLayout();
+            if (!secondary_present_window_ptr) {
+                secondary_present_window_ptr = std::make_unique<PresentWindow>(
+                    *secondary_window, instance, scheduler, IsLowRefreshRate());
+            }
+            isSecondaryWindow = true;
+            RenderToWindow(*secondary_present_window_ptr, secondary_layout, false);
+            secondary_window->PollEvents();
+        } else {
+            secondary_present_window_ptr.reset();
         }
-        isSecondaryWindow = true;
-        RenderToWindow(*secondary_present_window_ptr, secondary_layout, false);
-        secondary_window->PollEvents();
     }
 #endif
     if (!screenRendered) {
@@ -1499,9 +1504,8 @@ bool RendererVulkan::TryRenderScreenshotWithHostMemory() {
 
 void RendererVulkan::NotifySurfaceChanged(bool is_second_window) {
     if (is_second_window) {
-        if (secondary_present_window_ptr) {
-            secondary_present_window_ptr->NotifySurfaceChanged();
-        }
+        std::scoped_lock lock{secondary_present_mutex};
+        secondary_present_window_ptr.reset();
     } else {
         main_present_window.NotifySurfaceChanged();
     }

@@ -2482,4 +2482,34 @@
     <string name="nintendoui_touch_tip_3">Tekan lama game atau slot untuk opsi dan hapus.</string>
     <string name="nintendoui_touch_tip_4">Ketuk dua jari di mana saja untuk kembali.</string>
     <string name="nintendoui_yes">Ya</string>
+    <string name="settings_external_display">Layar fisik kedua</string>
+    <string name="settings_external_display_desc">Gunakan layar kedua fisik yang terhubung secara otomatis untuk DS &amp; 3DS.</string>
+    <string name="settings_external_display_auto">Otomatis</string>
+    <string name="settings_external_display_off">Mati</string>
+    <string name="settings_external_display_connected">Terhubung: %1$s</string>
+    <string name="settings_external_display_not_connected">Layar eksternal tidak terdeteksi</string>
+
+    <string name="settings_dual_screen_tab">Layar kedua</string>
+    <string name="settings_dual_screen_status_section">Layar terhubung</string>
+    <string name="settings_dual_screen_status_desc">Pengaturan layar ganda otomatis aktif saat layar ini digunakan.</string>
+    <string name="settings_dual_screen_ds_section">DS &amp; 3DS</string>
+    <string name="settings_dual_screen_ds_note">Menampilkan layar atas dan bawah di masing-masing layar serta menjaga sentuhan tetap sinkron saat ditukar.</string>
+    <string name="settings_dual_screen_other_section">Konsol lainnya</string>
+    <string name="settings_companion_display_mode">Layar pendamping</string>
+    <string name="settings_companion_display_mode_desc">Pilih apa yang ditampilkan di layar kedua untuk konsol satu layar.</string>
+    <string name="settings_companion_mode_dashboard">Dasbor</string>
+    <string name="settings_companion_mode_info">Info &amp; statistik</string>
+    <string name="settings_companion_mode_off">Mati</string>
+    <string name="settings_companion_show_performance">Tampilkan statistik performa</string>
+    <string name="settings_companion_show_performance_desc">Tampilkan FPS, kecepatan, dan waktu sesi secara langsung di layar kedua.</string>
+    <string name="settings_companion_mode_dashboard_note">Menampilkan slot simpan, tindakan cepat, dan statistik opsional di layar kedua.</string>
+    <string name="settings_companion_mode_info_note">Menampilkan sampul game dan statistik sesi tanpa tombol—cocok untuk monitor eksternal atau TV.</string>
+    <string name="settings_companion_mode_off_note">Membiarkan layar kedua nonaktif saat memainkan konsol satu layar.</string>
+    <string name="companion_slot_label">Slot %1$d</string>
+    <string name="companion_status_running">Berjalan</string>
+    <string name="companion_status_paused">Dijeda</string>
+    <string name="companion_sound_on">Suara aktif</string>
+    <string name="companion_sound_muted">Bisukan</string>
+    <string name="companion_speed_normal">Kecepatan 1×</string>
+    <string name="companion_speed_fast">Tanpa batas</string>
 </resources>

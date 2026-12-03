@@ -2468,4 +2468,34 @@
     <string name="nintendoui_touch_tip_3">Seçenekler ve silme için bir oyuna veya yuvaya uzun basın.</string>
     <string name="nintendoui_touch_tip_4">Önceki ekrana dönmek için iki parmakla dokunun.</string>
     <string name="nintendoui_yes">Evet</string>
+    <string name="settings_external_display">İkinci fiziksel ekran</string>
+    <string name="settings_external_display_desc">DS ve 3DS için bağlı ikinci fiziksel ekranı otomatik olarak kullan.</string>
+    <string name="settings_external_display_auto">Otomatik</string>
+    <string name="settings_external_display_off">Kapalı</string>
+    <string name="settings_external_display_connected">Bağlı: %1$s</string>
+    <string name="settings_external_display_not_connected">Harici ekran algılanmadı</string>
+
+    <string name="settings_dual_screen_tab">İkinci ekran</string>
+    <string name="settings_dual_screen_status_section">Bağlı ekran</string>
+    <string name="settings_dual_screen_status_desc">Bu ekran etkinken çift ekran ayarları otomatik olarak uygulanır.</string>
+    <string name="settings_dual_screen_ds_section">DS ve 3DS</string>
+    <string name="settings_dual_screen_ds_note">Üst ve alt ekranları iki ekrana böler ve yer değiştirildiğinde dokunmayı senkronize tutar.</string>
+    <string name="settings_dual_screen_other_section">Diğer konsollar</string>
+    <string name="settings_companion_display_mode">Yardımcı ekran</string>
+    <string name="settings_companion_display_mode_desc">Tek ekranlı konsollar için ikinci ekranda ne gösterileceğini seçin.</string>
+    <string name="settings_companion_mode_dashboard">Kontrol paneli</string>
+    <string name="settings_companion_mode_info">Bilgi ve istatistik</string>
+    <string name="settings_companion_mode_off">Kapalı</string>
+    <string name="settings_companion_show_performance">Performans verilerini göster</string>
+    <string name="settings_companion_show_performance_desc">İkinci ekranda canlı FPS, hız ve oturum süresini gösterir.</string>
+    <string name="settings_companion_mode_dashboard_note">İkinci ekranda kayıt yuvaları, hızlı işlemler ve isteğe bağlı performans bilgisi gösterir.</string>
+    <string name="settings_companion_mode_info_note">Düğmeler olmadan oyun kapağı ve canlı istatistikleri gösterir — harici monitör veya TV için idealdir.</string>
+    <string name="settings_companion_mode_off_note">Tek ekranlı konsollarda ikinci ekranı devre dışı bırakır.</string>
+    <string name="companion_slot_label">Yuva %1$d</string>
+    <string name="companion_status_running">Çalışıyor</string>
+    <string name="companion_status_paused">Duraklatıldı</string>
+    <string name="companion_sound_on">Ses açık</string>
+    <string name="companion_sound_muted">Sessiz</string>
+    <string name="companion_speed_normal">1× Hız</string>
+    <string name="companion_speed_fast">Sınırsız</string>
 </resources>

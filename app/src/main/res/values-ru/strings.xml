@@ -1796,6 +1796,12 @@
     <string name="settings_second_screen_panel">Выдвижная нижняя панель</string>
     <string name="settings_second_screen_width">Ширина панели</string>
     <string name="settings_second_screen_swap_now">Поменять экраны местами</string>
+    <string name="settings_external_display">Второй физический экран</string>
+    <string name="settings_external_display_desc">Автоматически использовать подключённый второй дисплей для DS и 3DS.</string>
+    <string name="settings_external_display_auto">Авто</string>
+    <string name="settings_external_display_off">Выкл.</string>
+    <string name="settings_external_display_connected">Подключён: %1$s</string>
+    <string name="settings_external_display_not_connected">Внешний экран не обнаружен</string>
     <string name="settings_second_screen_floating">Плавающее окно</string>
     <string name="emulation_second_screen_hide">Скрыть панель</string>
     <string name="settings_core_label_region_free_patch">Патч без региональных ограничений</string>
@@ -2471,4 +2477,28 @@
     <string name="nintendoui_touch_tip_3">Долгое нажатие на игре или слоте открывает опции и удаление.</string>
     <string name="nintendoui_touch_tip_4">Коснитесь двумя пальцами, чтобы вернуться назад.</string>
     <string name="nintendoui_yes">Да</string>
+
+    <string name="settings_dual_screen_tab">Второй экран</string>
+    <string name="settings_dual_screen_status_section">Подключённый дисплей</string>
+    <string name="settings_dual_screen_status_desc">Настройки двух экранов применяются автоматически, пока этот дисплей активен.</string>
+    <string name="settings_dual_screen_ds_section">DS и 3DS</string>
+    <string name="settings_dual_screen_ds_note">Выводит верхний и нижний экраны на разные дисплеи и сохраняет синхронизацию сенсора при смене экранов местами.</string>
+    <string name="settings_dual_screen_other_section">Другие консоли</string>
+    <string name="settings_companion_display_mode">Вспомогательный экран</string>
+    <string name="settings_companion_display_mode_desc">Выберите, что показывать на втором экране для одноэкранных консолей.</string>
+    <string name="settings_companion_mode_dashboard">Панель управления</string>
+    <string name="settings_companion_mode_info">Инфо и статистика</string>
+    <string name="settings_companion_mode_off">Выкл</string>
+    <string name="settings_companion_show_performance">Показывать производительность</string>
+    <string name="settings_companion_show_performance_desc">Отображать FPS, скорость эмуляции и время сессии на втором экране.</string>
+    <string name="settings_companion_mode_dashboard_note">Показывает слоты сохранений, быстрые действия и статистику на втором экране.</string>
+    <string name="settings_companion_mode_info_note">Показывает обложку игры и статистику в реальном времени без кнопок — удобно для мониторов и ТВ.</string>
+    <string name="settings_companion_mode_off_note">Не использовать второй экран при запуске одноэкранных консолей.</string>
+    <string name="companion_slot_label">Слот %1$d</string>
+    <string name="companion_status_running">Работает</string>
+    <string name="companion_status_paused">Пауза</string>
+    <string name="companion_sound_on">Звук вкл.</string>
+    <string name="companion_sound_muted">Без звука</string>
+    <string name="companion_speed_normal">1× Скорость</string>
+    <string name="companion_speed_fast">Без лимита</string>
 </resources>

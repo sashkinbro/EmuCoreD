@@ -13,6 +13,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import android.view.Display
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -288,6 +289,8 @@ import com.sbro.emucored.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucored.ui.common.tvFocusGroup
 import com.sbro.emucored.ui.common.tvGamepadFocusableCard
 import com.sbro.emucored.ui.customization.HomeBackgroundMedia
+import com.sbro.emucored.ui.emulation.formatSecondaryDisplaySummary
+import com.sbro.emucored.ui.emulation.rememberSecondaryDisplay
 import com.sbro.emucored.ui.home.calculateHomeGridColumnCount
 import com.sbro.emucored.ui.profile.CloudProfilesDialog
 import com.sbro.emucored.ui.theme.ScreenHorizontalPadding
@@ -328,12 +331,14 @@ fun SettingsScreen(
     val topInset = appScreenTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val horizontalSystemBarPadding = navigationBarsHorizontalPaddingValues()
+    val secondaryDisplay = rememberSecondaryDisplay()
+    val hasSecondaryDisplay = secondaryDisplay != null
     var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab.toSettingsTab()) }
     var selectedPlatformId by rememberSaveable(initialTab) {
         mutableStateOf(if (initialTab.isDsSettingsLink() || DsSession.isActive) ConsolePlatform.NDS.id else ConsolePlatform.N3DS.id)
     }
     val selectedPlatform = ConsolePlatform.fromId(selectedPlatformId) ?: ConsolePlatform.N3DS
-    val activeTab = ConsoleSettingsPolicy.normalizeCategory(selectedPlatform, selectedTab)
+    val activeTab = ConsoleSettingsPolicy.normalizeCategory(selectedPlatform, selectedTab, hasSecondaryDisplay)
     val pendingGamepadActionId = remember { mutableStateOf<String?>(null) }
     var pendingGamepadPadIndex by rememberSaveable { mutableIntStateOf(0) }
     var showGamepadAssignmentDialog by rememberSaveable { mutableStateOf(false) }
@@ -460,7 +465,9 @@ fun SettingsScreen(
         }
     )
     val openLanguageSheet = rememberDebouncedClick(onClick = { onOpenLanguageScreen?.invoke() })
-    val settingsTabs = remember(selectedPlatform) { ConsoleSettingsPolicy.categories(selectedPlatform) }
+    val settingsTabs = remember(selectedPlatform, hasSecondaryDisplay) {
+        ConsoleSettingsPolicy.categories(selectedPlatform, hasSecondaryDisplay)
+    }
     fun selectRelativeTab(offset: Int) {
         val currentIndex = settingsTabs.indexOf(selectedTab).coerceAtLeast(0)
         selectedTab = settingsTabs[(currentIndex + offset + settingsTabs.size) % settingsTabs.size]
@@ -592,7 +599,7 @@ fun SettingsScreen(
                 StickyTabHeader(showDivider = settingsTabsPinned) {
                     ConsoleSelector(selectedPlatform) { platform ->
                         selectedPlatformId = platform.id
-                        selectedTab = ConsoleSettingsPolicy.normalizeCategory(platform, selectedTab)
+                        selectedTab = ConsoleSettingsPolicy.normalizeCategory(platform, selectedTab, hasSecondaryDisplay)
                         searchQuery = ""
                     }
                     SettingsTabRow(
@@ -612,6 +619,7 @@ fun SettingsScreen(
                 uiState = uiState,
                 platform = selectedPlatform,
                 selectedTab = activeTab,
+                secondaryDisplay = secondaryDisplay,
                 context = context,
                 launchGamePicker = launchGamePicker,
                 openEmulatorDataLocationDialog = openEmulatorDataLocationDialog,
@@ -1141,6 +1149,7 @@ private fun SettingsContent(
     uiState: SettingsUiState,
     platform: ConsolePlatform,
     selectedTab: SettingsTab,
+    secondaryDisplay: Display?,
     searchQuery: String,
     context: android.content.Context,
     launchGamePicker: () -> Unit,
@@ -1186,7 +1195,7 @@ private fun SettingsContent(
     val ignoredGamepadDevices by GamepadManager.ignoredGamepadDevicesState.collectAsState()
     val defaults = remember { SettingsSnapshot() }
     val overlayDefaults = remember { OverlayLayoutSnapshot() }
-    val searchEntries = rememberSettingsSearchEntries(platform, uiState.dsRenderer)
+    val searchEntries = rememberSettingsSearchEntries(platform, uiState.dsRenderer, secondaryDisplay != null)
     val floatingQuickActionsEnabled by viewModel.floatingQuickActionsEnabled.collectAsState()
     val orientationLock by viewModel.orientationLock.collectAsState()
     val emulationAllowsBothOrientations by viewModel.emulationAllowsBothOrientations.collectAsState()
@@ -2304,6 +2313,10 @@ private fun SettingsContent(
                         }
                     }
 
+                }
+
+                SettingsTab.DualScreen -> {
+                    DualScreenSettingsTabContent(secondaryDisplay = secondaryDisplay)
                 }
 
                 SettingsTab.Emulation -> {
@@ -4339,10 +4352,14 @@ private data class SettingsSearchEntry(
 )
 
 @Composable
-private fun rememberSettingsSearchEntries(platform: ConsolePlatform, dsRenderer: Int): List<SettingsSearchEntry> {
+private fun rememberSettingsSearchEntries(
+    platform: ConsolePlatform,
+    dsRenderer: Int,
+    hasSecondaryDisplay: Boolean
+): List<SettingsSearchEntry> {
     @Composable
     fun entry(tab: SettingsTab, @StringRes titleRes: Int): SettingsSearchEntry? {
-        if (tab !in ConsoleSettingsPolicy.categories(platform)) return null
+        if (tab !in ConsoleSettingsPolicy.categories(platform, hasSecondaryDisplay)) return null
         if (platform !in setOf(ConsolePlatform.N3DS, ConsolePlatform.NDS) &&
             tab in setOf(SettingsTab.Graphics, SettingsTab.Audio)) return null
         if (platform == ConsolePlatform.NDS && dsRenderer == 13 && titleRes == R.string.settings_upscale) return null
@@ -4447,7 +4464,11 @@ private fun rememberSettingsSearchEntries(platform: ConsolePlatform, dsRenderer:
         entry(SettingsTab.Emulation, R.string.settings_fps_overlay_position),
         entry(SettingsTab.Emulation, R.string.settings_fps_overlay_scale),
         entry(SettingsTab.Emulation, R.string.settings_fps_overlay_metrics),
-        entry(SettingsTab.Updates, R.string.settings_updates_tab)
+        entry(SettingsTab.Updates, R.string.settings_updates_tab),
+        entry(SettingsTab.DualScreen, R.string.settings_dual_screen_tab),
+        entry(SettingsTab.DualScreen, R.string.settings_external_display),
+        entry(SettingsTab.DualScreen, R.string.settings_companion_display_mode),
+        entry(SettingsTab.DualScreen, R.string.settings_companion_show_performance)
     )
     return legacy + CoreOptionSchema.options(platform).map { option ->
         SettingsSearchEntry(option.category, coreOptionTitle(option), option.category.label())
@@ -5633,6 +5654,124 @@ private fun SideArtworkPicker(
 }
 
 @Composable
+private fun DualScreenSettingsTabContent(secondaryDisplay: Display?) {
+    val context = LocalContext.current
+    val preferences = remember(context) { AppPreferences(context) }
+    val scope = rememberCoroutineScope()
+    val externalDisplayMode by preferences.externalDisplayMode.collectAsState(
+        initial = AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO
+    )
+    val companionDisplayMode by preferences.companionDisplayMode.collectAsState(
+        initial = AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD
+    )
+    val companionShowPerformance by preferences.companionShowPerformance.collectAsState(
+        initial = true
+    )
+    val displaySummary = secondaryDisplay?.let(::formatSecondaryDisplaySummary)
+        ?: stringResource(R.string.settings_external_display_not_connected)
+
+    SettingsSection(title = stringResource(R.string.settings_dual_screen_status_section)) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            shape = neonShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(neonShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.OndemandVideo,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = displaySummary,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_dual_screen_status_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+
+    SettingsSection(title = stringResource(R.string.settings_dual_screen_ds_section)) {
+        ChoiceSection(
+            title = stringResource(R.string.settings_external_display),
+            options = listOf(
+                AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO to stringResource(R.string.settings_external_display_auto),
+                AppPreferences.EXTERNAL_DISPLAY_MODE_OFF to stringResource(R.string.settings_external_display_off)
+            ),
+            selectedValue = externalDisplayMode,
+            onSelect = { scope.launch { preferences.setExternalDisplayMode(it) } },
+            helpText = stringResource(R.string.settings_external_display_desc),
+            onResetToDefault = {
+                scope.launch { preferences.setExternalDisplayMode(AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO) }
+            }
+        )
+        SettingsInlineNote(stringResource(R.string.settings_dual_screen_ds_note))
+    }
+
+    SettingsSection(title = stringResource(R.string.settings_dual_screen_other_section)) {
+        ChoiceSection(
+            title = stringResource(R.string.settings_companion_display_mode),
+            options = listOf(
+                AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD to stringResource(R.string.settings_companion_mode_dashboard),
+                AppPreferences.COMPANION_DISPLAY_MODE_INFO to stringResource(R.string.settings_companion_mode_info),
+                AppPreferences.COMPANION_DISPLAY_MODE_OFF to stringResource(R.string.settings_companion_mode_off)
+            ),
+            selectedValue = companionDisplayMode,
+            onSelect = { scope.launch { preferences.setCompanionDisplayMode(it) } },
+            helpText = stringResource(R.string.settings_companion_display_mode_desc),
+            onResetToDefault = {
+                scope.launch { preferences.setCompanionDisplayMode(AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD) }
+            }
+        )
+        ToggleItem(
+            icon = Icons.Rounded.Speed,
+            title = stringResource(R.string.settings_companion_show_performance),
+            subtitle = stringResource(R.string.settings_companion_show_performance_desc),
+            checked = companionShowPerformance,
+            onCheckedChange = { enabled ->
+                scope.launch { preferences.setCompanionShowPerformance(enabled) }
+            },
+            enabled = companionDisplayMode != AppPreferences.COMPANION_DISPLAY_MODE_OFF,
+            onResetToDefault = {
+                scope.launch { preferences.setCompanionShowPerformance(true) }
+            }
+        )
+        SettingsInlineNote(
+            stringResource(
+                when (companionDisplayMode) {
+                    AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD -> R.string.settings_companion_mode_dashboard_note
+                    AppPreferences.COMPANION_DISPLAY_MODE_INFO -> R.string.settings_companion_mode_info_note
+                    else -> R.string.settings_companion_mode_off_note
+                }
+            )
+        )
+    }
+}
+
+@Composable
 internal fun ChoiceSection(
     title: String,
     options: List<Pair<Int, String>>,
@@ -6757,6 +6896,7 @@ private fun SettingsTab.label(): String {
     return when (this) {
         SettingsTab.General -> stringResource(R.string.settings_general_tab)
         SettingsTab.Graphics -> stringResource(R.string.settings_graphics_tab)
+        SettingsTab.DualScreen -> stringResource(R.string.settings_dual_screen_tab)
         SettingsTab.Customization -> stringResource(R.string.settings_customization_tab)
         SettingsTab.GameMenu -> stringResource(R.string.settings_game_menu_tab)
         SettingsTab.Audio -> stringResource(R.string.settings_audio_tab)
@@ -6774,6 +6914,7 @@ private fun SettingsTab.icon(): ImageVector {
     return when (this) {
         SettingsTab.General -> Icons.Rounded.Tune
         SettingsTab.Graphics -> Icons.Rounded.Wallpaper
+        SettingsTab.DualScreen -> Icons.Rounded.OndemandVideo
         SettingsTab.Customization -> Icons.Rounded.Palette
         SettingsTab.GameMenu -> Icons.Rounded.MoreVert
         SettingsTab.Audio -> Icons.AutoMirrored.Rounded.VolumeUp
@@ -6795,6 +6936,7 @@ private fun String.toSettingsTab(): SettingsTab {
         "multiplayer", "network", "netplay", "room", "rooms" -> SettingsTab.Multiplayer
         "controls" -> SettingsTab.Controls
         "graphics", "video", "renderer", "display" -> SettingsTab.Graphics
+        "dual_screen", "dual-screen", "second_display", "second-display", "external_display" -> SettingsTab.DualScreen
         "ds", "nds", "nintendo_ds", "nintendo-ds" -> SettingsTab.Graphics
         "paths", "files", "memorycards", "memory_cards", "memory-cards", "memcards", "covers",
         "cover-art", "cover_art", "data_transfer", "transfer", "backup", "data-transfer", "library" -> SettingsTab.Library

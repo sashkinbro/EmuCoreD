@@ -2467,4 +2467,34 @@
     <string name="nintendoui_touch_tip_3">게임이나 슬롯을 길게 눌러 옵션 및 삭제를 여세요.</string>
     <string name="nintendoui_touch_tip_4">아무 곳이나 두 손가락으로 탭하면 이전 화면으로 돌아갑니다.</string>
     <string name="nintendoui_yes">예</string>
+    <string name="settings_external_display">외부 물리적 화면</string>
+    <string name="settings_external_display_desc">DS 및 3DS에서 연결된 두 번째 디스플레이를 자동으로 사용합니다.</string>
+    <string name="settings_external_display_auto">자동</string>
+    <string name="settings_external_display_off">끔</string>
+    <string name="settings_external_display_connected">연결됨: %1$s</string>
+    <string name="settings_external_display_not_connected">외부 디스플레이가 감지되지 않음</string>
+
+    <string name="settings_dual_screen_tab">보조 화면</string>
+    <string name="settings_dual_screen_status_section">연결된 디스플레이</string>
+    <string name="settings_dual_screen_status_desc">이 디스플레이가 활성화되면 듀얼 스크린 설정이 자동으로 적용됩니다.</string>
+    <string name="settings_dual_screen_ds_section">DS 및 3DS</string>
+    <string name="settings_dual_screen_ds_note">상단·하단 화면을 두 디스플레이에 나누어 표시하며 화면을 전환해도 터치 입력을 정확히 동기화합니다.</string>
+    <string name="settings_dual_screen_other_section">기타 콘솔</string>
+    <string name="settings_companion_display_mode">보조 화면 모드</string>
+    <string name="settings_companion_display_mode_desc">단일 화면 콘솔 실행 시 보조 화면에 표시할 내용을 선택합니다.</string>
+    <string name="settings_companion_mode_dashboard">대시보드</string>
+    <string name="settings_companion_mode_info">정보 및 통계</string>
+    <string name="settings_companion_mode_off">끔</string>
+    <string name="settings_companion_show_performance">성능 통계 표시</string>
+    <string name="settings_companion_show_performance_desc">보조 화면에 실시간 FPS, 속도 및 플레이 시간을 표시합니다.</string>
+    <string name="settings_companion_mode_dashboard_note">보조 화면에 저장 슬롯, 빠른 작업 및 선택적 성능 통계를 표시합니다.</string>
+    <string name="settings_companion_mode_info_note">버튼 없이 게임 아트워크와 실시간 세션 통계를 표시합니다 — 외부 모니터나 TV에 적합합니다.</string>
+    <string name="settings_companion_mode_off_note">단일 화면 콘솔을 플레이할 때 보조 화면을 비활성 상태로 둡니다.</string>
+    <string name="companion_slot_label">슬롯 %1$d</string>
+    <string name="companion_status_running">실행 중</string>
+    <string name="companion_status_paused">일시정지됨</string>
+    <string name="companion_sound_on">소리 켜짐</string>
+    <string name="companion_sound_muted">음소거</string>
+    <string name="companion_speed_normal">1× 속도</string>
+    <string name="companion_speed_fast">제한 없음</string>
 </resources>

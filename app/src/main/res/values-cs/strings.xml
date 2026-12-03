@@ -2489,4 +2489,34 @@
     <string name="nintendoui_touch_tip_3">Dlouhým podržením hry nebo pozice otevřete možnosti.</string>
     <string name="nintendoui_touch_tip_4">Klepnutím dvěma prsty se vrátíte zpět.</string>
     <string name="nintendoui_yes">Ano</string>
+    <string name="settings_external_display">Externí fyzický displej</string>
+    <string name="settings_external_display_desc">Automaticky použít připojený druhý displej pro DS a 3DS.</string>
+    <string name="settings_external_display_auto">Auto</string>
+    <string name="settings_external_display_off">Vypnuto</string>
+    <string name="settings_external_display_connected">Připojeno: %1$s</string>
+    <string name="settings_external_display_not_connected">Externí displej nebyl zjištěn</string>
+
+    <string name="settings_dual_screen_tab">Druhý displej</string>
+    <string name="settings_dual_screen_status_section">Připojený displej</string>
+    <string name="settings_dual_screen_status_desc">Nastavení dvou obrazovek se použijí automaticky, kdykoli je tento displej aktivní.</string>
+    <string name="settings_dual_screen_ds_section">DS a 3DS</string>
+    <string name="settings_dual_screen_ds_note">Rozdělí horní a dolní obrazovku na oba displeje a po prohození zachová přesné dotykové ovládání.</string>
+    <string name="settings_dual_screen_other_section">Ostatní konzole</string>
+    <string name="settings_companion_display_mode">Doprovodný displej</string>
+    <string name="settings_companion_display_mode_desc">Vyberte, co se zobrazí na druhém displeji u konzolí s jednou obrazovkou.</string>
+    <string name="settings_companion_mode_dashboard">Ovládací panel</string>
+    <string name="settings_companion_mode_info">Informace a statistiky</string>
+    <string name="settings_companion_mode_off">Vypnuto</string>
+    <string name="settings_companion_show_performance">Zobrazit statistiky výkonu</string>
+    <string name="settings_companion_show_performance_desc">Zobrazovat aktuální FPS, rychlost a čas relace na druhém displeji.</string>
+    <string name="settings_companion_mode_dashboard_note">Na druhém displeji zobrazí pozice uložení, rychlé akce a volitelné statistiky.</string>
+    <string name="settings_companion_mode_info_note">Zobrazí obal hry a živé statistiky bez tlačítek — ideální pro externí monitory nebo TV.</string>
+    <string name="settings_companion_mode_off_note">Při hraní na konzolích s jednou obrazovkou nechá druhý displej neaktivní.</string>
+    <string name="companion_slot_label">Pozice %1$d</string>
+    <string name="companion_status_running">Běží</string>
+    <string name="companion_status_paused">Pozastaveno</string>
+    <string name="companion_sound_on">Zvuk zap.</string>
+    <string name="companion_sound_muted">Ztlumeno</string>
+    <string name="companion_speed_normal">Rychlost 1×</string>
+    <string name="companion_speed_fast">Bez limitu</string>
 </resources>

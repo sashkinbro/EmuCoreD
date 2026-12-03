@@ -2467,4 +2467,34 @@
     <string name="nintendoui_touch_tip_3">ゲームやスロットを長押しするとオプションと削除が開きます。</string>
     <string name="nintendoui_touch_tip_4">2本指でタップすると前の画面に戻ります。</string>
     <string name="nintendoui_yes">はい</string>
+    <string name="settings_external_display">外部セカンドディスプレイ</string>
+    <string name="settings_external_display_desc">DS・3DSで接続されたセカンドディスプレイを自動的に使用します。</string>
+    <string name="settings_external_display_auto">自動</string>
+    <string name="settings_external_display_off">オフ</string>
+    <string name="settings_external_display_connected">接続済み: %1$s</string>
+    <string name="settings_external_display_not_connected">外部ディスプレイが検出されません</string>
+
+    <string name="settings_dual_screen_tab">サブディスプレイ</string>
+    <string name="settings_dual_screen_status_section">接続中のディスプレイ</string>
+    <string name="settings_dual_screen_status_desc">このディスプレイが有効な間、デュアルスクリーン設定が自動的に適用されます。</string>
+    <string name="settings_dual_screen_ds_section">DS・3DS</string>
+    <string name="settings_dual_screen_ds_note">上画面と下画面を2つのディスプレイに振り分け、画面入れ替え時もタッチ操作を正しく同期します。</string>
+    <string name="settings_dual_screen_other_section">その他の機種</string>
+    <string name="settings_companion_display_mode">コンパニオン表示</string>
+    <string name="settings_companion_display_mode_desc">1画面のゲーム機でサブディスプレイに表示する内容を選択します。</string>
+    <string name="settings_companion_mode_dashboard">ダッシュボード</string>
+    <string name="settings_companion_mode_info">情報と統計</string>
+    <string name="settings_companion_mode_off">オフ</string>
+    <string name="settings_companion_show_performance">パフォーマンス統計を表示</string>
+    <string name="settings_companion_show_performance_desc">サブディスプレイにFPS、動作速度、プレイ時間をリアルタイム表示します。</string>
+    <string name="settings_companion_mode_dashboard_note">サブディスプレイにセーブスロット、クイック操作、パフォーマンス情報を表示します。</string>
+    <string name="settings_companion_mode_info_note">操作ボタンなしでゲームアートと統計情報を表示します（外部モニターやテレビ向け）。</string>
+    <string name="settings_companion_mode_off_note">1画面のゲーム機ではサブディスプレイを使用しません。</string>
+    <string name="companion_slot_label">スロット %1$d</string>
+    <string name="companion_status_running">実行中</string>
+    <string name="companion_status_paused">一時停止</string>
+    <string name="companion_sound_on">音声オン</string>
+    <string name="companion_sound_muted">消音</string>
+    <string name="companion_speed_normal">1× 速度</string>
+    <string name="companion_speed_fast">無制限</string>
 </resources>

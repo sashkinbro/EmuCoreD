@@ -957,8 +957,15 @@ void DsEmulator::SetScreenLayout(int mode) {
     } else {
         DetachVulkanSecondarySurfaceLocked();
     }
-    if (secondary_presenter_) {
-        secondary_presenter_->SetSurface(!surface_presenter_ ? secondary_window_ : nullptr);
+    if (!surface_presenter_) {
+        if (mode == 1 && secondary_window_) {
+            if (!secondary_presenter_) secondary_presenter_ = std::make_unique<DsPresenter>();
+            secondary_presenter_->SetSurface(secondary_window_);
+        } else if (secondary_presenter_) {
+            secondary_presenter_->SetSurface(nullptr);
+        }
+    } else if (secondary_presenter_) {
+        secondary_presenter_->SetSurface(nullptr);
     }
     {
         std::lock_guard present_lock(vulkan_present_mutex_);

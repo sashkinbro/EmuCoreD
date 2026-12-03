@@ -65,7 +65,8 @@ object DsSession {
         renderScale: Int = 1,
         renderer: Int = DsSettingsPolicy.DEFAULT_RENDERER,
         startPaused: Boolean = false,
-        swapped: Boolean = false
+        swapped: Boolean = false,
+        layout: Int = layoutMode
     ): Boolean {
         if (!EmuCoreDsNative.isLoaded) return false
         if (isActive) return false
@@ -102,6 +103,8 @@ object DsSession {
         com.sbro.emucored.core.GpuDriverRuntime.configureDs(appContext, identityPath, this.renderer == 14)
         EmuCoreDsNative.nativeSetRenderScale(this.renderScale)
         EmuCoreDsNative.nativeSetRenderer(if (this.renderer == 13) 0 else 1)
+        layoutMode = layout.coerceIn(LAYOUT_STACKED, LAYOUT_SIDE_BY_SIDE)
+        EmuCoreDsNative.nativeSetScreenLayout(layoutMode)
         swapScreens = swapped
         EmuCoreDsNative.nativeSetSwapScreens(swapped)
         val started = EmuCoreDsNative.nativeStart(

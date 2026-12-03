@@ -2470,4 +2470,34 @@
     <string name="nintendoui_touch_tip_3">Toque longo em um jogo ou slot para opções e excluir.</string>
     <string name="nintendoui_touch_tip_4">Toque com dois dedos em qualquer lugar para voltar.</string>
     <string name="nintendoui_yes">Sim</string>
+    <string name="settings_external_display">Segundo ecrã físico</string>
+    <string name="settings_external_display_desc">Usar automaticamente um segundo ecrã físico ligado para DS e 3DS.</string>
+    <string name="settings_external_display_auto">Auto</string>
+    <string name="settings_external_display_off">Desligado</string>
+    <string name="settings_external_display_connected">Ligado: %1$s</string>
+    <string name="settings_external_display_not_connected">Nenhum ecrã externo detetado</string>
+
+    <string name="settings_dual_screen_tab">Segunda tela</string>
+    <string name="settings_dual_screen_status_section">Tela conectada</string>
+    <string name="settings_dual_screen_status_desc">As configurações de tela dupla são aplicadas automaticamente sempre que esta tela estiver ativa.</string>
+    <string name="settings_dual_screen_ds_section">DS e 3DS</string>
+    <string name="settings_dual_screen_ds_note">Distribui as telas superior e inferior entre os dois visores e mantém o toque sincronizado ao inverter.</string>
+    <string name="settings_dual_screen_other_section">Outros consoles</string>
+    <string name="settings_companion_display_mode">Tela auxiliar</string>
+    <string name="settings_companion_display_mode_desc">Escolha o que aparece na segunda tela em consoles de tela única.</string>
+    <string name="settings_companion_mode_dashboard">Painel rápido</string>
+    <string name="settings_companion_mode_info">Info e estatísticas</string>
+    <string name="settings_companion_mode_off">Desativado</string>
+    <string name="settings_companion_show_performance">Mostrar estatísticas</string>
+    <string name="settings_companion_show_performance_desc">Exibe FPS, velocidade e tempo de sessão em tempo real na segunda tela.</string>
+    <string name="settings_companion_mode_dashboard_note">Exibe slots de estado, ações rápidas e telemetria opcional na segunda tela.</string>
+    <string name="settings_companion_mode_info_note">Exibe a capa do jogo e dados da sessão sem botões — ideal para monitores externos ou TVs.</string>
+    <string name="settings_companion_mode_off_note">Mantém a segunda tela inativa ao jogar consoles de tela única.</string>
+    <string name="companion_slot_label">Slot %1$d</string>
+    <string name="companion_status_running">Em execução</string>
+    <string name="companion_status_paused">Pausado</string>
+    <string name="companion_sound_on">Som ativado</string>
+    <string name="companion_sound_muted">Sem som</string>
+    <string name="companion_speed_normal">Velocidade 1×</string>
+    <string name="companion_speed_fast">Sem limite</string>
 </resources>

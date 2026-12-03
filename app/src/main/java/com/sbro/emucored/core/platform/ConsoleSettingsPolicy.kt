@@ -1,15 +1,19 @@
 package com.sbro.emucored.core.platform
 
 enum class SettingsCategory {
-    General, Graphics, Controls, Emulation, Audio, Multiplayer, Library, Customization, GameMenu, Updates, Pro, About
+    General, Graphics, DualScreen, Controls, Emulation, Audio, Multiplayer, Library, Customization, GameMenu, Updates, Pro, About
 }
 
 object ConsoleSettingsPolicy {
     private val shared = setOf(SettingsCategory.General, SettingsCategory.Library, SettingsCategory.Customization,
         SettingsCategory.Updates, SettingsCategory.Pro, SettingsCategory.About)
 
-    fun categories(platform: ConsolePlatform): List<SettingsCategory> = SettingsCategory.entries.filter { category ->
+    fun categories(
+        platform: ConsolePlatform,
+        hasSecondaryDisplay: Boolean = false
+    ): List<SettingsCategory> = SettingsCategory.entries.filter { category ->
         when {
+            category == SettingsCategory.DualScreen -> hasSecondaryDisplay
             category in shared -> true
             category == SettingsCategory.Multiplayer -> platform == ConsolePlatform.N3DS
             category == SettingsCategory.Audio -> platform != ConsolePlatform.NDS
@@ -17,6 +21,10 @@ object ConsoleSettingsPolicy {
         }
     }
 
-    fun normalizeCategory(platform: ConsolePlatform, selected: SettingsCategory): SettingsCategory =
-        selected.takeIf { it in categories(platform) } ?: SettingsCategory.General
+    fun normalizeCategory(
+        platform: ConsolePlatform,
+        selected: SettingsCategory,
+        hasSecondaryDisplay: Boolean = false
+    ): SettingsCategory =
+        selected.takeIf { it in categories(platform, hasSecondaryDisplay) } ?: SettingsCategory.General
 }

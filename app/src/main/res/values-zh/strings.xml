@@ -2469,4 +2469,34 @@
     <string name="nintendoui_touch_tip_3">长按游戏或存档槽可打开选项与删除菜单。</string>
     <string name="nintendoui_touch_tip_4">双指轻触任意位置返回上一屏幕。</string>
     <string name="nintendoui_yes">是</string>
+    <string name="settings_external_display">第二物理屏幕</string>
+    <string name="settings_external_display_desc">在 DS 和 3DS 游戏中自动使用已连接的第二块物理屏幕。</string>
+    <string name="settings_external_display_auto">自动</string>
+    <string name="settings_external_display_off">关闭</string>
+    <string name="settings_external_display_connected">已连接：%1$s</string>
+    <string name="settings_external_display_not_connected">未检测到外部屏幕</string>
+
+    <string name="settings_dual_screen_tab">第二螢幕</string>
+    <string name="settings_dual_screen_status_section">已連線顯示器</string>
+    <string name="settings_dual_screen_status_desc">只要此顯示器處於使用中狀態，雙螢幕設定就會自動套用。</string>
+    <string name="settings_dual_screen_ds_section">DS 與 3DS</string>
+    <string name="settings_dual_screen_ds_note">將上下畫面分別輸出至兩個顯示器，並在切換畫面位置時保持觸控精準同步。</string>
+    <string name="settings_dual_screen_other_section">其他主機</string>
+    <string name="settings_companion_display_mode">輔助螢幕</string>
+    <string name="settings_companion_display_mode_desc">選擇遊玩單螢幕主機時第二螢幕顯示的內容。</string>
+    <string name="settings_companion_mode_dashboard">控制面板</string>
+    <string name="settings_companion_mode_info">資訊與統計</string>
+    <string name="settings_companion_mode_off">關閉</string>
+    <string name="settings_companion_show_performance">顯示效能統計</string>
+    <string name="settings_companion_show_performance_desc">在第二螢幕即時顯示 FPS、執行速度與遊玩時間。</string>
+    <string name="settings_companion_mode_dashboard_note">在第二螢幕顯示存檔欄位、快捷操作與選用效能資訊。</string>
+    <string name="settings_companion_mode_info_note">僅顯示遊戲封面與即時統計資訊（無操作按鈕）— 適合外接螢幕或電視。</string>
+    <string name="settings_companion_mode_off_note">遊玩單螢幕主機時讓第二螢幕保持關閉。</string>
+    <string name="companion_slot_label">欄位 %1$d</string>
+    <string name="companion_status_running">執行中</string>
+    <string name="companion_status_paused">已暫停</string>
+    <string name="companion_sound_on">音效開啟</string>
+    <string name="companion_sound_muted">靜音</string>
+    <string name="companion_speed_normal">1× 速度</string>
+    <string name="companion_speed_fast">不限速</string>
 </resources>

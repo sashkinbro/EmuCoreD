@@ -650,7 +650,7 @@ private fun SecondaryScreenSurface(
                                 runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
                             }
                         }
-                        EmulatorBridge.onSecondarySurfaceDestroyed()
+                        EmulatorBridge.onSecondarySurfaceDestroyed(holder.value)
                         holder.value?.let { surface ->
                             holder.value = null
                             runCatching { surface.release() }

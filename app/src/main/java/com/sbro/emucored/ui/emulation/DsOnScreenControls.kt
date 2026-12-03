@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sbro.emucored.core.ds.DsSession
 import kotlin.math.roundToInt
 
 private const val DS_KEY_A = 96
@@ -306,6 +307,7 @@ fun DsTouchscreenLayer(
     enabled: Boolean,
     swapped: Boolean = false,
     framebufferHeight: Int = 386,
+    layoutMode: Int = DsSession.LAYOUT_STACKED,
     onTouch: (x: Int, y: Int, pressed: Boolean) -> Unit
 ) {
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -313,16 +315,41 @@ fun DsTouchscreenLayer(
         modifier = modifier
             .fillMaxSize()
             .onSizeChanged { size = it }
-            .pointerInput(enabled, size, swapped, framebufferHeight) {
+            .pointerInput(enabled, size, swapped, framebufferHeight, layoutMode) {
                 if (!enabled || size.width <= 0 || size.height <= 0) return@pointerInput
                 try {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val point = mapDsTouch(down.position, size, swapped, framebufferHeight)
-                        if (point == null) return@awaitEachGesture
+                        val startPoint = mapDsTouchForLayout(
+                            position = down.position,
+                            size = size,
+                            layoutMode = layoutMode,
+                            swapped = swapped,
+                            framebufferHeight = framebufferHeight,
+                            clampToScreen = false
+                        ) ?: return@awaitEachGesture
                         down.consume()
-                        onTouch(point.x.toInt(), point.y.toInt(), true)
-                        waitForUpOrCancellation()
+                        onTouch(startPoint.x.toInt(), startPoint.y.toInt(), true)
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                change.consume()
+                                break
+                            }
+                            change.consume()
+                            val movePoint = mapDsTouchForLayout(
+                                position = change.position,
+                                size = size,
+                                layoutMode = layoutMode,
+                                swapped = swapped,
+                                framebufferHeight = framebufferHeight,
+                                clampToScreen = true
+                            )
+                            if (movePoint != null) {
+                                onTouch(movePoint.x.toInt(), movePoint.y.toInt(), true)
+                            }
+                        }
                         onTouch(0, 0, false)
                     }
                 } finally {
@@ -332,7 +359,116 @@ fun DsTouchscreenLayer(
     )
 }
 
-internal fun mapDsTouch(position: Offset, size: IntSize, swapped: Boolean, framebufferHeight: Int): Offset? {
+internal fun mapDsTouch(position: Offset, size: IntSize, swapped: Boolean, framebufferHeight: Int): Offset? =
+    mapDsTouchForLayout(
+        position = position,
+        size = size,
+        layoutMode = DsSession.LAYOUT_STACKED,
+        swapped = swapped,
+        framebufferHeight = framebufferHeight,
+        clampToScreen = false
+    )
+
+internal fun mapDsSingleScreenTouch(
+    position: Offset,
+    size: IntSize,
+    clampToScreen: Boolean = false
+): Offset? = mapFitRectTouch(
+    position = position,
+    size = size,
+    contentAspect = 256f / 192f,
+    clampToScreen = clampToScreen
+)
+
+internal fun mapDsTouchForLayout(
+    position: Offset,
+    size: IntSize,
+    layoutMode: Int,
+    swapped: Boolean,
+    framebufferHeight: Int,
+    clampToScreen: Boolean = false
+): Offset? = when (layoutMode) {
+    DsSession.LAYOUT_SEPARATE,
+    DsSession.LAYOUT_TOP_ONLY -> if (swapped) {
+        mapDsSingleScreenTouch(position, size, clampToScreen)
+    } else {
+        null
+    }
+    DsSession.LAYOUT_BOTTOM_ONLY -> if (!swapped) {
+        mapDsSingleScreenTouch(position, size, clampToScreen)
+    } else {
+        null
+    }
+    DsSession.LAYOUT_SIDE_BY_SIDE -> mapSideBySideDsTouch(position, size, swapped, clampToScreen)
+    else -> mapStackedDsTouch(position, size, swapped, framebufferHeight, clampToScreen)
+}
+
+private fun mapFitRectTouch(
+    position: Offset,
+    size: IntSize,
+    contentAspect: Float,
+    clampToScreen: Boolean
+): Offset? {
+    val width = size.width.toFloat()
+    val height = size.height.toFloat()
+    if (width <= 0f || height <= 0f) return null
+    var contentWidth = width
+    var contentHeight = width / contentAspect
+    if (contentHeight > height) {
+        contentHeight = height
+        contentWidth = height * contentAspect
+    }
+    val left = (width - contentWidth) / 2f
+    val top = (height - contentHeight) / 2f
+    if (!clampToScreen &&
+        (position.x < left || position.x >= left + contentWidth ||
+            position.y < top || position.y >= top + contentHeight)
+    ) {
+        return null
+    }
+    val x = ((position.x - left) / contentWidth * 256f).roundToInt().coerceIn(0, 255)
+    val y = ((position.y - top) / contentHeight * 192f).roundToInt().coerceIn(0, 191)
+    return Offset(x.toFloat(), y.toFloat())
+}
+
+private fun mapSideBySideDsTouch(
+    position: Offset,
+    size: IntSize,
+    swapped: Boolean,
+    clampToScreen: Boolean
+): Offset? {
+    val width = size.width.toFloat()
+    val height = size.height.toFloat()
+    if (width <= 0f || height <= 0f) return null
+    val contentAspect = 512f / 192f
+    var contentWidth = width
+    var contentHeight = width / contentAspect
+    if (contentHeight > height) {
+        contentHeight = height
+        contentWidth = height * contentAspect
+    }
+    val left = (width - contentWidth) / 2f
+    val top = (height - contentHeight) / 2f
+    val halfWidth = contentWidth / 2f
+    val touchLeft = if (swapped) left else left + halfWidth
+    if (!clampToScreen &&
+        (position.x < touchLeft || position.x >= touchLeft + halfWidth ||
+            position.y < top || position.y >= top + contentHeight)
+    ) {
+        return null
+    }
+    val x = ((position.x - touchLeft) / halfWidth * 256f).roundToInt().coerceIn(0, 255)
+    val y = ((position.y - top) / contentHeight * 192f).roundToInt().coerceIn(0, 191)
+    return Offset(x.toFloat(), y.toFloat())
+}
+
+private fun mapStackedDsTouch(
+    position: Offset,
+    size: IntSize,
+    swapped: Boolean,
+    framebufferHeight: Int,
+    clampToScreen: Boolean
+): Offset? {
     val width = size.width.toFloat()
     val height = size.height.toFloat()
     if (width <= 0f || height <= 0f) return null
@@ -347,8 +483,9 @@ internal fun mapDsTouch(position: Offset, size: IntSize, swapped: Boolean, frame
     val top = (height - contentHeight) / 2f
     val bottomHeight = contentHeight / 2f
     val bottomTop = if (swapped) top + bottomHeight else top
-    if (position.x < left || position.x >= left + contentWidth ||
-        position.y < bottomTop || position.y >= bottomTop + bottomHeight
+    if (!clampToScreen &&
+        (position.x < left || position.x >= left + contentWidth ||
+            position.y < bottomTop || position.y >= bottomTop + bottomHeight)
     ) {
         return null
     }

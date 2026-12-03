@@ -348,6 +348,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.value.withRuntimeFailure(EmulatorBridge.runtimeFailure.value))
     private val _performanceState = MutableStateFlow(EmulationPerformanceState())
     val performanceState: StateFlow<EmulationPerformanceState> = _performanceState.asStateFlow()
+    @Volatile
+    private var companionPerformanceRequested: Boolean = false
+
+    fun setCompanionPerformanceRequested(requested: Boolean) {
+        companionPerformanceRequested = requested
+    }
     private val _keyboardMouseOverride = MutableStateFlow<KeyboardMouseSettings?>(null)
     val keyboardMouseOverride: StateFlow<KeyboardMouseSettings?> = _keyboardMouseOverride.asStateFlow()
     // Kept outside EmulationUiState: that data class is near the JVM 255-argument
@@ -955,7 +961,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun pollNativePerformanceMetrics() {
         val state = _uiState.value
-        if (!state.isRunning || isShuttingDown || state.isPaused || !state.showFps) return
+        if (!state.isRunning || isShuttingDown || state.isPaused ||
+            (!state.showFps && !companionPerformanceRequested)
+        ) return
         val additional = AdditionalConsoleSession.session?.takeIf { it.isRunning }
         val livePlatform = activePerformancePlatform(additional?.platform, DsSession.isActive, CoreRuntime.isRunning())
         val liveHeader = performanceCoreHeader(appPerformanceVersion, livePlatform)
@@ -1473,6 +1481,17 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
 
+            val dsLayout = if (
+                resolveExternalDisplayActive(
+                    platform = activeGamePlatform(),
+                    externalDisplayMode = preferences.externalDisplayMode.first(),
+                    hasSecondaryDisplay = findSecondaryDisplay(getApplication()) != null
+                )
+            ) {
+                DsSession.LAYOUT_SEPARATE
+            } else {
+                null
+            }
             val started = try {
                 EmulatorBridge.startEmulation(
                     pathToLaunch,
@@ -1480,6 +1499,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     dsRenderScale = dsRenderScale,
                     dsRenderer = dsRenderer,
                     dsSwapScreens = _uiState.value.swapScreens,
+                    dsLayout = dsLayout,
                     platformOverride = activeGamePlatform()
                 )
             } catch (error: Exception) {
@@ -3093,7 +3113,14 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         val settings = (globalSettings ?: preferences.settingsSnapshot.first()).forPlatform(activeGamePlatform())
         val secondScreenMode = preferences.secondScreenMode.first()
         val secondScreenSwap = preferences.secondScreenSwap.first()
-        val detachedSecondScreen = secondScreenMode == AppPreferences.SECOND_SCREEN_MODE_PANEL ||
+        val externalDisplayMode = preferences.externalDisplayMode.first()
+        val externalDisplayActive = resolveExternalDisplayActive(
+            platform = activeGamePlatform(),
+            externalDisplayMode = externalDisplayMode,
+            hasSecondaryDisplay = findSecondaryDisplay(getApplication()) != null
+        )
+        val detachedSecondScreen = externalDisplayActive ||
+            secondScreenMode == AppPreferences.SECOND_SCREEN_MODE_PANEL ||
             secondScreenMode == AppPreferences.SECOND_SCREEN_MODE_FLOATING
         val fallbackSwap = when {
             activeGamePlatform() == GamePlatform.NDS -> false

@@ -2470,4 +2470,34 @@
     <string name="nintendoui_touch_tip_3">Mantén pulsado un juego o ranura para opciones y borrar.</string>
     <string name="nintendoui_touch_tip_4">Toca con dos dedos en cualquier lugar para volver.</string>
     <string name="nintendoui_yes">Sí</string>
+    <string name="settings_external_display">Segunda pantalla física</string>
+    <string name="settings_external_display_desc">Usar automáticamente una segunda pantalla física conectada para DS y 3DS.</string>
+    <string name="settings_external_display_auto">Auto</string>
+    <string name="settings_external_display_off">Desactivado</string>
+    <string name="settings_external_display_connected">Conectada: %1$s</string>
+    <string name="settings_external_display_not_connected">No se detectó pantalla externa</string>
+
+    <string name="settings_dual_screen_tab">Segunda pantalla</string>
+    <string name="settings_dual_screen_status_section">Pantalla conectada</string>
+    <string name="settings_dual_screen_status_desc">Los ajustes de doble pantalla se aplican automáticamente cuando esta pantalla está activa.</string>
+    <string name="settings_dual_screen_ds_section">DS y 3DS</string>
+    <string name="settings_dual_screen_ds_note">Envía la pantalla superior e inferior a cada panel y mantiene sincronizado el toque al intercambiarlas.</string>
+    <string name="settings_dual_screen_other_section">Otras consolas</string>
+    <string name="settings_companion_display_mode">Pantalla auxiliar</string>
+    <string name="settings_companion_display_mode_desc">Elige qué se muestra en la segunda pantalla para consolas de una sola pantalla.</string>
+    <string name="settings_companion_mode_dashboard">Panel rápido</string>
+    <string name="settings_companion_mode_info">Info y datos</string>
+    <string name="settings_companion_mode_off">Desactivado</string>
+    <string name="settings_companion_show_performance">Mostrar rendimiento</string>
+    <string name="settings_companion_show_performance_desc">Muestra FPS, velocidad y tiempo de sesión en la segunda pantalla.</string>
+    <string name="settings_companion_mode_dashboard_note">Muestra ranuras de guardado, acciones rápidas y telemetría opcional en la segunda pantalla.</string>
+    <string name="settings_companion_mode_info_note">Muestra la carátula y datos de sesión sin botones; ideal para monitores externos o televisores.</string>
+    <string name="settings_companion_mode_off_note">Mantiene inactiva la segunda pantalla al jugar a consolas de una sola pantalla.</string>
+    <string name="companion_slot_label">Ranura %1$d</string>
+    <string name="companion_status_running">En curso</string>
+    <string name="companion_status_paused">En pausa</string>
+    <string name="companion_sound_on">Sonido activado</string>
+    <string name="companion_sound_muted">Silenciado</string>
+    <string name="companion_speed_normal">Velocidad 1×</string>
+    <string name="companion_speed_fast">Sin límite</string>
 </resources>

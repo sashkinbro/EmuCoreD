@@ -2483,4 +2483,34 @@
     <string name="nintendoui_touch_tip_3">برای گزینه‌ها و حذف، روی بازی یا اسلات نگه دارید.</string>
     <string name="nintendoui_touch_tip_4">ضربه دو انگشتی در هر جا به صفحه قبل بازمی‌گردد.</string>
     <string name="nintendoui_yes">بله</string>
+    <string name="settings_external_display">نمایشگر فیزیکی دوم</string>
+    <string name="settings_external_display_desc">استفاده خودکار از نمایشگر دوم متصل یا دستگاه دوصفحه‌ای برای DS و 3DS.</string>
+    <string name="settings_external_display_auto">خودکار</string>
+    <string name="settings_external_display_off">خاموش</string>
+    <string name="settings_external_display_connected">متصل: %1$s</string>
+    <string name="settings_external_display_not_connected">نمایشگر خارجی شناسایی نشد</string>
+
+    <string name="settings_dual_screen_tab">نمایشگر دوم</string>
+    <string name="settings_dual_screen_status_section">نمایشگر متصل</string>
+    <string name="settings_dual_screen_status_desc">تنظیمات دو نمایشگر به‌صورت خودکار هنگام فعال بودن این نمایشگر اعمال می‌شوند.</string>
+    <string name="settings_dual_screen_ds_section">DS و 3DS</string>
+    <string name="settings_dual_screen_ds_note">صفحه بالا و پایین را روی دو نمایشگر پخش می‌کند و پس از جابه‌جایی نیز لمس را هماهنگ نگه می‌دارد.</string>
+    <string name="settings_dual_screen_other_section">سایر کنسول‌ها</string>
+    <string name="settings_companion_display_mode">نمایشگر همراه</string>
+    <string name="settings_companion_display_mode_desc">انتخاب کنید برای کنسول‌های تک‌صفحه چه چیزی روی نمایشگر دوم نشان داده شود.</string>
+    <string name="settings_companion_mode_dashboard">داشبورد کنترل</string>
+    <string name="settings_companion_mode_info">اطلاعات و آمار</string>
+    <string name="settings_companion_mode_off">خاموش</string>
+    <string name="settings_companion_show_performance">نمایش آمار عملکرد</string>
+    <string name="settings_companion_show_performance_desc">نمایش زنده FPS، سرعت و زمان بازی روی نمایشگر دوم.</string>
+    <string name="settings_companion_mode_dashboard_note">اسلات‌های ذخیره، دکمه‌های سریع و آمار اختیاری را روی نمایشگر دوم نشان می‌دهد.</string>
+    <string name="settings_companion_mode_info_note">کاور بازی و آمار زنده جلسه را بدون دکمه نمایش می‌دهد — مناسب برای مانیتور و تلویزیون.</string>
+    <string name="settings_companion_mode_off_note">هنگام اجرای کنسول‌های تک‌صفحه، نمایشگر دوم را غیرفعال نگه می‌دارد.</string>
+    <string name="companion_slot_label">جایگاه %1$d</string>
+    <string name="companion_status_running">در حال اجرا</string>
+    <string name="companion_status_paused">متوقف</string>
+    <string name="companion_sound_on">صدا روشن</string>
+    <string name="companion_sound_muted">بی‌صدا</string>
+    <string name="companion_speed_normal">سرعت 1×</string>
+    <string name="companion_speed_fast">نامحدود</string>
 </resources>

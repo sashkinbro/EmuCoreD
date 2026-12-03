@@ -80,6 +80,15 @@ object EmulatorBridge {
     private var lastSurfaceHeight: Int = 0
 
     @Volatile
+    private var lastSecondarySurface: Surface? = null
+
+    @Volatile
+    private var lastSecondarySurfaceWidth: Int = 0
+
+    @Volatile
+    private var lastSecondarySurfaceHeight: Int = 0
+
+    @Volatile
     private var surfaceEventVersion: Long = 0
 
     private val _presentationSurfaceGeneration = MutableStateFlow(0L)
@@ -233,6 +242,7 @@ object EmulatorBridge {
         dsRenderScale: Int = 1,
         dsRenderer: Int = DsSettingsPolicy.DEFAULT_RENDERER,
         dsSwapScreens: Boolean = false,
+        dsLayout: Int? = null,
         platformOverride: GamePlatform? = null
     ): Boolean {
         if (!isNativeLoaded) {
@@ -274,6 +284,12 @@ object EmulatorBridge {
             val context = getContext() ?: return false
             val dsConfig = dsLaunchConfiguration(dsRenderer, dsRenderScale)
             lastSurface?.takeIf { it.isValid }?.let { DsSession.setSurface(it) }
+            lastSecondarySurface?.takeIf { it.isValid }?.let { DsSession.setSecondarySurface(it) }
+            val requestedLayout = dsLayout ?: when (CoreOptionStore.value("layout_option")?.toIntOrNull() ?: 0) {
+                1 -> DsSession.LAYOUT_TOP_ONLY
+                3 -> DsSession.LAYOUT_SIDE_BY_SIDE
+                else -> DsSession.LAYOUT_STACKED
+            }
             return BackupSessionGate.start(active = { DsSession.isActive }) {
                 withContext(Dispatchers.IO) {
                     DsSession.start(
@@ -282,7 +298,8 @@ object EmulatorBridge {
                         saveStateIdentityPath ?: path,
                         renderScale = dsConfig.renderScale,
                         renderer = dsConfig.renderer,
-                        swapped = dsSwapScreens
+                        swapped = dsSwapScreens,
+                        layout = requestedLayout
                     )
                 }
             }
@@ -834,40 +851,45 @@ object EmulatorBridge {
         }
     }
 
-    /** Attaches (or replaces) the second screen surface for the bottom screen panel. */
+    /** Attaches (or replaces) the second screen surface for the bottom screen panel or external display. */
     fun onSecondarySurfaceChanged(surface: Surface, width: Int, height: Int) {
         if (AdditionalConsoleSession.isActive) return
         if (!isNativeLoaded) return
-        DsSession.setSecondarySurface(surface)
+        val validSurface = surface.takeIf { it.isValid } ?: return
+        lastSecondarySurface = validSurface
+        lastSecondarySurfaceWidth = width
+        lastSecondarySurfaceHeight = height
+        DsSession.setSecondarySurface(validSurface)
         if (DsSession.isActive) return
-        Log.i(TAG, "onSecondarySurfaceChanged: width=$width height=$height valid=${surface.isValid}")
+        Log.i(TAG, "onSecondarySurfaceChanged: width=$width height=$height valid=${validSurface.isValid}")
         NativeApp.setCrashContextInt("emu_secondary_surface_width", width)
         NativeApp.setCrashContextInt("emu_secondary_surface_height", height)
         NativeApp.logCrashBreadcrumb("secondarySurfaceChanged width=$width height=$height")
         launchSerial {
             try {
-                NativeApp.onNativeSecondarySurfaceChanged(surface, width, height)
+                NativeApp.onNativeSecondarySurfaceChanged(validSurface, width, height)
             } catch (e: Exception) {
                 Log.e(TAG, "onSecondarySurfaceChanged: native callback failed", e)
             }
         }
     }
 
-    /** Detaches the second screen surface; the panel was closed. */
-    fun onSecondarySurfaceDestroyed() {
+    /** Detaches the second screen surface synchronously so Vulkan/GLES never outlive Android's BufferQueue. */
+    fun onSecondarySurfaceDestroyed(expectedSurface: Surface? = null) {
+        if (expectedSurface != null && lastSecondarySurface != null && expectedSurface !== lastSecondarySurface) {
+            return
+        }
+        lastSecondarySurface = null
+        lastSecondarySurfaceWidth = 0
+        lastSecondarySurfaceHeight = 0
         if (AdditionalConsoleSession.isActive) return
         if (!isNativeLoaded) return
         DsSession.setSecondarySurface(null)
         if (DsSession.isActive) return
         Log.i(TAG, "onSecondarySurfaceDestroyed")
         NativeApp.logCrashBreadcrumb("secondarySurfaceDestroyed")
-        launchSerial {
-            try {
-                NativeApp.onNativeSecondarySurfaceDestroyed()
-            } catch (e: Exception) {
-                Log.e(TAG, "onSecondarySurfaceDestroyed: native callback failed", e)
-            }
-        }
+        runCatching { NativeApp.onNativeSecondarySurfaceDestroyed() }
+            .onFailure { Log.e(TAG, "onSecondarySurfaceDestroyed: native callback failed", it) }
     }
 
     /**

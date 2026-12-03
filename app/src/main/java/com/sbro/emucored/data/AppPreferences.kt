@@ -364,6 +364,26 @@ class AppPreferences(private val context: Context) {
         /** Core layout used while the pull-out panel owns the bottom screen. */
         const val SECOND_SCREEN_PANEL_LAYOUT = 1
 
+        /** External physical display dual-screen routing mode (DS & 3DS). */
+        const val EXTERNAL_DISPLAY_MODE_AUTO = 0
+        const val EXTERNAL_DISPLAY_MODE_OFF = 1
+
+        fun normalizeExternalDisplayMode(value: Int?): Int = when (value) {
+            EXTERNAL_DISPLAY_MODE_OFF -> EXTERNAL_DISPLAY_MODE_OFF
+            else -> EXTERNAL_DISPLAY_MODE_AUTO
+        }
+
+        /** Companion display mode for single-screen consoles on dual-screen hardware. */
+        const val COMPANION_DISPLAY_MODE_DASHBOARD = 0
+        const val COMPANION_DISPLAY_MODE_INFO = 1
+        const val COMPANION_DISPLAY_MODE_OFF = 2
+
+        fun normalizeCompanionDisplayMode(value: Int?): Int = when (value) {
+            COMPANION_DISPLAY_MODE_INFO -> COMPANION_DISPLAY_MODE_INFO
+            COMPANION_DISPLAY_MODE_OFF -> COMPANION_DISPLAY_MODE_OFF
+            else -> COMPANION_DISPLAY_MODE_DASHBOARD
+        }
+
         /**
          * Process-wide memo for values read on hot paths (library publishing,
          * cover resolution). DataStore reads there are blocking and would
@@ -563,6 +583,9 @@ class AppPreferences(private val context: Context) {
         private val SECOND_SCREEN_FLOAT_X = floatPreferencesKey("n3ds_second_screen_float_x")
         private val SECOND_SCREEN_FLOAT_Y = floatPreferencesKey("n3ds_second_screen_float_y")
         private val SECOND_SCREEN_FLOAT_SIZE = intPreferencesKey("n3ds_second_screen_float_size")
+        private val EXTERNAL_DISPLAY_MODE = intPreferencesKey("dual_screen_external_display_mode")
+        private val COMPANION_DISPLAY_MODE = intPreferencesKey("dual_screen_companion_display_mode")
+        private val COMPANION_SHOW_PERFORMANCE = booleanPreferencesKey("dual_screen_companion_show_performance")
         private val EMULATION_ALLOWS_BOTH_ORIENTATIONS =
             booleanPreferencesKey("emulation_allows_both_orientations")
         private val RETRO_ACHIEVEMENTS_ENABLED = booleanPreferencesKey("retro_achievements_enabled")
@@ -2637,6 +2660,30 @@ class AppPreferences(private val context: Context) {
 
     suspend fun setSecondScreenFloatSize(size: Int) {
         context.dataStore.edit { it[SECOND_SCREEN_FLOAT_SIZE] = normalizeSecondScreenFloatSize(size) }
+    }
+
+    val externalDisplayMode: Flow<Int> = context.dataStore.data.map { prefs ->
+        normalizeExternalDisplayMode(prefs[EXTERNAL_DISPLAY_MODE])
+    }
+
+    suspend fun setExternalDisplayMode(mode: Int) {
+        context.dataStore.edit { it[EXTERNAL_DISPLAY_MODE] = normalizeExternalDisplayMode(mode) }
+    }
+
+    val companionDisplayMode: Flow<Int> = context.dataStore.data.map { prefs ->
+        normalizeCompanionDisplayMode(prefs[COMPANION_DISPLAY_MODE])
+    }
+
+    suspend fun setCompanionDisplayMode(mode: Int) {
+        context.dataStore.edit { it[COMPANION_DISPLAY_MODE] = normalizeCompanionDisplayMode(mode) }
+    }
+
+    val companionShowPerformance: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[COMPANION_SHOW_PERFORMANCE] ?: true
+    }
+
+    suspend fun setCompanionShowPerformance(enabled: Boolean) {
+        context.dataStore.edit { it[COMPANION_SHOW_PERFORMANCE] = enabled }
     }
 
     val emulationAllowsBothOrientations: Flow<Boolean> = context.dataStore.data.map { prefs ->

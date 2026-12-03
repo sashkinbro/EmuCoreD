@@ -10,6 +10,7 @@ import android.view.SurfaceHolder
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import android.view.Display
 import android.view.PixelCopy
 import android.view.SurfaceView
 import android.widget.Toast
@@ -512,6 +513,38 @@ fun EmulationScreen(
     val secondScreenFloatSize by preferences.secondScreenFloatSize.collectAsState(
         initial = AppPreferences.SECOND_SCREEN_FLOAT_SIZE_DEFAULT
     )
+    val externalDisplayMode by preferences.externalDisplayMode.collectAsState(
+        initial = AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO
+    )
+    val companionDisplayMode by preferences.companionDisplayMode.collectAsState(
+        initial = AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD
+    )
+    val companionShowPerformance by preferences.companionShowPerformance.collectAsState(
+        initial = true
+    )
+    val secondaryDisplay = rememberSecondaryDisplay()
+    var externalDisplayFailed by remember(secondaryDisplay?.displayId, externalDisplayMode) {
+        mutableStateOf(false)
+    }
+    var companionDisplayFailed by remember(secondaryDisplay?.displayId, companionDisplayMode) {
+        mutableStateOf(false)
+    }
+    val externalDisplayActive = resolveExternalDisplayActive(
+        platform = uiState.gamePlatform,
+        externalDisplayMode = externalDisplayMode,
+        hasSecondaryDisplay = secondaryDisplay != null && !externalDisplayFailed
+    )
+    val companionDisplayActive = resolveCompanionDisplayActive(
+        platform = uiState.gamePlatform,
+        companionDisplayMode = companionDisplayMode,
+        hasSecondaryDisplay = secondaryDisplay != null && !companionDisplayFailed
+    )
+    val storedDsLayout = when (CoreOptionStore.value("layout_option")?.toIntOrNull() ?: 0) {
+        1 -> DsSession.LAYOUT_TOP_ONLY
+        3 -> DsSession.LAYOUT_SIDE_BY_SIDE
+        else -> DsSession.LAYOUT_STACKED
+    }
+    val activeDsLayout = if (externalDisplayActive) DsSession.LAYOUT_SEPARATE else storedDsLayout
     val effectiveGamepadBindingsByPad = if (uiState.gameSettingsProfileActive && uiState.gamepadBindingsByPad.isNotEmpty()) {
         uiState.gamepadBindingsByPad
     } else {
@@ -872,26 +905,24 @@ fun EmulationScreen(
         )
     }
 
-    // Keep the running core in sync with the second-screen presentation mode:
-    // panel mode shows only the top screen in the main view and lets the
-    // secondary window render the bottom screen.
-    LaunchedEffect(isNds, effectiveSecondScreenMode, uiState.swapScreens, uiState.isRunning) {
+    // Keep the running core in sync with the active second-screen presentation mode:
+    // external physical display or pull-out/floating panel shows the primary screen
+    // in the main view and lets the secondary window render the opposite screen.
+    LaunchedEffect(
+        isNds,
+        effectiveSecondScreenMode,
+        externalDisplayActive,
+        activeDsLayout,
+        uiState.swapScreens,
+        uiState.isRunning
+    ) {
         if (!uiState.isRunning || singleScreenConsole) return@LaunchedEffect
         if (isNds) {
-            val dsLayout = if (effectiveSecondScreenMode != AppPreferences.SECOND_SCREEN_MODE_INTEGRATED) {
-                DsSession.LAYOUT_SEPARATE
-            } else {
-                when (CoreOptionStore.value("layout_option")?.toIntOrNull() ?: 0) {
-                    1 -> DsSession.LAYOUT_TOP_ONLY
-                    3 -> DsSession.LAYOUT_SIDE_BY_SIDE
-                    else -> DsSession.LAYOUT_STACKED
-                }
-            }
-            EmulatorBridge.setDsScreenLayout(dsLayout)
+            EmulatorBridge.setDsScreenLayout(activeDsLayout)
             DsSession.setSwapScreens(uiState.swapScreens)
             return@LaunchedEffect
         }
-        if (effectiveSecondScreenMode != AppPreferences.SECOND_SCREEN_MODE_INTEGRATED) {
+        if (externalDisplayActive || effectiveSecondScreenMode != AppPreferences.SECOND_SCREEN_MODE_INTEGRATED) {
             EmulatorBridge.setScreenLayout(AppPreferences.SECOND_SCREEN_PANEL_LAYOUT)
             EmulatorBridge.setSwapScreens(uiState.swapScreens)
         } else {
@@ -1233,6 +1264,7 @@ fun EmulationScreen(
                         modifier = Modifier.fillMaxSize(),
                         swapped = uiState.swapScreens,
                         framebufferHeight = if (uiState.renderer == 13) 384 else 386,
+                        layoutMode = activeDsLayout,
                         enabled = !showControlsEditor && !uiState.showMenu,
                         onTouch = { x, y, pressed -> DsSession.touch(x, y, pressed) }
                     )
@@ -1769,10 +1801,43 @@ fun EmulationScreen(
             )
         }
 
+        // External physical display host (auto-detected HDMI/USB-C or dual-screen lid).
+        if (externalDisplayActive && secondaryDisplay != null) {
+            ExternalSecondaryDisplayHost(
+                display = secondaryDisplay,
+                isNds = isNds,
+                swapped = uiState.swapScreens,
+                touchEnabled = !uiState.showMenu && !showControlsEditor && uiState.isRunning && !uiState.isPaused,
+                onPresentationFailed = { externalDisplayFailed = true }
+            )
+        } else if (companionDisplayActive && secondaryDisplay != null) {
+            CompanionSecondaryDisplayHost(
+                display = secondaryDisplay,
+                viewModel = viewModel,
+                uiState = uiState,
+                mode = companionDisplayMode,
+                showPerformance = companionShowPerformance,
+                actions = CompanionDisplayActions(
+                    onPauseToggle = togglePauseClick,
+                    onQuickSave = requestQuickSaveClick,
+                    onQuickLoad = requestQuickLoadClick,
+                    onPrevSlot = { viewModel.setSlot(uiState.currentSlot - 1) },
+                    onNextSlot = { viewModel.setSlot(uiState.currentSlot + 1) },
+                    onToggleMenu = toggleMenuClick,
+                    onToggleControls = toggleControlsClick,
+                    onToggleAudioMute = { viewModel.setAudioMuted(!uiState.audioMuted) },
+                    onToggleFrameLimit = { viewModel.toggleFrameLimit() },
+                    onExit = requestExitClick
+                ),
+                onPresentationFailed = { companionDisplayFailed = true }
+            )
+        }
+
         // Pull-out second screen panel (bottom 3DS screen). Its z-index sits
         // above the full-screen touch controls layer so the docked tab stays
         // clickable, while the sidebar menu stays above the panel.
-        if (!isNds && !singleScreenConsole && effectiveSecondScreenMode == AppPreferences.SECOND_SCREEN_MODE_PANEL &&
+        if (!isNds && !singleScreenConsole && !externalDisplayActive &&
+            effectiveSecondScreenMode == AppPreferences.SECOND_SCREEN_MODE_PANEL &&
             !showControlsEditor
         ) {
             SecondScreenPanel(
@@ -1799,7 +1864,8 @@ fun EmulationScreen(
         }
 
         // Free-floating bottom screen window.
-        if (!isNds && !singleScreenConsole && effectiveSecondScreenMode == AppPreferences.SECOND_SCREEN_MODE_FLOATING &&
+        if (!isNds && !singleScreenConsole && !externalDisplayActive &&
+            effectiveSecondScreenMode == AppPreferences.SECOND_SCREEN_MODE_FLOATING &&
             !showControlsEditor
         ) {
             FloatingSecondScreen(
@@ -1863,6 +1929,20 @@ fun EmulationScreen(
                 EmulationSidebarMenu(
                     uiState = uiState,
                     isNds = isNds,
+                    externalDisplayActive = externalDisplayActive,
+                    secondaryDisplay = secondaryDisplay,
+                    externalDisplayMode = externalDisplayMode,
+                    onSetExternalDisplayMode = { mode ->
+                        scope.launch { preferences.setExternalDisplayMode(mode) }
+                    },
+                    companionDisplayMode = companionDisplayMode,
+                    companionShowPerformance = companionShowPerformance,
+                    onSetCompanionDisplayMode = { mode ->
+                        scope.launch { preferences.setCompanionDisplayMode(mode) }
+                    },
+                    onSetCompanionShowPerformance = { enabled ->
+                        scope.launch { preferences.setCompanionShowPerformance(enabled) }
+                    },
                     gamepadConnected = gamepadConnected,
                     currentGamePath = gamePath,
                     globalDefaults = globalDefaults.forPlatform(PlatformUiCapabilities.forGame(gamePath).platform),
@@ -3488,7 +3568,7 @@ private fun cropNdsTopScreen(source: Bitmap): Bitmap {
     return scaled
 }
 
-private fun formatPlayTime(milliseconds: Long): String {
+internal fun formatPlayTime(milliseconds: Long): String {
     val totalSeconds = (milliseconds / 1000L).coerceAtLeast(0L)
     val hours = totalSeconds / 3600L
     val minutes = (totalSeconds % 3600L) / 60L
@@ -3646,6 +3726,14 @@ private fun SaveSlotThumbnail(
 private fun EmulationSidebarMenu(
     uiState: EmulationUiState,
     isNds: Boolean,
+    externalDisplayActive: Boolean,
+    secondaryDisplay: Display?,
+    externalDisplayMode: Int,
+    onSetExternalDisplayMode: (Int) -> Unit,
+    companionDisplayMode: Int,
+    companionShowPerformance: Boolean,
+    onSetCompanionDisplayMode: (Int) -> Unit,
+    onSetCompanionShowPerformance: (Boolean) -> Unit,
     gamepadConnected: Boolean,
     currentGamePath: String?,
     globalDefaults: SettingsSnapshot,
@@ -4721,6 +4809,21 @@ private fun EmulationSidebarMenu(
                     }
                     EmulationMenuTab.Graphics -> {
                         if (usesAdditionalCore) {
+                            if (secondaryDisplay != null) {
+                                SidebarSectionTitle(
+                                    text = stringResource(R.string.settings_dual_screen_tab).uppercase(),
+                                    color = sectionTitleColor,
+                                    topPadding = sectionLabelTopPadding,
+                                    horizontalInset = sectionLabelInset
+                                )
+                                CompanionDisplaySettingsRows(
+                                    secondaryDisplay = secondaryDisplay,
+                                    companionDisplayMode = companionDisplayMode,
+                                    showPerformance = companionShowPerformance,
+                                    onModeChange = onSetCompanionDisplayMode,
+                                    onShowPerformanceChange = onSetCompanionShowPerformance
+                                )
+                            }
                             ConsoleCoreOptionsPanel(uiState.gamePlatform.console, SettingsCategory.Graphics,
                                 uiState.perGameCoreOptions, onSetCoreOption, card = false)
                         } else {
@@ -4737,12 +4840,21 @@ private fun EmulationSidebarMenu(
                             horizontalInset = sectionLabelInset
                         )
 
-                        if (uiState.gamePlatform == GamePlatform.NDS) {
+                        if (uiState.gamePlatform == GamePlatform.NDS || externalDisplayActive) {
                             ScreenSwapMenuRow(
                                 platform = uiState.gamePlatform,
                                 swapped = uiState.swapScreens,
                                 enabled = !uiState.isActionInProgress,
                                 onSwapScreens = onSwapScreens
+                            )
+                        }
+                        if (uiState.gamePlatform in setOf(GamePlatform.NDS, GamePlatform.N3DS) &&
+                            secondaryDisplay != null
+                        ) {
+                            ExternalDisplaySettingsRows(
+                                secondaryDisplay = secondaryDisplay,
+                                externalDisplayMode = externalDisplayMode,
+                                onModeChange = onSetExternalDisplayMode
                             )
                         }
 
@@ -5643,6 +5755,97 @@ private fun SidebarSectionTitle(
         ),
         color = color,
         modifier = Modifier.padding(top = topPadding, start = horizontalInset, end = horizontalInset)
+    )
+}
+
+@Composable
+private fun ExternalDisplaySettingsRows(
+    secondaryDisplay: Display?,
+    externalDisplayMode: Int,
+    onModeChange: (Int) -> Unit
+) {
+    val statusText = secondaryDisplay?.let { display ->
+        stringResource(
+            R.string.settings_external_display_connected,
+            formatSecondaryDisplaySummary(display)
+        )
+    } ?: stringResource(R.string.settings_external_display_not_connected)
+
+    LiveSelectionRow(
+        title = stringResource(R.string.settings_external_display),
+        options = listOf(
+            LiveSelectionOption(
+                AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO,
+                stringResource(R.string.settings_external_display_auto)
+            ),
+            LiveSelectionOption(
+                AppPreferences.EXTERNAL_DISPLAY_MODE_OFF,
+                stringResource(R.string.settings_external_display_off)
+            )
+        ),
+        currentValue = externalDisplayMode,
+        onValueChange = onModeChange,
+        helpText = "${stringResource(R.string.settings_external_display_desc)}\n$statusText",
+        onResetToDefault = { onModeChange(AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO) }
+    )
+    SettingsInlineStatusNote(statusText)
+}
+
+@Composable
+private fun CompanionDisplaySettingsRows(
+    secondaryDisplay: Display?,
+    companionDisplayMode: Int,
+    showPerformance: Boolean,
+    onModeChange: (Int) -> Unit,
+    onShowPerformanceChange: (Boolean) -> Unit
+) {
+    val statusText = secondaryDisplay?.let { display ->
+        stringResource(
+            R.string.settings_external_display_connected,
+            formatSecondaryDisplaySummary(display)
+        )
+    } ?: stringResource(R.string.settings_external_display_not_connected)
+
+    LiveSelectionRow(
+        title = stringResource(R.string.settings_companion_display_mode),
+        options = listOf(
+            LiveSelectionOption(
+                AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD,
+                stringResource(R.string.settings_companion_mode_dashboard)
+            ),
+            LiveSelectionOption(
+                AppPreferences.COMPANION_DISPLAY_MODE_INFO,
+                stringResource(R.string.settings_companion_mode_info)
+            ),
+            LiveSelectionOption(
+                AppPreferences.COMPANION_DISPLAY_MODE_OFF,
+                stringResource(R.string.settings_companion_mode_off)
+            )
+        ),
+        currentValue = companionDisplayMode,
+        onValueChange = onModeChange,
+        helpText = "${stringResource(R.string.settings_companion_display_mode_desc)}\n$statusText",
+        onResetToDefault = { onModeChange(AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD) }
+    )
+    if (companionDisplayMode != AppPreferences.COMPANION_DISPLAY_MODE_OFF) {
+        SettingsToggle(
+            title = stringResource(R.string.settings_companion_show_performance),
+            checked = showPerformance,
+            onCheckedChange = onShowPerformanceChange,
+            helpText = stringResource(R.string.settings_companion_show_performance_desc),
+            onResetToDefault = { onShowPerformanceChange(true) }
+        )
+    }
+    SettingsInlineStatusNote(statusText)
+}
+
+@Composable
+private fun SettingsInlineStatusNote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp)
     )
 }
 

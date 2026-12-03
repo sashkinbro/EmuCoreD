@@ -221,7 +221,29 @@ else()
     set(ZSTD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(ZSTD_BUILD_CONTRIB OFF CACHE BOOL "" FORCE)
 
-    add_subdirectory(zstd/build/cmake EXCLUDE_FROM_ALL)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/zstd/build/cmake/CMakeLists.txt")
+        add_subdirectory(zstd/build/cmake EXCLUDE_FROM_ALL)
+    else()
+        file(GLOB ZSTD_COMMON_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib/common/*.c")
+        file(GLOB ZSTD_COMPRESS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib/compress/*.c")
+        file(GLOB ZSTD_DECOMPRESS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib/decompress/*.c")
+        file(GLOB ZSTD_DICTBUILDER_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib/dictBuilder/*.c")
+        add_library(libzstd_static STATIC
+            ${ZSTD_COMMON_SOURCES}
+            ${ZSTD_COMPRESS_SOURCES}
+            ${ZSTD_DECOMPRESS_SOURCES}
+            ${ZSTD_DICTBUILDER_SOURCES}
+        )
+        target_compile_definitions(libzstd_static PRIVATE
+            ZSTD_LEGACY_SUPPORT=0
+            ZSTD_MULTITHREAD=1
+            ZSTD_DISABLE_ASM=1
+        )
+        target_include_directories(libzstd_static PUBLIC
+            ${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib
+            ${CMAKE_CURRENT_SOURCE_DIR}/zstd/lib/common
+        )
+    endif()
 
     target_include_directories(libzstd_static INTERFACE
         $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/externals/zstd/lib>

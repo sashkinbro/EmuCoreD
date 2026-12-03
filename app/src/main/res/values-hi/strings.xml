@@ -2468,4 +2468,34 @@
     <string name="nintendoui_touch_tip_3">विकल्प और हटाने के लिए गेम या स्लॉट को दबाए रखें।</string>
     <string name="nintendoui_touch_tip_4">वापस जाने के लिए कहीं भी दो उंगलियों से टैप करें।</string>
     <string name="nintendoui_yes">हाँ</string>
+    <string name="settings_external_display">दूसरी भौतिक स्क्रीन</string>
+    <string name="settings_external_display_desc">DS और 3DS के लिए कनेक्टेड दूसरी स्क्रीन का स्वतः उपयोग करें।</string>
+    <string name="settings_external_display_auto">ऑटो</string>
+    <string name="settings_external_display_off">बंद</string>
+    <string name="settings_external_display_connected">कनेक्टेड: %1$s</string>
+    <string name="settings_external_display_not_connected">कोई बाहरी डिस्प्ले नहीं मिला</string>
+
+    <string name="settings_dual_screen_tab">दूसरा डिस्प्ले</string>
+    <string name="settings_dual_screen_status_section">कनेक्टेड डिस्प्ले</string>
+    <string name="settings_dual_screen_status_desc">जब यह डिस्प्ले सक्रिय हो, तब ड्यूल-स्क्रीन सेटिंग्स अपने आप लागू होती हैं।</string>
+    <string name="settings_dual_screen_ds_section">DS और 3DS</string>
+    <string name="settings_dual_screen_ds_note">ऊपरी और निचली स्क्रीन को दोनों डिस्प्ले पर दिखाता है और स्क्रीन बदलने पर टच इनपुट को सिंक रखता है।</string>
+    <string name="settings_dual_screen_other_section">अन्य कंसोल</string>
+    <string name="settings_companion_display_mode">सहयोगी डिस्प्ले</string>
+    <string name="settings_companion_display_mode_desc">सिंगल-स्क्रीन कंसोल के लिए दूसरे डिस्प्ले पर क्या दिखे, यह चुनें।</string>
+    <string name="settings_companion_mode_dashboard">डैशबोर्ड</string>
+    <string name="settings_companion_mode_info">जानकारी व आँकड़े</string>
+    <string name="settings_companion_mode_off">बंद</string>
+    <string name="settings_companion_show_performance">प्रदर्शन आँकड़े दिखाएँ</string>
+    <string name="settings_companion_show_performance_desc">दूसरे डिस्प्ले पर लाइव FPS, गति और सेशन समय दिखाएँ।</string>
+    <string name="settings_companion_mode_dashboard_note">दूसरे डिस्प्ले पर सेव स्लॉट, त्वरित क्रियाएँ और वैकल्पिक आँकड़े दिखाता है।</string>
+    <string name="settings_companion_mode_info_note">बिना बटन के गेम कवर और लाइव सेशन आँकड़े दिखाता है — बाहरी मॉनिटर या टीवी के लिए उपयुक्त।</string>
+    <string name="settings_companion_mode_off_note">सिंगल-स्क्रीन कंसोल खेलते समय दूसरे डिस्प्ले को निष्क्रिय रखता है।</string>
+    <string name="companion_slot_label">स्लॉट %1$d</string>
+    <string name="companion_status_running">चल रहा है</string>
+    <string name="companion_status_paused">रुका हुआ</string>
+    <string name="companion_sound_on">ध्वनि चालू</string>
+    <string name="companion_sound_muted">म्यूट</string>
+    <string name="companion_speed_normal">1× गति</string>
+    <string name="companion_speed_fast">असीमित</string>
 </resources>
