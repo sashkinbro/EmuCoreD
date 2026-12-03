@@ -616,9 +616,10 @@ private fun SaveEntryCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = entry.platform?.let { stringResource(gamePlatformLabelResource(it)) }
-                            ?.let { label -> if (entry.serial.equals(entry.platform?.console?.id, true)) label else "$label • ${entry.serial}" }
-                            ?: entry.serial,
+                        text = entry.platform?.let { platform ->
+                            val label = stringResource(gamePlatformLabelResource(platform))
+                            if (entry.serial.equals(platform.console.id, true)) label else "$label • ${entry.serial}"
+                        } ?: entry.serial,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

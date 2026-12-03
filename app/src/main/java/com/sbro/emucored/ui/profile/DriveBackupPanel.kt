@@ -146,9 +146,12 @@ internal fun DriveBackupPanel(viewModel: DriveBackupViewModel = sharedDriveViewM
             }
             if (settings.lastBackupMs > 0) {
                 Surface(shape = neonShape(18.dp), border = profileCardBorder()) {
-                ListItem(headlineContent = { Text(stringResource(R.string.drive_last_backup)) },
+                ListItem(
                     supportingContent = { Text("${date(settings.lastBackupMs)} · ${Formatter.formatFileSize(context, settings.lastSize)}") },
-                    leadingContent = { Icon(Icons.Default.CloudDone, null) })
+                    leadingContent = { Icon(Icons.Default.CloudDone, null) },
+                ) {
+                    Text(stringResource(R.string.drive_last_backup))
+                }
                 }
             }
             if (state.queued || state.operation.phase.isNotBlank()) {

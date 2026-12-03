@@ -24,6 +24,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.foundation.background
@@ -91,6 +93,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucored.ui.theme.style.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import com.sbro.emucored.ui.theme.style.Surface
 import androidx.compose.material3.Text
@@ -119,7 +122,6 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -634,7 +636,7 @@ private fun AuthContent(
     modifier: Modifier = Modifier
 ) {
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    val passwordState = rememberTextFieldState()
     var displayName by rememberSaveable { mutableStateOf("") }
     var createMode by rememberSaveable { mutableStateOf(false) }
 
@@ -706,20 +708,19 @@ private fun AuthContent(
                         label = { Text(stringResource(R.string.profile_email)) },
                         leadingIcon = { Icon(Icons.Rounded.Email, contentDescription = null) }
                     )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
+                    OutlinedSecureTextField(
+                        state = passwordState,
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
                         shape = neonShape(20.dp),
                         label = { Text(stringResource(R.string.profile_password)) },
-                        visualTransformation = PasswordVisualTransformation(),
+                        textObfuscationMode = TextObfuscationMode.Hidden,
                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Login, contentDescription = null) }
                     )
                     Button(
                         shape = neonButtonShape(),
                         enabled = !isLoading,
                         onClick = {
+                            val password = passwordState.text.toString()
                             if (createMode) {
                                 onCreateAccount(email, password, displayName)
                             } else {

@@ -5,15 +5,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CallReceived
+import androidx.compose.material.icons.automirrored.rounded.ExitToApp
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CallReceived
-import androidx.compose.material.icons.rounded.ExitToApp
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import com.sbro.emucored.ui.theme.style.TextButton
@@ -28,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sbro.emucored.R
 import com.sbro.emucored.core.CoreRuntime
@@ -113,14 +115,14 @@ fun MultiplayerSettingsSection() {
                 onClick = { showHostDialog = true }
             )
             SettingsItem(
-                icon = Icons.Rounded.CallReceived,
+                icon = Icons.AutoMirrored.Rounded.CallReceived,
                 label = stringResource(R.string.settings_multiplayer_join),
                 value = "",
                 onClick = { showJoinDialog = true }
             )
         } else {
             SettingsItem(
-                icon = Icons.Rounded.ExitToApp,
+                icon = Icons.AutoMirrored.Rounded.ExitToApp,
                 label = stringResource(R.string.settings_multiplayer_leave),
                 value = roomName,
                 onClick = {
@@ -184,7 +186,7 @@ fun MultiplayerSettingsSection() {
         if (joined) {
             var message by remember { mutableStateOf("") }
             SettingsItem(
-                icon = Icons.Rounded.Send,
+                icon = Icons.AutoMirrored.Rounded.Send,
                 label = stringResource(R.string.settings_multiplayer_message),
                 value = chat.lastOrNull().orEmpty(),
                 onClick = {}
@@ -276,7 +278,7 @@ private fun RoomFormDialog(
     onConfirm: (String, String, Int, Int) -> Unit
 ) {
     var first by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    val passwordState = rememberTextFieldState()
     var port by remember { mutableStateOf("45454") }
     var maxPlayers by remember { mutableStateOf("8") }
     val isHost = title == stringResource(R.string.settings_multiplayer_host)
@@ -301,11 +303,9 @@ private fun RoomFormDialog(
                         )
                     }
                 )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                OutlinedSecureTextField(
+                    state = passwordState,
+                    textObfuscationMode = TextObfuscationMode.Hidden,
                     label = { Text(stringResource(R.string.settings_multiplayer_password)) }
                 )
                 OutlinedTextField(
@@ -331,7 +331,7 @@ private fun RoomFormDialog(
                 onClick = {
                     onConfirm(
                         first.trim(),
-                        password,
+                        passwordState.text.toString(),
                         port.toIntOrNull() ?: 45454,
                         maxPlayers.toIntOrNull() ?: 8
                     )
