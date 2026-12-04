@@ -48,6 +48,28 @@ class CheatParsingTest {
     }
 
     @Test
+    fun repeatedGatewayNamesKeepIndependentCodesAndState() {
+        val raw = """
+            [Infinite Health]
+            *citra_enabled
+            // Shared note
+            0x00123456 0x00000063
+            [Infinite Health]
+            ; Shared note
+            0x00AABBCC 0xFFFFFFFF
+        """.trimIndent()
+
+        val blocks = parseCheatBlocks(raw)
+        assertEquals(listOf("Infinite Health", "Infinite Health"), blocks.map { it.title })
+        assertEquals(2, blocks.map { it.id }.toSet().size)
+        assertEquals(listOf(true, false), blocks.map { it.enabled })
+        assertEquals(
+            listOf(listOf("0x00123456 0x00000063"), listOf("0x00AABBCC 0xFFFFFFFF")),
+            blocks.map { it.lines }
+        )
+    }
+
+    @Test
     fun sectionWithoutCodeIsSkipped() {
         val raw = """
             [Empty]
