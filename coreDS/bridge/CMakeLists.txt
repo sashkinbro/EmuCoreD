@@ -2,6 +2,7 @@ add_library(emucored_ds SHARED
     ds_jni.cpp
     ds_emulator.cpp
     ds_presenter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../core-common/android_adpf.cpp
     platform_android.cpp
     melonds_android_stubs.cpp
     renderer/VulkanOutput.cpp
@@ -11,6 +12,7 @@ add_library(emucored_ds SHARED
 
 target_include_directories(emucored_ds PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../core-common
     ${CMAKE_CURRENT_SOURCE_DIR}/renderer
 )
 

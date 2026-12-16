@@ -3,6 +3,7 @@
 #include <jni.h>
 #include <android/log.h>
 #include "../../core-common/typed_cheats.h"
+#include "../../core-common/android_adpf.h"
 #include <android/native_window_jni.h>
 #include <algorithm>
 #include <array>
@@ -18,6 +19,7 @@
 #include <string>
 #include <sys/resource.h>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 
 #include "Common/Config/Config.h"
@@ -90,6 +92,9 @@ struct Runtime {
   std::string gpu_driver_name;
   int profile = 1;
   std::atomic<bool> alert{false};
+  // ADPF: emulated CPU thread (VI fields, throttling) and video thread (present).
+  std::atomic<int32_t> cpu_tid{0}, gpu_tid{0};
+  std::atomic<bool> adpf_reset{true};
 } runtime;
 
 void Post(std::function<void()> work) {
@@ -361,6 +366,34 @@ std::string ReadOption(std::string key) {
   return binding ? binding->read() : std::string{};
 }
 
+// Host-thread side of the hint session: (re)create it for the live emulation
+// threads while the guest runs, close it while paused or stopped.
+struct AdpfHostState {
+  bool requested = false;  // a session was requested for this signature
+  int32_t cpu = 0, gpu = 0;
+  int64_t target = 0;
+};
+void SyncAdpf(AdpfHostState& host, bool running) {
+  const int32_t cpu = runtime.cpu_tid.load(), gpu = runtime.gpu_tid.load();
+  const int64_t target = running ? emucored::adpf::TargetFrameNs(runtime.target_refresh.load(),
+                                                                 Config::Get(Config::MAIN_EMULATION_SPEED)) : 0;
+  const bool want = running && target > 0 && (cpu > 0 || gpu > 0);
+  if (!want) {
+    if (host.requested) {
+      emucored::adpf::Shutdown();
+      runtime.adpf_reset = true;
+    }
+    host = {};
+    return;
+  }
+  // Same threads and target: nothing to do, including when the system refused
+  // the session, so an unsupported device does not retry a binder call every pass.
+  if (host.requested && host.cpu == cpu && host.gpu == gpu && host.target == target) return;
+  const int32_t tids[] = {cpu, gpu};
+  emucored::adpf::UpdateSessionThreads(tids, 2, target);
+  host = {true, cpu, gpu, target};
+}
+
 void ApplySurface() {
   ANativeWindow* next_window = nullptr;
   ANativeWindow* prev_window = nullptr;
@@ -457,6 +490,9 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   runtime.output_height = 0;
   runtime.backend = 0;
   runtime.alert = false;
+  runtime.cpu_tid = 0;
+  runtime.gpu_tid = 0;
+  runtime.adpf_reset = true;
   static std::once_flag sys_once;
   std::call_once(sys_once, [&] { File::SetSysDirectory(sys + "/"); });
   UICommon::SetUserDirectory(user);
@@ -504,6 +540,7 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
     runtime.changed.notify_all();
   });
   auto frame_hook = GetVideoEvents().after_present_event.Register([](PresentInfo& info) {
+    runtime.gpu_tid.store(static_cast<int32_t>(gettid()), std::memory_order_relaxed);
     runtime.frames = info.present_count + 1;
     runtime.unique_frames = info.frame_count;
     runtime.output_width = info.frame_buffer_width;
@@ -511,6 +548,12 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   });
   auto refresh_hook = GetVideoEvents().vi_end_field_event.Register([] {
     runtime.target_refresh = Core::System::GetInstance().GetVideoInterface().GetTargetRefreshRate();
+    // Each VI field ends after CoreTiming's throttle, so the interval between
+    // fields is the wall time of one emulated field on this (CPU) thread.
+    static thread_local emucored::adpf::FrameIntervalTracker tracker;
+    runtime.cpu_tid.store(static_cast<int32_t>(gettid()), std::memory_order_relaxed);
+    if (runtime.adpf_reset.exchange(false)) tracker.Reset();
+    emucored::adpf::ReportActualDuration(tracker.Sample(emucored::adpf::MonotonicNs()));
   });
   SConfig::GetInstance().bBootToPause = paused;
   auto boot = BootFromImage(path);
@@ -567,9 +610,11 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
     runtime.backend = name == "Vulkan" ? 1 : name == "OGL" ? 2 : 0;
   }
   StartResult(booted ? 0 : (runtime.stop ? 5 : unsupported_hardware_option ? 6 : 3));
+  AdpfHostState adpf;
   while (runtime.active && Core::IsRunning(system) && !runtime.stop) {
     DrainCommands();
     Core::HostDispatchJobs(system);
+    SyncAdpf(adpf, Core::GetState(system) == Core::State::Running);
     std::unique_lock lock(runtime.mutex);
     runtime.changed.wait_for(lock, 8ms, [] { return !runtime.commands.empty() || runtime.stop; });
   }
@@ -579,6 +624,8 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   }
   // Fulfill accepted synchronous commands before ending their host worker.
   DrainCommands();
+  SyncAdpf(adpf, false);
+  emucored::adpf::Shutdown();
 #if EMUCORED_DIAGNOSTICS
   __android_log_print(ANDROID_LOG_INFO, "DolphinRuntime", "HostRun stop: Core::Stop begin");
 #endif

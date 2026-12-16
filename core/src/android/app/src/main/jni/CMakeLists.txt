@@ -32,7 +32,10 @@ add_library(citra-android SHARED
     ndk_motion.h
     system_save_game.cpp
     native_log.cpp
+    # Shared EmuCoreD ADPF hint session helper.
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../../core-common/android_adpf.cpp
 )
+target_include_directories(citra-android PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../../core-common)
 
 target_link_libraries(citra-android PRIVATE audio_core citra_common citra_core input_common network cryptopp)
 target_link_libraries(citra-android PRIVATE android camera2ndk inih jnigraphics log mediandk yuv)

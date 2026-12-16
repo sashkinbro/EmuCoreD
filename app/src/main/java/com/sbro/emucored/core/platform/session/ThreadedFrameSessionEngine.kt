@@ -38,6 +38,7 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
         actualFrameRate = null
         framesSinceSaveFlush = 0
         if (request.platform.core != coreId) return EngineStartResult.Failed("unsupported_platform")
+        worker.hintContext = request.context
         var failureReason = "core_load_failed"
         val started = worker.start({
             validateLaunch(request)?.let { failureReason = it; return@start false }

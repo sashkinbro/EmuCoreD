@@ -28,6 +28,7 @@
 #include "NDSCart.h"
 #include "SPI_Firmware.h"
 #include "ds_presenter.h"
+#include "android_adpf.h"
 
 namespace EmuCoreDS {
 
@@ -411,9 +412,13 @@ void DsEmulator::Reset() {
 }
 
 void DsEmulator::Run() {
+    constexpr int64_t kFrameNs = 16'715'000;  // 59.83 Hz
     setpriority(PRIO_PROCESS, 0, -8);
     using clock = std::chrono::steady_clock;
     auto next_frame = clock::now();
+    // Keeps the scheduler from lowering clocks once touch boost ends; closed
+    // while paused and when this loop exits.
+    emucored::adpf::LoopThreadHint frame_hint;
     while (running_.load() && !stop_requested_.load()) {
         const int pending_state = state_pending_.exchange(0, std::memory_order_acquire);
         if (pending_state != 0 && nds_) {
@@ -442,11 +447,13 @@ void DsEmulator::Run() {
                 if (vulkan_output_) PresentVulkanFrame();
                 else PresentFrame();
             }
+            frame_hint.Pause();
             std::this_thread::sleep_for(std::chrono::milliseconds(8));
             next_frame = clock::now();
             continue;
         }
         if (nds_ && nds_->IsRunning()) {
+            frame_hint.Frame(emucored::adpf::MonotonicNs(), kFrameNs);
             nds_->SetKeyMask(pending_key_mask_.load(std::memory_order_relaxed));
             {
                 std::lock_guard input_lock(input_mutex_);
@@ -478,7 +485,7 @@ void DsEmulator::Run() {
                 PresentFrame();
             }
         }
-        next_frame += std::chrono::microseconds(16715);
+        next_frame += std::chrono::nanoseconds(kFrameNs);
         const auto now = clock::now();
         if (next_frame > now) {
             std::this_thread::sleep_for(next_frame - now);
@@ -490,6 +497,7 @@ void DsEmulator::Run() {
             next_frame = now;
         }
     }
+    frame_hint.Pause();
     // Destroy EGL resources on their drawing thread before Stop joins it and
     // the next renderer connects Vulkan to the same retained native window.
     std::lock_guard surface_lock(surface_mutex_);

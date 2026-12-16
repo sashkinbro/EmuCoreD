@@ -1,5 +1,6 @@
 package com.sbro.emucored.core.platform.session
 
+import android.content.Context
 import android.os.Process
 import java.util.concurrent.Executors
 import java.util.concurrent.locks.LockSupport
@@ -38,6 +39,8 @@ internal class OwnedCoreThread(
     @Volatile var isPaused = false; private set
     @Volatile var speed = 1f
     @Volatile var frames = 0L; private set
+    /** Enables the ADPF frame hint session; set before [start]. */
+    @Volatile var hintContext: Context? = null
 
     suspend fun start(open: () -> Boolean, startPaused: Boolean): Boolean = lifecycle.withLock {
         if (isRunning) return@withLock false
@@ -62,20 +65,25 @@ internal class OwnedCoreThread(
             frames = 0
             isPaused = startPaused
             isRunning = true
+            val hints = FrameHintSession(hintContext)
             frameJob = owner.launch {
                 try {
                     var nextFrameAt = System.nanoTime()
+                    var period = 0L
                     while (isActive && !stopping) {
                         if (isPaused) {
+                            hints.close()
                             delay(5)
                             nextFrameAt = System.nanoTime()
                             continue
                         }
+                        // Report the previous frame (work plus pacing) against its target.
+                        if (period > 0L) hints.frameStarted(System.nanoTime(), period)
                         if (!runFrame()) break
                         frames++
                         yield()
                         val rate = frameRate().takeIf { it.isFinite() && it > 0 } ?: 60.0
-                        val period = (1_000_000_000.0 / (rate * speed)).toLong().coerceAtLeast(1L)
+                        period = (1_000_000_000.0 / (rate * speed)).toLong().coerceAtLeast(1L)
                         nextFrameAt += period
                         val now = System.nanoTime()
                         if (now - nextFrameAt > period * 4) nextFrameAt = now
@@ -95,6 +103,7 @@ internal class OwnedCoreThread(
                         }
                     }
                 } finally {
+                    hints.close()
                     closeOwned()
                     isRunning = false
                     isPaused = false

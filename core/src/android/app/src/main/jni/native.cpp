@@ -78,6 +78,7 @@
 #include "video_core/debug_utils/debug_utils.h"
 #include "video_core/gpu.h"
 #include "video_core/renderer_base.h"
+#include "android_adpf.h"
 
 namespace {
 
@@ -528,6 +529,12 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
 
     system.RegisterCoreLoopThreadId();
 
+    // ADPF hint session for this core thread, which runs the guest CPUs, the
+    // GPU and the frame limiter. Without it some governors lower clocks once the
+    // touch boost ends. Closed while paused and when this function returns.
+    emucored::adpf::LoopThreadHint frame_hint;
+    u64 hinted_frame = system.GPU().Renderer().GetCurrentFrame();
+
     // Start running emulation
     while (!stop_run) {
         if (HasTemporaryStateRequest() && !system.HasPendingSaveStateRequest()) {
@@ -542,6 +549,18 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
             const bool run_guest = !pause_emulation;
             const auto result = system.RunLoop(true, run_guest);
             if (result == Core::System::ResultStatus::Success) {
+                if (run_guest) {
+                    // A frame ends inside RunLoop (present, then frame limiter).
+                    const u64 frame = system.GPU().Renderer().GetCurrentFrame();
+                    if (frame != hinted_frame) {
+                        hinted_frame = frame;
+                        frame_hint.Frame(emucored::adpf::MonotonicNs(),
+                                         emucored::adpf::TargetFrameNs(
+                                             SCREEN_REFRESH_RATE, Settings::GetFrameLimit() / 100.0));
+                    }
+                } else {
+                    frame_hint.Pause();
+                }
                 if (!run_guest) {
                     // Pending asynchronous I/O can require several core-thread passes.
                     // Yield between them without unpausing or advancing guest CPUs.
@@ -576,6 +595,7 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
                 }
             });
             Settings::values.volume = 0;
+            frame_hint.Pause();
 
             std::unique_lock pause_lock{paused_mutex};
             running_cv.wait(pause_lock, [&system] {

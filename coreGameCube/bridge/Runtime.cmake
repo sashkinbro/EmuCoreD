@@ -30,7 +30,8 @@ file(READ "${BRIDGE_DIR}/StateCompletion.inc" state_extension)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDState.cpp" "${state_source}\n${state_extension}")
 target_sources(core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDState.cpp")
 
-add_library(emucored_dolphin SHARED "${BRIDGE_DIR}/DolphinRuntime.cpp")
+add_library(emucored_dolphin SHARED "${BRIDGE_DIR}/DolphinRuntime.cpp"
+  "${BRIDGE_DIR}/../../core-common/android_adpf.cpp")
 target_compile_features(emucored_dolphin PRIVATE cxx_std_23)
 target_include_directories(emucored_dolphin PRIVATE
   "${CMAKE_SOURCE_DIR}/Source/Core" "${CMAKE_SOURCE_DIR}/Source/Android"
