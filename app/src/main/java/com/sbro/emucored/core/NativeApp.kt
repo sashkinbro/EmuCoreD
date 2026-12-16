@@ -432,13 +432,22 @@ object NativeApp {
         }
     }
 
+    @Volatile private var fastForwardLatched = false
+
+    /** Turbo from the quick dock or the Select hotkey: fast-forward until released, on top of held buttons. */
+    @JvmStatic @Synchronized fun setFastForwardLatched(latched: Boolean) {
+        if (fastForwardLatched == latched) return
+        fastForwardLatched = latched
+        updateTimeControl()
+    }
+
     private fun updateTimeControl() {
         val rewind = (0..3).any { pad ->
             timeControlButtons[pad][1].active ||
                 timeControlButtons[pad][3].active ||
                 sourceTimeControlHeld[pad].any { it[1] }
         }
-        val fastForward = (0..3).any { pad ->
+        val fastForward = fastForwardLatched || (0..3).any { pad ->
             timeControlButtons[pad][0].active ||
                 timeControlButtons[pad][2].active ||
                 sourceTimeControlHeld[pad].any { it[0] }

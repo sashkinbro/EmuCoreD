@@ -42,6 +42,8 @@ data class ConsoleOverlayPolicy private constructor(
         if (action == "swap_screen") return capabilities.supportsScreenSwap
         if (action in setOf("fast_forward", "rewind")) return platform == ConsolePlatform.N3DS
         if (action == "touch") return platform == ConsolePlatform.N3DS
+        // Walk scales the left stick, so it exists only where there is one.
+        if (action == "walk") return leftAnalog
         if (action == "left_input_toggle") return leftAnalog || rightAnalog
         if (action !in BUTTON_ACTIONS) return false
         if (platform == ConsolePlatform.GAMECUBE && action in setOf("zl", "zr")) return false

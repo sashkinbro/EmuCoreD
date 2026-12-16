@@ -43,6 +43,7 @@ class DriveBackupArchive(
     private val perGame = PerGameSettingsRepository(context)
     private val cheats = CheatRepository(context)
     private val coreOptions = com.sbro.emucored.core.platform.CoreOptionPreferences(context)
+    private val inputRemap = com.sbro.emucored.data.InputRemapRepository(context)
     val workDir = File(context.noBackupFilesDir, "drive-backup").apply { mkdirs() }
     private val transaction = File(context.noBackupFilesDir, "drive-restore")
     private val journal get() = AtomicFile(File(transaction, "journal.json"))
@@ -71,7 +72,7 @@ class DriveBackupArchive(
     }
 
     private fun allowed(name: String): Boolean {
-        if (name in JSON_FILES || name == "core-options.json") return true
+        if (name in JSON_FILES || name in OPTIONAL_JSON_FILES) return true
         if (ConsoleBackupPaths.allowed(name)) return true
         val parts = name.split('/')
         if (parts.size < 2 || parts.any { it.isBlank() || it == "." || it == ".." || '\\' in it || ':' in it }) return false
@@ -142,7 +143,8 @@ class DriveBackupArchive(
             "settings.json" to portableSettings(exportSettings()),
             "per-game.json" to portablePerGame(perGame.exportJson()),
             "cheats.json" to cheats.exportJson(),
-            "core-options.json" to coreOptions.exportJson()
+            "core-options.json" to coreOptions.exportJson(),
+            INPUT_REMAP_JSON to inputRemap.exportJson()
         )
         val manifest = JSONObject().put("format", FORMAT).put("schema", 1)
             .put("appVersion", BuildConfig.VERSION_NAME).put("coreVersion", ProfileDeviceInfoProvider.CORE_VERSION)
@@ -194,7 +196,7 @@ class DriveBackupArchive(
                     if (!allowed(name) || !seen.add(name)) invalid()
                     val size = spec.getLong("size")
                     if (size < 0 || size > Long.MAX_VALUE - total) invalid()
-                    if ((name in JSON_FILES || name == "core-options.json") && size > MAX_JSON_BYTES) invalid()
+                    if ((name in JSON_FILES || name in OPTIONAL_JSON_FILES) && size > MAX_JSON_BYTES) invalid()
                     total += size
                 }
                 if (!seen.containsAll(JSON_FILES)) invalid()
@@ -220,6 +222,7 @@ class DriveBackupArchive(
                     val options = JSONObject(file.readText())
                     if (options.optInt("version") != 1 || options.optJSONObject("values") == null) invalid()
                 }
+                File(stage, INPUT_REMAP_JSON).takeIf(File::isFile)?.let { JSONObject(it.readText()) }
                 validateConsoleStates(stage, files)
                 return manifest
             }
@@ -297,6 +300,7 @@ class DriveBackupArchive(
         writeAtomic(File(transaction, "per-game.json"), perGame.exportJson())
         writeAtomic(File(transaction, "cheats.json"), cheats.exportJson())
         writeAtomic(File(transaction, "core-options.json"), coreOptions.exportJson())
+        writeAtomic(File(transaction, INPUT_REMAP_JSON), inputRemap.exportJson())
         for (i in 0 until changes.length()) {
             val change = changes.getJSONObject(i)
             if (change.getBoolean("existed")) {
@@ -334,6 +338,8 @@ class DriveBackupArchive(
                 if ("settings" in categories) {
                     perGame.importJson(portablePerGame(JSONObject(File(stage, "per-game.json").readText())))
                     File(stage, "core-options.json").takeIf(File::isFile)?.let { coreOptions.importJson(JSONObject(it.readText())) }
+                    // Snapshots made before remapping existed have no such file and leave it as it is.
+                    File(stage, INPUT_REMAP_JSON).takeIf(File::isFile)?.let { inputRemap.importJson(JSONObject(it.readText())) }
                 }
             }
             if ("cheat-files" in categories) cheats.importJson(JSONObject(File(stage, "cheats.json").readText()))
@@ -362,6 +368,7 @@ class DriveBackupArchive(
             perGame.importJson(JSONObject(File(transaction, "per-game.json").readText()))
             cheats.importJson(JSONObject(File(transaction, "cheats.json").readText()))
             File(transaction, "core-options.json").takeIf(File::isFile)?.let { coreOptions.importJson(JSONObject(it.readText())) }
+            File(transaction, INPUT_REMAP_JSON).takeIf(File::isFile)?.let { inputRemap.importJson(JSONObject(it.readText())) }
         }
         journal.delete()
     }
@@ -395,6 +402,9 @@ class DriveBackupArchive(
         const val FORMAT = "emucored-drive-backup"
         val ALL_CATEGORIES = setOf("settings", "memory-stick", "memory-cards", "save-states", "cheat-files", "patches", "customization", "textures")
         private val JSON_FILES = setOf("settings.json", "per-game.json", "cheats.json")
+        private const val INPUT_REMAP_JSON = "input-remap.json"
+        /** JSON entries newer snapshots carry; older snapshots without them stay valid. */
+        private val OPTIONAL_JSON_FILES = setOf("core-options.json", INPUT_REMAP_JSON)
         private val LOCAL_KEYS = setOf("hiddenGamePaths", "gamePath", "gamePaths", "emulatorDataPath", "customDriverPath", "gpuDriverType", "gpuHardwareProfile", "onboardingCompleted", "coverDownloadBaseUrl", "arcadeCoverDownloadBaseUrl")
         private val STYLE_KEYS = setOf("themeMode", "customTheme", "customThemeLibrary", "appFontChoice", "appFontScale", "customFontName", "homeGridScale", "homeBackgroundDim", "homeBackgroundType", "homeBackgroundPreset", "emulationSideArtworkDim", "emulationSideArtwork", "touchControlVisualStyle", "touchControlPressEffect", "gameMenuLayoutStyle", "drawerVisualStyle", "coverArtStyle")
         private const val MAX_JSON_BYTES = 32L * 1024 * 1024

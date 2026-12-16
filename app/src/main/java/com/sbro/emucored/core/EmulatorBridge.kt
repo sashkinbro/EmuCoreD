@@ -742,7 +742,20 @@ object EmulatorBridge {
         CoreOptionStore.set("frame_skip", normalized.toString())
     }
 
+    init {
+        // Every local input (touch overlay, gamepad, keyboard and mouse) passes the remapper first.
+        InputRemapper.sink = InputRemapper.Sink { pad, key, range, pressed, source ->
+            if (source == InputRemapper.SOURCE_DIRECT) sendPadButton(pad, key, range, pressed)
+            else sendPadButtonFromSource(pad, key, range, pressed, source)
+        }
+    }
+
     fun setPadButton(padIndex: Int, index: Int, range: Int, pressed: Boolean) {
+        if (InputRemapper.process(padIndex, index, range, pressed, InputRemapper.SOURCE_DIRECT)) return
+        sendPadButton(padIndex, index, range, pressed)
+    }
+
+    private fun sendPadButton(padIndex: Int, index: Int, range: Int, pressed: Boolean) {
         if (DsSession.isActive) {
             DsSession.setPadButton(index, pressed)
             return
@@ -760,6 +773,15 @@ object EmulatorBridge {
         pressed: Boolean,
         source: Int
     ) {
+        if (InputRemapper.process(padIndex, index, range, pressed, source)) return
+        sendPadButtonFromSource(padIndex, index, range, pressed, source)
+    }
+
+    private fun sendPadButtonFromSource(padIndex: Int, index: Int, range: Int, pressed: Boolean, source: Int) {
+        if (DsSession.isActive) {
+            DsSession.setPadButton(index, pressed)
+            return
+        }
         if (!isNativeLoaded) return
         try {
             NativeApp.setPadButtonFromSource(padIndex, index, range, pressed, source)
@@ -767,6 +789,7 @@ object EmulatorBridge {
     }
 
     fun resetKeyStatus() {
+        InputRemapper.reset()
         if (DsSession.isActive) {
             DsSession.resetKeys()
             return
@@ -785,6 +808,7 @@ object EmulatorBridge {
     }
 
     fun resetPadState(padIndex: Int) {
+        InputRemapper.reset(padIndex)
         if (!isNativeLoaded || !isVmActive) return
         launchSerial {
             if (!isVmActive || !runCatching { NativeApp.hasValidVm() }.getOrDefault(false)) return@launchSerial

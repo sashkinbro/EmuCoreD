@@ -149,6 +149,8 @@ data class EmulationUiState(
     val isPaused: Boolean = false,
     val showMenu: Boolean = false,
     val transportMode: EmulationTransportMode = EmulationTransportMode.None,
+    /** Turbo from the quick dock (a toggle) or the Select hotkey (while held); released when the game stops. */
+    val fastForwardLatched: Boolean = false,
     val isActionInProgress: Boolean = false,
     val actionLabel: String? = null,
     val controlsVisible: Boolean = true,
@@ -1387,6 +1389,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
                 syncNativePerformanceOverlayState(_uiState.value)
                 syncGamepadRuntimeSettings(_uiState.value)
+                // Button remaps follow the game: its own profile, else its console's, else the global one.
+                runCatching {
+                    com.sbro.emucored.data.InputRemapRepository(getApplication())
+                        .activateGame(activePerGameKey(), _uiState.value.gamePlatform.console.id)
+                }
                 if (_uiState.value.gameSettingsProfileActive) {
                     val state = _uiState.value
                     GamepadManager.applyPerGameOverrides(
@@ -2047,6 +2054,29 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
         }
     }
+
+    /** Replaces the whole layout of the current scope (editor undo/redo and saved layouts). */
+    fun restoreTouchControlsLayout(layouts: Map<String, OverlayControlLayout>, library: CustomTouchControlLibrary) {
+        viewModelScope.launch {
+            persistTouchControlsLayout(_uiState.value.copy(controlLayouts = layouts))
+            val sanitized = library.sanitized()
+            if (sanitized != _uiState.value.customTouchControls) setCustomTouchControls(sanitized)
+        }
+    }
+
+    /**
+     * Turbo from the quick dock (a toggle) or the Select hotkey (while held): the core runs at the
+     * fast-forward speed until it is released. The melonDS core has no speed control.
+     */
+    fun setFastForwardHeld(held: Boolean) {
+        val state = _uiState.value
+        if (state.fastForwardLatched == held) return
+        if (held && (!state.isRunning || !supportsFastForward())) return
+        _uiState.update { it.copy(fastForwardLatched = held) }
+        NativeApp.setFastForwardLatched(held)
+    }
+
+    fun supportsFastForward(): Boolean = !com.sbro.emucored.core.ds.DsSession.isActive
 
     fun resetTouchControlsLayout() {
         viewModelScope.launch {
@@ -4006,6 +4036,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         // The sidebar can still be drawing its exit animation after shutdown.
         // Keep its game identity until navigation disposes the screen; the next
         // launch replaces it while the menu is hidden.
+        if (_uiState.value.fastForwardLatched) setFastForwardHeld(false)
         _uiState.update { latest -> latest.copy(
             gameSettingsProfileActive = false
         ) }

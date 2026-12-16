@@ -62,6 +62,7 @@ class SettingsBackupRepository(
             zip.writeJsonEntry("core-options.json", coreOptionPreferences.exportJson())
             zip.writeJsonEntry("per-game-settings.json", perGameSettingsRepository.exportJson())
             zip.writeJsonEntry("cheats.json", cheatRepository.exportJson())
+            zip.writeJsonEntry(INPUT_REMAP_ENTRY, InputRemapRepository(context).exportJson())
             zip.writeFlatDirectory(
                 "cheat-files",
                 EmulatorStorage.importedCheatsDir(context),
@@ -100,6 +101,7 @@ class SettingsBackupRepository(
                     "core-options.json" -> coreOptionPreferences.importJson(JSONObject(zip.readBytes().decodeToString()))
                     "per-game-settings.json" -> perGameSettingsRepository.importJson(JSONObject(zip.readBytes().decodeToString()))
                     "cheats.json" -> cheatRepository.importJson(JSONObject(zip.readBytes().decodeToString()))
+                    INPUT_REMAP_ENTRY -> InputRemapRepository(context).importJson(JSONObject(zip.readBytes().decodeToString()))
                     CustomFontRepository.BACKUP_ENTRY -> {
                         customFontRepository.restoreFromBackup(zip).getOrThrow()
                         restoredCustomFont = true
@@ -205,6 +207,9 @@ private fun String.toBackgroundBackupType(): HomeBackgroundType? = when (this) {
     "customization/home-background.video" -> HomeBackgroundType.VIDEO
     else -> null
 }
+
+/** Button remapping (global, per console and per game) and per-game stick feel; absent in older backups. */
+private const val INPUT_REMAP_ENTRY = "input-remap.json"
 
 private fun ZipOutputStream.writeJsonEntry(name: String, json: JSONObject) {
     putNextEntry(ZipEntry(name))

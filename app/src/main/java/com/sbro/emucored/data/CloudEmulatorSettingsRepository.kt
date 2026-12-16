@@ -36,6 +36,8 @@ class CloudEmulatorSettingsRepository(context: Context) {
     private val firestore = FirebaseFirestore.getInstance()
     private val preferences = AppPreferences(appContext)
     private val perGameSettings = PerGameSettingsRepository(appContext)
+    private val inputRemap = InputRemapRepository(appContext)
+    private val coreOptions = com.sbro.emucored.core.platform.CoreOptionPreferences(appContext)
 
     suspend fun loadProfiles(): List<CloudEmulatorProfile> {
         val uid = auth.currentUser?.uid ?: return emptyList()
@@ -61,7 +63,12 @@ class CloudEmulatorSettingsRepository(context: Context) {
             error("A maximum of $MAX_PROFILES cloud profiles is supported")
         }
 
+        // Remapping and the global per-console core options ride inside portableSettings as JSON
+        // strings: the Firestore rules only allow the known top-level fields, and per-game keys would
+        // otherwise become field names. importEmulatorCloudJson ignores these keys, so older apps skip them.
         val portable = preferences.exportEmulatorCloudJson()
+            .put(PORTABLE_INPUT_REMAP, inputRemap.exportJson().toString())
+            .put(PORTABLE_CORE_OPTIONS, coreOptions.exportJson().toString())
         val perGame = sanitizePerGameSettings(perGameSettings.exportJson())
         val payloadBytes = portable.toString().toByteArray(StandardCharsets.UTF_8).size +
             perGame.toString().toByteArray(StandardCharsets.UTF_8).size
@@ -107,6 +114,9 @@ class CloudEmulatorSettingsRepository(context: Context) {
 
         preferences.importEmulatorCloudJson(portable)
         perGameSettings.importJson(sanitizePerGameSettings(perGame))
+        // Profiles saved before these existed have no such key and leave the local data unchanged.
+        portable.optString(PORTABLE_INPUT_REMAP).takeIf { it.isNotBlank() }?.let { inputRemap.importJson(JSONObject(it)) }
+        portable.optString(PORTABLE_CORE_OPTIONS).takeIf { it.isNotBlank() }?.let { coreOptions.importJson(JSONObject(it)) }
     }
 
     suspend fun delete(profileId: String) {
@@ -181,5 +191,7 @@ class CloudEmulatorSettingsRepository(context: Context) {
         const val MAX_PROFILES = 5
         const val MAX_NAME_LENGTH = 64
         const val MAX_PAYLOAD_BYTES = 750_000
+        const val PORTABLE_INPUT_REMAP = "inputRemapJson"
+        const val PORTABLE_CORE_OPTIONS = "coreOptionsJson"
     }
 }

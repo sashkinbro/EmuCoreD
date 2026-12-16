@@ -27,6 +27,7 @@ fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
     GamepadManager.ACTION_SWAP_SCREENS -> R.string.settings_second_screen_swap_now
     GamepadManager.ACTION_FAST_FORWARD -> R.string.emulation_fast_forward
     GamepadManager.ACTION_REWIND -> R.string.emulation_rewind
+    "walk" -> R.string.controls_action_walk
     "dpad_up" -> R.string.settings_gamepad_action_dpad_up
     "dpad_down" -> R.string.settings_gamepad_action_dpad_down
     "dpad_left" -> R.string.settings_gamepad_action_dpad_left

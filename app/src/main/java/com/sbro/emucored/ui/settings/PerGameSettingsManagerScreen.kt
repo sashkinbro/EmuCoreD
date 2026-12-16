@@ -1493,6 +1493,8 @@ private fun GameSettingsTabContent(
                         onResetToDefault = { onDraftChange(draft.copy(gamepadRightStickSensitivity = defaultProfile.gamepadRightStickSensitivity)) }
                     )
                 }
+                PerGameInputRemapItem(gameKey = draft.gameKey, platform = console)
+                PerGameControlFeelItem(gameKey = draft.gameKey)
 
                 if (capabilities.supportsAzaharOptions) {
                     EditorSection(title = stringResource(R.string.settings_core_input)) {
