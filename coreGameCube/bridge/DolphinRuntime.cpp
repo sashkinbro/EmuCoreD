@@ -117,17 +117,25 @@ struct SyncCall {
     return ok;
   }
 };
+// Completes the call with failure if its work is destroyed without running
+// (host teardown clears the queue). Built in place and never copied: a copied
+// temporary used to complete every call with false before its work ran, so
+// synchronous commands (state save/load, options) reported failure while the
+// work still ran later, and by-reference captures outlived their caller.
 struct SyncCallGuard {
-  std::shared_ptr<SyncCall> call;
+  explicit SyncCallGuard(std::shared_ptr<SyncCall> pending) : call(std::move(pending)) {}
+  SyncCallGuard(const SyncCallGuard&) = delete;
+  SyncCallGuard& operator=(const SyncCallGuard&) = delete;
   ~SyncCallGuard() {
     if (call) call->complete(false);
   }
+  std::shared_ptr<SyncCall> call;
 };
 
 bool OnHost(std::function<bool()> work) {
   std::lock_guard api_lock(runtime.api_mutex);
   auto call = std::make_shared<SyncCall>();
-  auto guard = std::make_shared<SyncCallGuard>(SyncCallGuard{call});
+  auto guard = std::make_shared<SyncCallGuard>(call);
   {
     std::lock_guard lock(runtime.mutex);
     if (!runtime.active || runtime.stop) return false;
@@ -332,7 +340,7 @@ bool Option(std::string key, const std::string& value, bool boot) {
   // change. AsyncRequests also services jobs while paused. Never write video
   // configuration or recreate GPU resources directly from this host thread.
   auto call = std::make_shared<SyncCall>();
-  auto guard = std::make_shared<SyncCallGuard>(SyncCallGuard{call});
+  auto guard = std::make_shared<SyncCallGuard>(call);
   Core::RunOnCPUThread(Core::System::GetInstance(), [binding, value, call, guard] {
     binding->write(value, false);
     AsyncRequests::GetInstance()->PushBlockingEvent([] { CheckForConfigChanges(); });

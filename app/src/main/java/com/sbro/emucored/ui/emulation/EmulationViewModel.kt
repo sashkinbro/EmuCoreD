@@ -3699,7 +3699,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             _uiState.update { latest -> latest.copy(
                 isActionInProgress = false,
                 actionLabel = null,
-                toastMessage = if (success) "loaded" else null
+                // A failed manual load must not be silent; the slot stays as it was.
+                toastMessage = if (success) "loaded" else "load_failed"
             ) }
             delay(2000.milliseconds)
             _uiState.update { latest -> latest.copy(toastMessage = null) }
@@ -3724,7 +3725,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             _uiState.update { latest -> latest.copy(
                 isActionInProgress = false,
                 actionLabel = null,
-                toastMessage = if (success) "loaded" else null
+                // A failed manual load must not be silent; the slot stays as it was.
+                toastMessage = if (success) "loaded" else "load_failed"
             ) }
             delay(2000.milliseconds)
             _uiState.update { latest -> latest.copy(toastMessage = null) }

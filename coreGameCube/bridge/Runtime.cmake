@@ -22,6 +22,10 @@ string(REPLACE "static void LoadAsFromCore(Core::System& system, std::string fil
   "static bool LoadAsFromCore(Core::System& system, std::string filename)" state_source "${state_source}")
 string(REPLACE "if (s_on_after_load_callback)\n    s_on_after_load_callback();\n}"
   "if (s_on_after_load_callback)\n    s_on_after_load_callback();\n  return loaded_successfully;\n}" state_source "${state_source}")
+# Re-run the copy when either input changes; otherwise the build keeps a stale
+# EmuCoreDState.cpp after edits to the completion code.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${CMAKE_SOURCE_DIR}/Source/Core/Core/State.cpp" "${BRIDGE_DIR}/StateCompletion.inc")
 file(READ "${BRIDGE_DIR}/StateCompletion.inc" state_extension)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDState.cpp" "${state_source}\n${state_extension}")
 target_sources(core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDState.cpp")
