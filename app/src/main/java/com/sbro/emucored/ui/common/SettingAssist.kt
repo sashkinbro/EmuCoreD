@@ -11,6 +11,7 @@ import com.sbro.emucored.ui.theme.style.TextButton
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -431,7 +432,7 @@ private fun StyledDialogScaffold(
         onDismissRequest = onDismissRequest,
         properties = properties
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 // Only the dialog card keeps clear of the camera cutout (in landscape it sits on a side
@@ -448,8 +449,10 @@ private fun StyledDialogScaffold(
             Surface(
                 // fillMaxWidth() fixes the width, so a widthIn(max) after it never applied and every
                 // dialog stretched to the window fraction. Resolve min(fraction of window, max) instead.
+                // The cap is taken from the space left after the cutout and the margins, not the whole
+                // window: in landscape the cutout inset would otherwise push the card off-centre.
                 modifier = modifier
-                    .width(minOf(windowWidth * dialogWidthFraction, dialogMaxWidth)),
+                    .width(minOf(maxWidth * dialogWidthFraction, dialogMaxWidth)),
                 shape = shape,
                 color = containerColor
             ) {
@@ -534,10 +537,16 @@ private fun StyledDialogScaffold(
 /**
  * Keeps a dialog card clear of a side camera cutout. Dialog windows drawn edge-to-edge
  * (decorFitsSystemWindows = false) otherwise let the card slide under the camera in landscape;
- * screens behind stay edge-to-edge.
+ * screens behind stay edge-to-edge. Both sides get the larger cutout inset, so the card stays
+ * centred on screen instead of being pushed towards the edge opposite the camera.
  */
 @Composable
-fun Modifier.dialogCutoutPadding(): Modifier = this.windowInsetsPadding(
-    androidx.compose.foundation.layout.WindowInsets.displayCutout
-        .only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
-)
+fun Modifier.dialogCutoutPadding(): Modifier {
+    val cutout = androidx.compose.foundation.layout.WindowInsets.displayCutout
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val side = with(density) {
+        maxOf(cutout.getLeft(density, direction), cutout.getRight(density, direction)).toDp()
+    }
+    return this.padding(horizontal = side)
+}
