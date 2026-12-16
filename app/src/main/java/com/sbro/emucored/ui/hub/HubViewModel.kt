@@ -263,10 +263,10 @@ private fun HubItem.matchesProductFilter(filter: HubProductFilter): Boolean {
     val products = relatedProductIds.mapTo(mutableSetOf()) { it.lowercase(Locale.ROOT) }
     return when (filter) {
         HubProductFilter.ALL -> true
-        HubProductFilter.EMUCORED -> "emucorea" in products
+        HubProductFilter.EMUCORED -> "emucored" in products
         HubProductFilter.EMUCOREV -> "emucorev" in products
         HubProductFilter.OTHER_EMULATORS -> products.none {
-            it == "emucorea" || it == "emucorev"
+            it == "emucored" || it == "emucorev"
         }
     }
 }
