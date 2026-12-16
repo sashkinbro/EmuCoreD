@@ -1,5 +1,7 @@
 package com.sbro.emucored.ui.onboarding
 
+import com.sbro.emucored.ui.common.safeLaunch
+import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.net.Uri
@@ -126,6 +128,7 @@ import com.sbro.emucored.ui.common.gamepadFocusableCard
 import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.appScreenTopPadding
 import com.sbro.emucored.ui.common.rememberDebouncedClick
+import com.sbro.emucored.ui.common.fadingVerticalScroll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -266,7 +269,7 @@ fun OnboardingScreen(
     val launchGamePicker = rememberDebouncedClick(
         onClick = {
             if (tvUiEnabled) tvStorageRequest = TvStorageRequest.GAME_FOLDER
-            else gamePicker.launch(null)
+            else gamePicker.safeLaunch(null) { context.showNoDocumentPickerMessage() }
         }
     )
     val openEmulatorDataLocationDialog = rememberDebouncedClick(
@@ -621,90 +624,95 @@ fun OnboardingScreen(
                         translationY = contentOffset
                     }
             ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize()
-                ) { page ->
-                    Column(
+                // Pages take the space above the navigation, so long pages (setup) scroll and fade out
+                // above the buttons instead of sliding underneath them.
+                Column(modifier = Modifier.fillMaxSize()) {
+                    HorizontalPager(
+                        state = pagerState,
                         modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .statusBarsPadding()
-                            .padding(
-                                start = 24.dp,
-                                end = 24.dp,
-                                top = 48.dp,
-                                bottom = 160.dp + bottomInset
-                            ),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        when (page) {
-                            0, 1, 2 -> OnboardingHero(page = page)
-                            3 -> {
-                                OnboardingHeroPro()
-                                Spacer(modifier = Modifier.height(32.dp))
-                                OnboardingProContent(
-                                    isProUnlocked = uiState.isProUnlocked,
-                                    proPrice = uiState.proPrice,
-                                    isProductLoading = uiState.isProProductLoading,
-                                    isPurchaseInProgress = uiState.isProPurchaseInProgress,
-                                    onPurchase = { (context as? Activity)?.let(viewModel::purchasePro) },
-                                    onShowSupportOptions = if (supportOffers.isNotEmpty()) {
-                                        { showProSupportOptions = true }
-                                    } else {
-                                        null
-                                    },
-                                    requestInitialFocus = tvUiEnabled && pagerState.currentPage == page,
-                                    contentFocusRequester = pageContentFocusRequesters[page]
-                                )
-                            }
-                            4 -> {
-                                OnboardingHeroSetup()
-                                Spacer(modifier = Modifier.height(32.dp))
-                                OnboardingSetupContent(
-                                    gamePath = uiState.gamePath,
-                                    gamePaths = uiState.gamePaths,
-                                    emulatorDataPath = uiState.emulatorDataPath,
-                                    sdCardDataPath = uiState.sdCardDataPath,
-                                    gamePathValid = uiState.gamePathValid,
-                                    launchGamePicker = launchGamePicker,
-                                    onRemoveGamePath = viewModel::removeGamePath,
-                                    openEmulatorDataLocationDialog = openEmulatorDataLocationDialog,
-                                    endInset = 0.dp,
-                                    bottomInset = 0.dp,
-                                    requestInitialFocus = tvUiEnabled && pagerState.currentPage == page,
-                                    contentFocusRequester = pageContentFocusRequesters[page]
-                                )
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) { page ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .fadingVerticalScroll(rememberScrollState())
+                                .statusBarsPadding()
+                                .padding(
+                                    start = 24.dp,
+                                    end = 24.dp,
+                                    top = 48.dp,
+                                    bottom = 16.dp
+                                ),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            when (page) {
+                                0, 1, 2 -> OnboardingHero(page = page)
+                                3 -> {
+                                    OnboardingHeroPro()
+                                    Spacer(modifier = Modifier.height(32.dp))
+                                    OnboardingProContent(
+                                        isProUnlocked = uiState.isProUnlocked,
+                                        proPrice = uiState.proPrice,
+                                        isProductLoading = uiState.isProProductLoading,
+                                        isPurchaseInProgress = uiState.isProPurchaseInProgress,
+                                        onPurchase = { (context as? Activity)?.let(viewModel::purchasePro) },
+                                        onShowSupportOptions = if (supportOffers.isNotEmpty()) {
+                                            { showProSupportOptions = true }
+                                        } else {
+                                            null
+                                        },
+                                        requestInitialFocus = tvUiEnabled && pagerState.currentPage == page,
+                                        contentFocusRequester = pageContentFocusRequesters[page]
+                                    )
+                                }
+                                4 -> {
+                                    OnboardingHeroSetup()
+                                    Spacer(modifier = Modifier.height(32.dp))
+                                    OnboardingSetupContent(
+                                        gamePath = uiState.gamePath,
+                                        gamePaths = uiState.gamePaths,
+                                        emulatorDataPath = uiState.emulatorDataPath,
+                                        sdCardDataPath = uiState.sdCardDataPath,
+                                        gamePathValid = uiState.gamePathValid,
+                                        launchGamePicker = launchGamePicker,
+                                        onRemoveGamePath = viewModel::removeGamePath,
+                                        openEmulatorDataLocationDialog = openEmulatorDataLocationDialog,
+                                        endInset = 0.dp,
+                                        bottomInset = 0.dp,
+                                        requestInitialFocus = tvUiEnabled && pagerState.currentPage == page,
+                                        contentFocusRequester = pageContentFocusRequesters[page]
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(bottom = 24.dp + bottomInset)
-                        .padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    OnboardingPageIndicator(
-                        currentPage = pagerState.currentPage,
-                        totalPages = uiState.totalPages,
-                        modifier = Modifier.padding(bottom = 24.dp)
-                    )
-                    OnboardingNavigation(
-                        currentPage = pagerState.currentPage,
-                        totalPages = uiState.totalPages,
-                        canContinue = uiState.canContinue,
-                        onNext = nextClick,
-                        onPrevious = previousClick,
-                        onContinue = continueClick,
-                        contentFocusRequester = pageContentFocusRequesters
-                            .getOrNull(pagerState.currentPage)
-                            ?.takeIf { pagerState.currentPage >= 3 }
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 24.dp + bottomInset)
+                            .padding(horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        OnboardingPageIndicator(
+                            currentPage = pagerState.currentPage,
+                            totalPages = uiState.totalPages,
+                            modifier = Modifier.padding(bottom = 24.dp)
+                        )
+                        OnboardingNavigation(
+                            currentPage = pagerState.currentPage,
+                            totalPages = uiState.totalPages,
+                            canContinue = uiState.canContinue,
+                            onNext = nextClick,
+                            onPrevious = previousClick,
+                            onContinue = continueClick,
+                            contentFocusRequester = pageContentFocusRequesters
+                                .getOrNull(pagerState.currentPage)
+                                ?.takeIf { pagerState.currentPage >= 3 }
+                        )
+                    }
                 }
             }
         }
@@ -930,9 +938,9 @@ private fun OnboardingCoreContent(
     }
     Surface(
         modifier = modifier
+            .widthIn(max = 520.dp)
             .fillMaxWidth()
-            .focusRequester(coreFocusRequester)
-            .widthIn(max = 520.dp),
+            .focusRequester(coreFocusRequester),
         shape = neonShape(24.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
         tonalElevation = 4.dp
@@ -1031,8 +1039,8 @@ private fun OnboardingProContent(
     }
     Surface(
         modifier = modifier
-            .fillMaxWidth()
-            .widthIn(max = 520.dp),
+            .widthIn(max = 520.dp)
+            .fillMaxWidth(),
         shape = neonShape(24.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
         tonalElevation = 4.dp

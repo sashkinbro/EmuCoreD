@@ -1,5 +1,8 @@
 package com.sbro.emucored.ui.home
 
+import com.sbro.emucored.ui.common.safeLaunch
+import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
+import com.sbro.emucored.ui.common.FadingLazyRow
 import com.sbro.emucored.ui.theme.style.HeaderSurface
 import com.sbro.emucored.ui.theme.LocalThemeExtras
 import android.annotation.SuppressLint
@@ -48,7 +51,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -438,7 +440,7 @@ fun HomeScreen(
         val game = gameAwaitingPickerLaunch ?: return@LaunchedEffect
         pendingCustomCoverGame = game
         gameAwaitingPickerLaunch = null
-        customCoverPicker.launch("image/*")
+        customCoverPicker.safeLaunch("image/*") { context.showNoDocumentPickerMessage() }
     }
 
     HomeLibraryFocusOnEntryAndResume(
@@ -515,7 +517,7 @@ fun HomeScreen(
                 gamesReady = uiState.gameFolderSet,
                 onFolderClick = {
                     if (tvUiEnabled) tvStorageRequest = TvStorageRequest.GAME_FOLDER
-                    else folderPicker.launch(null)
+                    else folderPicker.safeLaunch(null) { context.showNoDocumentPickerMessage() }
                 },
                 topInset = topInset
             )
@@ -623,7 +625,7 @@ fun HomeScreen(
                                                 HomeSectionDivider(modifier = Modifier.weight(1f))
                                             }
                                             Spacer(modifier = Modifier.height(sectionInnerSpacing))
-                                            LazyRow(
+                                            FadingLazyRow(
                                                 state = recentRowState,
                                                 modifier = Modifier
                                                     .fillMaxWidth()

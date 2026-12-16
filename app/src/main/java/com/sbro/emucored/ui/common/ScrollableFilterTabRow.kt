@@ -21,6 +21,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,6 +54,7 @@ fun <T> ScrollableFilterTabRow(
     isSelected: (T) -> Boolean = { it == selectedTab }
 ) {
     val listState = rememberLazyListState()
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     LaunchedEffect(selectedTab, tabs) {
         val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
         var selectedItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == selectedIndex }
@@ -70,6 +77,10 @@ fun <T> ScrollableFilterTabRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = verticalPadding)
+            .scrollEdgeFade(
+                fadeStart = { if (rtl) listState.canScrollForward else listState.canScrollBackward },
+                fadeEnd = { if (rtl) listState.canScrollBackward else listState.canScrollForward }
+            )
             .tvFocusGroup(),
         contentPadding = PaddingValues(horizontal = horizontalContentPadding),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
@@ -111,3 +122,33 @@ fun <T> ScrollableFilterTabRow(
         }
     }
 }
+
+/**
+ * Fades the row's edges while more tabs are hidden past them, so a tab cut by the screen edge
+ * reads as "scroll for more" instead of a clipped label.
+ */
+internal fun Modifier.scrollEdgeFade(
+    fadeStart: () -> Boolean,
+    fadeEnd: () -> Boolean,
+    width: Dp = 32.dp
+): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = width.toPx().coerceAtMost(size.width / 3f)
+        if (fadeStart()) {
+            drawRect(
+                brush = Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = 0f, endX = fade),
+                size = size.copy(width = fade),
+                blendMode = BlendMode.DstIn
+            )
+        }
+        if (fadeEnd()) {
+            drawRect(
+                brush = Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - fade, endX = size.width),
+                topLeft = androidx.compose.ui.geometry.Offset(size.width - fade, 0f),
+                size = size.copy(width = fade),
+                blendMode = BlendMode.DstIn
+            )
+        }
+    }

@@ -1,5 +1,7 @@
 package com.sbro.emucored.navigation
 
+import com.sbro.emucored.ui.common.safeLaunch
+import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import com.sbro.emucored.ui.saves.prepareSaveManager
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
@@ -424,7 +426,7 @@ fun AppNavigation(
         }
     }
     val launchGamePickerAction: () -> Unit = {
-        launchGamePicker.launch(arrayOf("*/*"))
+        launchGamePicker.safeLaunch(arrayOf("*/*")) { context.showNoDocumentPickerMessage() }
     }
     val resetAllSettingsAndOpenOnboarding: () -> Unit = {
         scope.launch {

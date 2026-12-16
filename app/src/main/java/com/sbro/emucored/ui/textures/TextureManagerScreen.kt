@@ -1,5 +1,7 @@
 package com.sbro.emucored.ui.textures
 
+import com.sbro.emucored.ui.common.safeLaunch
+import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -165,9 +167,9 @@ fun TextureManagerScreen(onBackClick: () -> Unit, initialGamePath: String? = nul
                 FilledTonalButton(
                     shape = neonButtonShape(),
                     onClick = {
-                        importer.launch(
+                        importer.safeLaunch(
                             arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")
-                        )
+                        ) { context.showNoDocumentPickerMessage() }
                     },
                     enabled = !working,
                     colors = ButtonDefaults.filledTonalButtonColors(

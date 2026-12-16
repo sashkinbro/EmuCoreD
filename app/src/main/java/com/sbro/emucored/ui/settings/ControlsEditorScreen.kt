@@ -1,5 +1,6 @@
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.ui.common.fadingHorizontalScroll
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.ActivityInfo
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,7 +48,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
+import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
@@ -924,7 +924,8 @@ private fun ControlsEditorScreenContent(
 
             Row(
                 modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
+                    // Small screens (handhelds, compact phones) cannot fit every tool; scroll instead of clipping.
+                    .fadingHorizontalScroll(rememberScrollState())
                     .padding(start = 6.dp, top = 18.dp, end = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {

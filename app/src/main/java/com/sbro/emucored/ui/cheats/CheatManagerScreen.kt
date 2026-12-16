@@ -1,5 +1,7 @@
 package com.sbro.emucored.ui.cheats
 
+import com.sbro.emucored.ui.common.safeLaunch
+import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import android.provider.OpenableColumns
@@ -466,7 +468,7 @@ internal fun CheatManagerContent(
                                 val request = selectionGuard.current
                                 if (game != null && request != null && request.path == game.path && !resolvingIdentity) {
                                     importSelection = PendingCheatImport.capture(game, identity, request)
-                                    importLauncher.launch(arrayOf("*/*"))
+                                    importLauncher.safeLaunch(arrayOf("*/*")) { context.showNoDocumentPickerMessage() }
                                 }
                             }) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = null)

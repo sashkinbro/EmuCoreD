@@ -2500,4 +2500,6 @@
     <string name="companion_sound_muted">Sem som</string>
     <string name="companion_speed_normal">Velocidade 1×</string>
     <string name="companion_speed_fast">Sem limite</string>
+    <string name="picker_no_document_handler">Nenhum gerenciador de arquivos encontrado para escolher arquivos ou pastas. Instale um aplicativo gerenciador de arquivos e tente novamente.</string>
+    <string name="settings_reset_all_confirm_button">Redefinir</string>
 </resources>

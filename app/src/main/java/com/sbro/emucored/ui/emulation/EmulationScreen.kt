@@ -1,6 +1,7 @@
 
 package com.sbro.emucored.ui.emulation
 
+import com.sbro.emucored.ui.common.FadingLazyRow
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -63,7 +64,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
@@ -2174,8 +2174,8 @@ fun EmulationScreen(
         Dialog(onDismissRequest = dismissGamepadMappingDialog) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 560.dp),
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth(),
                 shape = neonShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp,
@@ -5278,7 +5278,7 @@ private fun GameMenuHorizontalNavigation(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LazyRow(
+            FadingLazyRow(
                 modifier = Modifier
                     .weight(1f)
                     .tvFocusGroup(),
@@ -5311,7 +5311,7 @@ private fun GameMenuHorizontalNavigation(
         return
     }
 
-    LazyRow(
+    FadingLazyRow(
         modifier = Modifier
             .fillMaxWidth()
             .tvFocusGroup(),
@@ -5943,7 +5943,7 @@ private fun LiveSelectionRow(
         // extra rows. The row bleeds past the drawer padding while the padding
         // lives on the scrolling content, so chips can be scrolled all the way
         // to the card edges.
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalViewportBleed(scrollBleed),
@@ -6612,7 +6612,7 @@ private fun LiveChipsSelectionRow(
                 SettingHelpButton(title = title, description = it)
             }
         }
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalViewportBleed(scrollBleed),
@@ -6674,7 +6674,7 @@ private fun LiveBitmaskChoiceRow(
                 SettingHelpButton(title = title, description = it)
             }
         }
-        LazyRow(
+        FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalViewportBleed(scrollBleed),

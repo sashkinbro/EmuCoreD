@@ -1,5 +1,7 @@
 package com.sbro.emucored.ui.memorycards
 
+import com.sbro.emucored.ui.common.safeLaunch
+import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -195,7 +197,7 @@ fun N3dsSdCardScreen(onBackClick: () -> Unit) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(shape = neonButtonShape(),
-                                onClick = { backupLauncher.launch("EmuCoreD-3DS-SAVEDATA.zip") },
+                                onClick = { backupLauncher.safeLaunch("EmuCoreD-3DS-SAVEDATA.zip") { context.showNoDocumentPickerMessage() } },
                                 enabled = !isWorking) {
                                 Icon(Icons.Rounded.Save, contentDescription = null,
                                     modifier = Modifier.size(16.dp))
@@ -203,7 +205,7 @@ fun N3dsSdCardScreen(onBackClick: () -> Unit) {
                                 Text(stringResource(R.string.psp_memstick_backup))
                             }
                             OutlinedButton(shape = neonButtonShape(),
-                                onClick = { restoreLauncher.launch(arrayOf("application/zip", "*/*")) },
+                                onClick = { restoreLauncher.safeLaunch(arrayOf("application/zip", "*/*")) { context.showNoDocumentPickerMessage() } },
                                 enabled = !isWorking) {
                                 Icon(Icons.Rounded.CloudDownload, contentDescription = null,
                                     modifier = Modifier.size(16.dp))

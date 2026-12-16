@@ -2513,4 +2513,6 @@
     <string name="companion_sound_muted">بی‌صدا</string>
     <string name="companion_speed_normal">سرعت 1×</string>
     <string name="companion_speed_fast">نامحدود</string>
+    <string name="picker_no_document_handler">هیچ مدیر فایلی برای انتخاب فایل‌ها یا پوشه‌ها پیدا نشد. لطفاً یک برنامه مدیر فایل نصب کنید و دوباره تلاش کنید.</string>
+    <string name="settings_reset_all_confirm_button">بازنشانی</string>
 </resources>
