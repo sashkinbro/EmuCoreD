@@ -5998,7 +5998,9 @@ internal fun CoreStringChoiceSection(
     val titleFocusRequester = remember { FocusRequester() }
     val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
-    val horizontalPadding = LocalSettingsHorizontalPadding.current
+    // The in-game menu pads its own column (local padding 0); elsewhere use ChoiceSection's 16dp inset
+    // so core-option rows line up with the other option rows of the same card.
+    val horizontalPadding = LocalSettingsHorizontalPadding.current.let { if (it == 0.dp) it else 16.dp }
     val scrollBleed = LocalSettingsHorizontalScrollBleed.current
     val scrollContentPadding = horizontalPadding + scrollBleed
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -6086,7 +6088,9 @@ private fun BitmaskChoiceSection(
     val titleFocusRequester = remember { FocusRequester() }
     val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
-    val horizontalPadding = LocalSettingsHorizontalPadding.current
+    // The in-game menu pads its own column (local padding 0); elsewhere use ChoiceSection's 16dp inset
+    // so core-option rows line up with the other option rows of the same card.
+    val horizontalPadding = LocalSettingsHorizontalPadding.current.let { if (it == 0.dp) it else 16.dp }
     val scrollBleed = LocalSettingsHorizontalScrollBleed.current
     val scrollContentPadding = horizontalPadding + scrollBleed
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

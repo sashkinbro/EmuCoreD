@@ -93,6 +93,8 @@ import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
+import com.sbro.emucored.ui.common.SettingsStyledDialog
+import com.sbro.emucored.ui.theme.style.Button
 import com.sbro.emucored.ui.theme.style.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -175,7 +177,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -2361,65 +2362,48 @@ fun EmulationScreen(
     }
 
     if (showGamepadMappingDialog && uiState.runtimeFailure == null) {
-        Dialog(onDismissRequest = dismissGamepadMappingDialog) {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .fillMaxWidth(),
-                shape = neonShape(28.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp,
-                shadowElevation = 16.dp
+        val connectedControllerName = GamepadManager.connectedControllerName(selectedGamepadPadIndex)
+        val selectedBindings = effectiveGamepadBindingsByPad[selectedGamepadPadIndex].orEmpty()
+        SettingsStyledDialog(
+            title = stringResource(R.string.settings_gamepad_mapping_title),
+            eyebrow = stringResource(R.string.app_name),
+            icon = Icons.Rounded.Gamepad,
+            onDismissRequest = dismissGamepadMappingDialog,
+            edgeToEdgeContent = true
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    val connectedControllerName = GamepadManager.connectedControllerName(selectedGamepadPadIndex)
-                    val selectedBindings = effectiveGamepadBindingsByPad[selectedGamepadPadIndex].orEmpty()
-                    Column(
-                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_gamepad_mapping_title),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(0, 1).forEach { padIndex ->
-                                FilterChip(
-                                    shape = neonChipShape(),
-                                    selected = selectedGamepadPadIndex == padIndex,
-                                    onClick = { selectedGamepadPadIndex = padIndex },
-                                    colors = premiumFilterChipColors(),
-                                    label = { Text(gamepadPlayerLabel(padIndex)) }
-                                )
-                            }
-                        }
-                        Text(
-                            text = connectedControllerName?.let {
-                                stringResource(
-                                    R.string.settings_gamepad_mapping_player_connected,
-                                    gamepadPlayerLabel(selectedGamepadPadIndex),
-                                    it
-                                )
-                            } ?: stringResource(
-                                R.string.settings_gamepad_mapping_player_disconnected,
-                                gamepadPlayerLabel(selectedGamepadPadIndex)
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 420.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                listOf(0, 1).forEach { padIndex ->
+                    FilterChip(
+                        shape = neonChipShape(),
+                        selected = selectedGamepadPadIndex == padIndex,
+                        onClick = { selectedGamepadPadIndex = padIndex },
+                        colors = premiumFilterChipColors(),
+                        label = { Text(gamepadPlayerLabel(padIndex)) }
+                    )
+                }
+            }
+            Text(
+                text = connectedControllerName?.let {
+                    stringResource(
+                        R.string.settings_gamepad_mapping_player_connected,
+                        gamepadPlayerLabel(selectedGamepadPadIndex),
+                        it
+                    )
+                } ?: stringResource(
+                    R.string.settings_gamepad_mapping_player_disconnected,
+                    gamepadPlayerLabel(selectedGamepadPadIndex)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                         gamepadActions.forEach { action ->
                             val assignedKeyCode = GamepadManager.resolveBindingForAction(
                                 actionId = action.id,
@@ -2462,44 +2446,39 @@ fun EmulationScreen(
                                 }
                             )
                         }
-                        Box(modifier = Modifier.padding(bottom = 4.dp)) {
-                            MenuButton(
-                                icon = Icons.Rounded.SettingsSuggest,
-                                text = stringResource(R.string.settings_gamepad_mapping_reset_title),
-                                onClick = {
-                                    scope.launch {
-                                        if (uiState.gameSettingsProfileActive) {
-                                            val currentBindings = uiState.gamepadBindingsByPad.toMutableMap()
-                                            currentBindings.remove(selectedGamepadPadIndex)
-                                            viewModel.setGamepadBindingsByPad(currentBindings)
-                                        } else {
-                                            preferences.resetGamepadBindingsForPad(selectedGamepadPadIndex)
-                                        }
-                                    }
-                                },
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                            )
+            }
+            EmulationGamepadBindingRow(
+                title = stringResource(R.string.settings_gamepad_mapping_reset_title),
+                value = stringResource(R.string.settings_gamepad_mapping_reset_desc),
+                autoLabel = null,
+                icon = Icons.Rounded.SettingsSuggest,
+                valueColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                onBindClick = {
+                    scope.launch {
+                        if (uiState.gameSettingsProfileActive) {
+                            val currentBindings = uiState.gamepadBindingsByPad.toMutableMap()
+                            currentBindings.remove(selectedGamepadPadIndex)
+                            viewModel.setGamepadBindingsByPad(currentBindings)
+                        } else {
+                            preferences.resetGamepadBindingsForPad(selectedGamepadPadIndex)
                         }
                     }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 18.dp),
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                    )
-                    Column(
-                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            TextButton(onClick = dismissGamepadMappingDialogClick) {
-                                Text(stringResource(android.R.string.ok))
-                            }
-                        }
-                    }
-                }
+                },
+                onClearClick = null
+            )
+            Button(
+                onClick = dismissGamepadMappingDialogClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                shape = neonShape(18.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.close),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(vertical = 6.dp)
+                )
             }
         }
     }
@@ -5797,11 +5776,15 @@ private fun EmulationGamepadBindingRow(
     title: String,
     value: String,
     autoLabel: String?,
+    icon: ImageVector = Icons.Rounded.Gamepad,
+    valueColor: Color? = null,
     onBindClick: () -> Unit,
     onClearClick: (() -> Unit)?
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
         shape = neonShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
         onClick = onBindClick
@@ -5809,7 +5792,7 @@ private fun EmulationGamepadBindingRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -5821,7 +5804,7 @@ private fun EmulationGamepadBindingRow(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Gamepad,
+                    imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
@@ -5840,7 +5823,7 @@ private fun EmulationGamepadBindingRow(
                     Text(
                         text = value,
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.primary
+                        color = valueColor ?: MaterialTheme.colorScheme.primary
                     )
                     autoLabel?.let {
                         Text(
