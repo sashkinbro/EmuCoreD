@@ -428,10 +428,13 @@ fun AppNavigation(
     val launchGamePickerAction: () -> Unit = {
         launchGamePicker.safeLaunch(arrayOf("*/*")) { context.showNoDocumentPickerMessage() }
     }
+    // Setup survives the reset (see AppPreferences.resetAllSettings), so the library is the right place to land.
+    // Core options are reset too, as the Settings screen's own reset does.
     val resetAllSettingsAndOpenOnboarding: () -> Unit = {
         scope.launch {
             preferences.resetAllSettings()
-            navController.navigate(OnboardingRoute) {
+            com.sbro.emucored.core.platform.CoreOptionPreferences(context).resetAll()
+            navController.navigate(HomeRoute) {
                 launchSingleTop = true
                 popUpTo(navController.graph.id) { inclusive = true }
             }
