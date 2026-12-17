@@ -94,4 +94,39 @@ class StoreCatalogDecodingTest {
         assertEquals("ecxhandle", StoreRepository.extensionOf(StoreKind.HANDLE))
         assertEquals("ecxmotion", StoreRepository.extensionOf(StoreKind.MOTION))
     }
+
+    @Test
+    fun ownPlatformControlsAreKeptAndOtherControlsUseTheirNeutralPackage() {
+        fun controls(id: String, tags: String, neutral: Boolean): String {
+            val neutralPart = if (neutral) ",\"neutralPackageFile\":{\"path\":\"p/$id-neutral.pkg\",\"sha256\":\"11\",\"bytes\":7}" else ""
+            return "{\"id\":\"$id\",\"kind\":\"controls\",\"version\":1,\"tags\":$tags," +
+                "\"cover\":{\"path\":\"c/$id.webp\",\"sha256\":\"00\",\"bytes\":1}," +
+                "\"packageFile\":{\"path\":\"p/$id.pkg\",\"sha256\":\"00\",\"bytes\":10}$neutralPart}"
+        }
+        val catalog = json.decodeFromString<StoreCatalog>(
+            """
+            {"formatVersion":1,"releaseId":"r1",
+             "items":[
+              ${controls("nin-native", "[\"platform:nintendo\"]", neutral = false)},
+              ${controls("nin-both", "[\"platform:nintendo\"]", neutral = true)},
+              ${controls("ps-generic", "[]", neutral = true)},
+              ${controls("ps-only", "[]", neutral = false)},
+              ${controls("ps-tagged", "[\"platform:playstation\"]", neutral = true)},
+              ${item("a-theme", "theme")}
+             ]}
+            """.trimIndent()
+        )
+        val items = StoreSnapshot("https://example.invalid/", 1L, catalog).forThisApp().catalog.items.associateBy { it.id }
+
+        // Own platform: kept as published, with or without a neutral file.
+        assertEquals("p/nin-native.pkg", items.getValue("nin-native").packageFile.path)
+        assertEquals("p/nin-both.pkg", items.getValue("nin-both").packageFile.path)
+        // Untagged (made for PlayStation buttons): the label-free variant, or dropped without one.
+        assertEquals("p/ps-generic-neutral.pkg", items.getValue("ps-generic").packageFile.path)
+        assertEquals(7L, items.getValue("ps-generic").sizeBytes)
+        assertTrue("ps-only" !in items)
+        // Tagged for another platform only: not shown here at all.
+        assertTrue("ps-tagged" !in items)
+        assertTrue("a-theme" in items)
+    }
 }
