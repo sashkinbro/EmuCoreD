@@ -2676,4 +2676,15 @@
     <string name="detail_comments_loading">Načítání komentářů…</string>
     <string name="controls_editor_reset_selected">Obnovit vybraný prvek</string>
     <string name="controls_editor_group_scale_value">Měřítko skupiny %1$d%%</string>
+    <string name="store_tab_game_menu">Herní menu</string>
+    <string name="game_menu_motion">Animace menu</string>
+    <string name="game_menu_motion_help">Jak se herní menu objevuje a skrývá. Další animace najdete v Obchodě na kartě Herní menu.</string>
+    <string name="game_menu_motion_slide">Posun</string>
+    <string name="game_menu_motion_fade">Prolnutí</string>
+    <string name="game_menu_motion_zoom">Přiblížení</string>
+    <string name="game_menu_motion_rise">Zdola</string>
+    <string name="game_menu_motion_drop">Shora</string>
+    <string name="game_menu_motion_spring">Pružina</string>
+    <string name="game_menu_motion_instant">Okamžitě</string>
+    <string name="game_menu_store_item">Z Obchodu</string>
 </resources>

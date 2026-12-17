@@ -61,6 +61,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Gamepad
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
@@ -121,6 +122,7 @@ internal val StoreTab.icon: ImageVector
         StoreTab.WALLPAPERS -> Icons.Rounded.Wallpaper
         StoreTab.SOUNDS -> Icons.Rounded.GraphicEq
         StoreTab.CONTROLS -> Icons.Rounded.Gamepad
+        StoreTab.GAME_MENU -> Icons.Rounded.Menu
         StoreTab.FONTS -> Icons.Rounded.TextFields
     }
 
@@ -131,6 +133,7 @@ internal fun StoreTab.label(): String = stringResource(
         StoreTab.WALLPAPERS -> R.string.store_tab_wallpapers
         StoreTab.SOUNDS -> R.string.store_tab_sounds
         StoreTab.CONTROLS -> R.string.store_tab_controls
+        StoreTab.GAME_MENU -> R.string.store_tab_game_menu
         StoreTab.FONTS -> R.string.store_tab_fonts
     }
 )
@@ -275,13 +278,13 @@ fun rememberStoreContentModel(
     val categoryId = filters.categoryId
 
     val items = snapshot?.catalog?.items.orEmpty()
-    val tabItems = remember(items, tab) { items.filter { it.kind == tab.kind } }
+    val tabItems = remember(items, tab) { items.filter { it.kind in tab.kinds } }
     val visible = remember(items, tab, access, categoryId, query, sort, installed, locale) {
-        filterStoreItems(items, tab.kind, access, categoryId, query, sort, installed.keys, locale, viewModel.languageScript)
+        filterStoreItems(items, tab.kinds, access, categoryId, query, sort, installed.keys, locale, viewModel.languageScript)
     }
     val categories = remember(snapshot, tab) {
         val used = tabItems.flatMapTo(mutableSetOf()) { it.categories }
-        snapshot?.catalog?.categories.orEmpty().filter { it.kind == tab.kind && it.id in used }
+        snapshot?.catalog?.categories.orEmpty().filter { it.kind in tab.kinds && it.id in used }
     }
     val featured = remember(tabItems) { tabItems.filter { it.featured }.take(6) }
     val shelves = remember(tabItems, categories) {

@@ -3345,6 +3345,7 @@ private fun GameMenuSettingsTab(
             visibleTabs = supportedTabs.filterNot(uiState.hiddenGameMenuTabs::contains),
             onSelect = viewModel::setGameMenuLayoutStyle
         )
+        GameMenuMotionPicker()
         GameMenuEdgeHandleToggle()
     }
 
