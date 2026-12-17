@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_app_language">Define o idioma da interface do EmuCoreD. “Padrão do sistema” usa o idioma do celular quando ele é compatível. O idioma dos próprios jogos não muda.</string>
+    <string name="help_app_ui_sound_volume">Define o volume deste som em relação aos outros sons do app. Ele é aplicado sobre o volume de mídia do aparelho, então a música pode ficar baixa enquanto os cliques continuam nítidos.</string>
+    <string name="help_app_ra_enabled">Conecta os jogos compatíveis ao RetroAchievements: conquistas, placares e rich presence são registrados enquanto você joga. Entre primeiro com sua conta RetroAchievements; ao desativar, todo o registro para.</string>
+    <string name="help_app_ra_hardcore">Joga pelas regras rígidas: carregar save states, trapaças e deixar o jogo mais lento ficam bloqueados e, em troca, suas conquistas contam como hardcore e os resultados vão para os placares. Ativar com um jogo em andamento exige reiniciá-lo.</string>
+    <string name="help_app_show_controls">Mostra os controles de toque sobre o jogo. Desative para ter uma imagem limpa quando jogar com controle; você pode trazê-los de volta a qualquer momento pelo menu do jogo.</string>
+    <string name="help_app_side_artwork_dim">Escurece a arte lateral ao redor da imagem do jogo. Um valor alto deixa a arte discreta para não tirar a atenção do jogo; um valor baixo a mostra com brilho total.</string>
+    <string name="help_app_ra_unofficial">Carrega também as conquistas que ainda estão em teste e não são oficiais. Elas podem ser desbloqueadas e exibidas como as outras, mas não dão pontos e podem mudar ou ser removidas depois.</string>
+    <string name="help_app_ra_encore">Permite desbloquear de novo as conquistas que você já ganhou, com progresso próprio para esta sessão. Seus desbloqueios anteriores continuam na conta; use para rejogar um jogo e ver os avisos outra vez.</string>
+</resources>

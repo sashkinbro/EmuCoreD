@@ -151,11 +151,13 @@ internal fun GameMenuEdgeHandleToggle() {
             1 to stringResource(R.string.game_menu_handle_side_left)
         ),
         selectedValue = if (left) 1 else 0,
-        onSelect = { scope.launch { preferences.setGameMenuHandleLeft(it == 1) } }
+        onSelect = { scope.launch { preferences.setGameMenuHandleLeft(it == 1) } },
+        helpText = stringResource(R.string.help_input_handle_side)
     )
     SliderItem(
         icon = Icons.Rounded.PhotoSizeSelectSmall,
         title = stringResource(R.string.game_menu_handle_size),
+        helpText = stringResource(R.string.help_input_handle_size),
         subtitle = "$size%",
         value = size.toFloat(),
         range = AppPreferences.MIN_GAME_MENU_HANDLE_SIZE.toFloat()..AppPreferences.MAX_GAME_MENU_HANDLE_SIZE.toFloat(),
@@ -166,6 +168,7 @@ internal fun GameMenuEdgeHandleToggle() {
     SliderItem(
         icon = Icons.Rounded.Opacity,
         title = stringResource(R.string.game_menu_handle_opacity),
+        helpText = stringResource(R.string.help_input_handle_opacity),
         subtitle = "$opacity%",
         value = opacity.toFloat(),
         range = AppPreferences.MIN_GAME_MENU_HANDLE_OPACITY.toFloat()..AppPreferences.MAX_GAME_MENU_HANDLE_OPACITY.toFloat(),

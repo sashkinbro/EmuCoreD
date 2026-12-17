@@ -1251,7 +1251,8 @@ private fun SettingsContent(
                             icon = Icons.Rounded.Language,
                             label = stringResource(R.string.settings_language),
                             value = languageLabel(uiState.languageTag),
-                            onClick = openLanguageSheet
+                            onClick = openLanguageSheet,
+                            helpText = stringResource(R.string.help_app_language)
                         )
                         val systemTelevision = remember(context) {
                             TvUiPolicy.isSystemTelevision(context)
@@ -2982,7 +2983,7 @@ private fun CustomizationSettingsTab(
             SliderItem(
                 icon = Icons.Rounded.Visibility,
                 title = stringResource(R.string.settings_customization_background_dim),
-                helpText = stringResource(R.string.legacy_help_background_dim),
+                helpText = stringResource(R.string.help_app_side_artwork_dim),
                 subtitle = "",
                 value = uiState.emulationSideArtworkDim.toFloat(),
                 range = 0f..85f,
@@ -3319,6 +3320,7 @@ private fun UiSoundSettingsSection(
         SliderItem(
             icon = Icons.AutoMirrored.Rounded.VolumeUp,
             title = stringResource(R.string.settings_customization_sound_volume),
+            helpText = stringResource(R.string.help_app_ui_sound_volume),
             subtitle = "",
             value = setting.volume.toFloat(),
             range = UiSoundSettings.MIN_VOLUME.toFloat()..UiSoundSettings.MAX_VOLUME.toFloat(),
@@ -5772,6 +5774,12 @@ private fun DualScreenSettingsTabContent(secondaryDisplay: Display?) {
     val companionShowPerformance by preferences.companionShowPerformance.collectAsState(
         initial = true
     )
+    val companionTouchpadSensitivity by preferences.companionTouchpadSensitivity.collectAsState(
+        initial = AppPreferences.COMPANION_TOUCHPAD_DEFAULT
+    )
+    val companionDimAfterSeconds by preferences.companionDimAfterSeconds.collectAsState(initial = 0)
+    val companionStartOnSecondDisplay by preferences.companionStartOnSecondDisplay.collectAsState(initial = false)
+    val companionKeepMainOverlay by preferences.companionKeepMainOverlay.collectAsState(initial = false)
     val displaySummary = secondaryDisplay?.let(::formatSecondaryDisplaySummary)
         ?: stringResource(R.string.settings_external_display_not_connected)
 
@@ -5837,13 +5845,24 @@ private fun DualScreenSettingsTabContent(secondaryDisplay: Display?) {
     }
 
     SettingsSection(title = stringResource(R.string.settings_dual_screen_other_section)) {
+        ToggleItem(
+            icon = Icons.Rounded.OndemandVideo,
+            title = stringResource(R.string.dual_start_on_second),
+            subtitle = "",
+            checked = companionStartOnSecondDisplay,
+            onCheckedChange = { enabled ->
+                scope.launch { preferences.setCompanionStartOnSecondDisplay(enabled) }
+            },
+            helpText = stringResource(R.string.help_dual_start_on_second),
+            onResetToDefault = {
+                scope.launch { preferences.setCompanionStartOnSecondDisplay(false) }
+            }
+        )
         ChoiceSection(
             title = stringResource(R.string.settings_companion_display_mode),
-            options = listOf(
-                AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD to stringResource(R.string.settings_companion_mode_dashboard),
-                AppPreferences.COMPANION_DISPLAY_MODE_INFO to stringResource(R.string.settings_companion_mode_info),
-                AppPreferences.COMPANION_DISPLAY_MODE_OFF to stringResource(R.string.settings_companion_mode_off)
-            ),
+            options = com.sbro.emucored.ui.emulation.CompanionSettingModes.map { mode ->
+                mode to com.sbro.emucored.ui.emulation.companionModeLabel(mode)
+            },
             selectedValue = companionDisplayMode,
             onSelect = { scope.launch { preferences.setCompanionDisplayMode(it) } },
             helpText = stringResource(R.string.settings_companion_display_mode_desc),
@@ -5860,19 +5879,56 @@ private fun DualScreenSettingsTabContent(secondaryDisplay: Display?) {
                 scope.launch { preferences.setCompanionShowPerformance(enabled) }
             },
             enabled = companionDisplayMode != AppPreferences.COMPANION_DISPLAY_MODE_OFF,
+            helpText = stringResource(R.string.settings_companion_show_performance_desc),
             onResetToDefault = {
                 scope.launch { preferences.setCompanionShowPerformance(true) }
             }
         )
-        SettingsInlineNote(
-            stringResource(
-                when (companionDisplayMode) {
-                    AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD -> R.string.settings_companion_mode_dashboard_note
-                    AppPreferences.COMPANION_DISPLAY_MODE_INFO -> R.string.settings_companion_mode_info_note
-                    else -> R.string.settings_companion_mode_off_note
-                }
-            )
+        ToggleItem(
+            icon = Icons.Rounded.Gamepad,
+            title = stringResource(R.string.dual_keep_main_overlay),
+            subtitle = "",
+            checked = companionKeepMainOverlay,
+            onCheckedChange = { enabled ->
+                scope.launch { preferences.setCompanionKeepMainOverlay(enabled) }
+            },
+            enabled = companionDisplayMode != AppPreferences.COMPANION_DISPLAY_MODE_OFF,
+            helpText = stringResource(R.string.help_dual_keep_main_overlay),
+            onResetToDefault = {
+                scope.launch { preferences.setCompanionKeepMainOverlay(false) }
+            }
         )
+        SliderItem(
+            icon = Icons.Rounded.TouchApp,
+            title = stringResource(R.string.dual_touchpad_sensitivity),
+            subtitle = "",
+            value = companionTouchpadSensitivity.toFloat(),
+            range = AppPreferences.COMPANION_TOUCHPAD_MIN.toFloat()..AppPreferences.COMPANION_TOUCHPAD_MAX.toFloat(),
+            steps = (AppPreferences.COMPANION_TOUCHPAD_MAX - AppPreferences.COMPANION_TOUCHPAD_MIN) / 25 - 1,
+            onValueChange = { value ->
+                scope.launch { preferences.setCompanionTouchpadSensitivity((value / 25f).roundToInt() * 25) }
+            },
+            valueLabel = { "${((it / 25f).roundToInt() * 25)}%" },
+            helpText = stringResource(R.string.help_dual_touchpad_sensitivity),
+            onResetToDefault = {
+                scope.launch { preferences.setCompanionTouchpadSensitivity(AppPreferences.COMPANION_TOUCHPAD_DEFAULT) }
+            }
+        )
+        ChoiceSection(
+            title = stringResource(R.string.dual_dim_after),
+            options = AppPreferences.COMPANION_DIM_CHOICES.map { seconds ->
+                seconds to if (seconds == 0) {
+                    stringResource(R.string.dual_dim_never)
+                } else {
+                    stringResource(R.string.controls_seconds_value, seconds)
+                }
+            },
+            selectedValue = companionDimAfterSeconds,
+            onSelect = { scope.launch { preferences.setCompanionDimAfterSeconds(it) } },
+            helpText = stringResource(R.string.help_dual_dim_after),
+            onResetToDefault = { scope.launch { preferences.setCompanionDimAfterSeconds(0) } }
+        )
+        SettingsInlineNote(com.sbro.emucored.ui.emulation.companionModeNote(companionDisplayMode))
     }
 }
 

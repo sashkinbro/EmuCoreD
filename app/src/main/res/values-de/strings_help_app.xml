@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_app_language">Legt die Sprache der EmuCoreD-Oberfläche fest. „Systemstandard“ übernimmt die Sprache deines Telefons, sofern sie unterstützt wird. Die Sprache der Spiele selbst ändert sich dadurch nicht.</string>
+    <string name="help_app_ui_sound_volume">Legt fest, wie laut dieser Ton im Vergleich zu den anderen App-Tönen spielt. Der Wert gilt zusätzlich zur Medienlautstärke deines Geräts, sodass die Musik leise bleiben kann, während Klicks deutlich hörbar sind.</string>
+    <string name="help_app_ra_enabled">Verbindet unterstützte Spiele mit RetroAchievements: Erfolge, Bestenlisten und Rich Presence werden beim Spielen erfasst. Melde dich zuerst mit deinem RetroAchievements-Konto an; ausgeschaltet wird nichts mehr erfasst.</string>
+    <string name="help_app_ra_hardcore">Spielt nach strengen Regeln: Laden von Speicherständen, Cheats und Verlangsamen des Spiels sind gesperrt, dafür zählen Erfolge als Hardcore und Ergebnisse werden an Bestenlisten gesendet. Wird der Modus während eines laufenden Spiels aktiviert, ist ein Neustart nötig.</string>
+    <string name="help_app_show_controls">Zeigt die Touch-Steuerung über dem Spiel. Schalte sie aus, um mit einem Controller ein freies Bild zu haben; über das Spielmenü kannst du sie jederzeit zurückholen.</string>
+    <string name="help_app_side_artwork_dim">Dunkelt das Seitenmotiv rund um das Spielbild ab. Ein höherer Wert hält das Motiv ruhig, damit es nicht vom Spiel ablenkt; ein niedrigerer zeigt es in voller Helligkeit.</string>
+    <string name="help_app_ra_unofficial">Lädt auch Erfolge, die noch getestet werden und noch nicht offiziell sind. Sie lassen sich wie die anderen freischalten und anzeigen, bringen aber keine Punkte und können sich später ändern oder wegfallen.</string>
+    <string name="help_app_ra_encore">Bereits verdiente Erfolge lassen sich erneut freischalten, mit eigenem Fortschritt für diese Sitzung. Deine früheren Freischaltungen bleiben im Konto; ideal, um ein Spiel erneut zu spielen und die Popups noch einmal zu sehen.</string>
+</resources>

@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
@@ -130,7 +131,17 @@ internal data class CompanionDisplaySnapshot(
     val fps: String,
     val speedPercent: Float,
     val overlayText: String,
-    val isActionInProgress: Boolean
+    val isActionInProgress: Boolean,
+    val touchpadSensitivity: Int = AppPreferences.COMPANION_TOUCHPAD_DEFAULT,
+    val dimAfterSeconds: Int = 0,
+    val currentSlotLastModified: Long = 0L
+)
+
+/** The interactive parts of the second display that live in the game screen's composition. */
+internal class CompanionPanels(
+    val input: CompanionInput?,
+    /** The touch gamepad, drawn on the second display; null when the console cannot use it there. */
+    val gamepad: (@Composable () -> Unit)?
 )
 
 internal data class CompanionDisplayActions(
@@ -143,7 +154,11 @@ internal data class CompanionDisplayActions(
     val onToggleControls: () -> Unit,
     val onToggleAudioMute: () -> Unit,
     val onToggleFrameLimit: () -> Unit,
-    val onExit: () -> Unit
+    val onExit: () -> Unit,
+    val onSelectMode: (Int) -> Unit = {},
+    /** Moves the game to the second display and back; null when it cannot. */
+    val onSwapScreens: (() -> Unit)? = null,
+    val gameOnSecondDisplay: Boolean = false
 )
 
 internal data class CompanionThemeSnapshot(
@@ -167,6 +182,7 @@ internal class SecondaryCompanionPresentation(
     initialSnapshot: CompanionDisplaySnapshot,
     initialActions: CompanionDisplayActions,
     initialTheme: CompanionThemeSnapshot,
+    initialPanels: CompanionPanels,
     private val onDisplayGone: () -> Unit
 ) : Presentation(hostActivity, display), LifecycleOwner, SavedStateRegistryOwner {
 
@@ -176,6 +192,7 @@ internal class SecondaryCompanionPresentation(
     private var snapshotState by mutableStateOf(initialSnapshot)
     private var actionsState by mutableStateOf(initialActions)
     private var themeState by mutableStateOf(initialTheme)
+    private var panelsState by mutableStateOf(initialPanels)
 
     override val lifecycle: Lifecycle
         get() = lifecycleRegistry
@@ -224,9 +241,10 @@ internal class SecondaryCompanionPresentation(
                                 .fillMaxSize()
                                 .background(MaterialTheme.colorScheme.background)
                         ) {
-                            CompanionDisplayContent(
+                            CompanionScreen(
                                 snapshot = snapshotState,
-                                actions = actionsState
+                                actions = actionsState,
+                                panels = panelsState
                             )
                             if (theme.neonTheme) {
                                 NeonCrtOverlay()
@@ -257,11 +275,13 @@ internal class SecondaryCompanionPresentation(
     fun update(
         snapshot: CompanionDisplaySnapshot,
         actions: CompanionDisplayActions,
-        theme: CompanionThemeSnapshot
+        theme: CompanionThemeSnapshot,
+        panels: CompanionPanels
     ) {
         snapshotState = snapshot
         actionsState = actions
         themeState = theme
+        panelsState = panels
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
@@ -284,7 +304,12 @@ internal fun CompanionSecondaryDisplayHost(
     mode: Int,
     showPerformance: Boolean,
     actions: CompanionDisplayActions,
-    onPresentationFailed: () -> Unit
+    onPresentationFailed: () -> Unit,
+    touchpadSensitivity: Int = AppPreferences.COMPANION_TOUCHPAD_DEFAULT,
+    dimAfterSeconds: Int = 0,
+    panels: CompanionPanels = CompanionPanels(null, null),
+    /** Called with true while the second display shows the touch gamepad, so the main overlay can step aside. */
+    onGamepadShown: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val hostActivity = remember(context) { context.findHostActivity() }
@@ -292,11 +317,19 @@ internal fun CompanionSecondaryDisplayHost(
     val currentFailureCallback by rememberUpdatedState(onPresentationFailed)
     val performance by viewModel.performanceState.collectAsState()
 
-    DisposableEffect(viewModel, showPerformance) {
-        viewModel.setCompanionPerformanceRequested(showPerformance)
+    val shownMode = effectiveCompanionMode(mode, panels.input, panels.gamepad != null)
+    val performanceRequested = showPerformance || shownMode == AppPreferences.COMPANION_DISPLAY_MODE_MONITOR
+    DisposableEffect(viewModel, performanceRequested) {
+        viewModel.setCompanionPerformanceRequested(performanceRequested)
         onDispose {
             viewModel.setCompanionPerformanceRequested(false)
         }
+    }
+    val currentGamepadShown by rememberUpdatedState(onGamepadShown)
+    val gamepadShown = shownMode == AppPreferences.COMPANION_DISPLAY_MODE_GAMEPAD
+    DisposableEffect(gamepadShown) {
+        currentGamepadShown(gamepadShown)
+        onDispose { currentGamepadShown(false) }
     }
 
     val snapshot = CompanionDisplaySnapshot(
@@ -315,7 +348,10 @@ internal fun CompanionSecondaryDisplayHost(
         fps = performance.fps,
         speedPercent = performance.speedPercent,
         overlayText = performance.overlayText,
-        isActionInProgress = uiState.isActionInProgress
+        isActionInProgress = uiState.isActionInProgress,
+        touchpadSensitivity = touchpadSensitivity,
+        dimAfterSeconds = dimAfterSeconds,
+        currentSlotLastModified = uiState.currentSlotLastModified
     )
     val themeSnapshot = CompanionThemeSnapshot(
         colorScheme = MaterialTheme.colorScheme,
@@ -328,13 +364,14 @@ internal fun CompanionSecondaryDisplayHost(
     val latestSnapshot by rememberUpdatedState(snapshot)
     val latestActions by rememberUpdatedState(actions)
     val latestTheme by rememberUpdatedState(themeSnapshot)
+    val latestPanels by rememberUpdatedState(panels)
 
     var presentation by remember(hostActivity, display.displayId) {
         mutableStateOf<SecondaryCompanionPresentation?>(null)
     }
 
     SideEffect {
-        presentation?.update(snapshot, actions, themeSnapshot)
+        presentation?.update(snapshot, actions, themeSnapshot, panels)
     }
 
     DisposableEffect(hostActivity, display, lifecycleOwner) {
@@ -353,6 +390,7 @@ internal fun CompanionSecondaryDisplayHost(
                 initialSnapshot = latestSnapshot,
                 initialActions = latestActions,
                 initialTheme = latestTheme,
+                initialPanels = latestPanels,
                 onDisplayGone = {
                     activePresentation = null
                     presentation = null
@@ -394,6 +432,42 @@ internal fun CompanionSecondaryDisplayHost(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             dismissPresentation()
+        }
+    }
+}
+
+/** The second display: mode tabs on top, the picked panel below, dimmed after a while without a touch. */
+@Composable
+private fun CompanionScreen(
+    snapshot: CompanionDisplaySnapshot,
+    actions: CompanionDisplayActions,
+    panels: CompanionPanels
+) {
+    val input = panels.input
+    val mode = effectiveCompanionMode(snapshot.mode, input, panels.gamepad != null)
+    if (input != null) {
+        DisposableEffect(mode, input) {
+            onDispose { if (mode == AppPreferences.COMPANION_DISPLAY_MODE_TOUCHPAD) releaseCompanionInput(input) }
+        }
+    }
+    CompanionDimmer(snapshot.dimAfterSeconds) {
+        Column(Modifier.fillMaxSize()) {
+            CompanionModeTabs(
+                tabs = companionTabs(input, panels.gamepad != null),
+                current = mode,
+                onSelect = actions.onSelectMode,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp)
+            )
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (mode) {
+                    AppPreferences.COMPANION_DISPLAY_MODE_GAMEPAD -> panels.gamepad?.invoke()
+                    AppPreferences.COMPANION_DISPLAY_MODE_TOUCHPAD -> CompanionTouchpad(input!!, snapshot.touchpadSensitivity)
+                    AppPreferences.COMPANION_DISPLAY_MODE_SAVES -> CompanionSaves(input!!, snapshot.currentSlot, snapshot.isActionInProgress)
+                    AppPreferences.COMPANION_DISPLAY_MODE_MONITOR -> CompanionMonitor(snapshot)
+                    AppPreferences.COMPANION_DISPLAY_MODE_AMBIENT -> CompanionAmbient(snapshot)
+                    else -> CompanionDisplayContent(snapshot.copy(mode = mode), actions)
+                }
+            }
         }
     }
 }
@@ -879,13 +953,21 @@ private fun CompanionQuickActionsGrid(
             highlighted = !snapshot.frameLimitEnabled,
             onClick = actions.onToggleFrameLimit
         ),
+        actions.onSwapScreens?.let { swap ->
+            CompanionTileSpec(
+                icon = Icons.Rounded.SwapVert,
+                label = stringResource(R.string.dual_swap_screens),
+                highlighted = actions.gameOnSecondDisplay,
+                onClick = swap
+            )
+        },
         CompanionTileSpec(
             icon = Icons.AutoMirrored.Rounded.ExitToApp,
             label = stringResource(R.string.emulation_exit),
             destructive = true,
             onClick = actions.onExit
         )
-    )
+    ).filterNotNull()
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(columns).forEach { rowTiles ->

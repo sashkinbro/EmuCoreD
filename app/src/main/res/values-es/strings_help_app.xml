@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_app_language">Establece el idioma de la interfaz de EmuCoreD. «Predeterminado del sistema» usa el idioma del teléfono si es compatible. No cambia el idioma de los propios juegos.</string>
+    <string name="help_app_ui_sound_volume">Define el volumen de este sonido respecto a los demás sonidos de la aplicación. Se aplica sobre el volumen multimedia del dispositivo, así puedes dejar la música baja y los clics bien claros.</string>
+    <string name="help_app_ra_enabled">Conecta los juegos compatibles con RetroAchievements: se registran logros, clasificaciones y presencia enriquecida mientras juegas. Primero inicia sesión con tu cuenta de RetroAchievements; al desactivarlo se detiene todo el registro.</string>
+    <string name="help_app_ra_hardcore">Juega con reglas estrictas: cargar estados guardados, los trucos y ralentizar el juego quedan bloqueados, y a cambio tus logros cuentan como hardcore y tus resultados se envían a las clasificaciones. Activarlo con un juego en marcha requiere reiniciarlo.</string>
+    <string name="help_app_show_controls">Muestra los controles táctiles sobre el juego. Desactívalo para tener una imagen limpia cuando juegues con mando; puedes recuperarlos en cualquier momento desde el menú del juego.</string>
+    <string name="help_app_side_artwork_dim">Oscurece la ilustración lateral alrededor de la imagen del juego. Un valor alto la mantiene discreta para que no distraiga del juego; uno bajo la muestra con todo su brillo.</string>
+    <string name="help_app_ra_unofficial">También carga los logros que aún están en pruebas y no son oficiales. Se pueden desbloquear y mostrar como los demás, pero no dan puntos y pueden cambiar o desaparecer más adelante.</string>
+    <string name="help_app_ra_encore">Permite volver a desbloquear logros que ya conseguiste, con su propio progreso para esta sesión. Tus desbloqueos anteriores siguen en tu cuenta; úsalo para rejugar un juego y ver de nuevo los avisos.</string>
+</resources>

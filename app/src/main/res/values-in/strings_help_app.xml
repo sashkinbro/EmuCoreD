@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_app_language">Mengatur bahasa antarmuka EmuCoreD. “Default sistem” memakai bahasa ponsel jika didukung. Bahasa game itu sendiri tidak berubah.</string>
+    <string name="help_app_ui_sound_volume">Mengatur seberapa keras suara ini dibandingkan suara aplikasi lainnya. Nilainya diterapkan di atas volume media perangkat, jadi musik bisa tetap pelan sementara klik tetap jelas.</string>
+    <string name="help_app_ra_enabled">Menghubungkan game yang didukung ke RetroAchievements: pencapaian, papan peringkat, dan rich presence dilacak saat Anda bermain. Masuk dulu dengan akun RetroAchievements; mematikannya menghentikan semua pelacakan.</string>
+    <string name="help_app_ra_hardcore">Bermain dengan aturan ketat: memuat save state, cheat, dan memperlambat game diblokir, sebagai gantinya pencapaian dihitung sebagai hardcore dan hasil dikirim ke papan peringkat. Mengaktifkannya saat game berjalan memerlukan reset.</string>
+    <string name="help_app_show_controls">Menampilkan kontrol sentuh di atas game. Matikan untuk gambar yang bersih saat bermain dengan kontroler; Anda bisa memunculkannya lagi kapan saja dari menu dalam game.</string>
+    <string name="help_app_side_artwork_dim">Menggelapkan ilustrasi sisi di sekitar gambar game. Nilai lebih tinggi membuat ilustrasi tenang agar tidak mengalihkan perhatian dari game; nilai lebih rendah menampilkannya dengan kecerahan penuh.</string>
+    <string name="help_app_ra_unofficial">Juga memuat pencapaian yang masih diuji dan belum resmi. Pencapaian ini bisa dibuka dan ditampilkan seperti yang lain, tetapi tidak memberi poin dan bisa berubah atau dihapus nanti.</string>
+    <string name="help_app_ra_encore">Pencapaian yang sudah Anda dapatkan bisa terbuka lagi, dengan progres sendiri untuk sesi ini. Pencapaian sebelumnya tetap ada di akun Anda; gunakan untuk memainkan ulang game dan melihat popup lagi.</string>
+</resources>

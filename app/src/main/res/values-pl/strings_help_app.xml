@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_app_language">Ustawia język interfejsu EmuCoreD. „Domyślny systemowy” używa języka telefonu, jeśli jest obsługiwany. Nie zmienia języka samych gier.</string>
+    <string name="help_app_ui_sound_volume">Ustawia głośność tego dźwięku względem pozostałych dźwięków aplikacji. Działa w ramach głośności multimediów urządzenia, więc muzyka może grać cicho, a kliknięcia pozostaną wyraźne.</string>
+    <string name="help_app_ra_enabled">Łączy obsługiwane gry z RetroAchievements: podczas gry śledzone są osiągnięcia, rankingi i rich presence. Najpierw zaloguj się na konto RetroAchievements; wyłączenie zatrzymuje całe śledzenie.</string>
+    <string name="help_app_ra_hardcore">Gra według ścisłych zasad: wczytywanie stanów gry, kody i spowalnianie gry są zablokowane, a w zamian osiągnięcia liczą się jako hardcore, a wyniki trafiają do rankingów. Włączenie w trakcie gry wymaga jej zresetowania.</string>
+    <string name="help_app_show_controls">Pokazuje sterowanie dotykowe nad grą. Wyłącz, aby mieć czysty obraz podczas gry na kontrolerze; w każdej chwili przywrócisz je z menu w grze.</string>
+    <string name="help_app_side_artwork_dim">Przyciemnia grafikę boczną wokół obrazu gry. Wyższa wartość wycisza grafikę, żeby nie odciągała wzroku od gry; niższa pokazuje ją w pełnej jasności.</string>
+    <string name="help_app_ra_unofficial">Wczytuje też osiągnięcia, które są jeszcze testowane i nie są oficjalne. Można je odblokować i wyświetlić jak inne, ale nie dają punktów i mogą się później zmienić albo zniknąć.</string>
+    <string name="help_app_ra_encore">Pozwala ponownie odblokować zdobyte już osiągnięcia, z osobnym postępem dla tej sesji. Wcześniejsze odblokowania zostają na koncie; przydaje się, gdy przechodzisz grę ponownie i chcesz znów zobaczyć powiadomienia.</string>
+</resources>

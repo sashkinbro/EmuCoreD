@@ -1733,6 +1733,7 @@ private fun PerGameInterfaceSettingsRows(
         PerGameInterfaceGroup.Overlay -> {
             ToggleRow(
                 title = stringResource(R.string.emulation_show_controls),
+                helpText = stringResource(R.string.help_app_show_controls),
                 checked = current.overlayShow,
                 onCheckedChange = { update(current.copy(overlayShow = it)) },
                 onResetToDefault = { update(current.copy(overlayShow = base.overlayShow)) }
@@ -1820,6 +1821,7 @@ private fun PerGameInterfaceSettingsRows(
         PerGameInterfaceGroup.StatusOverlay -> {
             SelectionRow(
                 title = stringResource(R.string.settings_fps_overlay_position),
+                helpText = stringResource(R.string.settings_help_fps_overlay_position),
                 options = listOf(
                     AppPreferences.FPS_OVERLAY_CORNER_TOP_LEFT to stringResource(R.string.settings_fps_overlay_corner_top_left),
                     AppPreferences.FPS_OVERLAY_CORNER_TOP_RIGHT to stringResource(R.string.settings_fps_overlay_corner_top_right),

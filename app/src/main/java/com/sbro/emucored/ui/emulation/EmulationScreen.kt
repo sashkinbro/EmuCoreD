@@ -193,6 +193,7 @@ import com.sbro.emucored.core.AndroidTouchHaptics.ButtonPhase
 import com.sbro.emucored.core.CoreOptionStore
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.NativeApp
+import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.ds.DsSession
 import com.sbro.emucored.core.GamepadManager
 import com.sbro.emucored.core.KeyboardMouseManager
@@ -546,6 +547,25 @@ fun EmulationScreen(
         companionDisplayMode = companionDisplayMode,
         hasSecondaryDisplay = secondaryDisplay != null && !companionDisplayFailed
     )
+    val companionTouchpadSensitivity by preferences.companionTouchpadSensitivity.collectAsState(
+        initial = AppPreferences.COMPANION_TOUCHPAD_DEFAULT
+    )
+    val companionDimAfterSeconds by preferences.companionDimAfterSeconds.collectAsState(initial = 0)
+    val companionStartOnSecondDisplay by preferences.companionStartOnSecondDisplay.collectAsState(initial = false)
+    val companionKeepMainOverlay by preferences.companionKeepMainOverlay.collectAsState(initial = false)
+    // Single-screen consoles can move their picture to the second display; DS and 3DS use it for their other screen.
+    val canMoveGameToSecondDisplay = singleScreenConsole && secondaryDisplay != null
+    var gameOnSecondDisplay by remember(gamePath) { mutableStateOf(false) }
+    LaunchedEffect(canMoveGameToSecondDisplay) {
+        if (!canMoveGameToSecondDisplay) gameOnSecondDisplay = false
+    }
+    // True while the second display shows the touch gamepad; the main overlay then steps aside unless kept.
+    var companionGamepadShown by remember { mutableStateOf(false) }
+    val swapScreens: (() -> Unit)? = when {
+        externalDisplayActive -> { { viewModel.toggleScreenSwap() } }
+        canMoveGameToSecondDisplay -> { { gameOnSecondDisplay = !gameOnSecondDisplay } }
+        else -> null
+    }
     val storedDsLayout = when (CoreOptionStore.value("layout_option")?.toIntOrNull() ?: 0) {
         1 -> DsSession.LAYOUT_TOP_ONLY
         3 -> DsSession.LAYOUT_SIDE_BY_SIDE
@@ -702,7 +722,8 @@ fun EmulationScreen(
         dsControlsHeightDp = dsControlsHeight.value,
         isLandscape = dsLandscape
     )
-    val shouldShowOverlay = viewportControls.showOverlay
+    val shouldShowOverlay = viewportControls.showOverlay &&
+        !(companionDisplayActive && !gameOnSecondDisplay && companionGamepadShown && !companionKeepMainOverlay)
 
     // Stick feel and gamepad hotkeys live in their own preferences (the settings snapshot is full).
     val floatingLeftStick by preferences.touchStickFloatingLeft.collectAsState(initial = false)
@@ -1086,6 +1107,17 @@ fun EmulationScreen(
     }
 
     val gameSurfaceView = remember { mutableStateOf<SurfaceView?>(null) }
+    val gameSurfaceHost = remember { mutableStateOf<GameplaySurfaceHost?>(null) }
+    // "Start games on the second display": move the game over once, when its surface first exists.
+    var movedToSecondDisplay by remember(gamePath) { mutableStateOf(false) }
+    LaunchedEffect(canMoveGameToSecondDisplay, uiState.isRunning, companionStartOnSecondDisplay, gameSurfaceHost.value) {
+        if (!movedToSecondDisplay && companionStartOnSecondDisplay && canMoveGameToSecondDisplay &&
+            uiState.isRunning && gameSurfaceHost.value != null
+        ) {
+            movedToSecondDisplay = true
+            gameOnSecondDisplay = true
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.saveStatePreviewRequests.collect { request ->
             var captured = false
@@ -1167,7 +1199,7 @@ fun EmulationScreen(
             ) {
                 AndroidView(
                     factory = { ctx ->
-                        SurfaceView(ctx).apply {
+                        GameplaySurfaceHost(ctx, SurfaceView(ctx).apply {
                             gameSurfaceView.value = this
                             isClickable = false
                             isFocusable = false
@@ -1200,7 +1232,7 @@ fun EmulationScreen(
                                     try { EmulatorBridge.onSurfaceDestroyed(surfaceGeneration) } catch (_: Exception) { }
                                 }
                             })
-                        }
+                        }).also { gameSurfaceHost.value = it }
                     },
                     modifier = Modifier
                         .fillMaxSize()
@@ -1321,6 +1353,71 @@ fun EmulationScreen(
             modifier = Modifier.fillMaxSize(),
             dimPercent = globalDefaults.emulationSideArtworkDim
         )
+
+        // The touch controls, for the main screen and for the second display's gamepad panel.
+        val onScreenControlsContent: @Composable (Modifier, Boolean) -> Unit = { controlsModifier, onSecondDisplay ->
+            // A gamepad is a physical control surface, so its layout must not mirror with
+            // the app's RTL locale. The touch hit boxes use absolute screen coordinates;
+            // keeping the visual overlay LTR guarantees that visible and logical buttons
+            // stay aligned in Arabic, Persian, and every other RTL language.
+            CompositionLocalProvider(
+                LocalLayoutDirection provides LayoutDirection.Ltr,
+                com.sbro.emucored.ui.common.LocalControlSkin provides com.sbro.emucored.ui.common.rememberAppliedControlSkin(),
+                LocalTouchStickFeel provides touchStickFeel
+            ) {
+                OnScreenControls(
+                    modifier = controlsModifier,
+                    scaleFactor = if (isNds) dsControlsScale else uiState.overlayScale / 100f,
+                    stickScaleFactor = uiState.stickScale / 100f,
+                    leftStickSensitivity = uiState.leftStickSensitivity / 100f,
+                    rightStickSensitivity = uiState.rightStickSensitivity / 100f,
+                    invertLeftStick = uiState.invertLeftStick,
+                    invertRightStick = uiState.invertRightStick,
+                    invertLeftStickHorizontal = uiState.invertLeftStickHorizontal,
+                    invertRightStickHorizontal = uiState.invertRightStickHorizontal,
+                    rightStickUpToR2 = uiState.gamepadRightStickUpToR2 && overlayPolicy.supportsAction("zr"),
+                    rightStickDownToL2 = uiState.gamepadRightStickDownToL2 && overlayPolicy.supportsAction("zl"),
+                    touchscreenRightStick = overlayPolicy.rightAnalog && uiState.touchscreenRightStick,
+                    touchscreenRightStickSensitivity = uiState.touchscreenRightStickSensitivity / 100f,
+                    touchscreenLeftStick = overlayPolicy.leftAnalog && uiState.touchscreenLeftStick,
+                    touchscreenLeftStickSensitivity = uiState.touchscreenLeftStickSensitivity / 100f,
+                    touchHaptics = uiState.touchHaptics,
+                    touchHapticsPreset = uiState.touchHapticsPreset,
+                    touchHapticsStrength = uiState.touchHapticsStrength,
+                    visualStyle = uiState.touchControlVisualStyle,
+                    pressEffect = uiState.touchControlPressEffect,
+                    customControls = overlayPolicy.customControls(uiState.customTouchControls.controls),
+                    dpadOffset = uiState.dpadOffset,
+                    lstickOffset = uiState.lstickOffset,
+                    rstickOffset = uiState.rstickOffset,
+                    actionOffset = uiState.actionOffset,
+                    lbtnOffset = uiState.lbtnOffset,
+                    rbtnOffset = uiState.rbtnOffset,
+                    centerOffset = uiState.centerOffset,
+                    controlLayouts = uiState.controlLayouts,
+                    racingMode = if (isNds) false else uiState.racingMode,
+                    stickyButtons = if (isNds) emptySet() else uiState.stickyButtons,
+                    stickToggleTarget = uiState.stickToggleTarget,
+                    onToggleLeftInputMode = viewModel::toggleLeftInputMode,
+                    onSwapScreens = viewModel::toggleScreenSwap,
+                    onPadInput = { keyCode, range, pressed ->
+                        viewModel.onPadInput(overlayPadIndex, keyCode, range, pressed)
+                    },
+                    // Keep controls clear of the camera cutout and system bars, regardless
+                    // of whether the user allows the game image itself into the cutout.
+                    safeInsets = if (onSecondDisplay) PaddingValues(0.dp) else PaddingValues(
+                        start = overlayLeftSafeInset,
+                        top = overlayTopSafeInset,
+                        end = overlayRightSafeInset,
+                        bottom = overlayBottomSafeInset
+                    ),
+                    onScreenDoubleTap = { if (!onSecondDisplay && !isNds && !singleScreenConsole) secondScreenTabRevealSignal++ },
+                    surfaceBoundsInContainer = if (onSecondDisplay) Rect.Zero else surfaceBoundsInContainer,
+                    dsMode = isNds,
+                    consolePolicy = overlayPolicy
+                )
+            }
+        }
 
         if (!showControlsEditor) {
         // Top systemic gamepad overlay.
@@ -1764,7 +1861,7 @@ fun EmulationScreen(
         val quickDockActions = com.sbro.emucored.data.QuickDockConfig.visible(
             quickDockConfig,
             menuReachableOtherwise = gameMenuHandleGestures != AppPreferences.GAME_MENU_HANDLE_GESTURES_DOCK_ONLY
-        ).map { id ->
+        ).filter { it != com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS || swapScreens != null }.map { id ->
             val paused = uiState.isPaused
             QuickDockAction(
                 icon = quickDockIcon(id, paused),
@@ -1780,6 +1877,8 @@ fun EmulationScreen(
                     com.sbro.emucored.data.QuickDockActionId.TURBO -> uiState.fastForwardLatched
                     com.sbro.emucored.data.QuickDockActionId.PAUSE -> paused
                     com.sbro.emucored.data.QuickDockActionId.CONTROLS -> !uiState.controlsVisible
+                    com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS ->
+                        if (externalDisplayActive) uiState.swapScreens else gameOnSecondDisplay
                     else -> false
                 },
                 onClick = {
@@ -1792,6 +1891,7 @@ fun EmulationScreen(
                         com.sbro.emucored.data.QuickDockActionId.PAUSE -> togglePauseClick()
                         com.sbro.emucored.data.QuickDockActionId.CONTROLS -> toggleControlsClick()
                         com.sbro.emucored.data.QuickDockActionId.MENU -> handleOpen(HandleTarget.MENU)
+                        com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS -> { quickDockOpen = false; swapScreens?.invoke() }
                     }
                 }
             )
@@ -1846,17 +1946,8 @@ fun EmulationScreen(
                     }
                 }
             }
-            // A gamepad is a physical control surface, so its layout must not mirror with
-            // the app's RTL locale. The touch hit boxes use absolute screen coordinates;
-            // keeping the visual overlay LTR guarantees that visible and logical buttons
-            // stay aligned in Arabic, Persian, and every other RTL language.
-            CompositionLocalProvider(
-                LocalLayoutDirection provides LayoutDirection.Ltr,
-                com.sbro.emucored.ui.common.LocalControlSkin provides com.sbro.emucored.ui.common.rememberAppliedControlSkin(),
-                LocalTouchStickFeel provides touchStickFeel
-            ) {
-                OnScreenControls(
-                    modifier = if (isNds && !dsLandscape) {
+            onScreenControlsContent(
+                if (isNds && !dsLandscape) {
                         Modifier
                             .fillMaxWidth()
                             .height(dsControlsHeight)
@@ -1871,56 +1962,8 @@ fun EmulationScreen(
                             .graphicsLayer(alpha = alpha)
                             .then(overlayActivity)
                     },
-                    scaleFactor = if (isNds) dsControlsScale else scaleFactor,
-                    stickScaleFactor = uiState.stickScale / 100f,
-                    leftStickSensitivity = uiState.leftStickSensitivity / 100f,
-                    rightStickSensitivity = uiState.rightStickSensitivity / 100f,
-                    invertLeftStick = uiState.invertLeftStick,
-                    invertRightStick = uiState.invertRightStick,
-                    invertLeftStickHorizontal = uiState.invertLeftStickHorizontal,
-                    invertRightStickHorizontal = uiState.invertRightStickHorizontal,
-                    rightStickUpToR2 = uiState.gamepadRightStickUpToR2 && overlayPolicy.supportsAction("zr"),
-                    rightStickDownToL2 = uiState.gamepadRightStickDownToL2 && overlayPolicy.supportsAction("zl"),
-                    touchscreenRightStick = overlayPolicy.rightAnalog && uiState.touchscreenRightStick,
-                    touchscreenRightStickSensitivity = uiState.touchscreenRightStickSensitivity / 100f,
-                    touchscreenLeftStick = overlayPolicy.leftAnalog && uiState.touchscreenLeftStick,
-                    touchscreenLeftStickSensitivity = uiState.touchscreenLeftStickSensitivity / 100f,
-                    touchHaptics = uiState.touchHaptics,
-                    touchHapticsPreset = uiState.touchHapticsPreset,
-                    touchHapticsStrength = uiState.touchHapticsStrength,
-                    visualStyle = uiState.touchControlVisualStyle,
-                    pressEffect = uiState.touchControlPressEffect,
-                    customControls = overlayPolicy.customControls(uiState.customTouchControls.controls),
-                    dpadOffset = uiState.dpadOffset,
-                    lstickOffset = uiState.lstickOffset,
-                    rstickOffset = uiState.rstickOffset,
-                    actionOffset = uiState.actionOffset,
-                    lbtnOffset = uiState.lbtnOffset,
-                    rbtnOffset = uiState.rbtnOffset,
-                    centerOffset = uiState.centerOffset,
-                    controlLayouts = uiState.controlLayouts,
-                    racingMode = if (isNds) false else uiState.racingMode,
-                    stickyButtons = if (isNds) emptySet() else uiState.stickyButtons,
-                    stickToggleTarget = uiState.stickToggleTarget,
-                    onToggleLeftInputMode = viewModel::toggleLeftInputMode,
-                    onSwapScreens = viewModel::toggleScreenSwap,
-                    onPadInput = { keyCode, range, pressed ->
-                        viewModel.onPadInput(overlayPadIndex, keyCode, range, pressed)
-                    },
-                    // Keep controls clear of the camera cutout and system bars, regardless
-                    // of whether the user allows the game image itself into the cutout.
-                    safeInsets = PaddingValues(
-                        start = overlayLeftSafeInset,
-                        top = overlayTopSafeInset,
-                        end = overlayRightSafeInset,
-                        bottom = overlayBottomSafeInset
-                    ),
-                    onScreenDoubleTap = { if (!isNds && !singleScreenConsole) secondScreenTabRevealSignal++ },
-                    surfaceBoundsInContainer = surfaceBoundsInContainer,
-                    dsMode = isNds,
-                    consolePolicy = overlayPolicy
-                )
-            }
+                false
+            )
         }
         }
 
@@ -1989,8 +2032,16 @@ fun EmulationScreen(
             )
         }
 
-        // External physical display host (auto-detected HDMI/USB-C or dual-screen lid).
-        if (externalDisplayActive && secondaryDisplay != null) {
+        // The game picture itself on the second display (single-screen consoles, Swap screens).
+        val movedSurfaceHost = gameSurfaceHost.value
+        if (gameOnSecondDisplay && canMoveGameToSecondDisplay && secondaryDisplay != null && movedSurfaceHost != null) {
+            GameOnSecondDisplayHost(
+                display = secondaryDisplay,
+                surfaceHost = movedSurfaceHost,
+                onEnded = { gameOnSecondDisplay = false }
+            )
+        } else if (externalDisplayActive && secondaryDisplay != null) {
+            // External physical display host (auto-detected HDMI/USB-C or dual-screen lid).
             ExternalSecondaryDisplayHost(
                 display = secondaryDisplay,
                 isNds = isNds,
@@ -2015,9 +2066,46 @@ fun EmulationScreen(
                     onToggleControls = toggleControlsClick,
                     onToggleAudioMute = { viewModel.setAudioMuted(!uiState.audioMuted) },
                     onToggleFrameLimit = { viewModel.toggleFrameLimit() },
-                    onExit = requestExitClick
+                    onExit = requestExitClick,
+                    onSelectMode = { mode -> scope.launch { preferences.setCompanionDisplayMode(mode) } },
+                    onSwapScreens = swapScreens,
+                    gameOnSecondDisplay = gameOnSecondDisplay
                 ),
-                onPresentationFailed = { companionDisplayFailed = true }
+                onPresentationFailed = { companionDisplayFailed = true },
+                touchpadSensitivity = companionTouchpadSensitivity,
+                dimAfterSeconds = companionDimAfterSeconds,
+                panels = CompanionPanels(
+                    input = CompanionInput(
+                        rightStick = if (overlayPolicy.rightAnalog) {
+                            { x, y ->
+                                updateAnalogStick(
+                                    x = x, y = y,
+                                    upKey = PadKey.RIGHT_STICK_UP, rightKey = PadKey.RIGHT_STICK_RIGHT,
+                                    downKey = PadKey.RIGHT_STICK_DOWN, leftKey = PadKey.RIGHT_STICK_LEFT,
+                                    onPadInput = { key, range, pressed ->
+                                        viewModel.onPadInput(currentOverlayPadIndex, key, range, pressed)
+                                    }
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        padKey = { key, pressed -> viewModel.onPadInput(currentOverlayPadIndex, key, 0, pressed) },
+                        padKeys = companionPadKeys(overlayPolicy),
+                        pointer = if (overlayPolicy.platform == ConsolePlatform.WII && overlayPolicy.guestTouch) {
+                            { fx, fy, pressed -> companionPointer(fx, fy, pressed) }
+                        } else {
+                            null
+                        },
+                        loadSlots = viewModel::companionSaveSlots,
+                        selectSlot = viewModel::setSlot,
+                        save = viewModel::quickSave,
+                        load = viewModel::quickLoad,
+                        slotsRevision = uiState.currentSlotLastModified
+                    ),
+                    gamepad = { onScreenControlsContent(Modifier.fillMaxSize(), true) }
+                ),
+                onGamepadShown = { companionGamepadShown = it }
             )
         }
 
@@ -2132,6 +2220,12 @@ fun EmulationScreen(
                     },
                     onSetCompanionShowPerformance = { enabled ->
                         scope.launch { preferences.setCompanionShowPerformance(enabled) }
+                    },
+                    gameOnSecondDisplay = gameOnSecondDisplay,
+                    onSetGameOnSecondDisplay = if (canMoveGameToSecondDisplay) {
+                        { enabled -> gameOnSecondDisplay = enabled }
+                    } else {
+                        null
                     },
                     gamepadConnected = gamepadConnected,
                     currentGamePath = gamePath,
@@ -3923,6 +4017,8 @@ private fun EmulationSidebarMenu(
     companionShowPerformance: Boolean,
     onSetCompanionDisplayMode: (Int) -> Unit,
     onSetCompanionShowPerformance: (Boolean) -> Unit,
+    gameOnSecondDisplay: Boolean,
+    onSetGameOnSecondDisplay: ((Boolean) -> Unit)?,
     gamepadConnected: Boolean,
     currentGamePath: String?,
     globalDefaults: SettingsSnapshot,
@@ -5088,7 +5184,9 @@ private fun EmulationSidebarMenu(
                                     companionDisplayMode = companionDisplayMode,
                                     showPerformance = companionShowPerformance,
                                     onModeChange = onSetCompanionDisplayMode,
-                                    onShowPerformanceChange = onSetCompanionShowPerformance
+                                    onShowPerformanceChange = onSetCompanionShowPerformance,
+                                    gameOnSecondDisplay = gameOnSecondDisplay,
+                                    onGameOnSecondDisplayChange = onSetGameOnSecondDisplay
                                 )
                             }
                             ConsoleCoreOptionsPanel(uiState.gamePlatform.console, SettingsCategory.Graphics,
@@ -6071,8 +6169,19 @@ private fun CompanionDisplaySettingsRows(
     companionDisplayMode: Int,
     showPerformance: Boolean,
     onModeChange: (Int) -> Unit,
-    onShowPerformanceChange: (Boolean) -> Unit
+    onShowPerformanceChange: (Boolean) -> Unit,
+    gameOnSecondDisplay: Boolean,
+    onGameOnSecondDisplayChange: ((Boolean) -> Unit)?
 ) {
+    val context = LocalContext.current
+    val preferences = remember(context) { AppPreferences(context) }
+    val scope = rememberCoroutineScope()
+    val touchpadSensitivity by preferences.companionTouchpadSensitivity.collectAsState(
+        initial = AppPreferences.COMPANION_TOUCHPAD_DEFAULT
+    )
+    val dimAfterSeconds by preferences.companionDimAfterSeconds.collectAsState(initial = 0)
+    val startOnSecondDisplay by preferences.companionStartOnSecondDisplay.collectAsState(initial = false)
+    val keepMainOverlay by preferences.companionKeepMainOverlay.collectAsState(initial = false)
     val statusText = secondaryDisplay?.let { display ->
         stringResource(
             R.string.settings_external_display_connected,
@@ -6080,27 +6189,31 @@ private fun CompanionDisplaySettingsRows(
         )
     } ?: stringResource(R.string.settings_external_display_not_connected)
 
+    if (onGameOnSecondDisplayChange != null) {
+        SettingsToggle(
+            title = stringResource(R.string.settings_dual_screen_gameplay),
+            checked = gameOnSecondDisplay,
+            onCheckedChange = onGameOnSecondDisplayChange,
+            helpText = stringResource(R.string.help_dual_show_game),
+            onResetToDefault = { onGameOnSecondDisplayChange(false) }
+        )
+    }
+    SettingsToggle(
+        title = stringResource(R.string.dual_start_on_second),
+        checked = startOnSecondDisplay,
+        onCheckedChange = { scope.launch { preferences.setCompanionStartOnSecondDisplay(it) } },
+        helpText = stringResource(R.string.help_dual_start_on_second),
+        onResetToDefault = { scope.launch { preferences.setCompanionStartOnSecondDisplay(false) } }
+    )
     LiveSelectionRow(
         title = stringResource(R.string.settings_companion_display_mode),
-        options = listOf(
-            LiveSelectionOption(
-                AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD,
-                stringResource(R.string.settings_companion_mode_dashboard)
-            ),
-            LiveSelectionOption(
-                AppPreferences.COMPANION_DISPLAY_MODE_INFO,
-                stringResource(R.string.settings_companion_mode_info)
-            ),
-            LiveSelectionOption(
-                AppPreferences.COMPANION_DISPLAY_MODE_OFF,
-                stringResource(R.string.settings_companion_mode_off)
-            )
-        ),
+        options = CompanionSettingModes.map { mode -> LiveSelectionOption(mode, companionModeLabel(mode)) },
         currentValue = companionDisplayMode,
         onValueChange = onModeChange,
-        helpText = "${stringResource(R.string.settings_companion_display_mode_desc)}\n$statusText",
+        helpText = "${stringResource(R.string.help_dual_mode)}\n$statusText",
         onResetToDefault = { onModeChange(AppPreferences.COMPANION_DISPLAY_MODE_DASHBOARD) }
     )
+    SettingsInlineStatusNote(companionModeNote(companionDisplayMode))
     if (companionDisplayMode != AppPreferences.COMPANION_DISPLAY_MODE_OFF) {
         SettingsToggle(
             title = stringResource(R.string.settings_companion_show_performance),
@@ -6109,8 +6222,69 @@ private fun CompanionDisplaySettingsRows(
             helpText = stringResource(R.string.settings_companion_show_performance_desc),
             onResetToDefault = { onShowPerformanceChange(true) }
         )
+        SettingsToggle(
+            title = stringResource(R.string.dual_keep_main_overlay),
+            checked = keepMainOverlay,
+            onCheckedChange = { scope.launch { preferences.setCompanionKeepMainOverlay(it) } },
+            helpText = stringResource(R.string.help_dual_keep_main_overlay),
+            onResetToDefault = { scope.launch { preferences.setCompanionKeepMainOverlay(false) } }
+        )
+        LiveSliderRow(
+            title = stringResource(R.string.dual_touchpad_sensitivity),
+            valueLabelForValue = { "$it%" },
+            value = touchpadSensitivity.toFloat(),
+            range = AppPreferences.COMPANION_TOUCHPAD_MIN.toFloat()..AppPreferences.COMPANION_TOUCHPAD_MAX.toFloat(),
+            steps = (AppPreferences.COMPANION_TOUCHPAD_MAX - AppPreferences.COMPANION_TOUCHPAD_MIN) / 25 - 1,
+            onValueChange = { scope.launch { preferences.setCompanionTouchpadSensitivity((it / 25f).roundToInt() * 25) } },
+            helpText = stringResource(R.string.help_dual_touchpad_sensitivity),
+            onResetToDefault = {
+                scope.launch { preferences.setCompanionTouchpadSensitivity(AppPreferences.COMPANION_TOUCHPAD_DEFAULT) }
+            }
+        )
+        LiveChipsSelectionRow(
+            title = stringResource(R.string.dual_dim_after),
+            options = AppPreferences.COMPANION_DIM_CHOICES.map { seconds ->
+                seconds to if (seconds == 0) {
+                    stringResource(R.string.dual_dim_never)
+                } else {
+                    stringResource(R.string.controls_seconds_value, seconds)
+                }
+            },
+            currentValue = dimAfterSeconds,
+            onValueChange = { scope.launch { preferences.setCompanionDimAfterSeconds(it) } },
+            helpText = stringResource(R.string.help_dual_dim_after),
+            onResetToDefault = { scope.launch { preferences.setCompanionDimAfterSeconds(0) } }
+        )
     }
     SettingsInlineStatusNote(statusText)
+}
+
+/** The buttons under the second display's touchpad: what a thumb on the pad still needs on this console. */
+private fun companionPadKeys(policy: com.sbro.emucored.ui.common.ConsoleOverlayPolicy): List<CompanionPadKey> =
+    when (policy.platform) {
+        ConsolePlatform.GAMECUBE -> listOf(
+            CompanionPadKey(PadKey.A, "A"), CompanionPadKey(PadKey.B, "B"),
+            CompanionPadKey(PadKey.SELECT, "Z"), CompanionPadKey(PadKey.START, "START")
+        )
+        ConsolePlatform.WII -> listOf(
+            CompanionPadKey(PadKey.A, "A"), CompanionPadKey(PadKey.B, "B"),
+            CompanionPadKey(PadKey.SELECT, "−"), CompanionPadKey(PadKey.START, "+")
+        )
+        ConsolePlatform.N64 -> listOf(
+            CompanionPadKey(PadKey.A, "A"), CompanionPadKey(PadKey.B, "B"),
+            CompanionPadKey(PadKey.ZL, "Z"), CompanionPadKey(PadKey.START, "START")
+        )
+        else -> emptyList()
+    }
+
+/** The Wii Remote pointer from the second display's touchpad, in the game surface's pixels. */
+private fun companionPointer(fx: Float, fy: Float, pressed: Boolean) {
+    if (!pressed) {
+        NativeApp.onPrimaryTouchUp()
+        return
+    }
+    val (width, height) = NativeApp.getSurfaceSize() ?: return
+    NativeApp.onPrimaryTouchDown(fx.coerceIn(0f, 1f) * width, fy.coerceIn(0f, 1f) * height)
 }
 
 @Composable

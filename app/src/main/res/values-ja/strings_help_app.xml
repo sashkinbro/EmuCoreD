@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_app_language">EmuCoreD の画面表示の言語を設定します。「システムデフォルト」は対応していればスマートフォンの言語を使います。ゲーム自体の言語は変わりません。</string>
+    <string name="help_app_ui_sound_volume">このサウンドの音量を、アプリの他のサウンドに対して設定します。端末のメディア音量に上乗せで適用されるため、音楽を小さくしたままクリック音ははっきり聞かせることができます。</string>
+    <string name="help_app_ra_enabled">対応ゲームを RetroAchievements に接続し、プレイ中の実績、リーダーボード、リッチプレゼンスを記録します。先に RetroAchievements アカウントでサインインしてください。オフにするとすべての記録が止まります。</string>
+    <string name="help_app_ra_hardcore">厳格なルールでプレイします。ステートセーブのロード、チート、ゲームの減速はブロックされ、その代わり実績はハードコアとして扱われ、結果がリーダーボードに送信されます。ゲーム実行中にオンにするとリセットが必要です。</string>
+    <string name="help_app_show_controls">ゲームの上にタッチ操作を表示します。コントローラーで遊ぶときは、オフにすると画面がすっきりします。ゲーム内メニューからいつでも再表示できます。</string>
+    <string name="help_app_side_artwork_dim">ゲーム画面の周りのサイドアートを暗くします。値を上げるとアートが控えめになりゲームから気が散りにくくなり、下げると本来の明るさで表示されます。</string>
+    <string name="help_app_ra_unofficial">まだテスト中で公式になっていない実績も読み込みます。ほかの実績と同じように解除・表示できますが、ポイントはもらえず、あとで変更・削除されることがあります。</string>
+    <string name="help_app_ra_encore">獲得済みの実績をもう一度解除できるようにし、このセッション専用の進行状況を持たせます。以前の解除はアカウントに残ります。ゲームを遊び直してポップアップをもう一度見たいときに使います。</string>
+</resources>

@@ -372,7 +372,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private var companionPerformanceRequested: Boolean = false
 
     fun setCompanionPerformanceRequested(requested: Boolean) {
-        companionPerformanceRequested = requested
+        if (companionPerformanceRequested != requested) {
+            companionPerformanceRequested = requested
+            syncNativePerformanceOverlayState(_uiState.value)
+        }
     }
     private val _keyboardMouseOverride = MutableStateFlow<KeyboardMouseSettings?>(null)
     val keyboardMouseOverride: StateFlow<KeyboardMouseSettings?> = _keyboardMouseOverride.asStateFlow()
@@ -568,7 +571,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun syncNativePerformanceOverlayState(state: EmulationUiState) {
         val detailed = state.showFps && state.fpsOverlayMode != FPS_OVERLAY_MODE_SIMPLE
-        NativeApp.setPerformanceMetricsEnabled(visible = state.showFps, detailed = detailed)
+        // The second screen's monitor needs the FPS figures even while the on-screen counter is off.
+        NativeApp.setPerformanceMetricsEnabled(visible = state.showFps || companionPerformanceRequested, detailed = detailed)
     }
 
     private fun syncGamepadRightStickTriggerMapping(state: EmulationUiState) {
@@ -3906,6 +3910,21 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun refreshSaveStateMetadataNow() {
         refreshSaveStateMetadata()
+    }
+
+    /** Every manual slot with its time and picture, for the second display's save gallery. */
+    internal suspend fun companionSaveSlots(): List<CompanionSaveSlot> = withContext(Dispatchers.IO) {
+        val path = currentGamePath?.takeIf { it.isNotBlank() } ?: return@withContext emptyList()
+        (1..10).map { slot ->
+            val file = runCatching { resolveSaveStateFile(path, slot) }.getOrNull()?.takeIf { it.exists() }
+            val preview = file?.let { runCatching { saveStateRepository.getPreviewImagePath(it) }.getOrNull() }
+            CompanionSaveSlot(
+                slot = slot,
+                modified = file?.lastModified() ?: 0L,
+                previewPath = preview,
+                previewModified = preview?.let { File(it).lastModified() } ?: 0L
+            )
+        }
     }
 
     private fun saveStateLastModified(gamePath: String, slot: Int): Long {
