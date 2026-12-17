@@ -1,9 +1,14 @@
 package com.sbro.emucored.data
 
 internal fun PerGameSettings.resolveAgainst(defaultProfile: PerGameSettings): PerGameSettings {
-    val keys = providedKeys ?: return copy(providedKeys = null)
+    // Interface overrides are always sparse, whatever the profile's own providedKeys say.
+    val effectiveInterface = interfaceSettings
+        ?.resolveAgainst(defaultProfile.interfaceSettings ?: PerGameInterfaceSettings())
+        ?: defaultProfile.interfaceSettings
+    val keys = providedKeys ?: return copy(interfaceSettings = effectiveInterface, providedKeys = null)
     fun <T> pick(key: String, current: T, fallback: T): T = if (key in keys) current else fallback
     return defaultProfile.copy(
+        interfaceSettings = effectiveInterface,
         gameKey = gameKey,
         gameTitle = gameTitle,
         gameSerial = gameSerial,
@@ -53,6 +58,28 @@ internal fun PerGameSettings.resolveAgainst(defaultProfile: PerGameSettings): Pe
             gamepadRightStickSensitivity,
             defaultProfile.gamepadRightStickSensitivity
         ),
+        gamepadLeftStickNegativeDeadzone = pick(
+            "gamepadLeftStickNegativeDeadzone",
+            gamepadLeftStickNegativeDeadzone,
+            defaultProfile.gamepadLeftStickNegativeDeadzone
+        ),
+        gamepadRightStickNegativeDeadzone = pick(
+            "gamepadRightStickNegativeDeadzone",
+            gamepadRightStickNegativeDeadzone,
+            defaultProfile.gamepadRightStickNegativeDeadzone
+        ),
+        gamepadLeftStickAntiDeadzone = pick(
+            "gamepadLeftStickAntiDeadzone",
+            gamepadLeftStickAntiDeadzone,
+            defaultProfile.gamepadLeftStickAntiDeadzone
+        ),
+        gamepadRightStickAntiDeadzone = pick(
+            "gamepadRightStickAntiDeadzone",
+            gamepadRightStickAntiDeadzone,
+            defaultProfile.gamepadRightStickAntiDeadzone
+        ),
+        gamepadLeftStickCurve = pick("gamepadLeftStickCurve", gamepadLeftStickCurve, defaultProfile.gamepadLeftStickCurve),
+        gamepadRightStickCurve = pick("gamepadRightStickCurve", gamepadRightStickCurve, defaultProfile.gamepadRightStickCurve),
         gamepadBindingsByPad = if ("gamepadBindingsByPad" in keys) {
             gamepadBindingsByPad
         } else {

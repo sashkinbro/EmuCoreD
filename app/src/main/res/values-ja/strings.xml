@@ -2620,4 +2620,36 @@
     <string name="game_screenshot">スクショ</string>
     <string name="game_screenshot_failed">スクリーンショットを保存できませんでした</string>
     <string name="game_screenshot_saved">スクリーンショットを Pictures/EmuCoreD に保存しました</string>
+    <string name="formats_overview_title">ゲーム形式</string>
+    <string name="formats_overview_body">EmuCoreDは、エミュレートするすべての任天堂ゲーム機の主なゲーム形式に対応しています。</string>
+    <string name="settings_gamepad_external_player_one">プレイヤー1に外部コントローラーを優先</string>
+    <string name="settings_gamepad_external_player_one_desc">携帯機の内蔵操作より先にBluetoothまたはUSBコントローラーをプレイヤー1へ割り当てます</string>
+    <string name="settings_gamepad_left_stick_anti_deadzone">左スティックのアンチデッドゾーン</string>
+    <string name="settings_gamepad_left_stick_curve">左スティックのカーブ</string>
+    <string name="settings_gamepad_left_stick_negative_deadzone">左スティックの負のデッドゾーン</string>
+    <string name="settings_gamepad_right_stick_anti_deadzone">右スティックのアンチデッドゾーン</string>
+    <string name="settings_gamepad_right_stick_curve">右スティックのカーブ</string>
+    <string name="settings_gamepad_right_stick_negative_deadzone">右スティックの負のデッドゾーン</string>
+    <string name="settings_help_gamepad_external_player_one">携帯機をテレビに接続するときは有効にしてください。外部のBluetoothまたはUSBコントローラーが自動的にプレイヤー1となり、内蔵操作はプレイヤー2へ移動します。ローカルマルチプレイで内蔵操作をプレイヤー1のままにする場合は無効にしてください。</string>
+    <string name="settings_help_gamepad_stick_anti_deadzone" formatted="false">スティックがデッドゾーンを抜けた直後に送る最小値を設定します。ゲーム独自のデッドゾーンが軽い傾きを無視する場合に上げると、動きが遅れて始まるのではなく即座に反応します。0% でオフです。</string>
+    <string name="settings_help_gamepad_stick_curve" formatted="false">スティックの傾きに対して出力がどれだけ速く立ち上がるかを調整します。100% でリニア、100% より上では中央付近がより精密になり正確なステアリングやエイムがしやすく、100% より下では小さな傾きに素早く反応します。</string>
+    <string name="settings_help_gamepad_stick_negative_deadzone" formatted="false">デッドゾーンを適用する前に小さなスティックの動きを拡大し、スティックがデッドゾーンを早く抜けるようにします。ゲームやコントローラー側のデッドゾーンが大きい場合に上げてください。0% で標準の応答になります。</string>
+    <string name="detail_comment_device">デバイス</string>
+    <string name="detail_comment_placeholder">コメントを書く</string>
+    <string name="detail_comment_post">コメントを投稿</string>
+    <string name="detail_comment_unknown_user">プレイヤー</string>
+    <string name="detail_comments">コミュニティのコメント</string>
+    <string name="detail_comments_empty">このゲームのコメントはまだありません。</string>
+    <string name="detail_comments_sign_in_hint">ゲームを評価してコメントするにはサインインしてください。</string>
+    <string name="detail_comments_players_rating">プレイヤー評価</string>
+    <string name="detail_comments_rating_count">評価数: %1$d</string>
+    <string name="detail_comments_your_rating">あなたの評価</string>
+    <string name="detail_comments_rating_1">悪い</string>
+    <string name="detail_comments_rating_2">いまいち</string>
+    <string name="detail_comments_rating_3">普通</string>
+    <string name="detail_comments_rating_4">良い</string>
+    <string name="detail_comments_rating_5">最高</string>
+    <string name="detail_comments_error">コメントは一時的に利用できません。</string>
+    <string name="detail_comments_load_more">さらに3件読み込む</string>
+    <string name="detail_comments_loading">コメントを読み込み中…</string>
 </resources>

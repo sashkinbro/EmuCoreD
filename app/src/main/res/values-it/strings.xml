@@ -2621,4 +2621,36 @@
     <string name="game_screenshot">Screenshot</string>
     <string name="game_screenshot_failed">Impossibile salvare lo screenshot</string>
     <string name="game_screenshot_saved">Screenshot salvato in Pictures/EmuCoreD</string>
+    <string name="formats_overview_title">Formati di gioco</string>
+    <string name="formats_overview_body">EmuCoreD supporta i principali formati di gioco di tutte le console Nintendo che emula.</string>
+    <string name="settings_gamepad_external_player_one">Preferisci controller esterno per il giocatore 1</string>
+    <string name="settings_gamepad_external_player_one_desc">Assegna un controller Bluetooth o USB al giocatore 1 prima dei comandi integrati della console portatile</string>
+    <string name="settings_gamepad_left_stick_anti_deadzone">Anti-zona morta della levetta sinistra</string>
+    <string name="settings_gamepad_left_stick_curve">Curva della levetta sinistra</string>
+    <string name="settings_gamepad_left_stick_negative_deadzone">Zona morta negativa della levetta sinistra</string>
+    <string name="settings_gamepad_right_stick_anti_deadzone">Anti-zona morta della levetta destra</string>
+    <string name="settings_gamepad_right_stick_curve">Curva della levetta destra</string>
+    <string name="settings_gamepad_right_stick_negative_deadzone">Zona morta negativa della levetta destra</string>
+    <string name="settings_help_gamepad_external_player_one">Mantieni attiva questa opzione quando colleghi una console portatile alla TV: il controller Bluetooth o USB esterno diventa automaticamente il giocatore 1 e i comandi integrati passano al giocatore 2. Disattivala se vuoi che i comandi integrati restino il giocatore 1 nel multigiocatore locale.</string>
+    <string name="settings_help_gamepad_stick_anti_deadzone" formatted="false">Imposta il valore minimo inviato quando la levetta esce dalla zona morta. Aumentalo per i giochi la cui zona morta ignora le inclinazioni leggere, così il movimento parte subito invece di arrivare in ritardo. 0% è disattivato.</string>
+    <string name="settings_help_gamepad_stick_curve" formatted="false">Definisce quanto rapidamente l\'uscita della levetta cresce con la corsa. 100% è lineare; oltre 100% offre un controllo più fine vicino al centro per sterzare o mirare con precisione, sotto 100% reagisce più in fretta ai piccoli movimenti.</string>
+    <string name="settings_help_gamepad_stick_negative_deadzone" formatted="false">Amplia i piccoli movimenti della levetta prima dell\'applicazione della zona morta, così la levetta esce prima dalla zona morta e sterzo o mira reagiscono prima. Aumentala se un gioco o il controller ha una grande zona morta integrata; 0% mantiene la risposta standard.</string>
+    <string name="detail_comment_device">Dispositivo</string>
+    <string name="detail_comment_placeholder">Scrivi un commento</string>
+    <string name="detail_comment_post">Pubblica commento</string>
+    <string name="detail_comment_unknown_user">Giocatore</string>
+    <string name="detail_comments">Commenti della community</string>
+    <string name="detail_comments_empty">Nessun commento per questo gioco al momento.</string>
+    <string name="detail_comments_sign_in_hint">Accedi per valutare il gioco e lasciare un commento.</string>
+    <string name="detail_comments_players_rating">Valutazione dei giocatori</string>
+    <string name="detail_comments_rating_count">Valutazioni: %1$d</string>
+    <string name="detail_comments_your_rating">La tua valutazione</string>
+    <string name="detail_comments_rating_1">Scarso</string>
+    <string name="detail_comments_rating_2">Discreto</string>
+    <string name="detail_comments_rating_3">Buono</string>
+    <string name="detail_comments_rating_4">Molto buono</string>
+    <string name="detail_comments_rating_5">Eccellente</string>
+    <string name="detail_comments_error">I commenti sono temporaneamente non disponibili.</string>
+    <string name="detail_comments_load_more">Carica altri 3</string>
+    <string name="detail_comments_loading">Caricamento commenti…</string>
 </resources>

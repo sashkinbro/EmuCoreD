@@ -46,6 +46,12 @@ data class PerGameSettings(
     val gamepadStickDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_DEADZONE,
     val gamepadLeftStickSensitivity: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY,
     val gamepadRightStickSensitivity: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY,
+    val gamepadLeftStickNegativeDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE,
+    val gamepadRightStickNegativeDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE,
+    val gamepadLeftStickAntiDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE,
+    val gamepadRightStickAntiDeadzone: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE,
+    val gamepadLeftStickCurve: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_CURVE,
+    val gamepadRightStickCurve: Int = AppPreferences.DEFAULT_GAMEPAD_STICK_CURVE,
     val gamepadBindingsByPad: Map<Int, Map<String, Int>> = emptyMap(),
     /** Null means this game inherits the global keyboard/mouse configuration. */
     val keyboardMouse: KeyboardMouseSettings? = null,
@@ -67,6 +73,8 @@ data class PerGameSettings(
     val audioMinimalOutputLatency: Boolean = AudioDefaults.MINIMAL_OUTPUT_LATENCY_DEFAULT,
     /** Per-game core option overrides. Keys are validated against the selected engine before launch. */
     val coreOptions: Map<String, String> = emptyMap(),
+    /** Sparse interface overrides (overlay, FPS overlay, auto-save); null = the game follows the app settings. */
+    val interfaceSettings: PerGameInterfaceSettings? = null,
     val providedKeys: Set<String>? = null,
     val updatedAt: Long = System.currentTimeMillis()
 )
@@ -159,14 +167,9 @@ class PerGameSettingsRepository(context: Context) {
     private fun writeAll(items: List<PerGameSettings>) {
         check(file.parentFile?.let { it.isDirectory || it.mkdirs() } == true)
         val contents = JSONObject().put("profiles", JSONArray().apply { items.forEach { put(it.toJson()) } }).toString(2)
-        val output = atomicFile.startWrite()
-        try {
-            output.write(contents.toByteArray(Charsets.UTF_8))
-            atomicFile.finishWrite(output)
-        } catch (failure: Throwable) {
-            atomicFile.failWrite(output)
-            throw failure
-        }
+        // Same writer as EmuCoreX: one atomic rename that also replaces an existing file on
+        // every host. A legacy AtomicFile backup from older builds is still recovered on read.
+        file.replaceAtomically { it.write(contents.toByteArray(Charsets.UTF_8)) }
     }
 
     companion object {
@@ -244,6 +247,30 @@ internal fun JSONObject.toPerGameSettings(): PerGameSettings {
             .coerceIn(50, 200),
         gamepadRightStickSensitivity = optInt("gamepadRightStickSensitivity", AppPreferences.DEFAULT_GAMEPAD_STICK_SENSITIVITY)
             .coerceIn(50, 200),
+        gamepadLeftStickNegativeDeadzone = optInt(
+            "gamepadLeftStickNegativeDeadzone",
+            AppPreferences.DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE
+        ).coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX),
+        gamepadRightStickNegativeDeadzone = optInt(
+            "gamepadRightStickNegativeDeadzone",
+            AppPreferences.DEFAULT_GAMEPAD_STICK_NEGATIVE_DEADZONE
+        ).coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX),
+        gamepadLeftStickAntiDeadzone = optInt(
+            "gamepadLeftStickAntiDeadzone",
+            AppPreferences.DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE
+        ).coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX),
+        gamepadRightStickAntiDeadzone = optInt(
+            "gamepadRightStickAntiDeadzone",
+            AppPreferences.DEFAULT_GAMEPAD_STICK_ANTI_DEADZONE
+        ).coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX),
+        gamepadLeftStickCurve = optInt(
+            "gamepadLeftStickCurve",
+            AppPreferences.DEFAULT_GAMEPAD_STICK_CURVE
+        ).coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX),
+        gamepadRightStickCurve = optInt(
+            "gamepadRightStickCurve",
+            AppPreferences.DEFAULT_GAMEPAD_STICK_CURVE
+        ).coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX),
         gamepadBindingsByPad = decodeGamepadBindingsByPerGameJson(optJSONObject("gamepadBindingsByPad")),
         keyboardMouse = KeyboardMouseSettingsCodec.decode(optJSONObject("keyboardMouse")),
         autoSaveOnExit = optBoolean("autoSaveOnExit", false),
@@ -279,6 +306,9 @@ internal fun JSONObject.toPerGameSettings(): PerGameSettings {
                 }
             }
         } ?: emptyMap(),
+        interfaceSettings = optJSONObject("interfaceSettings")?.let { json ->
+            runCatching { PerGameInterfaceSettings.decode(json.toString()) }.getOrNull()
+        }?.takeIf { it.providedKeys.isNotEmpty() },
         providedKeys = providedKeys,
         updatedAt = optLong("updatedAt", System.currentTimeMillis())
     )
@@ -329,6 +359,30 @@ internal fun PerGameSettings.toJson(): JSONObject {
         if (shouldWrite("gamepadStickDeadzone")) put("gamepadStickDeadzone", gamepadStickDeadzone.coerceIn(0, 35))
         if (shouldWrite("gamepadLeftStickSensitivity")) put("gamepadLeftStickSensitivity", gamepadLeftStickSensitivity.coerceIn(50, 200))
         if (shouldWrite("gamepadRightStickSensitivity")) put("gamepadRightStickSensitivity", gamepadRightStickSensitivity.coerceIn(50, 200))
+        if (shouldWrite("gamepadLeftStickNegativeDeadzone")) put(
+            "gamepadLeftStickNegativeDeadzone",
+            gamepadLeftStickNegativeDeadzone.coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+        )
+        if (shouldWrite("gamepadRightStickNegativeDeadzone")) put(
+            "gamepadRightStickNegativeDeadzone",
+            gamepadRightStickNegativeDeadzone.coerceIn(0, AppPreferences.GAMEPAD_STICK_NEGATIVE_DEADZONE_MAX)
+        )
+        if (shouldWrite("gamepadLeftStickAntiDeadzone")) put(
+            "gamepadLeftStickAntiDeadzone",
+            gamepadLeftStickAntiDeadzone.coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+        )
+        if (shouldWrite("gamepadRightStickAntiDeadzone")) put(
+            "gamepadRightStickAntiDeadzone",
+            gamepadRightStickAntiDeadzone.coerceIn(0, AppPreferences.GAMEPAD_STICK_ANTI_DEADZONE_MAX)
+        )
+        if (shouldWrite("gamepadLeftStickCurve")) put(
+            "gamepadLeftStickCurve",
+            gamepadLeftStickCurve.coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX)
+        )
+        if (shouldWrite("gamepadRightStickCurve")) put(
+            "gamepadRightStickCurve",
+            gamepadRightStickCurve.coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX)
+        )
         if (shouldWrite("gamepadBindingsByPad") && gamepadBindingsByPad.isNotEmpty()) {
             put("gamepadBindingsByPad", encodeGamepadBindingsPerGameJson(gamepadBindingsByPad))
         }
@@ -363,6 +417,12 @@ internal fun PerGameSettings.toJson(): JSONObject {
         if (shouldWrite("touchControlsLayout")) touchControlsLayout?.let { put("touchControlsLayout", it.toJson()) }
         if (shouldWrite("customTouchControls")) {
             customTouchControls?.sanitized()?.let { put("customTouchControls", it.encode()) }
+        }
+        // Nested inside the profile object so cloud sync never gains a new top-level field.
+        if (shouldWrite("interfaceSettings")) {
+            interfaceSettings?.sanitized()?.takeIf { it.providedKeys.isNotEmpty() }?.let {
+                put("interfaceSettings", JSONObject(it.encode()))
+            }
         }
         put("updatedAt", updatedAt)
     }
