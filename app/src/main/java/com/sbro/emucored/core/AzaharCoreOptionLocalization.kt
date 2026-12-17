@@ -63,11 +63,91 @@ object AzaharCoreOptionLocalization {
         else -> null
     }
 
+    /** Words in an option's value labels; renderer names, filters and numbers stay as the core reports them. */
+    @StringRes
+    private fun keyedChoiceRes(key: String, value: String): Int? = when (key) {
+        "region_value" -> when (value) {
+            "-1" -> R.string.settings_core_choice_auto
+            "0" -> R.string.settings_core_choice_region_japan
+            "1" -> R.string.settings_core_choice_region_usa
+            "2" -> R.string.settings_core_choice_region_europe
+            "3" -> R.string.settings_core_choice_region_australia
+            "4" -> R.string.settings_core_choice_region_china
+            "5" -> R.string.settings_core_choice_region_korea
+            "6" -> R.string.settings_core_choice_region_taiwan
+            else -> null
+        }
+        "language" -> when (value) {
+            "0" -> R.string.settings_core_choice_lang_english
+            "1" -> R.string.settings_core_choice_lang_japanese
+            "2" -> R.string.settings_core_choice_lang_french
+            "3" -> R.string.settings_core_choice_lang_spanish
+            "4" -> R.string.settings_core_choice_lang_german
+            "5" -> R.string.settings_core_choice_lang_italian
+            "6" -> R.string.settings_core_choice_lang_dutch
+            "7" -> R.string.settings_core_choice_lang_portuguese
+            "8" -> R.string.settings_core_choice_lang_russian
+            "9" -> R.string.settings_core_choice_lang_korean
+            "10" -> R.string.settings_core_choice_lang_chinese_traditional
+            "11" -> R.string.settings_core_choice_lang_chinese_simplified
+            else -> null
+        }
+        "audio_emulation" -> when (value) {
+            "0" -> R.string.settings_core_choice_audio_hle
+            "1" -> R.string.settings_core_choice_audio_lle
+            "2" -> R.string.settings_core_choice_audio_lle_mt
+            else -> null
+        }
+        "input_type" -> when (value) {
+            "0" -> R.string.settings_core_choice_auto
+            "1" -> R.string.settings_core_choice_none
+            "2" -> R.string.settings_core_choice_static_noise
+            else -> null
+        }
+        "texture_filter" -> if (value == "0") R.string.settings_core_choice_none else null
+        "texture_sampling" -> when (value) {
+            "0" -> R.string.settings_core_choice_game_controlled
+            "1" -> R.string.settings_core_choice_nearest
+            "2" -> R.string.settings_core_choice_linear
+            else -> null
+        }
+        "layout_option" -> when (value) {
+            "0" -> R.string.settings_core_choice_layout_default
+            "1" -> R.string.settings_core_choice_layout_single
+            "2" -> R.string.settings_core_choice_layout_large
+            "3" -> R.string.settings_core_choice_layout_side_by_side
+            "4" -> R.string.settings_core_choice_layout_side_by_side_full
+            "5" -> R.string.settings_core_choice_layout_hybrid
+            "6" -> R.string.settings_core_choice_layout_hybrid_large
+            else -> null
+        }
+        "aspect_ratio" -> when (value) {
+            "0" -> R.string.settings_core_choice_stretch
+            "1" -> R.string.settings_core_choice_aspect_auto
+            else -> null
+        }
+        "motion_device" -> if (value == "motion_emu") R.string.settings_core_choice_emulated else null
+        "touch_device" -> if (value == "emu_window") R.string.settings_core_choice_emulation_window else null
+        else -> null
+    }
+
+    private fun choiceText(context: Context, key: String, choice: AzaharCoreOptions.Choice): String? {
+        (choiceRes(choice.value) ?: keyedChoiceRes(key, choice.value))?.let { return context.getString(it) }
+        return when (key) {
+            "cpu_clock_percentage" -> choice.label.takeIf { it.endsWith(DEFAULT_SUFFIX) }
+                ?.let { context.getString(R.string.settings_core_choice_default_suffix, it.removeSuffix(DEFAULT_SUFFIX)) }
+            "udp_pad_index" -> choice.value.toIntOrNull()?.let { context.getString(R.string.settings_core_choice_pad, it + 1) }
+            else -> null
+        }
+    }
+
+    private const val DEFAULT_SUFFIX = " (Default)"
+
     /** Resolve all visible text while preserving the option's raw values. */
     fun resolve(context: Context, option: AzaharCoreOptions.Option): Text {
         val label = labelRes(option.key)?.let(context::getString) ?: option.label
         val choices = option.choices.map { choice ->
-            val localized = choiceRes(choice.value)?.let(context::getString)
+            val localized = choiceText(context, option.key, choice)
             if (localized == null) choice else choice.copy(label = localized)
         }
         return Text(label = label, choices = choices)
