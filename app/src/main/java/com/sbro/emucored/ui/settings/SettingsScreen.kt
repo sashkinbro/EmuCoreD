@@ -4168,6 +4168,14 @@ internal val LocalSettingsHorizontalPadding = androidx.compose.runtime.staticCom
 }
 
 /**
+ * Inset of one option row inside a settings card: 16dp like EmuCoreX, so toggles, sliders, chip
+ * groups and navigation rows share one edge. The in-game menu pads its own column (local padding 0).
+ */
+@Composable
+internal fun settingsRowHorizontalPadding(): Dp =
+    LocalSettingsHorizontalPadding.current.let { if (it == 0.dp) it else 16.dp }
+
+/**
  * Extra inset that horizontal option rows should bleed past their container.
  * The in-game menu pads its content column instead of every child, so its
  * scrolling rows must extend into that padding to reach the card edges.
@@ -4705,7 +4713,7 @@ internal fun ToggleItem(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = LocalSettingsHorizontalPadding.current)
+            .padding(horizontal = settingsRowHorizontalPadding())
             .then(
                 if (tvUiEnabled && helpText != null) {
                     Modifier
@@ -4822,7 +4830,7 @@ private fun ActionItem(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = LocalSettingsHorizontalPadding.current)
+            .padding(horizontal = settingsRowHorizontalPadding())
             .then(
                 if (tvUiEnabled && helpText != null) {
                     Modifier
@@ -4944,7 +4952,7 @@ internal fun SliderItem(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = LocalSettingsHorizontalPadding.current)
+            .padding(horizontal = settingsRowHorizontalPadding())
             .then(
                 if (tvUiEnabled && helpText != null) {
                     Modifier
@@ -5998,9 +6006,7 @@ internal fun CoreStringChoiceSection(
     val titleFocusRequester = remember { FocusRequester() }
     val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
-    // The in-game menu pads its own column (local padding 0); elsewhere use ChoiceSection's 16dp inset
-    // so core-option rows line up with the other option rows of the same card.
-    val horizontalPadding = LocalSettingsHorizontalPadding.current.let { if (it == 0.dp) it else 16.dp }
+    val horizontalPadding = settingsRowHorizontalPadding()
     val scrollBleed = LocalSettingsHorizontalScrollBleed.current
     val scrollContentPadding = horizontalPadding + scrollBleed
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -6088,9 +6094,7 @@ private fun BitmaskChoiceSection(
     val titleFocusRequester = remember { FocusRequester() }
     val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
-    // The in-game menu pads its own column (local padding 0); elsewhere use ChoiceSection's 16dp inset
-    // so core-option rows line up with the other option rows of the same card.
-    val horizontalPadding = LocalSettingsHorizontalPadding.current.let { if (it == 0.dp) it else 16.dp }
+    val horizontalPadding = settingsRowHorizontalPadding()
     val scrollBleed = LocalSettingsHorizontalScrollBleed.current
     val scrollContentPadding = horizontalPadding + scrollBleed
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

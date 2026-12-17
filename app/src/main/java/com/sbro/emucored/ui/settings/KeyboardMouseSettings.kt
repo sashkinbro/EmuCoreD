@@ -90,6 +90,36 @@ fun GlobalKeyboardMouseSettingsSection(showTitle: Boolean = true, consolePolicy:
 }
 
 @Composable
+fun PerGameKeyboardMouseSettingsSection(
+    override: KeyboardMouseSettings?,
+    globalSettings: KeyboardMouseSettings,
+    onOverrideChange: (KeyboardMouseSettings?) -> Unit,
+    consolePolicy: ConsoleOverlayPolicy,
+    showTitle: Boolean = true
+) {
+    val connection by KeyboardMouseManager.connection.collectAsState()
+    KeyboardMouseSettingsContent(
+        settings = override ?: globalSettings,
+        onSettingsChange = onOverrideChange,
+        connection = connection,
+        showTitle = showTitle,
+        contextNote = stringResource(
+            if (override == null) {
+                R.string.settings_keyboard_mouse_global_note
+            } else {
+                R.string.settings_keyboard_mouse_game_desc
+            }
+        ),
+        onUseGlobal = if (override != null) {
+            { onOverrideChange(null) }
+        } else {
+            null
+        },
+        consolePolicy = consolePolicy
+    )
+}
+
+@Composable
 fun KeyboardMouseSettingsDialog(
     settings: KeyboardMouseSettings,
     onSettingsChange: (KeyboardMouseSettings) -> Unit,
