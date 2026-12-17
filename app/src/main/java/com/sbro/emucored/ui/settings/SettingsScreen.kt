@@ -97,6 +97,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -3019,7 +3020,8 @@ private fun CustomizationSettingsTab(
             stringResource(R.string.shell_quick_actions) to listOf(
                 DrawerItemId.LIBRARY,
                 DrawerItemId.CATALOG_SEARCH,
-                DrawerItemId.HUB
+                DrawerItemId.HUB,
+                DrawerItemId.PLAY_TIME
             ),
             stringResource(R.string.shell_executables_section) to listOf(
                 DrawerItemId.LAUNCH_GAME
@@ -3828,6 +3830,7 @@ private fun drawerItemIcon(item: DrawerItemId): ImageVector = when (item) {
     DrawerItemId.CHEAT_MANAGER -> Icons.Rounded.SportsEsports
     DrawerItemId.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents
     DrawerItemId.PROFILE -> Icons.Rounded.Person
+    DrawerItemId.PLAY_TIME -> Icons.Rounded.Timer
     DrawerItemId.SAVE_STATES -> Icons.Rounded.Save
     DrawerItemId.APP_SETTINGS -> Icons.Rounded.SettingsSuggest
     DrawerItemId.FEEDBACK -> Icons.Rounded.RateReview
@@ -3848,6 +3851,7 @@ private fun drawerItemLabel(item: DrawerItemId): String = when (item) {
     DrawerItemId.CHEAT_MANAGER -> stringResource(R.string.shell_cheat_manager)
     DrawerItemId.ACHIEVEMENTS -> stringResource(R.string.shell_achievements)
     DrawerItemId.PROFILE -> stringResource(R.string.profile_title)
+    DrawerItemId.PLAY_TIME -> stringResource(R.string.nav_play_time)
     DrawerItemId.SAVE_STATES -> stringResource(R.string.shell_save_states)
     DrawerItemId.APP_SETTINGS -> stringResource(R.string.shell_app_settings)
     DrawerItemId.SUPPORTED_FORMATS -> stringResource(R.string.shell_supported_formats)

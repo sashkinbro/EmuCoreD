@@ -71,6 +71,16 @@ class PlayTimeSyncCacheRepository(context: Context) {
         }
     }
 
+    /**
+     * Read-only view of the play time the cloud has not confirmed yet: the pending entries. Nothing is
+     * moved or cleaned up, so the flush state machine is untouched.
+     */
+    suspend fun snapshotUnflushed(): List<PlayerPlayTimeDelta> {
+        return mutex.withLock {
+            withContext(Dispatchers.IO) { readEntriesLocked().values.toList() }
+        }
+    }
+
     suspend fun getLastCloudSyncAtMs(): Long {
         return mutex.withLock {
             withContext(Dispatchers.IO) {

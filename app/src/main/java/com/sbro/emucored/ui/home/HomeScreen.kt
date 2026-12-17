@@ -81,6 +81,7 @@ import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewCarousel
@@ -192,8 +193,9 @@ import com.sbro.emucored.ui.theme.neon.neonShape
 private fun GameItem.isCiaImage(): Boolean =
     N3dsGameFormats.isCiaFile(fileName) || N3dsGameFormats.isCiaFile(path)
 
-@OptIn(ExperimentalLayoutApi::class)
-@SuppressLint("ConfigurationScreenWidthHeight", "FrequentlyChangingValue")
+/** Opens the Play Time screen for a game from the library game menu; null hides the entry. */
+internal val LocalOpenPlayTime = androidx.compose.runtime.staticCompositionLocalOf<((GameItem) -> Unit)?> { null }
+
 @Composable
 fun HomeScreen(
     onGameClick: (game: GameItem, installedPath: String?, launchedFromNativeUi: Boolean) -> Unit,
@@ -201,10 +203,40 @@ fun HomeScreen(
     onLoadSaveClick: (GameItem) -> Unit,
     onManageGameClick: (GameItem) -> Unit,
     onCreateShortcutClick: (GameItem) -> Unit,
+    onOpenPlayTimeClick: ((GameItem) -> Unit)? = null,
     onLaunchSaveSlot: (String, Int) -> Unit = { _, _ -> },
     onMenuClick: (() -> Unit)? = null,
     onShelfModeChanged: (Boolean) -> Unit = {},
     viewModel: HomeViewModel = viewModel()
+) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalOpenPlayTime provides onOpenPlayTimeClick) {
+        HomeScreenContent(
+            onGameClick = onGameClick,
+            onContinueGame = onContinueGame,
+            onLoadSaveClick = onLoadSaveClick,
+            onManageGameClick = onManageGameClick,
+            onCreateShortcutClick = onCreateShortcutClick,
+            onLaunchSaveSlot = onLaunchSaveSlot,
+            onMenuClick = onMenuClick,
+            onShelfModeChanged = onShelfModeChanged,
+            viewModel = viewModel
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@SuppressLint("ConfigurationScreenWidthHeight", "FrequentlyChangingValue")
+@Composable
+private fun HomeScreenContent(
+    onGameClick: (game: GameItem, installedPath: String?, launchedFromNativeUi: Boolean) -> Unit,
+    onContinueGame: (GameItem) -> Unit,
+    onLoadSaveClick: (GameItem) -> Unit,
+    onManageGameClick: (GameItem) -> Unit,
+    onCreateShortcutClick: (GameItem) -> Unit,
+    onLaunchSaveSlot: (String, Int) -> Unit,
+    onMenuClick: (() -> Unit)?,
+    onShelfModeChanged: (Boolean) -> Unit,
+    viewModel: HomeViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -2195,6 +2227,16 @@ internal fun GameCardContextMenu(
             icon = Icons.Rounded.Tune,
             onClick = onManage
         )
+        LocalOpenPlayTime.current?.let { openPlayTime ->
+            GameContextMenuItem(
+                text = stringResource(R.string.play_time_open_for_game),
+                icon = Icons.Rounded.Timer,
+                onClick = {
+                    onDismiss()
+                    openPlayTime(game)
+                }
+            )
+        }
         GameContextMenuDivider()
         GameContextMenuItem(
             text = stringResource(R.string.home_game_menu_shortcut),

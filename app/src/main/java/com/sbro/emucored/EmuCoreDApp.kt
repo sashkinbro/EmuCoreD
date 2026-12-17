@@ -11,6 +11,8 @@ import com.sbro.emucored.core.DeviceGpuInfoProvider
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.dolphin.DolphinServices
 import com.sbro.emucored.data.AppPreferences
+import com.sbro.emucored.data.PlayTimeRepository
+import com.sbro.emucored.data.PlayTimeWrites
 import com.sbro.emucored.data.drive.DriveBackupArchive
 import com.sbro.emucored.data.drive.DriveBackupException
 import com.sbro.emucored.data.drive.DriveBackupWork
@@ -38,6 +40,12 @@ class EmuCoreDApp : Application() {
         if (getProcessName().endsWith(":discord")) return
         // CrashLogger must be the very first thing — it catches crashes in all subsequent init steps
         CrashLogger.init(this)
+        // Close play sessions a killed process left open, at their last heartbeat. Queued on the
+        // play-time writer ahead of any new session; sessions of this process are never touched.
+        val processStartedAtMs = System.currentTimeMillis()
+        PlayTimeWrites.scope.launch {
+            runCatching { PlayTimeRepository(this@EmuCoreDApp).recoverOpenSessions(processStartedAtMs) }
+        }
         if (DriveBackupArchive.hasPendingRecovery(this)) applicationScope.launch {
             try { BackupSessionGate.whileStopped { DriveBackupArchive(this@EmuCoreDApp).recoverPending() } }
             catch (cancelled: CancellationException) { throw cancelled }
