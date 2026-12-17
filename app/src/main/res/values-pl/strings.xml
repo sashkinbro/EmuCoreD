@@ -2674,4 +2674,6 @@
     <string name="detail_comments_error">Komentarze są tymczasowo niedostępne.</string>
     <string name="detail_comments_load_more">Wczytaj 3 kolejne</string>
     <string name="detail_comments_loading">Wczytywanie komentarzy…</string>
+    <string name="controls_editor_reset_selected">Przywróć wybrany element</string>
+    <string name="controls_editor_group_scale_value">Skala grupy %1$d%%</string>
 </resources>

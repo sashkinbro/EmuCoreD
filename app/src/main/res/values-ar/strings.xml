@@ -2661,4 +2661,6 @@
     <string name="detail_comments_error">التعليقات غير متاحة مؤقتًا.</string>
     <string name="detail_comments_load_more">تحميل 3 إضافية</string>
     <string name="detail_comments_loading">جاري تحميل التعليقات…</string>
+    <string name="controls_editor_reset_selected">إعادة تعيين العنصر المحدد</string>
+    <string name="controls_editor_group_scale_value">مقياس المجموعة %1$d%%</string>
 </resources>

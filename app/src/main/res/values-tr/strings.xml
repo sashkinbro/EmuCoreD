@@ -2653,4 +2653,6 @@
     <string name="detail_comments_error">Yorumlar geçici olarak kullanılamıyor.</string>
     <string name="detail_comments_load_more">3 tane daha yükle</string>
     <string name="detail_comments_loading">Yorumlar yükleniyor…</string>
+    <string name="controls_editor_reset_selected">Seçili öğeyi sıfırla</string>
+    <string name="controls_editor_group_scale_value">Grup ölçeği %1$d%%</string>
 </resources>

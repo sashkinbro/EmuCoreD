@@ -36,6 +36,7 @@ import com.sbro.emucored.core.resolveAndroidGamePhase
 import com.sbro.emucored.core.normalizeUpscale
 import com.sbro.emucored.core.normalizeUpscale
 import com.sbro.emucored.data.AppPreferences
+import com.sbro.emucored.data.CustomTouchControl
 import com.sbro.emucored.core.PlatformUiCapabilities
 import com.sbro.emucored.core.ConsoleGameDiscovery
 import com.sbro.emucored.core.platform.CoreOptionPreferences
@@ -2242,6 +2243,20 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     AppPreferences.OVERLAY_CONTROL_OPACITY_MIN,
                     AppPreferences.OVERLAY_CONTROL_OPACITY_MAX
                 )
+            )
+            persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
+        }
+    }
+
+    fun updateTouchControlCombo(controlId: String, secondaryActionId: String?) {
+        viewModelScope.launch {
+            val current = _uiState.value
+            val updatedLayouts = current.controlLayouts.toMutableMap()
+            val defaults = AppPreferences.defaultOverlayControlLayouts(current.stickScale)
+            val control = updatedLayouts[controlId] ?: defaults[controlId] ?: OverlayControlLayout()
+            updatedLayouts[controlId] = control.copy(
+                secondaryActionId = secondaryActionId
+                    ?.takeIf { it in CustomTouchControl.ALLOWED_ACTION_IDS && it != controlId }
             )
             persistTouchControlsLayout(current.copy(controlLayouts = updatedLayouts))
         }

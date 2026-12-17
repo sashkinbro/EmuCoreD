@@ -2674,4 +2674,6 @@
     <string name="detail_comments_error">Komentáře jsou dočasně nedostupné.</string>
     <string name="detail_comments_load_more">Načíst další 3</string>
     <string name="detail_comments_loading">Načítání komentářů…</string>
+    <string name="controls_editor_reset_selected">Obnovit vybraný prvek</string>
+    <string name="controls_editor_group_scale_value">Měřítko skupiny %1$d%%</string>
 </resources>

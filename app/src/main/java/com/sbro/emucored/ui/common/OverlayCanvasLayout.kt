@@ -46,7 +46,9 @@ data class OverlayCanvasDpadClusterSpec(
     val opacity: Int,
     val visible: Boolean,
     val directionOffsets: Map<OverlayDpadDirection, DpOffset> = emptyMap(),
-    val surface: OverlayDpadClusterSurface = OverlayDpadClusterSurface(DpOffset.Zero, size, size)
+    val surface: OverlayDpadClusterSurface = OverlayDpadClusterSurface(DpOffset.Zero, size, size),
+    // Set for the stick-toggle D-pad: it replaces this stick while active.
+    val replacesStickId: String? = null
 )
 
 data class OverlayCanvasLayout(
@@ -602,8 +604,10 @@ fun buildOverlayCanvasLayout(
         visible = rightStickLayout.visible
     )
 
-    // Dedicated toggle D-pad: it replaces whichever stick the on-screen toggle targets,
-    // so it always mirrors that stick's position and size.
+    // Dedicated toggle D-pad: it replaces whichever stick the on-screen toggle targets.
+    // It shares the stick's position and size, so switching between the stick and the
+    // D-pad in-game never teleports the control to its default slot. Moving the stick in
+    // the layout editor therefore moves both, and users only maintain one position.
     val toggleDpadLayout = layoutFor("dpad_toggle")
     val toggleDpadTargetStick = if (
         AppPreferences.normalizeStickToggleTarget(stickToggleTarget) == AppPreferences.STICK_TOGGLE_LEFT
@@ -615,12 +619,13 @@ fun buildOverlayCanvasLayout(
     val toggleDpad = OverlayCanvasDpadClusterSpec(
         id = "dpad_toggle",
         size = toggleDpadTargetStick.size,
-        baseX = toggleDpadTargetStick.baseX,
-        baseY = toggleDpadTargetStick.baseY,
-        x = toggleDpadTargetStick.baseX + pxToDp(toggleDpadLayout.offset.first),
-        y = toggleDpadTargetStick.baseY + pxToDp(toggleDpadLayout.offset.second),
+        baseX = toggleDpadTargetStick.x,
+        baseY = toggleDpadTargetStick.y,
+        x = toggleDpadTargetStick.x,
+        y = toggleDpadTargetStick.y,
         opacity = toggleDpadLayout.opacity,
-        visible = !dsMode && toggleDpadLayout.visible
+        visible = !dsMode && toggleDpadLayout.visible,
+        replacesStickId = toggleDpadTargetStick.id
     )
 
     return OverlayCanvasLayout(

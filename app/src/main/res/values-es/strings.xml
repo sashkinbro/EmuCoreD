@@ -2655,4 +2655,6 @@
     <string name="detail_comments_error">Los comentarios no están disponibles temporalmente.</string>
     <string name="detail_comments_load_more">Cargar 3 más</string>
     <string name="detail_comments_loading">Cargando comentarios…</string>
+    <string name="controls_editor_reset_selected">Restablecer el elemento seleccionado</string>
+    <string name="controls_editor_group_scale_value">Escala del grupo %1$d%%</string>
 </resources>

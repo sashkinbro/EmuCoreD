@@ -24,6 +24,7 @@ import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.CoreOptionPreferences
 import com.sbro.emucored.ui.common.ConsoleOverlayPolicy
 import com.sbro.emucored.data.AppPreferences
+import com.sbro.emucored.data.CustomTouchControl
 import com.sbro.emucored.data.ConsoleControlsScope
 import com.sbro.emucored.data.ConsoleControlsProfile
 import com.sbro.emucored.data.ConsoleControlsDefaults
@@ -267,6 +268,16 @@ fun ControlsLayoutEditorHostScreen(
                         AppPreferences.OVERLAY_CONTROL_OPACITY_MIN,
                         AppPreferences.OVERLAY_CONTROL_OPACITY_MAX
                     )
+                )
+                current.copy(controlLayouts = layouts)
+            }
+        },
+        onUpdateControlSecondaryAction = { controlId, secondaryActionId ->
+            updateState { current ->
+                val layouts = current.controlLayouts.toMutableMap()
+                layouts[controlId] = currentLayout(current, controlId).copy(
+                    secondaryActionId = secondaryActionId
+                        ?.takeIf { it in CustomTouchControl.ALLOWED_ACTION_IDS }
                 )
                 current.copy(controlLayouts = layouts)
             }

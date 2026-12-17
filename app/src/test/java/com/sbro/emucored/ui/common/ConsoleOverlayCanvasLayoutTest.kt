@@ -112,6 +112,34 @@ class ConsoleOverlayCanvasLayoutTest {
         assertEquals(stored, controls)
     }
 
+    @Test fun stickToggleDpadSharesTheStickSlotAndHidesTheAutomaticDpad() {
+        val policy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.N3DS)
+        val visibleStick = AppPreferences.defaultOverlayControlLayouts().toMutableMap().apply {
+            this["left_stick"] = getValue("left_stick").copy(offset = 40f to -20f)
+        }
+        val toggled = AppPreferences.defaultOverlayControlLayouts().toMutableMap().apply {
+            this["dpad_cluster"] = getValue("dpad_cluster").copy(visible = false)
+            this["left_stick"] = getValue("left_stick").copy(visible = false, offset = 40f to -20f)
+            this["dpad_toggle"] = getValue("dpad_toggle").copy(visible = true)
+        }
+        val stick = layout(policy, visibleStick).leftStick!!
+        val toggledLayout = layout(policy, toggled)
+        val toggleDpad = toggledLayout.toggleDpad!!
+        assertEquals("left_stick", toggleDpad.replacesStickId)
+        assertEquals(stick.x.value, toggleDpad.x.value, 0.01f)
+        assertEquals(stick.y.value, toggleDpad.y.value, 0.01f)
+    }
+
+    @Test fun standardControlComboSurvivesLayoutEncoding() {
+        val layouts = mapOf(
+            "a" to OverlayControlLayout(secondaryActionId = "b"),
+            "x" to OverlayControlLayout(secondaryActionId = "not_an_action")
+        )
+        val decoded = AppPreferences.decodeControlLayouts(AppPreferences.encodeControlLayouts(layouts))
+        assertEquals("b", decoded.getValue("a").secondaryActionId)
+        assertNull(decoded.getValue("x").secondaryActionId)
+    }
+
     private fun layout(
         policy: ConsoleOverlayPolicy,
         controls: Map<String, OverlayControlLayout> = AppPreferences.defaultOverlayControlLayouts(),

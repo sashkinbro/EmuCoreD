@@ -188,7 +188,9 @@ data class OverlayControlLayout(
     val widthScale: Int = 100,
     val opacity: Int = 100,
     val visible: Boolean = true,
-    val surfaceOnly: Boolean = false
+    val surfaceOnly: Boolean = false,
+    /** Second action fired together with the control's own action (a combo); null = none. */
+    val secondaryActionId: String? = null
 )
 
 /** Explicit storage owner for isolated hosts/tests; normal application contexts use the shared store. */
@@ -264,7 +266,9 @@ class AppPreferences(private val context: Context) {
                                 opacity = item.optInt("opacity", OVERLAY_CONTROL_OPACITY_DEFAULT)
                                     .coerceIn(OVERLAY_CONTROL_OPACITY_MIN, OVERLAY_CONTROL_OPACITY_MAX),
                                 visible = item.optBoolean("visible", true),
-                                surfaceOnly = item.optBoolean("surfaceOnly", false)
+                                surfaceOnly = item.optBoolean("surfaceOnly", false),
+                                secondaryActionId = item.optString("secondaryActionId")
+                                    .takeIf { it in CustomTouchControl.ALLOWED_ACTION_IDS }
                             )
                         )
                     }
@@ -289,6 +293,9 @@ class AppPreferences(private val context: Context) {
                             )
                             put("visible", layout.visible)
                             put("surfaceOnly", layout.surfaceOnly)
+                            layout.secondaryActionId
+                                ?.takeIf { it in CustomTouchControl.ALLOWED_ACTION_IDS }
+                                ?.let { put("secondaryActionId", it) }
                         }
                     )
                 }

@@ -2677,4 +2677,6 @@
     <string name="detail_comments_error">Comments are temporarily unavailable.</string>
     <string name="detail_comments_load_more">Load 3 more</string>
     <string name="detail_comments_loading">Loading comments…</string>
+    <string name="controls_editor_reset_selected">Reset selected element</string>
+    <string name="controls_editor_group_scale_value">Group scale %1$d%%</string>
 </resources>

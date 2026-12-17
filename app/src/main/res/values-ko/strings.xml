@@ -2652,4 +2652,6 @@
     <string name="detail_comments_error">댓글을 일시적으로 사용할 수 없습니다.</string>
     <string name="detail_comments_load_more">3개 더 보기</string>
     <string name="detail_comments_loading">댓글 불러오는 중…</string>
+    <string name="controls_editor_reset_selected">선택한 요소 초기화</string>
+    <string name="controls_editor_group_scale_value">그룹 배율 %1$d%%</string>
 </resources>

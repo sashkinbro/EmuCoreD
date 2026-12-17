@@ -2652,4 +2652,6 @@
     <string name="detail_comments_error">コメントは一時的に利用できません。</string>
     <string name="detail_comments_load_more">さらに3件読み込む</string>
     <string name="detail_comments_loading">コメントを読み込み中…</string>
+    <string name="controls_editor_reset_selected">選択した要素をリセット</string>
+    <string name="controls_editor_group_scale_value">グループ倍率 %1$d%%</string>
 </resources>

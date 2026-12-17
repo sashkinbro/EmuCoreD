@@ -8,6 +8,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import android.content.res.Configuration
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -55,6 +56,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestartAlt
 import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.ButtonDefaults
@@ -71,6 +73,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -119,6 +122,8 @@ import com.sbro.emucored.ui.common.actionLabel
 import com.sbro.emucored.ui.common.composeShape
 import com.sbro.emucored.ui.common.OverlayCanvasButtonSpec
 import com.sbro.emucored.ui.common.OverlayCanvasDpadClusterSpec
+import com.sbro.emucored.ui.common.OverlayGroupScaleMember
+import com.sbro.emucored.ui.common.scaleOverlayControlGroup
 import com.sbro.emucored.ui.common.OverlayCanvasStickSpec
 import com.sbro.emucored.ui.common.OverlayDpadClusterArrowScale
 import com.sbro.emucored.ui.common.OverlayDpadDirection
@@ -134,6 +139,32 @@ import com.sbro.emucored.ui.emulation.EmulationUiState
 import com.sbro.emucored.ui.theme.neon.neonShape
 import java.util.UUID
 import kotlin.math.roundToInt
+
+// The extra D-pad spec already carries the current offset in x/y, so drag clamping must
+// start from the un-offset base; otherwise the offset is counted twice and the reachable
+// travel is roughly halved.
+internal fun dpadClusterDragBase(spec: OverlayCanvasDpadClusterSpec): Pair<Dp, Dp> =
+    (spec.baseX + spec.surface.offset.x) to (spec.baseY + spec.surface.offset.y)
+
+internal data class NormalizedPositionRange(
+    val min: Float,
+    val max: Float
+)
+
+// Custom controls store normalized positions relative to the safe area. Extending the
+// range beyond [0, 1] lets the editor park a control over the camera cutout while every
+// existing value keeps rendering in exactly the same place.
+internal fun normalizedPositionRange(
+    safeStartPx: Float,
+    safeEndPx: Float,
+    travelPx: Float
+): NormalizedPositionRange {
+    val travel = travelPx.coerceAtLeast(1f)
+    return NormalizedPositionRange(
+        min = -safeStartPx / travel,
+        max = 1f + safeEndPx / travel
+    )
+}
 
 internal data class ControlVisibilityToggle(
     val controlVisible: Boolean,
@@ -239,6 +270,9 @@ private const val ControlGroupDpad = "group_dpad"
 private const val ControlGroupActions = "group_actions"
 private const val CustomControlIdPrefix = "custom:"
 private const val CustomControlSizeStepDp = 4
+private const val GroupScaleStepPercent = 10
+private const val GroupScaleMinPercent = 50
+private const val GroupScaleMaxPercent = 300
 private val ControlGroupIds = setOf(ControlGroupDpad, ControlGroupActions)
 private val DpadControlIds = setOf("dpad_up", "dpad_down", "dpad_left", "dpad_right")
 private val ActionControlIds = setOf("x", "a", "b", "y")
@@ -509,6 +543,7 @@ fun ControlsEditorScreen(
     onUpdateControlScale: (String, Int) -> Unit,
     onUpdateControlWidthScale: (String, Int) -> Unit,
     onUpdateControlOpacity: (String, Int) -> Unit,
+    onUpdateControlSecondaryAction: (String, String?) -> Unit = { _, _ -> },
     onSetControlVisible: (String, Boolean) -> Unit,
     onSetStickSurfaceMode: (String, Boolean) -> Unit,
     onResetLayout: () -> Unit,
@@ -538,6 +573,7 @@ fun ControlsEditorScreen(
             onUpdateControlScale = onUpdateControlScale,
             onUpdateControlWidthScale = onUpdateControlWidthScale,
             onUpdateControlOpacity = onUpdateControlOpacity,
+            onUpdateControlSecondaryAction = onUpdateControlSecondaryAction,
             onSetControlVisible = onSetControlVisible,
             onSetStickSurfaceMode = onSetStickSurfaceMode,
             onResetLayout = onResetLayout,
@@ -591,6 +627,7 @@ private fun ControlsEditorScreenContent(
     onUpdateControlScale: (String, Int) -> Unit,
     onUpdateControlWidthScale: (String, Int) -> Unit,
     onUpdateControlOpacity: (String, Int) -> Unit,
+    onUpdateControlSecondaryAction: (String, String?) -> Unit = { _, _ -> },
     onSetControlVisible: (String, Boolean) -> Unit,
     onSetStickSurfaceMode: (String, Boolean) -> Unit,
     onResetLayout: () -> Unit,
@@ -612,9 +649,11 @@ private fun ControlsEditorScreenContent(
     var editorCustomControls by remember { mutableStateOf(state.customControls.sanitized()) }
     var selectedControlGeometry by remember { mutableStateOf<EditorControlGeometry?>(null) }
     var comboDialogControlId by remember { mutableStateOf<String?>(null) }
-    var standardComboDialogControlId by remember { mutableStateOf<String?>(null) }
+    var standardComboControlId by remember { mutableStateOf<String?>(null) }
     var showCreateComboDialog by remember { mutableStateOf(false) }
-    var showControlAdjustDialog by remember { mutableStateOf(false) }
+    var showControlAdjustPanel by remember { mutableStateOf(false) }
+    var groupScalePercent by remember { mutableStateOf(100) }
+    val groupScaleAction = remember { mutableStateOf<((Float) -> Unit)?>(null) }
     var showLayoutGrid by rememberSaveable { mutableStateOf(false) }
     var snapToGrid by rememberSaveable { mutableStateOf(false) }
     var deleteCustomCandidate by remember { mutableStateOf<CustomTouchControl?>(null) }
@@ -622,6 +661,7 @@ private fun ControlsEditorScreenContent(
         EditorLayoutHistory(EditorLayoutSnapshot(state.controlLayouts, state.customControls.sanitized()))
     }
     var showMoreMenu by remember { mutableStateOf(false) }
+    val resetSelectedToast = stringResource(R.string.settings_reset_to_default_toast)
     var showLayoutsDialog by remember { mutableStateOf(false) }
     val dsControlsHeight = 260.dp * (state.overlayScale / 100f).coerceIn(0.8f, 1.4f)
     val defaultLayouts = remember(state.stickScale, consolePolicy) {
@@ -675,7 +715,9 @@ private fun ControlsEditorScreenContent(
     }
 
     LaunchedEffect(selectedControlId) {
-        showControlAdjustDialog = false
+        showControlAdjustPanel = false
+        groupScalePercent = 100
+        groupScaleAction.value = null
     }
 
     fun updateCustomControls(transform: (CustomTouchControlLibrary) -> CustomTouchControlLibrary) {
@@ -716,11 +758,12 @@ private fun ControlsEditorScreenContent(
                     id = UUID.randomUUID().toString(),
                     name = copiedNameFor(selectedStandardTitle.ifEmpty { controlId }),
                     actionId = actionId,
+                    secondaryActionId = selectedLayout?.secondaryActionId,
                     label = CustomTouchControl.defaultLabelFor(actionId),
                     positionX = (geometry.positionX + CustomTouchControl.DEFAULT_DUPLICATE_OFFSET)
-                        .coerceIn(0f, 1f),
+                        .coerceIn(CustomTouchControl.MIN_POSITION, CustomTouchControl.MAX_POSITION),
                     positionY = (geometry.positionY + CustomTouchControl.DEFAULT_DUPLICATE_OFFSET)
-                        .coerceIn(0f, 1f),
+                        .coerceIn(CustomTouchControl.MIN_POSITION, CustomTouchControl.MAX_POSITION),
                     widthDp = geometry.widthDp,
                     heightDp = geometry.heightDp,
                     createdAtMillis = now,
@@ -830,44 +873,6 @@ private fun ControlsEditorScreenContent(
         onSetControlVisible(controlId, visible)
     }
 
-    fun createComboFromStandardControl(
-        controlId: String,
-        actionId: String,
-        secondaryActionId: String?
-    ) {
-        if (editorCustomControls.controls.size >= CustomTouchControlLibrary.MAX_CONTROLS) return
-        if (actionId !in CustomTouchControl.ALLOWED_ACTION_IDS) return
-        val geometry = selectedControlGeometry ?: return
-        val now = System.currentTimeMillis()
-        val created = editorAppearance(controlShapeKindForControlId(controlId)).applyTo(
-            CustomTouchControl(
-                id = UUID.randomUUID().toString(),
-                name = copiedNameFor(selectedStandardTitle.ifEmpty { controlId }),
-                actionId = actionId,
-                secondaryActionId = secondaryActionId
-                    ?.takeIf { it in CustomTouchControl.ALLOWED_ACTION_IDS && it != actionId },
-                label = CustomTouchControl.defaultLabelFor(actionId),
-                positionX = geometry.positionX,
-                positionY = geometry.positionY,
-                widthDp = geometry.widthDp,
-                heightDp = geometry.heightDp,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
-        ).copy(usesVectorStyle = true)
-        updateCustomControls { library ->
-            library.copy(controls = library.controls + created)
-        }
-        setControlVisibleLocally(controlId, false)
-        selectedControlId = customControlSelectionId(created.id)
-        selectedControlGeometry = EditorControlGeometry(
-            positionX = created.positionX,
-            positionY = created.positionY,
-            widthDp = created.widthDp,
-            heightDp = created.heightDp
-        )
-    }
-
     fun setControlScaleLocally(controlId: String, scale: Int) {
         val current = currentLayoutFor(controlId, if (controlId.contains("stick")) state.stickScale else 100)
         val nextScale = scale.coerceIn(
@@ -908,6 +913,92 @@ private fun ControlsEditorScreenContent(
             put(controlId, current.copy(surfaceOnly = enabled))
         }
         onSetStickSurfaceMode(controlId, enabled)
+    }
+
+    fun setControlSecondaryActionLocally(controlId: String, secondaryActionId: String?) {
+        val current = currentLayoutFor(
+            controlId,
+            if (controlId.contains("stick")) state.stickScale else 100
+        )
+        val sanitized = secondaryActionId
+            ?.takeIf { it in CustomTouchControl.ALLOWED_ACTION_IDS }
+            ?.takeUnless { it == actionIdForControlId(controlId) }
+        editorControlLayouts = editorControlLayouts.toMutableMap().apply {
+            put(controlId, current.copy(secondaryActionId = sanitized))
+        }
+        onUpdateControlSecondaryAction(controlId, sanitized)
+    }
+
+    fun setControlOffsetsLocally(offsets: Map<String, Pair<Float, Float>>) {
+        if (offsets.isEmpty()) return
+        val updated = editorControlLayouts.toMutableMap()
+        offsets.forEach { (controlId, offset) ->
+            val current = currentLayoutFor(
+                controlId,
+                if (controlId.contains("stick")) state.stickScale else 100
+            )
+            updated[controlId] = current.copy(offset = offset)
+        }
+        editorControlLayouts = updated
+        onUpdateControlOffsets(offsets)
+    }
+
+    fun applyGroupScale(factor: Float) {
+        groupScaleAction.value?.invoke(factor)
+    }
+
+    fun toggleTargetStickId(): String = if (
+        AppPreferences.normalizeStickToggleTarget(state.stickToggleTarget) == AppPreferences.STICK_TOGGLE_LEFT
+    ) {
+        "left_stick"
+    } else {
+        "right_stick"
+    }
+
+    fun resetControlLayout(controlId: String) {
+        val default = defaultLayouts[controlId] ?: OverlayControlLayout()
+        editorControlLayouts = editorControlLayouts.toMutableMap().apply { put(controlId, default) }
+        onUpdateControlOffset(controlId, default.offset)
+        onUpdateControlScale(controlId, default.scale)
+        onUpdateControlWidthScale(controlId, default.widthScale)
+        onUpdateControlOpacity(controlId, default.opacity)
+        onUpdateControlSecondaryAction(controlId, default.secondaryActionId)
+        onSetControlVisible(controlId, default.visible)
+        if (controlId == "left_stick" || controlId == "right_stick") {
+            onSetStickSurfaceMode(controlId, default.surfaceOnly)
+        }
+    }
+
+    fun resetSelectedControl() {
+        val selectedId = selectedControlId ?: return
+        val custom = selectedCustomControl
+        if (custom != null) {
+            val defaults = CustomTouchControl()
+            updateCustomControls { library ->
+                library.replacing(
+                    custom.copy(
+                        positionX = defaults.positionX,
+                        positionY = defaults.positionY,
+                        widthDp = defaults.widthDp,
+                        heightDp = defaults.heightDp,
+                        opacity = defaults.opacity,
+                        updatedAtMillis = System.currentTimeMillis()
+                    )
+                )
+            }
+        } else {
+            val ids = when (selectedId) {
+                ControlGroupDpad -> DpadControlIds.toList()
+                ControlGroupActions -> ActionControlIds.toList()
+                else -> listOf(selectedId)
+            }
+            ids.forEach(::resetControlLayout)
+            // Keep the stick and its toggle D-pad face in sync after a full reset.
+            if (selectedId == toggleTargetStickId() || selectedId == "dpad_toggle") {
+                resetControlLayout("dpad_toggle")
+            }
+        }
+        Toast.makeText(context, resetSelectedToast, Toast.LENGTH_SHORT).show()
     }
 
     fun restoreSnapshot(snapshot: EditorLayoutSnapshot) {
@@ -981,8 +1072,11 @@ private fun ControlsEditorScreenContent(
             selectedControlId = selectedControlId,
             showGrid = showLayoutGrid,
             snapToGrid = snapToGrid,
+            groupScaleAction = groupScaleAction,
             onSelectControl = { selectedControlId = it },
             onSetControlOffset = ::setControlOffsetLocally,
+            onUpdateControlScale = ::setControlScaleLocally,
+            onUpdateControlOffsets = ::setControlOffsetsLocally,
             onCommitControlPosition = ::persistControlPosition,
             onCommitControlPositions = ::persistControlPositions,
             dsMode = dsMode,
@@ -1044,11 +1138,12 @@ private fun ControlsEditorScreenContent(
                 }
             }
 
+            val toolbarScroll = rememberScrollState()
             Row(
                 modifier = Modifier
+                    .padding(top = 10.dp)
                     // Small screens (handhelds, compact phones) cannot fit every tool; scroll instead of clipping.
-                    .fadingHorizontalScroll(rememberScrollState())
-                    .padding(start = 6.dp, top = 18.dp, end = 12.dp),
+                    .fadingHorizontalScroll(toolbarScroll),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (onRestoreLayout != null) {
@@ -1065,6 +1160,23 @@ private fun ControlsEditorScreenContent(
                         enabled = layoutHistory.canRedo,
                         onClick = ::redoLayout,
                         testTag = "controls_editor_redo"
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = { resetSelectedControl() },
+                    enabled = selectedControlId != null,
+                    shape = neonShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White.copy(alpha = 0.08f),
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.testTag("controls_editor_reset_selected")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.RestartAlt,
+                        contentDescription = stringResource(R.string.controls_editor_reset_selected)
                     )
                 }
 
@@ -1162,14 +1274,18 @@ private fun ControlsEditorScreenContent(
 
                 OutlinedButton(
                     onClick = {
-                        showControlAdjustDialog = !showControlAdjustDialog
-                        if (showControlAdjustDialog) comboDialogControlId = null
+                        showControlAdjustPanel = !showControlAdjustPanel
+                        if (showControlAdjustPanel) comboDialogControlId = null
                     },
-                    enabled = selectedControlId != null && !selectedIsGroup,
+                    enabled = selectedControlId != null,
                     shape = neonShape(16.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color.White.copy(alpha = 0.08f),
+                        containerColor = if (showControlAdjustPanel) {
+                            Color(0xFF3565FF).copy(alpha = 0.78f)
+                        } else {
+                            Color.White.copy(alpha = 0.08f)
+                        },
                         contentColor = Color.White
                     ),
                     modifier = Modifier.testTag("controls_editor_adjust")
@@ -1292,7 +1408,7 @@ private fun ControlsEditorScreenContent(
                 }
             }
 
-            selectedControlId?.takeUnless { it in ControlGroupIds }?.let { controlId ->
+            selectedControlId?.let { controlId ->
                 val customControl = selectedCustomControl
                 // A combo is a second action on top of a single one. A D-pad cluster, a stick or
                 // any other control without its own action has nothing to combine, so the card
@@ -1300,7 +1416,34 @@ private fun ControlsEditorScreenContent(
                 // face button.
                 val comboActionSupported =
                     customControl != null || actionIdForControlId(controlId) != null
-                if (showControlAdjustDialog) {
+                if (showControlAdjustPanel && selectedIsGroup) {
+                    AdjustPanel(
+                        title = controlTitle(controlId, consolePolicy),
+                        onDismiss = { showControlAdjustPanel = false },
+                        modifier = Modifier.padding(top = 8.dp)
+                    ) {
+                        AdjustStepper(
+                            valueText = stringResource(
+                                R.string.controls_editor_group_scale_value,
+                                groupScalePercent
+                            ),
+                            minusEnabled = groupScalePercent > GroupScaleMinPercent,
+                            plusEnabled = groupScalePercent < GroupScaleMaxPercent,
+                            onMinus = {
+                                val next = (groupScalePercent - GroupScaleStepPercent)
+                                    .coerceAtLeast(GroupScaleMinPercent)
+                                applyGroupScale(next.toFloat() / groupScalePercent.toFloat())
+                                groupScalePercent = next
+                            },
+                            onPlus = {
+                                val next = (groupScalePercent + GroupScaleStepPercent)
+                                    .coerceAtMost(GroupScaleMaxPercent)
+                                applyGroupScale(next.toFloat() / groupScalePercent.toFloat())
+                                groupScalePercent = next
+                            }
+                        )
+                    }
+                } else if (showControlAdjustPanel) {
                     val scale = selectedLayout?.scale
                         ?: if (controlId.contains("stick")) state.stickScale else 100
                     val isStickPanel = customControl == null && selectedIsStick &&
@@ -1329,7 +1472,7 @@ private fun ControlsEditorScreenContent(
 
                     AdjustPanel(
                         title = customControl?.name ?: controlTitle(controlId, consolePolicy),
-                        onDismiss = { showControlAdjustDialog = false },
+                        onDismiss = { showControlAdjustPanel = false },
                         modifier = Modifier.padding(top = 8.dp)
                     ) {
                         if (customControl != null) {
@@ -1398,7 +1541,7 @@ private fun ControlsEditorScreenContent(
                     }
                 }
 
-                if (!showControlAdjustDialog && comboActionSupported) {
+                if (!selectedIsGroup && !showControlAdjustPanel && comboActionSupported) {
                     Surface(
                         modifier = Modifier.padding(top = 8.dp),
                         color = Color(0xFF111827).copy(alpha = 0.82f),
@@ -1409,13 +1552,15 @@ private fun ControlsEditorScreenContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            val currentSecondaryActionId =
+                                customControl?.secondaryActionId ?: selectedLayout?.secondaryActionId
                             OutlinedButton(
                                 onClick = {
-                                    showControlAdjustDialog = false
+                                    showControlAdjustPanel = false
                                     if (customControl != null) {
                                         comboDialogControlId = customControl.id
                                     } else {
-                                        standardComboDialogControlId = controlId
+                                        standardComboControlId = controlId
                                     }
                                 },
                                 shape = neonShape(14.dp),
@@ -1426,15 +1571,13 @@ private fun ControlsEditorScreenContent(
                                 ),
                                 modifier = Modifier.testTag("controls_editor_combo")
                             ) {
-                                Text(stringResource(R.string.touch_control_creator_combo_action))
-                            }
-                            customControl?.secondaryActionId?.let { secondary ->
                                 Text(
-                                    text = consoleActionLabel(secondary, consolePolicy),
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = Color.White.copy(alpha = 0.72f)
+                                    if (currentSecondaryActionId != null) {
+                                        stringResource(R.string.touch_control_creator_combo_action) +
+                                            " · " + consoleActionLabel(currentSecondaryActionId, consolePolicy)
+                                    } else {
+                                        stringResource(R.string.touch_control_creator_combo_action)
+                                    }
                                 )
                             }
                             if (customControl != null) {
@@ -1499,20 +1642,24 @@ private fun ControlsEditorScreenContent(
         )
     }
 
-    val standardComboControlId = standardComboDialogControlId
-    val standardComboActionId = standardComboControlId?.let(::actionIdForControlId)
-    if (standardComboControlId != null && standardComboActionId != null) {
+    val standardComboControlIdValue = standardComboControlId
+    val standardComboActionId = standardComboControlIdValue?.let(::actionIdForControlId)
+    if (standardComboControlIdValue != null && standardComboActionId != null) {
+        val standardSecondaryActionId = (
+            editorControlLayouts[standardComboControlIdValue]
+                ?: defaultLayouts[standardComboControlIdValue]
+            )?.secondaryActionId
         ComboActionDialog(
             consolePolicy = consolePolicy,
-            title = controlTitle(standardComboControlId, consolePolicy),
+            title = controlTitle(standardComboControlIdValue, consolePolicy),
             initialActionId = standardComboActionId,
-            initialSecondaryActionId = null,
+            initialSecondaryActionId = standardSecondaryActionId,
             confirmLabel = stringResource(R.string.controls_editor_done),
             primaryEditable = false,
-            onDismiss = { standardComboDialogControlId = null },
-            onConfirm = { actionId, secondaryActionId ->
-                createComboFromStandardControl(standardComboControlId, actionId, secondaryActionId)
-                standardComboDialogControlId = null
+            onDismiss = { standardComboControlId = null },
+            onConfirm = { _, secondaryActionId ->
+                setControlSecondaryActionLocally(standardComboControlIdValue, secondaryActionId)
+                standardComboControlId = null
             }
         )
     }
@@ -1646,7 +1793,11 @@ private fun AdjustStepper(
         Text(
             text = valueText,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White
+            color = Color.White,
+            maxLines = 1,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 10.dp)
         )
         OutlinedButton(
             onClick = onPlus,
@@ -1936,8 +2087,11 @@ private fun PreviewLayout(
     selectedControlId: String?,
     showGrid: Boolean,
     snapToGrid: Boolean,
+    groupScaleAction: MutableState<((Float) -> Unit)?>,
     onSelectControl: (String) -> Unit,
     onSetControlOffset: (String, Pair<Float, Float>) -> Unit,
+    onUpdateControlScale: (String, Int) -> Unit,
+    onUpdateControlOffsets: (Map<String, Pair<Float, Float>>) -> Unit,
     onCommitControlPosition: (String) -> Unit,
     onCommitControlPositions: (List<String>) -> Unit,
     onSetCustomControlPosition: (String, Float, Float) -> Unit,
@@ -1965,7 +2119,11 @@ private fun PreviewLayout(
         modifier = modifier
     ) {
         val gridStepDp = 24.dp
+        // Sub-cell drag remainder per control, kept between drag events so snapping
+        // never swallows slow movements. The drag gesture reports selection on every
+        // event, so the remainder is only cleared when a gesture actually ends.
         val snapResiduals = remember { mutableMapOf<String, Pair<Float, Float>>() }
+        val selectControl: (String) -> Unit = onSelectControl
         val commitControl: (String) -> Unit = { id ->
             snapResiduals.clear()
             onCommitControlPosition(id)
@@ -2025,11 +2183,13 @@ private fun PreviewLayout(
             safeBottomInset = safeBottom,
             previewMode = true,
             dsMode = dsMode,
-            consolePolicy = consolePolicy
+            consolePolicy = consolePolicy,
+            stickToggleTarget = state.stickToggleTarget
         )
 
         val showLeftStick = layout.leftStick?.visible == true
         val showIndependentDpad = layout.dpadCluster?.visible == true
+        val showToggleDpad = layout.toggleDpad?.visible == true
 
         fun shouldShowButton(id: String): Boolean = when {
             dsMode && id !in setOf(
@@ -2037,7 +2197,7 @@ private fun PreviewLayout(
                 "a", "b", "x", "y", "l", "r", "select", "start"
             ) -> false
             id in setOf("dpad_up", "dpad_down", "dpad_left", "dpad_right") ->
-                !showLeftStick && !showIndependentDpad
+                !showLeftStick && !showIndependentDpad && !showToggleDpad
             else -> true
         }
 
@@ -2057,43 +2217,54 @@ private fun PreviewLayout(
             val heightPx = with(density) { height.toPx() }
             val canvasWidthPx = with(density) { maxWidth.toPx() }
             val canvasHeightPx = with(density) { maxHeight.toPx() }
-            val safeLeftPx = with(density) { safeLeftInset.toPx() }
-            val safeRightPx = with(density) { safeRightInset.toPx() }
-            val safeTopPx = with(density) { safeTop.toPx() }
-            val safeBottomPx = with(density) { safeBottom.toPx() }
+            // Dragging only stops at the physical screen edge: users may deliberately
+            // park a control over the camera cutout or the system bar strip.
             val nextX = (currentX + delta.first).coerceIn(
-                safeLeftPx,
-                (canvasWidthPx - safeRightPx - widthPx).coerceAtLeast(safeLeftPx)
+                0f,
+                (canvasWidthPx - widthPx).coerceAtLeast(0f)
             )
             val nextY = (currentY + delta.second).coerceIn(
-                safeTopPx,
-                (canvasHeightPx - safeBottomPx - heightPx).coerceAtLeast(safeTopPx)
+                0f,
+                (canvasHeightPx - heightPx).coerceAtLeast(0f)
             )
             return (nextX - baseXPx) to (nextY - baseYPx)
         }
 
-        fun snapDelta(
-            controlId: String,
-            currentX: Dp,
-            currentY: Dp,
-            delta: Pair<Float, Float>
-        ): Pair<Float, Float> = snapOverlayDragDelta(
-            residuals = snapResiduals,
-            controlId = controlId,
-            currentX = with(density) { currentX.toPx() },
-            currentY = with(density) { currentY.toPx() },
-            delta = delta,
-            stepPx = with(density) { gridStepDp.toPx() },
-            enabled = snapToGrid
-        )
+        // Snapping rounds the absolute on-screen position to the grid, not the drag
+        // delta, so a control always lands on a grid intersection no matter where it
+        // started. The shared residual keeps slow drags accumulating instead of being
+        // rounded away on every event.
+        fun snapDeltaPx(controlId: String, currentX: Float, currentY: Float, delta: Pair<Float, Float>): Pair<Float, Float> =
+            snapOverlayDragDelta(
+                residuals = snapResiduals,
+                controlId = controlId,
+                currentX = currentX,
+                currentY = currentY,
+                delta = delta,
+                stepPx = with(density) { gridStepDp.toPx() },
+                enabled = snapToGrid
+            )
 
-        fun moveButton(controlId: String, spec: OverlayCanvasButtonSpec, delta: Pair<Float, Float>) {
+        fun snapDelta(controlId: String, currentX: Dp, currentY: Dp, delta: Pair<Float, Float>): Pair<Float, Float> =
+            snapDeltaPx(
+                controlId,
+                with(density) { currentX.toPx() },
+                with(density) { currentY.toPx() },
+                delta
+            )
+
+        fun moveButton(
+            controlId: String,
+            spec: OverlayCanvasButtonSpec,
+            delta: Pair<Float, Float>,
+            applySnap: Boolean = true
+        ) {
             val current = controlLayouts[controlId] ?: OverlayControlLayout()
             onSetControlOffset(
                 controlId,
                 clampOffset(
                     currentOffset = current.offset,
-                    delta = snapDelta(controlId, spec.x, spec.y, delta),
+                    delta = if (applySnap) snapDelta(controlId, spec.x, spec.y, delta) else delta,
                     baseX = spec.baseX,
                     baseY = spec.baseY,
                     width = spec.width,
@@ -2143,13 +2314,14 @@ private fun PreviewLayout(
         fun moveDpadCluster(controlId: String, spec: OverlayCanvasDpadClusterSpec, delta: Pair<Float, Float>) {
             val current = controlLayouts[controlId] ?: OverlayControlLayout()
             val surface = spec.surface
+            val dragBase = dpadClusterDragBase(spec)
             onSetControlOffset(
                 controlId,
                 clampOffset(
                     currentOffset = current.offset,
-                    delta = snapDelta(controlId, spec.x, spec.y, delta),
-                    baseX = spec.x + surface.offset.x,
-                    baseY = spec.y + surface.offset.y,
+                    delta = snapDelta(controlId, spec.x + surface.offset.x, spec.y + surface.offset.y, delta),
+                    baseX = dragBase.first,
+                    baseY = dragBase.second,
                     width = surface.width,
                     height = surface.height
                 )
@@ -2170,7 +2342,12 @@ private fun PreviewLayout(
                 controlId,
                 clampOffset(
                     currentOffset = current.offset,
-                    delta = snapDelta(controlId, spec.x, spec.y, delta),
+                    delta = snapDelta(
+                        controlId,
+                        spec.x + slot.default.first,
+                        spec.y + slot.default.second,
+                        delta
+                    ),
                     baseX = spec.x + slot.default.first,
                     baseY = spec.y + slot.default.second,
                     width = arrowSize,
@@ -2212,8 +2389,16 @@ private fun PreviewLayout(
         }
 
         fun moveButtonGroup(specs: List<OverlayCanvasButtonSpec>, delta: Pair<Float, Float>) {
-            val clampedDelta = clampGroupDelta(specs, delta)
-            specs.forEach { spec -> moveButton(spec.id, spec, clampedDelta) }
+            if (specs.isEmpty()) return
+            // Snap the whole block by its top-left corner so the members never spread apart.
+            val snappedDelta = snapDelta(
+                specs.first().id,
+                specs.minOf { it.x },
+                specs.minOf { it.y },
+                delta
+            )
+            val clampedDelta = clampGroupDelta(specs, snappedDelta)
+            specs.forEach { spec -> moveButton(spec.id, spec, clampedDelta, applySnap = false) }
         }
 
         fun commitButtonGroup(specs: List<OverlayCanvasButtonSpec>) {
@@ -2225,12 +2410,59 @@ private fun PreviewLayout(
         val actionGroupSpecs = visibleButtonSpecs.filter { it.id in ActionControlIds }
         val dpadGroupSpecs = visibleButtonSpecs.filter { it.id in DpadControlIds }
 
+        // Group scaling needs the live canvas geometry, so the action is published from
+        // here and the adjust panel simply invokes it with a zoom factor.
+        val currentOnUpdateControlScale by rememberUpdatedState(onUpdateControlScale)
+        val currentOnUpdateControlOffsets by rememberUpdatedState(onUpdateControlOffsets)
+        LaunchedEffect(selectedControlId, layout, controlLayouts) {
+            val groupSpecs = when (selectedControlId) {
+                ControlGroupDpad -> dpadGroupSpecs
+                ControlGroupActions -> actionGroupSpecs
+                else -> emptyList()
+            }
+            if (groupSpecs.isEmpty()) {
+                groupScaleAction.value = null
+                return@LaunchedEffect
+            }
+            val canvasWidthPx = with(density) { maxWidth.toPx() }
+            val canvasHeightPx = with(density) { maxHeight.toPx() }
+            groupScaleAction.value = { factor ->
+                val members = groupSpecs.map { spec ->
+                    val control = controlLayouts[spec.id] ?: OverlayControlLayout()
+                    OverlayGroupScaleMember(
+                        controlId = spec.id,
+                        baseX = with(density) { spec.baseX.toPx() },
+                        baseY = with(density) { spec.baseY.toPx() },
+                        offsetX = control.offset.first,
+                        offsetY = control.offset.second,
+                        scale = control.scale,
+                        width = with(density) { spec.width.toPx() },
+                        height = with(density) { spec.height.toPx() }
+                    )
+                }
+                val results = scaleOverlayControlGroup(
+                    members = members,
+                    factor = factor,
+                    minScale = AppPreferences.OVERLAY_CONTROL_SCALE_MIN,
+                    maxScale = AppPreferences.OVERLAY_CONTROL_SCALE_MAX,
+                    canvasWidth = canvasWidthPx,
+                    canvasHeight = canvasHeightPx
+                )
+                results.forEach { result ->
+                    currentOnUpdateControlScale(result.controlId, result.scale)
+                }
+                currentOnUpdateControlOffsets(
+                    results.associate { it.controlId to it.offset }
+                )
+            }
+        }
+
         buttonGroupBounds(dpadGroupSpecs)?.let { bounds ->
             PreviewCanvasButtonGroup(
                 id = ControlGroupDpad,
                 bounds = bounds,
                 selected = selectedControlId == ControlGroupDpad,
-                onSelectControl = onSelectControl,
+                onSelectControl = selectControl,
                 onMoveGroupBy = { delta -> moveButtonGroup(dpadGroupSpecs, delta) },
                 onCommitGroupPosition = { commitButtonGroup(dpadGroupSpecs) }
             )
@@ -2241,7 +2473,7 @@ private fun PreviewLayout(
                 id = ControlGroupActions,
                 bounds = bounds,
                 selected = selectedControlId == ControlGroupActions,
-                onSelectControl = onSelectControl,
+                onSelectControl = selectControl,
                 onMoveGroupBy = { delta -> moveButtonGroup(actionGroupSpecs, delta) },
                 onCommitGroupPosition = { commitButtonGroup(actionGroupSpecs) }
             )
@@ -2258,7 +2490,7 @@ private fun PreviewLayout(
                 visualStyle = state.touchControlVisualStyle,
                 pressEffect = state.touchControlPressEffect,
                 selected = selectedControlId == spec.id,
-                onSelectControl = onSelectControl,
+                onSelectControl = selectControl,
                 onMoveControlBy = { id, delta -> moveButton(id, spec, delta) },
                 onCommitControlPosition = commitControl,
                 baseZIndex = baseZIndex
@@ -2271,7 +2503,7 @@ private fun PreviewLayout(
                 visualStyle = state.touchControlVisualStyle,
                 pressEffect = state.touchControlPressEffect,
                 selected = selectedControlId == spec.id,
-                onSelectControl = onSelectControl,
+                onSelectControl = selectControl,
                 onMoveControlBy = { id, delta -> moveDpadCluster(id, spec, delta) },
                 onCommitControlPosition = commitControl,
                 showDirections = !showIndependentDpad,
@@ -2300,7 +2532,7 @@ private fun PreviewLayout(
                         visualStyle = state.touchControlVisualStyle,
                         pressEffect = state.touchControlPressEffect,
                         selected = selectedControlId == slot.controlId,
-                        onSelectControl = onSelectControl,
+                        onSelectControl = selectControl,
                         onMoveControlBy = { movedId, delta ->
                             moveDpadClusterButton(movedId, spec, slot, delta)
                         },
@@ -2311,9 +2543,33 @@ private fun PreviewLayout(
             }
         }
 
+        // The stick-toggle D-pad represents the switched stick. It is edited as that
+        // stick, so a single position is stored no matter which face is active.
+        val toggleDpadSpec = layout.toggleDpad?.takeIf { it.visible }
+        val replacedStickId = toggleDpadSpec?.replacesStickId
+        toggleDpadSpec?.let { spec ->
+            val targetStickSpec = replacedStickId?.let(layout::stick)
+            PreviewCanvasDpadCluster(
+                spec = spec,
+                visualStyle = state.touchControlVisualStyle,
+                pressEffect = state.touchControlPressEffect,
+                selected = selectedControlId == (replacedStickId ?: spec.id),
+                // The toggle D-pad is the stick's other face: selecting or moving it
+                // always edits the shared stick entry.
+                onSelectControl = { id -> selectControl(replacedStickId ?: id) },
+                onMoveControlBy = { _, delta ->
+                    targetStickSpec?.let { stick -> moveStick(stick.id, stick, delta) }
+                },
+                onCommitControlPosition = commitControl,
+                baseZIndex = 2.5f,
+                selectedZBoost = 10f
+            )
+        }
+
         // Hidden controls stay on the canvas (dimmed) so they can be re-enabled; while
         // hidden they sit below active controls so they never steal their touches.
         layout.leftStick
+            ?.takeIf { it.id != replacedStickId }
             ?.let { spec ->
             PreviewCanvasStick(
                 spec = spec,
@@ -2324,13 +2580,14 @@ private fun PreviewLayout(
                 panelWidth = stickPanelWidth(spec),
                 panelX = stickPanelX(spec),
                 baseZIndex = if (spec.visible) 2f else 0.5f,
-                onSelectControl = onSelectControl,
+                onSelectControl = selectControl,
                 onMoveControlBy = { id, delta -> moveStick(id, spec, delta) },
                 onCommitControlPosition = commitControl
             )
         }
 
         layout.rightStick
+            ?.takeIf { it.id != replacedStickId }
             ?.let { spec ->
             PreviewCanvasStick(
                 spec = spec,
@@ -2342,7 +2599,7 @@ private fun PreviewLayout(
                 panelX = if (consolePolicy.platform == com.sbro.emucored.core.platform.ConsolePlatform.N64) spec.x else stickPanelX(spec),
                 n64CButtons = consolePolicy.platform == com.sbro.emucored.core.platform.ConsolePlatform.N64,
                 baseZIndex = if (spec.visible) 2f else 0.5f,
-                onSelectControl = onSelectControl,
+                onSelectControl = selectControl,
                 onMoveControlBy = { id, delta -> moveStick(id, spec, delta) },
                 onCommitControlPosition = commitControl
             )
@@ -2360,17 +2617,27 @@ private fun PreviewLayout(
             val heightPx = with(density) { control.heightDp.dp.toPx() }
             val travelX = (canvasWidthPx - safeLeftPx - safeRightPx - widthPx).coerceAtLeast(1f)
             val travelY = (canvasHeightPx - safeTopPx - safeBottomPx - heightPx).coerceAtLeast(1f)
+            val positionRangeX = normalizedPositionRange(safeLeftPx, safeRightPx, travelX)
+            val positionRangeY = normalizedPositionRange(safeTopPx, safeBottomPx, travelY)
             val selectionId = customControlSelectionId(control.id)
             val selected = selectedControlId == selectionId
             DraggableControl(
                 id = selectionId,
                 selected = selected,
-                onSelectControl = onSelectControl,
+                onSelectControl = selectControl,
                 onMoveControlBy = { _, delta ->
+                    val snapped = snapDeltaPx(
+                        customControlSelectionId(control.id),
+                        safeLeftPx + travelX * control.positionX,
+                        safeTopPx + travelY * control.positionY,
+                        delta
+                    )
                     onSetCustomControlPosition(
                         control.id,
-                        (control.positionX + delta.first / travelX).coerceIn(0f, 1f),
-                        (control.positionY + delta.second / travelY).coerceIn(0f, 1f)
+                        (control.positionX + snapped.first / travelX)
+                            .coerceIn(positionRangeX.min, positionRangeX.max),
+                        (control.positionY + snapped.second / travelY)
+                            .coerceIn(positionRangeY.min, positionRangeY.max)
                     )
                 },
                 onCommitControlPosition = { commitCustomControl(control.id) },
@@ -2459,13 +2726,23 @@ private fun PreviewLayout(
                                 .coerceAtLeast(1f)
                             val travelY = (canvasHeightPx - safeTopPx - safeBottomPx - heightPx)
                                 .coerceAtLeast(1f)
+                            val positionRangeX = normalizedPositionRange(
+                                safeLeftPx,
+                                safeRightPx,
+                                travelX
+                            )
+                            val positionRangeY = normalizedPositionRange(
+                                safeTopPx,
+                                safeBottomPx,
+                                travelY
+                            )
                             EditorControlGeometry(
                                 positionX = (
                                     (with(density) { visualX.toPx() } - safeLeftPx) / travelX
-                                    ).coerceIn(0f, 1f),
+                                    ).coerceIn(positionRangeX.min, positionRangeX.max),
                                 positionY = (
                                     (with(density) { visualY.toPx() } - safeTopPx) / travelY
-                                    ).coerceIn(0f, 1f),
+                                    ).coerceIn(positionRangeY.min, positionRangeY.max),
                                 widthDp = visualWidth.value.roundToInt()
                                     .coerceIn(CustomTouchControl.MIN_SIZE_DP, CustomTouchControl.MAX_SIZE_DP),
                                 heightDp = visualHeight.value.roundToInt()

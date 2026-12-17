@@ -2668,4 +2668,6 @@
     <string name="detail_comments_error">نظرات موقتاً در دسترس نیستند.</string>
     <string name="detail_comments_load_more">بارگذاری ۳ مورد دیگر</string>
     <string name="detail_comments_loading">در حال بارگذاری نظرات…</string>
+    <string name="controls_editor_reset_selected">بازنشانی عنصر انتخاب‌شده</string>
+    <string name="controls_editor_group_scale_value">مقیاس گروه %1$d%%</string>
 </resources>

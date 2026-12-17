@@ -1966,6 +1966,7 @@ fun EmulationScreen(
                 onUpdateControlScale = viewModel::updateTouchControlScale,
                 onUpdateControlWidthScale = viewModel::updateTouchControlWidthScale,
                 onUpdateControlOpacity = viewModel::updateTouchControlOpacity,
+                onUpdateControlSecondaryAction = viewModel::updateTouchControlCombo,
                 onSetControlVisible = viewModel::setTouchControlVisible,
                 onSetStickSurfaceMode = viewModel::setTouchStickSurfaceMode,
                 onResetLayout = viewModel::resetTouchControlsLayout,
@@ -2842,7 +2843,15 @@ internal fun OnScreenControls(
                 val pressActions = listOfNotNull(
                     buttonPressHandler(spec.id)?.let {
                         TouchButtonPressAction(touchButtonActionOwner(consolePolicy.inputAlias(spec.id)), it)
-                    }
+                    },
+                    // A combo set on a standard button in the controls editor fires with it.
+                    controlLayouts[spec.id]?.secondaryActionId
+                        ?.takeIf { it != spec.id && consolePolicy.supportsAction(it) }
+                        ?.let { actionId ->
+                            buttonPressHandler(actionId)?.let {
+                                TouchButtonPressAction(touchButtonActionOwner(consolePolicy.inputAlias(actionId)), it)
+                            }
+                        }
                 )
                 // Console-specific glyphs (Z, 1, 2, +, −, C) keep the exact same
                 // outline artwork as every other overlay button; only the label

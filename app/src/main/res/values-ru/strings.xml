@@ -2656,4 +2656,6 @@
     <string name="detail_comments_error">Комментарии временно недоступны.</string>
     <string name="detail_comments_load_more">Загрузить еще 3</string>
     <string name="detail_comments_loading">Загрузка комментариев…</string>
+    <string name="controls_editor_reset_selected">Сбросить выбранный элемент</string>
+    <string name="controls_editor_group_scale_value">Масштаб группы %1$d%%</string>
 </resources>

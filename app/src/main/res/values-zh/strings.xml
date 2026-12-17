@@ -2654,4 +2654,6 @@
     <string name="detail_comments_error">评论暂时不可用。</string>
     <string name="detail_comments_load_more">再加载 3 条</string>
     <string name="detail_comments_loading">正在加载评论…</string>
+    <string name="controls_editor_reset_selected">重置所选元素</string>
+    <string name="controls_editor_group_scale_value">组缩放 %1$d%%</string>
 </resources>

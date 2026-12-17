@@ -2658,4 +2658,6 @@
     <string name="detail_comments_error">Коментарі тимчасово недоступні.</string>
     <string name="detail_comments_load_more">Завантажити ще 3</string>
     <string name="detail_comments_loading">Завантаження коментарів…</string>
+    <string name="controls_editor_reset_selected">Скинути вибраний елемент</string>
+    <string name="controls_editor_group_scale_value">Масштаб групи %1$d%%</string>
 </resources>

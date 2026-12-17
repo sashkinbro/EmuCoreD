@@ -2655,4 +2655,6 @@
     <string name="detail_comments_error">Les commentaires sont temporairement indisponibles.</string>
     <string name="detail_comments_load_more">Charger 3 de plus</string>
     <string name="detail_comments_loading">Chargement des commentaires…</string>
+    <string name="controls_editor_reset_selected">Réinitialiser l\'élément sélectionné</string>
+    <string name="controls_editor_group_scale_value">Échelle du groupe %1$d%%</string>
 </resources>

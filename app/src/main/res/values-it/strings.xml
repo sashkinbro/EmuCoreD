@@ -2653,4 +2653,6 @@
     <string name="detail_comments_error">I commenti sono temporaneamente non disponibili.</string>
     <string name="detail_comments_load_more">Carica altri 3</string>
     <string name="detail_comments_loading">Caricamento commenti…</string>
+    <string name="controls_editor_reset_selected">Reimposta l\'elemento selezionato</string>
+    <string name="controls_editor_group_scale_value">Scala gruppo %1$d%%</string>
 </resources>

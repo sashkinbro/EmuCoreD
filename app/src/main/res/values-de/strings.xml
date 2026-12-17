@@ -2655,4 +2655,6 @@
     <string name="detail_comments_error">Kommentare sind vorübergehend nicht verfügbar.</string>
     <string name="detail_comments_load_more">3 weitere laden</string>
     <string name="detail_comments_loading">Kommentare werden geladen…</string>
+    <string name="controls_editor_reset_selected">Ausgewähltes Element zurücksetzen</string>
+    <string name="controls_editor_group_scale_value">Gruppengröße %1$d%%</string>
 </resources>

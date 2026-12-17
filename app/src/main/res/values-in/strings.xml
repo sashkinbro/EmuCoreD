@@ -2667,4 +2667,6 @@
     <string name="detail_comments_error">Komentar untuk sementara tidak tersedia.</string>
     <string name="detail_comments_load_more">Muat 3 lagi</string>
     <string name="detail_comments_loading">Memuat komentar…</string>
+    <string name="controls_editor_reset_selected">Atur ulang elemen terpilih</string>
+    <string name="controls_editor_group_scale_value">Skala grup %1$d%%</string>
 </resources>

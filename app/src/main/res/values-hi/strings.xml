@@ -2653,4 +2653,6 @@
     <string name="detail_comments_error">टिप्पणियाँ अस्थायी रूप से अनुपलब्ध हैं।</string>
     <string name="detail_comments_load_more">3 और लोड करें</string>
     <string name="detail_comments_loading">टिप्पणियाँ लोड हो रही हैं…</string>
+    <string name="controls_editor_reset_selected">चयनित तत्व रीसेट करें</string>
+    <string name="controls_editor_group_scale_value">समूह स्केल %1$d%%</string>
 </resources>
