@@ -483,7 +483,7 @@ internal val dgTextureCacheAccuracy = PreviewDrawer { c, w, h, t, after, _, _ ->
             waterPx[y * WATER_W + x] = waterColor(x, y, phase)
         }
     }
-    b!!.setPixels(waterPx, 0, WATER_W, 0, 0, WATER_W, WATER_H)
+    b.setPixels(waterPx, 0, WATER_W, 0, 0, WATER_W, WATER_H)
     // A stone basin frame around the texture.
     val l = w * 0.08f
     val r = w * 0.92f

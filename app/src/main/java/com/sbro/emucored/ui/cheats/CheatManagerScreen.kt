@@ -313,7 +313,7 @@ internal fun CheatManagerContent(
                             }
                     }.getOrNull()?.substringBeforeLast('.')
                     val typedGame=importGame.takeIf{it.platform!=GamePlatform.N3DS}
-                    val gameKey = typedGame?.let{TypedCheatCatalog.gameKey(it.platform,it.path)} ?: importIdentity?.let { resolved ->
+                    val gameKey = typedGame?.let{TypedCheatCatalog.gameKey(it.platform,it.path)} ?: importIdentity.let { resolved ->
                         if (!resolved.serial.isNullOrBlank() && !resolved.crc.isNullOrBlank()) {
                             "${resolved.serial}_${resolved.crc}"
                         } else resolved.crc ?: resolved.serial

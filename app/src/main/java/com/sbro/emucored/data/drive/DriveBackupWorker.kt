@@ -137,7 +137,8 @@ class DriveBackupWorker(context: Context, params: WorkerParameters) : CoroutineW
                         phase("verify")
                         val manifest = archive.extract(download)
                         phase("restore")
-                        archive.restore(manifest, inputData.getStringArray("categories")?.toSet().orEmpty())
+                        // getNullableStringArray yields nullable elements, so the deprecated getter stays.
+                        archive.restore(manifest, @Suppress("DEPRECATION") inputData.getStringArray("categories")?.toSet().orEmpty())
                         store.update { it.copy(lastDigest = "", lastError = "restored") }
                     } finally {
                         download.delete()

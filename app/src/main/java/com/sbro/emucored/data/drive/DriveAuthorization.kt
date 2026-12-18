@@ -29,6 +29,8 @@ object DriveAuthorization {
             GetSignInWithGoogleOption.Builder(clientId).build()
         ).build()
         val result = CredentialManager.create(activity).getCredential(activity, request)
+        // id is deprecated, but uniqueId is a different identifier, so the value callers receive stays the same.
+        @Suppress("DEPRECATION")
         return GoogleIdTokenCredential.createFrom(result.credential.data).id
     }
 

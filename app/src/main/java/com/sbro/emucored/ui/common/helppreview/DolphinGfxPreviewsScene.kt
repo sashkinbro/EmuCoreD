@@ -110,7 +110,7 @@ private fun dithered(src: Bitmap, t: Float, style: SceneStyle): Bitmap {
         ditherBmp = out
         ditherT = Float.NaN
     }
-    if (t == ditherT && style == ditherStyle) return out!!
+    if (t == ditherT && style == ditherStyle) return out
     if (ditherPx.size < n) ditherPx = IntArray(n)
     src.getPixels(ditherPx, 0, src.width, 0, 0, src.width, src.height)
     val levels = 9f
@@ -125,7 +125,7 @@ private fun dithered(src: Bitmap, t: Float, style: SceneStyle): Bitmap {
             ditherPx[i] = (0xFF shl 24) or (q((p shr 16) and 0xFF) shl 16) or (q((p shr 8) and 0xFF) shl 8) or q(p and 0xFF)
         }
     }
-    out!!.setPixels(ditherPx, 0, src.width, 0, 0, src.width, src.height)
+    out.setPixels(ditherPx, 0, src.width, 0, 0, src.width, src.height)
     ditherT = t
     ditherStyle = style
     return out

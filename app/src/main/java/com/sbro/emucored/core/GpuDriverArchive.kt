@@ -48,7 +48,7 @@ internal object GpuDriverArchive {
                     if (entry.isDirectory) {
                         check(output.isDirectory || output.mkdirs())
                     } else {
-                        check(output.parentFile.isDirectory || output.parentFile.mkdirs())
+                        check(output.parentFile!!.isDirectory || output.parentFile!!.mkdirs())
                         output.outputStream().use { out ->
                             val buffer = ByteArray(32 * 1024)
                             while (true) {

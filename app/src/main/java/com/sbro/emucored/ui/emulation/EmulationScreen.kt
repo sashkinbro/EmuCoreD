@@ -2034,7 +2034,7 @@ fun EmulationScreen(
 
         // The game picture itself on the second display (single-screen consoles, Swap screens).
         val movedSurfaceHost = gameSurfaceHost.value
-        if (gameOnSecondDisplay && canMoveGameToSecondDisplay && secondaryDisplay != null && movedSurfaceHost != null) {
+        if (gameOnSecondDisplay && canMoveGameToSecondDisplay && movedSurfaceHost != null) {
             GameOnSecondDisplayHost(
                 display = secondaryDisplay,
                 surfaceHost = movedSurfaceHost,

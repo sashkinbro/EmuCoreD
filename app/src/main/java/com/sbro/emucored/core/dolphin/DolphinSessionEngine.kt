@@ -293,7 +293,6 @@ class DolphinSessionEngine : CoreSessionEngine {
             EngineButton.SELECT, EngineButton.MINUS -> 23; EngineButton.HOME -> 24
             EngineButton.UP -> 25; EngineButton.DOWN -> 26; EngineButton.LEFT -> 27; EngineButton.RIGHT -> 28
             EngineButton.C, EngineButton.L -> 31; EngineButton.Z, EngineButton.R, EngineButton.L2, EngineButton.R2 -> 32
-            else -> -1
         }
     }
 }

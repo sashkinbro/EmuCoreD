@@ -126,7 +126,7 @@ internal class SaveStateArchive(private val filesDirectory: File, private val le
             candidates.forEach { candidate ->
                 val temporaryFiles = mutableListOf<File>()
                 val success = runCatching {
-                    val record = requireNotNull(records[candidate.sourceEntryName])
+                    val record = requireNotNull(candidate.sourceEntryName?.let { records[it] })
                     require(record.platform == candidate.platform && record.checksum == candidate.checksum && record.path == candidate.gamePath)
                     val target = target(record, candidate.targetSlot)
                     require(target.name == candidate.targetFileName && !target.exists())

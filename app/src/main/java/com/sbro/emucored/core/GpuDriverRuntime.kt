@@ -22,7 +22,7 @@ internal object GpuDriverRuntime {
         val extracted = File(root, "Extracted").toPath()
         if (Files.isSymbolicLink(extracted)) Files.delete(extracted)
         else if (Files.exists(extracted)) return false
-        if (library != null) Files.createSymbolicLink(extracted, library.parentFile.toPath())
+        if (library != null) Files.createSymbolicLink(extracted, library.parentFile!!.toPath())
         return DolphinNative.configureGpuDriver(root.absolutePath, context.applicationInfo.nativeLibraryDir + "/",
             library?.name.orEmpty())
     }

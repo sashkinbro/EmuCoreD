@@ -38,7 +38,7 @@ class TypedCheatCatalogRepository(context:Context) {
                 val size=item.getValue("sizeBytes").jsonPrimitive.long;require(size in 1..8L*1024*1024)
                 val cached=snapshot.second
                 val hit=!forceRefresh && cached!=null && valid(cached,hash,size)
-                val bytes=if(hit)cached!! else fetch(path,8L*1024*1024).also {
+                val bytes=if(hit)cached else fetch(path,8L*1024*1024).also {
                     require(valid(it,hash,size)){"Cheat index integrity mismatch"}
                     TypedCheatCatalog.parseIndex(it.decodeToString(),platform)
                 }

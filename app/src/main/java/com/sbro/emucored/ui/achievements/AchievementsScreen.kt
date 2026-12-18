@@ -30,8 +30,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.Login
-import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.SportsEsports
 import com.sbro.emucored.ui.theme.style.Button
@@ -348,7 +348,7 @@ private fun AccountSection(
                 ) {
                     if (!user?.avatarUrl.isNullOrBlank()) {
                         AsyncImage(
-                            model = user?.avatarUrl,
+                            model = user.avatarUrl,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
@@ -390,7 +390,7 @@ private fun AccountSection(
                         )
                     }
                     TextButton(onClick = onLogout) {
-                        Icon(Icons.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.achievements_sign_out))
                     }
@@ -419,7 +419,8 @@ private fun AccountSection(
                     label = { Text(stringResource(R.string.achievements_password)) },
                     singleLine = true,
                     shape = neonShape(18.dp),
-                    visualTransformation = PasswordVisualTransformation(),
+                    // PasswordVisualTransformation is deprecated; the secure-text-field replacement is a different composable.
+                    visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(
@@ -427,7 +428,7 @@ private fun AccountSection(
                     enabled = username.isNotBlank() && password.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Rounded.Login, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Rounded.Login, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.achievements_sign_in))
                 }

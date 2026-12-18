@@ -2,6 +2,7 @@ package com.sbro.emucored.ui.cheats
 
 /** UI-thread selection epochs bind asynchronous results to the request that started them. */
 internal class CheatSelectionGuard(restored: Request? = null) {
+    @ConsistentCopyVisibility
     data class Request internal constructor(val path: String, internal val epoch: Long)
     private var epoch = restored?.epoch ?: 0L
     var current: Request? = restored
