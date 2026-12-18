@@ -928,34 +928,40 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                 normalizeSearchToken(game.fileName).contains(query) ||
                 normalizeSearchToken(game.serial).contains(query)
         }
+        // Each title is normalized once up front: a comparator that normalizes on every comparison redid it
+        // n log n times on each keystroke of a search.
+        val tokens = java.util.IdentityHashMap<GameItem, Array<String>>(filtered.size)
+        filtered.forEach { tokens[it] = arrayOf(normalizeSortToken(it.title), normalizeSortToken(it.fileName)) }
+        fun titleKey(game: GameItem) = tokens.getValue(game)[0]
+        fun fileKey(game: GameItem) = tokens.getValue(game)[1]
         val sorted = when (state.sortOption) {
             HomeSortOption.PLATFORM -> filtered.sortedWith(
-                compareBy<GameItem> { normalizeSortToken(it.title) }
-                    .thenBy { normalizeSortToken(it.fileName) }
+                compareBy<GameItem> { titleKey(it) }
+                    .thenBy { fileKey(it) }
             )
             HomeSortOption.TITLE_ASC -> filtered.sortedWith(
-                compareBy<GameItem> { normalizeSortToken(it.title) }
-                    .thenBy { normalizeSortToken(it.fileName) }
+                compareBy<GameItem> { titleKey(it) }
+                    .thenBy { fileKey(it) }
             )
             HomeSortOption.TITLE_DESC -> filtered.sortedWith(
-                compareByDescending<GameItem> { normalizeSortToken(it.title) }
-                    .thenByDescending { normalizeSortToken(it.fileName) }
+                compareByDescending<GameItem> { titleKey(it) }
+                    .thenByDescending { fileKey(it) }
             )
             HomeSortOption.RECENT_DESC -> filtered.sortedWith(
                 compareByDescending<GameItem> { it.lastModified }
-                    .thenBy { normalizeSortToken(it.title) }
+                    .thenBy { titleKey(it) }
             )
             HomeSortOption.RECENT_ASC -> filtered.sortedWith(
                 compareBy<GameItem> { it.lastModified }
-                    .thenBy { normalizeSortToken(it.title) }
+                    .thenBy { titleKey(it) }
             )
             HomeSortOption.SIZE_DESC -> filtered.sortedWith(
                 compareByDescending<GameItem> { it.fileSize }
-                    .thenBy { normalizeSortToken(it.title) }
+                    .thenBy { titleKey(it) }
             )
             HomeSortOption.SIZE_ASC -> filtered.sortedWith(
                 compareBy<GameItem> { it.fileSize }
-                    .thenBy { normalizeSortToken(it.title) }
+                    .thenBy { titleKey(it) }
             )
         }
         val gamesByPath = snapshot.associateBy { it.path }
