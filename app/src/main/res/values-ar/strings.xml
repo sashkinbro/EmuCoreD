@@ -2664,6 +2664,9 @@
     <string name="controls_editor_reset_selected">إعادة تعيين العنصر المحدد</string>
     <string name="controls_editor_group_scale_value">مقياس المجموعة %1$d%%</string>
     <string name="store_tab_game_menu">قائمة اللعبة</string>
+    <string name="store_try_on">جرّب</string>
+    <string name="store_try_on_stop">إيقاف التجربة</string>
+    <string name="store_try_on_hint">يبقى المظهر مفعّلًا أثناء تصفّحك، وعند مغادرة هذه الصفحة يعود مظهرك.</string>
     <string name="game_menu_motion">حركة القائمة</string>
     <string name="game_menu_motion_help">طريقة ظهور قائمة اللعبة واختفائها. توجد حركات أخرى في المتجر ضمن تبويب قائمة اللعبة.</string>
     <string name="game_menu_motion_slide">انزلاق</string>

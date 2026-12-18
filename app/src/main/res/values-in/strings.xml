@@ -2670,6 +2670,9 @@
     <string name="controls_editor_reset_selected">Atur ulang elemen terpilih</string>
     <string name="controls_editor_group_scale_value">Skala grup %1$d%%</string>
     <string name="store_tab_game_menu">Menu game</string>
+    <string name="store_try_on">Coba</string>
+    <string name="store_try_on_stop">Berhenti mencoba</string>
+    <string name="store_try_on_hint">Tema tetap aktif selama kamu melihat-lihat; keluar dari halaman ini mengembalikan temamu.</string>
     <string name="game_menu_motion">Animasi menu</string>
     <string name="game_menu_motion_help">Cara menu game muncul dan tersembunyi. Animasi lain ada di Toko, tab Menu game.</string>
     <string name="game_menu_motion_slide">Geser</string>

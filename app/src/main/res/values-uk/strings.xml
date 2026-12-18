@@ -2661,6 +2661,9 @@
     <string name="controls_editor_reset_selected">Скинути вибраний елемент</string>
     <string name="controls_editor_group_scale_value">Масштаб групи %1$d%%</string>
     <string name="store_tab_game_menu">Ігрове меню</string>
+    <string name="store_try_on">Приміряти</string>
+    <string name="store_try_on_stop">Завершити примірку</string>
+    <string name="store_try_on_hint">Тема діє, поки ви роздивляєтесь; коли вийдете з цієї сторінки, повернеться ваша.</string>
     <string name="game_menu_motion">Анімація меню</string>
     <string name="game_menu_motion_help">Як ігрове меню з\'являється і ховається. Більше анімацій — у Магазині, на вкладці «Ігрове меню».</string>
     <string name="game_menu_motion_slide">Ковзання</string>

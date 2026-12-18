@@ -2657,6 +2657,9 @@
     <string name="controls_editor_reset_selected">重置所选元素</string>
     <string name="controls_editor_group_scale_value">组缩放 %1$d%%</string>
     <string name="store_tab_game_menu">游戏菜单</string>
+    <string name="store_try_on">试用</string>
+    <string name="store_try_on_stop">停止试用</string>
+    <string name="store_try_on_hint">浏览时主题保持生效；离开此页面后会恢复你的主题。</string>
     <string name="game_menu_motion">菜单动画</string>
     <string name="game_menu_motion_help">游戏菜单的出现和隐藏方式。更多动画在商店的“游戏菜单”标签中。</string>
     <string name="game_menu_motion_slide">滑入</string>
