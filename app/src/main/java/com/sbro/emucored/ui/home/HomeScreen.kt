@@ -207,6 +207,7 @@ fun HomeScreen(
     onLaunchSaveSlot: (String, Int) -> Unit = { _, _ -> },
     onMenuClick: (() -> Unit)? = null,
     onShelfModeChanged: (Boolean) -> Unit = {},
+    hostInShelfMode: Boolean,
     viewModel: HomeViewModel = viewModel()
 ) {
     androidx.compose.runtime.CompositionLocalProvider(LocalOpenPlayTime provides onOpenPlayTimeClick) {
@@ -219,6 +220,7 @@ fun HomeScreen(
             onLaunchSaveSlot = onLaunchSaveSlot,
             onMenuClick = onMenuClick,
             onShelfModeChanged = onShelfModeChanged,
+            hostInShelfMode = hostInShelfMode,
             viewModel = viewModel
         )
     }
@@ -236,6 +238,7 @@ private fun HomeScreenContent(
     onLaunchSaveSlot: (String, Int) -> Unit,
     onMenuClick: (() -> Unit)?,
     onShelfModeChanged: (Boolean) -> Unit,
+    hostInShelfMode: Boolean,
     viewModel: HomeViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -595,7 +598,16 @@ private fun HomeScreenContent(
                 topInset = topInset
             )
         } else {
-            if (isShelfView) {
+            if (isShelfView != hostInShelfMode) {
+                // The host hides its side menu for the 3D shell and brings it back for the library,
+                // which rebuilds this screen on wide displays. Drawn before that, the shell was
+                // created twice and lost its intro, and the library jumped into place on the way out.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(if (isShelfView) Color.Black else Color.Transparent)
+                )
+            } else if (isShelfView) {
                 NintendoShellScreen(
                     games = uiState.games,
                     recentGames = uiState.recentGames,

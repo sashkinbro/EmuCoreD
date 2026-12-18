@@ -3,6 +3,7 @@
 package com.sbro.emucored.ui.nintendoshell
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioDeviceInfo
@@ -15,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import androidx.activity.compose.BackHandler
@@ -41,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sbro.emucored.BuildConfig
+import com.sbro.emucored.MainActivity
 import com.sbro.emucored.R
 import com.sbro.emucored.core.UiSoundManager
 import com.sbro.emucored.data.ConsoleMemorySaveItem
@@ -80,6 +83,9 @@ private const val KEY_TIME_24H = "time_24h"
 private const val KEY_DATE_FMT = "date_format"
 private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
 
+// boot_duration_ of the full intro in nintendo_renderer.cpp.
+private const val INTRO_DURATION_MS = 2_350L
+
 private data class ShellPrefsState(
     val theme: Int,
     val aspectMode: Int,
@@ -96,8 +102,9 @@ private data class ShellPrefsState(
 )
 
 private object NintendoShellSessionMemory {
-    var hasBootedOnce: Boolean = false
-    var savedState: IntArray? = null
+    @Volatile var hasBootedOnce: Boolean = false
+    @Volatile var savedState: IntArray? = null
+    @Volatile var introStartedAtMs: Long = 0L
 }
 
 @Composable
@@ -190,6 +197,7 @@ fun NintendoShellScreen(
     }
 
     val glViewHolder = remember { arrayOfNulls<GLSurfaceView>(1) }
+    val startShellHolder = remember { arrayOfNulls<() -> Unit>(1) }
     val surfaceRenderer = remember(context) {
         NintendoShellSurfaceRenderer(
             context = context,
@@ -205,6 +213,7 @@ fun NintendoShellScreen(
                 }
             },
             onReady = {
+                startShellHolder[0]?.invoke()
                 glViewHolder[0]?.post { glReadyNonce++ }
             }
         ).apply {
@@ -518,41 +527,45 @@ fun NintendoShellScreen(
         pushGamesAndSavesSnapshot()
     }
 
-    LaunchedEffect(glReadyNonce, localizedStrings) {
+    // Runs on the GL thread once the native scene exists and before its first frame. Started any
+    // earlier, the intro was used up by a scene that was not there yet and cancelled a moment later.
+    startShellHolder[0] = {
         val s = loadPrefsState()
-        applyRuntimeSettings(s)
-        queueNative {
-            NintendoShellNative.nativeSetStrings(
-                localizedStrings.keys.toTypedArray(),
-                localizedStrings.values.toTypedArray()
+        NintendoShellNative.nativeSetStrings(
+            localizedStrings.keys.toTypedArray(),
+            localizedStrings.values.toTypedArray()
+        )
+        NintendoShellNative.nativeSetSettings(
+            theme = s.theme,
+            aspectMode = s.aspectMode,
+            motionMode = s.motionMode,
+            scanlinesMode = s.scanlinesMode,
+            bootAnimMode = s.bootAnimMode,
+            keyTone = s.keyTone,
+            ambientSound = s.ambientSound,
+            swapConfirm = s.swapConfirm,
+            touchControls = s.touchControls,
+            time24h = s.time24h,
+            dateFormat = s.dateFormat,
+            keepScreenOn = s.keepScreenOn
+        )
+        val saved = NintendoShellSessionMemory.savedState
+        if (saved != null && saved.size >= 7) {
+            NintendoShellNative.nativeSetState(
+                saved[0], saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
             )
-            NintendoShellNative.nativeSetSettings(
-                theme = s.theme,
-                aspectMode = s.aspectMode,
-                motionMode = s.motionMode,
-                scanlinesMode = s.scanlinesMode,
-                bootAnimMode = s.bootAnimMode,
-                keyTone = s.keyTone,
-                ambientSound = s.ambientSound,
-                swapConfirm = s.swapConfirm,
-                touchControls = s.touchControls,
-                time24h = s.time24h,
-                dateFormat = s.dateFormat,
-                keepScreenOn = s.keepScreenOn
-            )
-            val saved = NintendoShellSessionMemory.savedState
-            if (saved != null && saved.size >= 7) {
-                NintendoShellNative.nativeSetState(
-                    saved[0], saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
-                )
-            }
-            if (!NintendoShellSessionMemory.hasBootedOnce) {
-                NintendoShellSessionMemory.hasBootedOnce = true
-                NintendoShellNative.nativeTriggerTransition(if (s.bootAnimMode == 2) 1 else 0)
-            } else {
-                NintendoShellNative.nativeTriggerTransition(1)
-            }
         }
+        if (!NintendoShellSessionMemory.hasBootedOnce) {
+            NintendoShellSessionMemory.hasBootedOnce = true
+            NintendoShellSessionMemory.introStartedAtMs = SystemClock.elapsedRealtime()
+            NintendoShellNative.nativeTriggerTransition(if (s.bootAnimMode == 2) 1 else 0)
+        } else {
+            NintendoShellNative.nativeTriggerTransition(1)
+        }
+    }
+
+    LaunchedEffect(glReadyNonce) {
+        applyRuntimeSettings(loadPrefsState())
     }
 
     LaunchedEffect(glReadyNonce, games, recentGames, isCoverArtDisabled) {
@@ -659,6 +672,10 @@ fun NintendoShellScreen(
         }
 
         onDispose {
+            // A screen rebuilt in the middle of the intro plays it again instead of cutting it off.
+            if (SystemClock.elapsedRealtime() - NintendoShellSessionMemory.introStartedAtMs < INTRO_DURATION_MS) {
+                NintendoShellSessionMemory.hasBootedOnce = false
+            }
             NintendoShellSessionMemory.savedState = runCatching { NintendoShellNative.nativeGetState() }.getOrNull()
             NintendoShellHost.setGameLaunchListener(null)
             NintendoShellHost.setSaveLaunchListener(null)
@@ -698,6 +715,19 @@ fun NintendoShellScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    // The shell is a landscape-only console interface, whatever the app's orientation setting.
+    val mainActivity = context as? MainActivity
+    val orientationToken = remember { "nintendoshell_${System.identityHashCode(Any())}" }
+    DisposableEffect(mainActivity, orientationToken) {
+        mainActivity?.setOrientationOverride(
+            orientationToken,
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        )
+        onDispose {
+            mainActivity?.clearOrientationOverrideDeferred(orientationToken)
         }
     }
 

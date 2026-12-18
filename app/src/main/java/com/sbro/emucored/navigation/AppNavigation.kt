@@ -591,6 +591,7 @@ fun AppNavigation(
                             }
                         },
                         onMenuClick = openDrawer,
+                        hostInShelfMode = !homeDrawerEnabled,
                         onShelfModeChanged = { isShelfMode ->
                             homeDrawerEnabled = !isShelfMode
                         }
