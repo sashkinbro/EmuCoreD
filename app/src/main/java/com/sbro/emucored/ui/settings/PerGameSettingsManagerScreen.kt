@@ -145,7 +145,7 @@ import com.sbro.emucored.ui.common.StickyTabHeader
 import com.sbro.emucored.ui.common.appScreenTopPadding
 import com.sbro.emucored.ui.common.rememberStickyTabHeaderPinned
 import com.sbro.emucored.ui.common.stickyTabTopInset
-import com.sbro.emucored.ui.common.SettingHelpButton
+import com.sbro.emucored.ui.common.TitleWithHelp
 import com.sbro.emucored.ui.common.gamepadFocusableCard
 import com.sbro.emucored.ui.common.premiumFilterChipColors
 import com.sbro.emucored.ui.common.tvGamepadFocusableCard
@@ -2006,15 +2006,13 @@ private fun SelectionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
+            TitleWithHelp(
                 text = title,
+                helpText = helpText,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            helpText?.let {
-                SettingHelpButton(title = title, description = it)
-            }
         }
         // Variants always scroll horizontally; the full-bleed modifier extends
         // the row past the section padding, while the padding stays on the
@@ -2076,15 +2074,13 @@ private fun BitmaskSelectionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
+            TitleWithHelp(
                 text = title,
+                helpText = helpText,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            helpText?.let {
-                SettingHelpButton(title = title, description = it)
-            }
         }
         FadingLazyRow(
             modifier = Modifier
@@ -2153,15 +2149,13 @@ private fun ToggleRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
+            TitleWithHelp(
                 text = title,
+                helpText = helpText,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurface
             )
-            helpText?.let {
-                SettingHelpButton(title = title, description = it)
-            }
         }
         Switch(
             checked = checked,
@@ -2213,15 +2207,13 @@ private fun SliderRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
+                TitleWithHelp(
                     text = title,
+                    helpText = helpText,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                helpText?.let {
-                    SettingHelpButton(title = title, description = it)
-                }
             }
             Text(
                 text = valueLabelForValue?.invoke(sliderValue) ?: valueLabel,

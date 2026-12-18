@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.SettingsSuggest
 import com.sbro.emucored.ui.theme.style.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import com.sbro.emucored.ui.common.TitleWithHelp
 import com.sbro.emucored.ui.common.SyncedSlider
 import androidx.compose.material3.SliderDefaults
 import com.sbro.emucored.ui.theme.style.Surface
@@ -771,19 +772,13 @@ private fun KeyboardMouseSliderItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.weight(1f, fill = false),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (helpText != null) com.sbro.emucored.ui.common.SettingHelpButton(title = title, description = helpText)
-            }
+            TitleWithHelp(
+                text = title,
+                helpText = helpText,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
             Text(
                 text = "${sliderValue.toInt()}$valueSuffix",
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
