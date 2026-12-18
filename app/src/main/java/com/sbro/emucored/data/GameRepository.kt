@@ -9,12 +9,15 @@ import androidx.documentfile.provider.DocumentFile
 import com.sbro.emucored.core.ArchiveGameIdentity
 import com.sbro.emucored.core.ConsoleImageAccess
 import com.sbro.emucored.core.GameZipArchive
+import com.sbro.emucored.core.DiscHeader
+import com.sbro.emucored.core.DiscHeaderReader
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.PlatformUiCapabilities
 import com.sbro.emucored.core.SetupValidator
 import com.sbro.emucored.core.N3dsGameFormats
 import com.sbro.emucored.core.N3dsGameMetadataReader
+import com.sbro.emucored.data.covers.CoverIndexRepository
 import java.io.File
 
 data class GameItem(
@@ -25,10 +28,14 @@ data class GameItem(
     val lastModified: Long,
     val coverArtPath: String? = null,
     val serial: String? = null,
-    val platform: GamePlatform = GamePlatform.N3DS
+    val platform: GamePlatform = GamePlatform.N3DS,
+    /** GameCube/Wii six-character game ID read from the disc header; independent of the file name. */
+    val discId: String? = null,
+    /** Internal disc name from the header, used when the file name is shortened or abbreviated. */
+    val discName: String? = null
 ) {
     /** Keep explicit region/revision evidence for artwork while the UI title stays clean. */
-    val coverLookupTitles: List<String> get() = resolveCoverLookupTitles(platform, title, fileName)
+    val coverLookupTitles: List<String> get() = resolveCoverLookupTitles(platform, title, fileName, discId, discName)
     val coverLookupTitle: String get() = coverLookupTitles.firstOrNull().orEmpty()
 
     companion object {
@@ -37,10 +44,20 @@ data class GameItem(
          * filename first. 3DS SMDH titles are preferred, with the filename as a
          * fallback for truncated cartridge metadata ("Mario & Luigi").
          */
-        fun resolveCoverLookupTitles(platform: GamePlatform, title: String, fileName: String): List<String> {
+        fun resolveCoverLookupTitles(
+            platform: GamePlatform,
+            title: String,
+            fileName: String,
+            discId: String? = null,
+            discName: String? = null
+        ): List<String> {
             val ordered = when (platform) {
                 GamePlatform.NDS -> listOf(fileName, title)
                 GamePlatform.N3DS -> listOf(title, fileName)
+                // The file name stays first because it is the cover cache key; the disc ID is
+                // matched before any name and the internal name catches abbreviated files.
+                GamePlatform.GAMECUBE, GamePlatform.WII -> listOf(fileName, title) +
+                    listOfNotNull(discId?.takeIf(String::isNotBlank)?.let { CoverIndexRepository.discIdHint(it) }, discName)
                 else -> listOf(fileName, title)
             }
             return ordered.map(String::trim).filter(String::isNotBlank).distinct()
@@ -256,7 +273,10 @@ class GameRepository {
                     val cleanTitle = EmulatorBridge.cleanGameDisplayTitle(metadata.title, file.name)
                     val serial = metadata.serial
                     val title = cleanTitle
-                    val coverLookupTitles = GameItem.resolveCoverLookupTitles(platform, title, file.name)
+                    val disc = discHeaderFor(context, platform, file.absolutePath, cachedGame, canReuseCachedMetadata)
+                    val coverLookupTitles = GameItem.resolveCoverLookupTitles(
+                        platform, title, file.name, disc?.gameId, disc?.internalName
+                    )
                     val coverLookupTitle = coverLookupTitles.firstOrNull().orEmpty()
                     items += GameItem(
                         title = title,
@@ -289,7 +309,9 @@ class GameRepository {
                                 ?: coverCandidates[normalizeBaseName(cleanGameName(title))]?.absolutePath
                         },
                         serial = serial,
-                        platform = platform
+                        platform = platform,
+                        discId = disc?.gameId,
+                        discName = disc?.internalName
                     )
                 }
             }
@@ -386,7 +408,10 @@ class GameRepository {
                     val cleanTitle = cleanScannedTitle(metadata.title, name)
                     val serial = metadata.serial
                     val title = cleanTitle
-                    val coverLookupTitles = GameItem.resolveCoverLookupTitles(platform, title, name)
+                    val disc = discHeaderFor(context, platform, uriPath, cachedGame, canReuseCachedMetadata)
+                    val coverLookupTitles = GameItem.resolveCoverLookupTitles(
+                        platform, title, name, disc?.gameId, disc?.internalName
+                    )
                     val coverLookupTitle = coverLookupTitles.firstOrNull().orEmpty()
                     items += GameItem(
                         title = title,
@@ -419,7 +444,9 @@ class GameRepository {
                                 ?: coverCandidates[normalizeBaseName(cleanGameName(title))]?.uri?.toString()
                         },
                         serial = serial,
-                        platform = platform
+                        platform = platform,
+                        discId = disc?.gameId,
+                        discName = disc?.internalName
                     )
                 }
                 SetupValidator.DocumentEntryKind.OTHER -> Unit
@@ -471,6 +498,21 @@ class GameRepository {
             emptyList()
         }
     }
+    /** The disc header names the game even when the file does not; cached until the file changes. */
+    private fun discHeaderFor(
+        context: Context,
+        platform: GamePlatform,
+        path: String,
+        cachedGame: GameItem?,
+        cacheIsCurrent: Boolean
+    ): DiscHeader? {
+        if (platform != GamePlatform.GAMECUBE && platform != GamePlatform.WII) return null
+        if (cacheIsCurrent && cachedGame?.discId != null) {
+            return DiscHeader(cachedGame.discId, 0, cachedGame.discName.orEmpty())
+        }
+        return DiscHeaderReader.read(context, path)
+    }
+
     private fun readContainerMetadata(
         platform: GamePlatform,
         context: Context,

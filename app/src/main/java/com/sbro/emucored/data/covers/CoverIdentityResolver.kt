@@ -43,6 +43,11 @@ internal class CoverIdentityResolver(
                             add(cleanSerial.substring(3))
                         }
                     }
+                    // The first three characters of a disc ID identify the game in every
+                    // region; the fourth is only the region and the last two the publisher.
+                    GamePlatform.GAMECUBE, GamePlatform.WII -> {
+                        if (cleanSerial.length >= 6) add(cleanSerial.substring(0, 3))
+                    }
                     else -> Unit
                 }
             }

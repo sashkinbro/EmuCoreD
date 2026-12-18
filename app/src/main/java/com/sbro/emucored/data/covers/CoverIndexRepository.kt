@@ -19,7 +19,12 @@ class CoverIndexRepository(private val context: Context) {
     fun find(serial: String?, titles: List<String?>, platform: GamePlatform = GamePlatform.N3DS,
              threeDimensional: Boolean = false, darkTheme: Boolean = false): Cover? {
         val loaded = load(platform) ?: return null
-        val id = titles.firstNotNullOfOrNull { loaded.identities.resolve(serial, it, platform) } ?: return null
+        // A disc ID read from the image header outranks every name: renamed and
+        // abbreviated files, and each disc of a multi-disc game, share one identity.
+        val discIds = titles.mapNotNull { it?.takeIf { hint -> hint.startsWith(DISC_ID_PREFIX) }?.removePrefix(DISC_ID_PREFIX) }
+        val names = titles.filterNot { it != null && it.startsWith(DISC_ID_PREFIX) }
+        val id = discIds.firstNotNullOfOrNull { loaded.identities.resolve(it, null, platform) }
+            ?: names.firstNotNullOfOrNull { loaded.identities.resolve(serial, it, platform) } ?: return null
         val game = loaded.index.optJSONObject("games")?.optJSONObject(id) ?: return null
         val asset = selectAsset(game, platform, threeDimensional, darkTheme, id) ?: return null
         val source = game.optString("source_url").takeIf { IGDB_SOURCE.matches(it) }.orEmpty()
@@ -54,6 +59,7 @@ class CoverIndexRepository(private val context: Context) {
     private data class LoadedIndex(val index: JSONObject, val identities: CoverIdentityResolver)
 
     companion object {
+        private const val DISC_ID_PREFIX = "discid:"
         private const val BASE_URL = "https://raw.githubusercontent.com/sashkinbro/EmuCoreD-Covers/main"
         private val IGDB_SOURCE = Regex("https://images\\.igdb\\.com/igdb/image/upload/[A-Za-z0-9_/.-]+")
         private val HASH = Regex("[a-fA-F0-9]{64}")
@@ -62,6 +68,9 @@ class CoverIndexRepository(private val context: Context) {
         private val COMBINING_MARKS = Regex("\\p{M}+")
         private val TRADEMARK_SYMBOLS = Regex("[\u2122\u00ae\u00a9]")
         private val TITLE_SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
+
+        /** Lookup-title form of a GameCube/Wii disc ID, so it travels with the title fallbacks. */
+        internal fun discIdHint(gameId: String): String = DISC_ID_PREFIX + gameId.trim()
 
         internal fun platformKey(platform: GamePlatform): String =
             if (platform == GamePlatform.N3DS) "n3ds" else if (platform == GamePlatform.NDS) "nds"

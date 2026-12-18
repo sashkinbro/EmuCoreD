@@ -77,7 +77,9 @@ class GameLibraryCacheRepository(context: Context) {
                                 lastModified = game.optLong("last_modified"),
                                 coverArtPath = game.optString("cover_art_path").takeIf { it.isNotBlank() },
                                 serial = serial,
-                                platform = platform
+                                platform = platform,
+                                discId = game.optString("disc_id").takeIf { it.isNotBlank() },
+                                discName = game.optString("disc_name").takeIf { it.isNotBlank() }
                             )
                         )
                     }
@@ -130,6 +132,8 @@ class GameLibraryCacheRepository(context: Context) {
                                             put("cover_art_path", game.coverArtPath ?: "")
                                             put("serial", game.serial ?: "")
                                             put("platform", game.platform.name)
+                                            game.discId?.let { put("disc_id", it) }
+                                            game.discName?.let { put("disc_name", it) }
                                         }
                                     )
                                 }
