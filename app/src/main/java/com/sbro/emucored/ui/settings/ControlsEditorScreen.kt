@@ -104,6 +104,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.sbro.emucored.R
+import com.sbro.emucored.ui.common.AppAlertDialog
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.ConsoleControlsScope
 import com.sbro.emucored.data.ConsoleControlsDefaults
@@ -557,7 +558,11 @@ fun ControlsEditorScreen(
     consolePolicy: ConsoleOverlayPolicy = ConsoleOverlayPolicy.forPlatform(
         if (dsMode) com.sbro.emucored.core.platform.ConsolePlatform.NDS else com.sbro.emucored.core.platform.ConsolePlatform.N3DS)
 ) {
+    // The editor's own panels sit over the game, so they keep a fixed dark scheme; its menus and dialogs
+    // use the app theme's colours like every other dialog (see AppThemed).
+    val appColorScheme = MaterialTheme.colorScheme
     androidx.compose.material3.MaterialTheme(colorScheme = controlsEditorColorScheme()) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalEditorAppColorScheme provides appColorScheme) {
         ControlsEditorScreenContent(
             state = state,
             onBackClick = onBackClick,
@@ -582,8 +587,40 @@ fun ControlsEditorScreen(
             dsMode = dsMode,
             consolePolicy = consolePolicy
         )
+        }
     }
 }
+
+/** The app theme's colour scheme, as it was outside the editor's dark panels. */
+private val LocalEditorAppColorScheme =
+    androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.material3.ColorScheme?> { null }
+
+/** Menus and dialogs opened from the editor: drawn in the app theme's colours, not the editor's dark panel ones. */
+@Composable
+private fun AppThemed(content: @Composable () -> Unit) {
+    val scheme = LocalEditorAppColorScheme.current
+    if (scheme == null) {
+        content()
+    } else {
+        androidx.compose.material3.MaterialTheme(
+            colorScheme = scheme,
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides scheme.onSurface,
+                content = content
+            )
+        }
+    }
+}
+
+/** The app theme's accent for the editor's active tools and Done; the editor's own blue outside a theme. */
+@Composable
+private fun editorAccent(): Color = LocalEditorAppColorScheme.current?.primary ?: Color(0xFF3565FF)
+
+@Composable
+private fun editorOnAccent(): Color = LocalEditorAppColorScheme.current?.onPrimary ?: Color.White
 
 private fun controlsEditorColorScheme() = androidx.compose.material3.darkColorScheme(
     primary = Color(0xFF7C9BFF),
@@ -1109,7 +1146,7 @@ private fun ControlsEditorScreenContent(
         ) {
             Surface(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                color = Color(0xFF2B3F93).copy(alpha = 0.88f),
+                color = editorAccent().copy(alpha = 0.9f),
                 shape = neonShape(16.dp)
             ) {
                 Column(
@@ -1119,13 +1156,13 @@ private fun ControlsEditorScreenContent(
                     Text(
                         text = stringResource(R.string.controls_editor_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color.White
+                        color = editorOnAccent()
                     )
                     subtitle?.let {
                         Text(
                             text = it,
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color.White.copy(alpha = 0.84f),
+                            color = editorOnAccent().copy(alpha = 0.84f),
                             maxLines = 1
                         )
                     }
@@ -1133,7 +1170,7 @@ private fun ControlsEditorScreenContent(
                         Text(
                             text = selectedCustomControl?.name ?: controlTitle(it, consolePolicy),
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color.White.copy(alpha = 0.84f)
+                            color = editorOnAccent().copy(alpha = 0.84f)
                         )
                     }
                 }
@@ -1289,12 +1326,8 @@ private fun ControlsEditorScreenContent(
                         shape = neonShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (showControlAdjustPanel) {
-                                Color(0xFF3565FF).copy(alpha = 0.78f)
-                            } else {
-                                Color.White.copy(alpha = 0.08f)
-                            },
-                            contentColor = Color.White
+                            containerColor = if (showControlAdjustPanel) editorAccent() else Color.White.copy(alpha = 0.08f),
+                            contentColor = if (showControlAdjustPanel) editorOnAccent() else Color.White
                         ),
                         modifier = Modifier.testTag("controls_editor_adjust")
                     ) {
@@ -1315,12 +1348,12 @@ private fun ControlsEditorScreenContent(
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (selectedStickSurfaceMode) {
-                                    Color(0xFF3565FF).copy(alpha = 0.78f)
+                                    editorAccent()
                                 } else {
                                     Color.White.copy(alpha = 0.06f)
                                 },
                                 contentColor = if (selectedStickSurfaceMode) {
-                                    Color.White
+                                    editorOnAccent()
                                 } else {
                                     Color.White.copy(alpha = 0.58f)
                                 }
@@ -1335,12 +1368,8 @@ private fun ControlsEditorScreenContent(
                         shape = neonShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (showLayoutGrid) {
-                                Color(0xFF3565FF).copy(alpha = 0.78f)
-                            } else {
-                                Color.White.copy(alpha = 0.08f)
-                            },
-                            contentColor = Color.White
+                            containerColor = if (showLayoutGrid) editorAccent() else Color.White.copy(alpha = 0.08f),
+                            contentColor = if (showLayoutGrid) editorOnAccent() else Color.White
                         ),
                         modifier = Modifier.testTag("controls_editor_grid_toggle")
                     ) {
@@ -1355,12 +1384,8 @@ private fun ControlsEditorScreenContent(
                         shape = neonShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (snapToGrid) {
-                                Color(0xFF3565FF).copy(alpha = 0.78f)
-                            } else {
-                                Color.White.copy(alpha = 0.08f)
-                            },
-                            contentColor = Color.White
+                            containerColor = if (snapToGrid) editorAccent() else Color.White.copy(alpha = 0.08f),
+                            contentColor = if (snapToGrid) editorOnAccent() else Color.White
                         ),
                         modifier = Modifier.testTag("controls_editor_snap_toggle")
                     ) {
@@ -1378,28 +1403,30 @@ private fun ControlsEditorScreenContent(
                             onClick = { showMoreMenu = true },
                             testTag = "controls_editor_more"
                         )
-                        DropdownMenu(
-                            expanded = showMoreMenu,
-                            onDismissRequest = { showMoreMenu = false }
-                        ) {
-                            if (onRestoreLayout != null) {
+                        AppThemed {
+                            DropdownMenu(
+                                expanded = showMoreMenu,
+                                onDismissRequest = { showMoreMenu = false }
+                            ) {
+                                if (onRestoreLayout != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.controls_editor_layouts)) },
+                                        leadingIcon = { Icon(Icons.Rounded.Bookmarks, contentDescription = null) },
+                                        onClick = {
+                                            showMoreMenu = false
+                                            showLayoutsDialog = true
+                                        }
+                                    )
+                                }
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.controls_editor_layouts)) },
-                                    leadingIcon = { Icon(Icons.Rounded.Bookmarks, contentDescription = null) },
+                                    text = { Text(stringResource(R.string.controls_editor_reset_all)) },
+                                    leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
                                     onClick = {
                                         showMoreMenu = false
-                                        showLayoutsDialog = true
+                                        onResetLayout()
                                     }
                                 )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.controls_editor_reset_all)) },
-                                leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
-                                onClick = {
-                                    showMoreMenu = false
-                                    onResetLayout()
-                                }
-                            )
+                        }
                         }
                     }
                 }
@@ -1409,8 +1436,8 @@ private fun ControlsEditorScreenContent(
                     shape = neonShape(16.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF3565FF),
-                        contentColor = Color.White
+                        containerColor = editorAccent(),
+                        contentColor = editorOnAccent()
                     ),
                     modifier = Modifier.padding(end = 16.dp)
                 ) {
@@ -1612,11 +1639,13 @@ private fun ControlsEditorScreenContent(
     }
 
     if (showLayoutsDialog && onRestoreLayout != null) {
-        TouchLayoutsDialog(
-            current = { TouchLayoutDocument(name = "", controlLayouts = editorControlLayouts, customControls = editorCustomControls) },
-            onApply = ::applyLayoutDocument,
-            onDismiss = { showLayoutsDialog = false }
-        )
+        AppThemed {
+            TouchLayoutsDialog(
+                current = { TouchLayoutDocument(name = "", controlLayouts = editorControlLayouts, customControls = editorCustomControls) },
+                onApply = ::applyLayoutDocument,
+                onDismiss = { showLayoutsDialog = false }
+            )
+        }
     }
 
     if (showCreateComboDialog) {
@@ -1675,34 +1704,36 @@ private fun ControlsEditorScreenContent(
     }
 
     deleteCustomCandidate?.let { candidate ->
-        AlertDialog(
-            onDismissRequest = { deleteCustomCandidate = null },
-            title = { Text(stringResource(R.string.touch_control_creator_delete_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.touch_control_creator_delete_message,
-                        candidate.name
+        AppThemed {
+            AppAlertDialog(
+                onDismissRequest = { deleteCustomCandidate = null },
+                title = { Text(stringResource(R.string.touch_control_creator_delete_title)) },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.touch_control_creator_delete_message,
+                            candidate.name
+                        )
                     )
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        deleteCustomControl(candidate)
-                        deleteCustomCandidate = null
-                    },
-                    modifier = Modifier.testTag("controls_editor_confirm_delete_custom")
-                ) {
-                    Text(stringResource(R.string.touch_control_creator_delete))
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            deleteCustomControl(candidate)
+                            deleteCustomCandidate = null
+                        },
+                        modifier = Modifier.testTag("controls_editor_confirm_delete_custom")
+                    ) {
+                        Text(stringResource(R.string.touch_control_creator_delete))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deleteCustomCandidate = null }) {
+                        Text(stringResource(R.string.theme_manager_cancel))
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleteCustomCandidate = null }) {
-                    Text(stringResource(R.string.theme_manager_cancel))
-                }
-            }
-        )
+            )
+        }
     }
 }
 
@@ -1721,8 +1752,8 @@ private fun EditorToolButton(
         shape = neonShape(16.dp),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (active) Color(0xFF3565FF).copy(alpha = 0.78f) else Color.White.copy(alpha = 0.08f),
-            contentColor = Color.White
+            containerColor = if (active) editorAccent() else Color.White.copy(alpha = 0.08f),
+            contentColor = if (active) editorOnAccent() else Color.White
         ),
         modifier = if (testTag != null) Modifier.testTag(testTag) else Modifier
     ) {
@@ -1839,6 +1870,7 @@ private fun ComboActionDialog(
     var secondaryActionId by remember(initialSecondaryActionId) {
         mutableStateOf(initialSecondaryActionId)
     }
+    AppThemed {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -1850,8 +1882,8 @@ private fun ComboActionDialog(
                 .fillMaxWidth()
                 .testTag("controls_editor_combo_dialog"),
             shape = neonShape(24.dp),
-            color = Color(0xFF0D1424).copy(alpha = 0.98f),
-            border = BorderStroke(1.dp, Color(0xFF6688FF).copy(alpha = 0.5f)),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
             shadowElevation = 16.dp
         ) {
             Column(
@@ -1869,14 +1901,14 @@ private fun ComboActionDialog(
                         text = title,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1
                     )
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.theme_manager_cancel),
-                            tint = Color.White.copy(alpha = 0.8f)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -1940,17 +1972,14 @@ private fun ComboActionDialog(
                         modifier = Modifier
                             .padding(start = 8.dp)
                             .testTag("controls_editor_combo_confirm"),
-                        shape = neonShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF3565FF),
-                            contentColor = Color.White
-                        )
+                        shape = neonShape(14.dp)
                     ) {
                         Text(confirmLabel)
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -1960,9 +1989,9 @@ private fun ComboActionPreview(
     secondaryLabel: String?
 ) {
     Surface(
-        color = Color.White.copy(alpha = 0.06f),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
         shape = neonShape(16.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     ) {
         Row(
             modifier = Modifier
@@ -1976,7 +2005,7 @@ private fun ComboActionPreview(
                 text = "+",
                 modifier = Modifier.padding(horizontal = 12.dp),
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (secondaryLabel != null) {
                 ComboActionBadge(label = secondaryLabel, highlighted = false)
@@ -1984,7 +2013,7 @@ private fun ComboActionPreview(
                 Text(
                     text = "—",
                     style = MaterialTheme.typography.titleLarge,
-                    color = Color.White.copy(alpha = 0.35f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
             }
         }
@@ -1998,17 +2027,17 @@ private fun ComboActionBadge(
 ) {
     Surface(
         color = if (highlighted) {
-            Color(0xFF3565FF).copy(alpha = 0.32f)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
         } else {
-            Color(0xFF45E6FF).copy(alpha = 0.22f)
+            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)
         },
         shape = neonShape(12.dp),
         border = BorderStroke(
             width = 1.dp,
             color = if (highlighted) {
-                Color(0xFF7CC8FF).copy(alpha = 0.7f)
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
             } else {
-                Color(0xFF45E6FF).copy(alpha = 0.6f)
+                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)
             }
         )
     ) {
@@ -2016,7 +2045,7 @@ private fun ComboActionBadge(
             text = label,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = Color.White
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -2031,13 +2060,13 @@ private fun ComboActionSection(
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = Color(0xFF9DB4FF)
+            color = MaterialTheme.colorScheme.primary
         )
         description?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.62f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         content()

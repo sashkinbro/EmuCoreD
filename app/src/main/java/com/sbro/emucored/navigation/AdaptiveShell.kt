@@ -110,6 +110,7 @@ import com.sbro.emucored.ui.theme.neon.neonShapeCorners
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import com.sbro.emucored.ui.common.fadingVerticalScroll
 
 enum class PrimaryDestination {
     Home, Search, Hub, Formats, Achievements, Profile, PlayTime, Discord, Settings, Projects, Feedback
@@ -654,6 +655,7 @@ private fun SideNavigation(
         launchGame != null && DrawerItemId.LAUNCH_GAME !in hiddenDrawerItems
     val showTools =
         (navigateMemoryCardManager != null && DrawerItemId.MEMORY_CARDS !in hiddenDrawerItems) ||
+            (navigateGameSettingsManager != null && DrawerItemId.GAME_SETTINGS !in hiddenDrawerItems) ||
             (navigateTextureManager != null && DrawerItemId.TEXTURE_MANAGER !in hiddenDrawerItems) ||
             (navigateSaveManager != null && DrawerItemId.SAVE_STATES !in hiddenDrawerItems) ||
             (navigateCheatManager != null && DrawerItemId.CHEAT_MANAGER !in hiddenDrawerItems)
@@ -668,7 +670,7 @@ private fun SideNavigation(
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .verticalScroll(scrollState)
+                .fadingVerticalScroll(scrollState)
                 .padding(
                     start = drawerInset,
                     end = drawerInset,
@@ -801,6 +803,14 @@ private fun SideNavigation(
                         onClick = navigateMemoryCardManager
                     )
                 }
+                // Per-game settings sit with the other library tools, right under the memory cards.
+                if (navigateGameSettingsManager != null && DrawerItemId.GAME_SETTINGS !in hiddenDrawerItems) {
+                    ShellAction(
+                        icon = Icons.Rounded.Tune,
+                        label = stringResource(R.string.shell_game_settings_manager),
+                        onClick = navigateGameSettingsManager
+                    )
+                }
                 if (navigateTextureManager != null && DrawerItemId.TEXTURE_MANAGER !in hiddenDrawerItems) {
                     ShellAction(
                         icon = Icons.Rounded.FolderZip,
@@ -851,13 +861,6 @@ private fun SideNavigation(
                             Modifier.focusRequester(selectedItemFocusRequester)
                         } else Modifier,
                         onClick = navigateFormats
-                    )
-                }
-                if (navigateGameSettingsManager != null && DrawerItemId.GAME_SETTINGS !in hiddenDrawerItems) {
-                    ShellAction(
-                        icon = Icons.Rounded.Tune,
-                        label = stringResource(R.string.shell_game_settings_manager),
-                        onClick = navigateGameSettingsManager
                     )
                 }
                 if (navigateDataTransfer != null && DrawerItemId.DATA_TRANSFER !in hiddenDrawerItems) {

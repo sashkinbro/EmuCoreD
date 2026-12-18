@@ -43,6 +43,7 @@ import com.sbro.emucored.ui.theme.neon.neonShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.sbro.emucored.ui.common.FadingLazyColumn
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -131,7 +132,7 @@ fun N3dsSdCardScreen(onBackClick: () -> Unit) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
         .padding(navigationBarsHorizontalPaddingValues())) {
-        LazyColumn(
+        FadingLazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = ScreenHorizontalPadding,
                 end = ScreenHorizontalPadding, bottom = 24.dp + bottomInset),

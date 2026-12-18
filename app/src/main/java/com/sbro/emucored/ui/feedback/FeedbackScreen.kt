@@ -88,6 +88,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.neon.neonButtonShape
+import com.sbro.emucored.ui.common.FadingLazyColumn
 
 private data class FeedbackCategory(val id: String, val label: String)
 
@@ -236,7 +237,7 @@ fun FeedbackScreen(onBackClick: () -> Unit) {
         }
     }
 
-    LazyColumn(
+    FadingLazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),

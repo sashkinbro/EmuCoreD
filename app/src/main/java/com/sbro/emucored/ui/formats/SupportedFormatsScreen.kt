@@ -48,6 +48,7 @@ import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.rememberDebouncedClick
 import com.sbro.emucored.ui.theme.ScreenHorizontalPadding
 import com.sbro.emucored.ui.theme.neon.neonShape
+import com.sbro.emucored.ui.common.fadingVerticalScroll
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,7 +70,7 @@ fun SupportedFormatsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .fadingVerticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp + bottomInset),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

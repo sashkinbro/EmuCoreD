@@ -132,6 +132,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import com.sbro.emucored.ui.common.fadingVerticalScroll
 
 @OptIn(ExperimentalLayoutApi::class)
 @SuppressLint("SetJavaScriptEnabled", "ConfigurationScreenWidthHeight")
@@ -185,7 +186,7 @@ fun GameDetailScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontalSystemBarPadding)
-            .verticalScroll(rememberScrollState())
+            .fadingVerticalScroll(rememberScrollState())
     ) {
         Spacer(modifier = Modifier.height(topInset))
         // The same top bar as every other screen, carrying the game's name once it has loaded.

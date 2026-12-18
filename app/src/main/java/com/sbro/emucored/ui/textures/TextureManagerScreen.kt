@@ -72,6 +72,7 @@ import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.sbro.emucored.ui.common.FadingLazyColumn
 
 /** Texture packs are managed globally; the online catalog selects a compatible game. */
 @Composable
@@ -135,7 +136,7 @@ fun TextureManagerScreen(onBackClick: () -> Unit, initialGamePath: String? = nul
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-        LazyColumn(
+        FadingLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontalSystemBarPadding),

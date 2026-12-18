@@ -44,6 +44,7 @@ import com.sbro.emucored.data.InputRemapProfile
 import com.sbro.emucored.data.InputRemapRepository
 import com.sbro.emucored.data.PadKeys
 import com.sbro.emucored.core.platform.ConsolePlatform
+import com.sbro.emucored.ui.common.SettingsStyledDialog
 import com.sbro.emucored.ui.common.TitleWithHelp
 import com.sbro.emucored.ui.common.AppAlertDialog
 import com.sbro.emucored.ui.theme.neon.neonShape
@@ -315,16 +316,21 @@ internal fun InputRemapDialog(gameKey: String?, platform: ConsolePlatform, onDis
         }
     }
 
-    AppAlertDialog(
+    // Same frame as the keyboard mapping dialog: content runs edge to edge and the setting cards keep
+    // their usual 16dp inset, instead of an extra dialog padding on top of it.
+    SettingsStyledDialog(
+        title = stringResource(R.string.controls_remap_title),
+        eyebrow = stringResource(R.string.app_name),
+        icon = Icons.Rounded.SwapHoriz,
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text(stringResource(R.string.controls_remap_title)) },
-        text = {
-            if (!loaded) return@AppAlertDialog
+        edgeToEdgeContent = true
+    ) {
+        if (loaded) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     stringResource(if (gameKey == null) R.string.controls_remap_scope_global else R.string.controls_remap_scope_game),
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = ItemInset)
                 )
                 if (gameKey != null) {
@@ -348,14 +354,17 @@ internal fun InputRemapDialog(gameKey: String?, platform: ConsolePlatform, onDis
                 }
                 if (useOwn) RemapProfileEditor(profile = profile, platform = platform, onChange = ::save)
             }
-        },
-        confirmButton = {
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ItemInset),
+            horizontalArrangement = Arrangement.End
+        ) {
+            if (useOwn && !profile.isDefault) {
+                TextButton(onClick = { save(InputRemapProfile()) }) { Text(stringResource(R.string.controls_remap_reset)) }
+            }
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
-        },
-        dismissButton = if (useOwn && !profile.isDefault) {
-            { TextButton(onClick = { save(InputRemapProfile()) }) { Text(stringResource(R.string.controls_remap_reset)) } }
-        } else null
-    )
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

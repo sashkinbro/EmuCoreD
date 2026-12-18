@@ -169,6 +169,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.sbro.emucored.ui.theme.neon.neonChipShape
 import com.sbro.emucored.ui.theme.neon.neonShape
+import com.sbro.emucored.ui.common.FadingLazyColumn
 
 private enum class GameSettingsManagerTab {
     Core,
@@ -397,7 +398,7 @@ fun PerGameSettingsManagerScreen(
     LaunchedEffect(selectedTab) {
         listState.scrollToItem(0)
     }
-    LazyColumn(
+    FadingLazyColumn(
         state = listState,
         modifier = Modifier
             .fillMaxSize()

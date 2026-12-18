@@ -169,6 +169,8 @@ import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.neon.neonShapeCorners
 import com.sbro.emucored.ui.theme.neon.neonChipShape
 import com.sbro.emucored.ui.theme.neon.neonButtonShape
+import com.sbro.emucored.ui.common.FadingLazyColumn
+import com.sbro.emucored.ui.common.fadingVerticalScroll
 
 private enum class ProfileTab {
     Overview,
@@ -348,7 +350,7 @@ fun ProfileScreen(
                 )
             } else {
                 Box(modifier = Modifier.weight(1f)) {
-                    LazyColumn(
+                    FadingLazyColumn(
                         state = mainListState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
@@ -641,7 +643,7 @@ private fun AuthContent(
     var displayName by rememberSaveable { mutableStateOf("") }
     var createMode by rememberSaveable { mutableStateOf(false) }
 
-    LazyColumn(
+    FadingLazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(
             start = ScreenHorizontalPadding,
@@ -782,7 +784,7 @@ private fun ViewedPlayerProfile(
     onBlock: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(
+    FadingLazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(
             start = ScreenHorizontalPadding,
@@ -1544,7 +1546,7 @@ private fun ProfileFeatureDialog(
             border = profileCardBorder()
         ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+                modifier = Modifier.fadingVerticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 content = {
                     Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
@@ -2122,7 +2124,7 @@ private fun ProProfileCustomizationDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = maxDialogHeight)
-                        .verticalScroll(rememberScrollState())
+                        .fadingVerticalScroll(rememberScrollState())
                         .padding(horizontal = 22.dp, vertical = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {

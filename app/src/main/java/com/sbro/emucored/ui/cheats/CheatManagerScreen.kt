@@ -94,6 +94,7 @@ import kotlinx.coroutines.withContext
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.neon.neonButtonShape
 import java.net.URLDecoder
+import com.sbro.emucored.ui.common.FadingLazyColumn
 
 private fun cheatPackDisplayTitle(id: String, blocks: List<CheatBlock>): String {
     val hashedId = id.split('-').any { part ->
@@ -398,7 +399,7 @@ internal fun CheatManagerContent(
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-        LazyColumn(
+        FadingLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("cheat-manager-list")
