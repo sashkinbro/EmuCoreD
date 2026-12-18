@@ -146,7 +146,7 @@ internal fun GameOnSecondDisplayHost(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
                 ))
             } else {
-                runCatching { created.dismiss() }
+                val _ = runCatching { created.dismiss() }
                 ended()
             }
         }
@@ -156,7 +156,7 @@ internal fun GameOnSecondDisplayHost(
             window = null
             current.setOnDismissListener(null)
             restoreHome()
-            runCatching { current.dismiss() }
+            val _ = runCatching { current.dismiss() }
         }
 
         val observer = LifecycleEventObserver { _, event ->

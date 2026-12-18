@@ -74,7 +74,7 @@ internal class FrameHintSession(context: Context?) {
         session = null
         sessionTid = 0
         targetNs = 0L
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) runCatching { current.close() }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { val _ = runCatching { current.close() } }
         Log.i(TAG, "hint session closed")
     }
 

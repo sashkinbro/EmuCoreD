@@ -321,7 +321,7 @@ internal fun TypedCheatOnlineCatalogSection(
                                     pack = pack,
                                     compatible = matching,
                                     installing = installing == pack.id,
-                                    onSource = { runCatching { links.openUri(pack.sourceUrl) } },
+                                    onSource = { val _ = runCatching { links.openUri(pack.sourceUrl) } },
                                     onInstall = if (matching) {
                                         { installPack(pack, manual = false) }
                                     } else null,
@@ -345,7 +345,7 @@ internal fun TypedCheatOnlineCatalogSection(
                                         pack = pack,
                                         compatible = true,
                                         installing = installing == pack.id,
-                                        onSource = { runCatching { links.openUri(pack.sourceUrl) } },
+                                        onSource = { val _ = runCatching { links.openUri(pack.sourceUrl) } },
                                         onInstall = { installPack(pack, manual = false) }
                                     )
                                 }
@@ -364,7 +364,7 @@ internal fun TypedCheatOnlineCatalogSection(
                                         pack = pack,
                                         compatible = false,
                                         installing = installing == pack.id,
-                                        onSource = { runCatching { links.openUri(pack.sourceUrl) } },
+                                        onSource = { val _ = runCatching { links.openUri(pack.sourceUrl) } },
                                         onManualInstall = { pendingManual = pack }
                                     )
                                 }

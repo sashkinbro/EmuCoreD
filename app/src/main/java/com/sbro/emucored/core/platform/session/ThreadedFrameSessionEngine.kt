@@ -76,7 +76,7 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
                 if (nativeHandle != 0L) nativeAttachSurface(nativeHandle, null, 0, 0)
             }
             if (queued) {
-                runCatching { latch.await(500L, TimeUnit.MILLISECONDS) }
+                val _ = runCatching { latch.await(500L, TimeUnit.MILLISECONDS) }
             }
         } else {
             worker.post {

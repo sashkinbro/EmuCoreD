@@ -239,7 +239,7 @@ internal fun TextureOnlineCatalogSection(
                                     compatible = true,
                                     installed = installed.containsKey(pack.id),
                                     installing = installing == pack.id,
-                                    onSource = { runCatching { links.openUri(pack.sourceUrl) } },
+                                    onSource = { val _ = runCatching { links.openUri(pack.sourceUrl) } },
                                     onInstall = {
                                         if (currentTarget == null || currentGame == null) {
                                             return@TextureCatalogCard
@@ -280,7 +280,7 @@ internal fun TextureOnlineCatalogSection(
                                     compatible = false,
                                     installed = false,
                                     installing = false,
-                                    onSource = { runCatching { links.openUri(pack.sourceUrl) } },
+                                    onSource = { val _ = runCatching { links.openUri(pack.sourceUrl) } },
                                     onInstall = {}
                                 )
                             }

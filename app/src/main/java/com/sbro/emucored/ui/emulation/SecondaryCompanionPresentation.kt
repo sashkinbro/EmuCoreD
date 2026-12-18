@@ -402,7 +402,7 @@ internal fun CompanionSecondaryDisplayHost(
                 presentation = created
             }.onFailure { error ->
                 Log.w(TAG, "Failed to show SecondaryCompanionPresentation on display ${display.displayId}", error)
-                runCatching { created.dismiss() }
+                val _ = runCatching { created.dismiss() }
                 activePresentation = null
                 presentation = null
                 currentFailureCallback()
@@ -413,7 +413,7 @@ internal fun CompanionSecondaryDisplayHost(
             val current = activePresentation ?: return
             activePresentation = null
             presentation = null
-            runCatching { current.dismiss() }
+            val _ = runCatching { current.dismiss() }
         }
 
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {

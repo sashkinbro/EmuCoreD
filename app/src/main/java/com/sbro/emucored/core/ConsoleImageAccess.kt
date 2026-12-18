@@ -30,7 +30,7 @@ object ConsoleImageAccess {
         override fun close() {
             if (!closed.compareAndSet(false, true)) return
             try {
-                owners.forEach { runCatching { it.close() } }
+                owners.forEach { val _ = runCatching { it.close() } }
                 descriptor?.close()
             } finally { deleteTemporary(temporary) }
         }
@@ -163,7 +163,7 @@ object ConsoleImageAccess {
             return result
         } finally {
             if (!retained) {
-                images.forEach { runCatching { it.close() } }
+                images.forEach { val _ = runCatching { it.close() } }
                 deleteTemporary(directory)
             }
         }

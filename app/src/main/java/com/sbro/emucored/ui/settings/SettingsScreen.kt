@@ -1206,7 +1206,7 @@ private fun SettingsContent(
         val slot = cameraPickerSlot
         cameraPickerSlot = -1
         if (uri != null && slot in 0..2) {
-            runCatching {
+            val _ = runCatching {
                 context.contentResolver.takePersistableUriPermission(
                     uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )

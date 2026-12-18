@@ -129,7 +129,7 @@ object DsSession {
 
     fun requestStop() {
         if (!isActive) return
-        runCatching { EmuCoreDsNative.nativeRequestStop() }
+        val _ = runCatching { EmuCoreDsNative.nativeRequestStop() }
     }
 
     @Synchronized
@@ -143,12 +143,12 @@ object DsSession {
             }
             isActive = false
             isPaused = false
-            runCatching { EmuCoreDsNative.nativeSecondarySurfaceDestroyed() }
-            runCatching { EmuCoreDsNative.nativeSurfaceDestroyed() }
+            val _ = runCatching { EmuCoreDsNative.nativeSecondarySurfaceDestroyed() }
+            val _ = runCatching { EmuCoreDsNative.nativeSurfaceDestroyed() }
             surface = null
             secondarySurface = null
         }
-        runCatching { EmuCoreDsNative.nativeStop() }
+        val _ = runCatching { EmuCoreDsNative.nativeStop() }
         stateDirectory = null
         keyMask = 0xFFF
         appliedCheats = emptyList()
@@ -160,9 +160,9 @@ object DsSession {
             this.secondarySurface = validSurface
             if (!isActive) return
             if (validSurface != null) {
-                runCatching { EmuCoreDsNative.nativeSecondarySurfaceChanged(validSurface) }
+                val _ = runCatching { EmuCoreDsNative.nativeSecondarySurfaceChanged(validSurface) }
             } else {
-                runCatching { EmuCoreDsNative.nativeSecondarySurfaceDestroyed() }
+                val _ = runCatching { EmuCoreDsNative.nativeSecondarySurfaceDestroyed() }
             }
         }
     }
@@ -307,9 +307,9 @@ object DsSession {
             this.surface = validSurface
             if (!isActive) return
             if (validSurface != null) {
-                runCatching { EmuCoreDsNative.nativeSurfaceChanged(validSurface) }
+                val _ = runCatching { EmuCoreDsNative.nativeSurfaceChanged(validSurface) }
             } else {
-                runCatching { EmuCoreDsNative.nativeSurfaceDestroyed() }
+                val _ = runCatching { EmuCoreDsNative.nativeSurfaceDestroyed() }
             }
         }
     }
@@ -336,7 +336,7 @@ object DsSession {
         val path = statePath(slot) ?: return false
         File(path).parentFile?.mkdirs()
         if (!EmuCoreDsNative.nativeSaveState(path)) return false
-        runCatching {
+        val _ = runCatching {
             val metadata = JSONObject()
                 .put("gamePath", stateGamePath ?: "")
                 .put("title", stateGameTitle)

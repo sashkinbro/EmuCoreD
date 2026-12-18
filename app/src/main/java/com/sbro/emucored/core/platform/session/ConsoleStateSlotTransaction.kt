@@ -91,10 +91,12 @@ object ConsoleStateSlotTransaction {
                     cleanup(p)
                     true
                 } catch (error: Exception) {
-                    if (prepared) runCatching {
-                        if (!replaceExisting && !statePublished) cleanup(p) else recoverLocked(p)
+                    if (prepared) {
+                        val _ = runCatching {
+                            if (!replaceExisting && !statePublished) cleanup(p) else recoverLocked(p)
+                        }
                     }
-                    runCatching { onFailure(error) }
+                    val _ = runCatching { onFailure(error) }
                     false
                 } finally {
                     if (!p.journal.exists()) {

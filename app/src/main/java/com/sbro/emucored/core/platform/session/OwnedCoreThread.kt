@@ -47,7 +47,7 @@ internal class OwnedCoreThread(
         stopLocked()
         val lane = Executors.newSingleThreadExecutor { runnable ->
             Thread({
-                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY) }
+                val _ = runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY) }
                 runnable.run()
             }, name)
         }.asCoroutineDispatcher()
@@ -157,7 +157,7 @@ internal class OwnedCoreThread(
     private fun closeOwned() {
         if (!closeRequired) return
         closeRequired = false
-        runCatching(close)
+        val _ = runCatching(close)
     }
 
     private fun releaseLane() {

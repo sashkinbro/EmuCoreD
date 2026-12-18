@@ -932,7 +932,7 @@ private fun CheatToggleCard(
                 if(!supported)Text(stringResource(R.string.cheat_format_unsupported),style=MaterialTheme.typography.bodySmall,
                     color=MaterialTheme.colorScheme.onSurfaceVariant)
                 block.sourceUrl?.takeIf{it.startsWith("https://")}?.let { source ->
-                    TextButton(onClick={runCatching{links.openUri(source)}}){Text(stringResource(R.string.content_source))}
+                    TextButton(onClick={val _ = runCatching{links.openUri(source)}}){Text(stringResource(R.string.content_source))}
                 }
             }
             Switch(

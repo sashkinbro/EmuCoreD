@@ -123,7 +123,7 @@ internal object CoreConfig {
         // Start from the core's own default file so nothing is lost when the
         // user has never opened the settings screen.
         if (!configFile.isFile) {
-            runCatching { EmuCoreNative.createConfigFile() }
+            val _ = runCatching { EmuCoreNative.createConfigFile() }
         }
         val existing = runCatching {
             if (configFile.isFile) configFile.readText() else ""
@@ -216,13 +216,13 @@ internal object CoreConfig {
         }
 
         val merged = mergeSectionValues(existing, overrides)
-        runCatching {
+        val _ = runCatching {
             configDir.mkdirs()
             configFile.writeText(merged)
             // Older builds wrote an unused copy in the user root; drop it.
             File(root, CONFIG_FILE_NAME).takeIf { it.isFile }?.delete()
         }
-        runCatching { EmuCoreNative.reloadSettings() }
+        val _ = runCatching { EmuCoreNative.reloadSettings() }
         setShaderChain(values.shaderChainEnabled, values.shaderChainPreset)
     }
 

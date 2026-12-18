@@ -45,7 +45,7 @@ internal class GuestFrameRateSampler(
         val cutoff = nowMillis - windowMillis
         while (observations.size > 1) {
             val iterator = observations.iterator()
-            iterator.next()
+            val _ = iterator.next()
             if (iterator.next().time > cutoff) break
             observations.removeFirst()
         }
@@ -54,7 +54,7 @@ internal class GuestFrameRateSampler(
         val first = observations.first
         val beforeCutoff = if (first.time < cutoff) {
             val iterator = observations.iterator()
-            iterator.next()
+            val _ = iterator.next()
             val next = iterator.next()
             (next.frames - first.frames).toDouble() * (cutoff - first.time) / (next.time - first.time)
         } else 0.0

@@ -220,7 +220,7 @@ internal object CoreRuntime {
         }
 
         val thread = Thread({
-            runCatching {
+            val _ = runCatching {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
             }
             try {
@@ -261,7 +261,7 @@ internal object CoreRuntime {
         if (!booted) {
             Log.e(TAG, "Timed out waiting for the core to start")
             _failure.value = RuntimeFailure("core_boot_timeout")
-            runCatching { EmuCoreNative.stopEmulation() }
+            val _ = runCatching { EmuCoreNative.stopEmulation() }
             starting = false
             joinSessionThread(2_000L)
             return@withLock false
@@ -503,7 +503,7 @@ internal object CoreRuntime {
             return
         }
         if (!running) return
-        runCatching {
+        val _ = runCatching {
             EmuCoreNative.onTouchEvent(
                 if (pressed) scaledX else 0f,
                 if (pressed) scaledY else 0f,
@@ -526,7 +526,7 @@ internal object CoreRuntime {
             return
         }
         if (!running) return
-        runCatching { EmuCoreNative.onTouchMoved(x, y) }
+        val _ = runCatching { EmuCoreNative.onTouchMoved(x, y) }
     }
 
     fun onPrimaryTouchUp() {
@@ -535,7 +535,7 @@ internal object CoreRuntime {
             return
         }
         if (!running) return
-        runCatching { EmuCoreNative.onTouchEvent(0f, 0f, false) }
+        val _ = runCatching { EmuCoreNative.onTouchEvent(0f, 0f, false) }
     }
 
     internal fun replayAdditionalInput() {
@@ -566,7 +566,7 @@ internal object CoreRuntime {
             val mask = 1 shl bit
             if (changed and mask == 0) return@forEach
             val pressed = desired and mask == 0
-            runCatching {
+            val _ = runCatching {
                 EmuCoreNative.onGamePadEvent(
                     EmuCoreNative.TOUCHSCREEN_DEVICE,
                     button,
@@ -583,7 +583,7 @@ internal object CoreRuntime {
         val applied = appliedPadAnalog.getAndSet(port, desired)
         if (desired == applied) return
         val (lx, ly, rx, ry) = unpackAnalog(desired)
-        runCatching {
+        val _ = runCatching {
             EmuCoreNative.onGamePadMoveEvent(
                 EmuCoreNative.TOUCHSCREEN_DEVICE,
                 EmuCoreNative.ButtonType.STICK_LEFT,
@@ -672,7 +672,7 @@ internal object CoreRuntime {
 
     fun reloadCheats() {
         if (pendingCheatTitleId != 0L) {
-            runCatching { CheatEngine.loadCheatFile(pendingCheatTitleId) }
+            val _ = runCatching { CheatEngine.loadCheatFile(pendingCheatTitleId) }
         }
     }
 
@@ -683,7 +683,7 @@ internal object CoreRuntime {
     fun saveCoreCheats() {
         val titleId = EmuCoreNative.getRunningTitleId()
         if (titleId == 0L) return
-        runCatching { CheatEngine.saveCheatFile(titleId) }
+        val _ = runCatching { CheatEngine.saveCheatFile(titleId) }
     }
 
     // ---------------------------------------------------------------------
@@ -707,7 +707,7 @@ internal object CoreRuntime {
         }
         // 0 normal, 1 fast forward, 2 rewind (the core has no rewind).
         if (!running) return
-        runCatching {
+        val _ = runCatching {
             if (mode == 1) EmuCoreNative.setTemporaryFrameLimit(multiplier * 100.0)
             else EmuCoreNative.disableTemporaryFrameLimit()
         }
@@ -770,7 +770,7 @@ internal object CoreRuntime {
 
     fun setCoreUserDirectory(path: String?) {
         if (path.isNullOrBlank()) return
-        runCatching { EmuCoreNative.setUserDirectory(path) }
+        val _ = runCatching { EmuCoreNative.setUserDirectory(path) }
     }
 
     fun setFrameSkip(frames: Int) {
@@ -784,7 +784,7 @@ internal object CoreRuntime {
     private fun joinSessionThread(timeoutMs: Long) {
         val thread = sessionThread ?: return
         if (thread === Thread.currentThread()) return
-        runCatching { thread.join(timeoutMs) }
+        val _ = runCatching { thread.join(timeoutMs) }
         if (!thread.isAlive) {
             synchronized(sessionLock) {
                 if (sessionThread === thread) sessionThread = null

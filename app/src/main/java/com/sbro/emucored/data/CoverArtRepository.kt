@@ -137,7 +137,7 @@ class CoverArtRepository(context: Context) {
         preferredFiles.filter(File::exists).forEach { file ->
             if (!isUsableCoverFile(file)) {
                 Log.w(TAG, "Removing invalid cached cover: ${file.absolutePath}")
-                runCatching { file.delete() }
+                val _ = runCatching { file.delete() }
             }
         }
         val found = preferredFiles.firstOrNull(::isUsableCoverFile)
@@ -417,7 +417,7 @@ class CoverArtRepository(context: Context) {
      * transient network failures only for a few hours.
      */
     private fun recordMiss(missFile: File, permanent: Boolean) {
-        runCatching {
+        val _ = runCatching {
             missFile.parentFile?.mkdirs()
             missFile.writeText(
                 (if (permanent) "404" else "transient") + " at ${System.currentTimeMillis()}"
@@ -539,7 +539,7 @@ class CoverArtRepository(context: Context) {
                     }
                 } else if (entry.isDirectory) {
                     // Remove only now-empty cache subdirectories; the two cache roots remain available.
-                    runCatching { entry.delete() }
+                    val _ = runCatching { entry.delete() }
                 }
             }
         }

@@ -104,8 +104,8 @@ object N3dsGameMetadataReader {
         }
 
         override fun close() {
-            runCatching { file?.close() }
-            runCatching { descriptor?.close() }
+            val _ = runCatching { file?.close() }
+            val _ = runCatching { descriptor?.close() }
         }
     }
 
@@ -381,7 +381,7 @@ object N3dsGameMetadataReader {
                 ?: return null
             val length = runCatching { descriptor.statSize }.getOrDefault(-1L)
             if (length <= 0L) {
-                runCatching { descriptor.close() }
+                val _ = runCatching { descriptor.close() }
                 return null
             }
             return ImageHandle(length, null, descriptor)

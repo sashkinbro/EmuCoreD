@@ -612,7 +612,7 @@ private fun SecondaryScreenSurface(
             if (touchActive.value) {
                 touchActive.value = false
                 if (EmuCoreNative.isLoaded) {
-                    runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
+                    val _ = runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
                 }
             }
         }
@@ -647,13 +647,13 @@ private fun SecondaryScreenSurface(
                         if (touchActive.value) {
                             touchActive.value = false
                             if (EmuCoreNative.isLoaded) {
-                                runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
+                                val _ = runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
                             }
                         }
                         EmulatorBridge.onSecondarySurfaceDestroyed(holder.value)
                         holder.value?.let { surface ->
                             holder.value = null
-                            runCatching { surface.release() }
+                            val _ = runCatching { surface.release() }
                         }
                         return true
                     }

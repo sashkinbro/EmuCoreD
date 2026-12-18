@@ -345,7 +345,7 @@ object EmulatorBridge {
                     // leaving the user on a misleading screen.
                     NativeApp.logCrashBreadcrumb("image failed to mount; aborting launch")
                     Log.w(TAG, "Image could not be mounted; aborting $pathType launch")
-                    runCatching { NativeApp.shutdown() }
+                    val _ = runCatching { NativeApp.shutdown() }
                     result = false
                 }
                 isVmActive = NativeApp.hasOwnedVm()
@@ -653,8 +653,8 @@ object EmulatorBridge {
             try {
                 val success = NativeApp.loadStateFromSlot(slot)
                 if (success) {
-                    runCatching { rebindSurface() }
-                    runCatching { NativeApp.resume() }
+                    val _ = runCatching { rebindSurface() }
+                    val _ = runCatching { NativeApp.resume() }
                 }
                 success
             } catch (_: Exception) {
@@ -853,7 +853,7 @@ object EmulatorBridge {
         }
         // Publish the window synchronously so a session that is already
         // booting can hand it to the core before System::Init blocks.
-        runCatching { NativeApp.rememberSurface(surface, width, height) }
+        val _ = runCatching { NativeApp.rememberSurface(surface, width, height) }
         DsSession.setSurface(surface)
         if (DsSession.isActive) return
         NativeApp.setCrashContextString("emu_surface_state", "changed")
@@ -997,7 +997,7 @@ object EmulatorBridge {
         if (DsSession.isActive) return
         NativeApp.setCrashContextString("emu_surface_state", "destroyed")
         NativeApp.logCrashBreadcrumb("surfaceDestroyed")
-        runCatching { NativeApp.pause() }
+        val _ = runCatching { NativeApp.pause() }
         Log.i(TAG, "onSurfaceDestroyed: pause done, releasing the core surface")
         // Android invalidates the BufferQueue as soon as this callback returns.
         // Detach the window synchronously so it cannot keep presenting to an

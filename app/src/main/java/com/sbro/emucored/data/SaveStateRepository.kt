@@ -312,8 +312,8 @@ class SaveStateRepository(private val context: Context) {
             File(entry.absolutePath).takeIf(File::exists)?.delete() == true
         }.getOrDefault(false)
         if (deleted) {
-            runCatching { File("${entry.absolutePath}.png").delete() }
-            runCatching { File("${entry.absolutePath}.json").delete() }
+            val _ = runCatching { File("${entry.absolutePath}.png").delete() }
+            val _ = runCatching { File("${entry.absolutePath}.json").delete() }
         }
         return deleted
     }
@@ -437,7 +437,7 @@ class SaveStateRepository(private val context: Context) {
 
     fun discardImport(preview: SaveStateImportPreview?) {
         val path = preview?.stagedFilePath ?: return
-        runCatching {
+        val _ = runCatching {
             val file = File(path).canonicalFile
             if (file.parentFile == importCacheDir().canonicalFile) file.delete()
         }

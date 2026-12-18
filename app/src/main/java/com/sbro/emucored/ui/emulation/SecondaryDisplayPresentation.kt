@@ -162,9 +162,9 @@ internal class SecondaryDisplayPresentation(
         activeTouchNds = false
         if (!hadActive) return
         if (wasNds) {
-            runCatching { DsSession.touch(0, 0, false) }
+            val _ = runCatching { DsSession.touch(0, 0, false) }
         } else if (EmuCoreNative.isLoaded) {
-            runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
+            val _ = runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
         }
     }
 
@@ -377,7 +377,7 @@ internal fun ExternalSecondaryDisplayHost(
                 presentation = created
             }.onFailure { error ->
                 Log.w(TAG, "Failed to show SecondaryDisplayPresentation on display ${display.displayId}", error)
-                runCatching { created.dismiss() }
+                val _ = runCatching { created.dismiss() }
                 activePresentation = null
                 presentation = null
                 currentFailureCallback()
@@ -388,7 +388,7 @@ internal fun ExternalSecondaryDisplayHost(
             val current = activePresentation ?: return
             activePresentation = null
             presentation = null
-            runCatching {
+            val _ = runCatching {
                 current.releaseActiveTouch()
                 current.dismiss()
             }

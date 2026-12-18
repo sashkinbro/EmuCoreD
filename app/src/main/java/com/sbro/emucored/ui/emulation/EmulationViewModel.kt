@@ -1022,7 +1022,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private fun syncCachedPlayTimeInBackground(forceCloud: Boolean = true) {
         val app = getApplication<Application>() as EmuCoreDApp
         app.applicationScope.launch {
-            runCatching { syncPendingPlayTime(forceCloud = forceCloud) }
+            val _ = runCatching { syncPendingPlayTime(forceCloud = forceCloud) }
         }
     }
 
@@ -1197,7 +1197,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         cancelPendingStart = false
         pausedForBackground = false
         if (pendingPlayTimeSyncMs > 0L) {
-            runCatching {
+            val _ = runCatching {
                 kotlinx.coroutines.runBlocking(Dispatchers.IO) {
                     cachePendingPlayTime()
                 }
@@ -1529,7 +1529,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 syncNativePerformanceOverlayState(_uiState.value)
                 syncGamepadRuntimeSettings(_uiState.value)
                 // Button remaps follow the game: its own profile, else its console's, else the global one.
-                runCatching {
+                val _ = runCatching {
                     com.sbro.emucored.data.InputRemapRepository(getApplication())
                         .activateGame(activePerGameKey(), _uiState.value.gamePlatform.console.id)
                 }
@@ -1805,7 +1805,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 providedKeys = emptySet()
             )
             val updated = base.withKeyboardMouseSettings(settings)
-            runCatching {
+            val _ = runCatching {
                 withContext(Dispatchers.IO) {
                     if (settings == null && updated.providedKeys?.isEmpty() == true) {
                         perGameSettingsRepository.delete(gameKey)
@@ -4179,7 +4179,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             cachePendingPlayTime()
 
             if (shouldAutoSave) {
-                runCatching {
+                val _ = runCatching {
                     saveAutoSaveSlot(
                         allowWhileMenu = true,
                         allowPaused = true,
@@ -4384,7 +4384,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         NativeApp.setPerformanceMetricsEnabled(visible = false, detailed = false)
         if ((_uiState.value.isRunning || _uiState.value.isStarting) && !isShuttingDown) {
             EmulatorBridge.resetKeyStatus()
-            runCatching {
+            val _ = runCatching {
                 kotlinx.coroutines.runBlocking(Dispatchers.IO) {
                     EmulatorBridge.shutdown()
                 }
