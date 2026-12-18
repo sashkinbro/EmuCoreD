@@ -85,6 +85,10 @@ import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -110,7 +114,6 @@ import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SettingsSuggest
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StayPrimaryPortrait
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -3820,6 +3823,7 @@ private fun DrawerItemEditorRow(
 }
 
 private fun drawerItemIcon(item: DrawerItemId): ImageVector = when (item) {
+    // The same icons as the drawer itself, so the list to customise it matches what it shows.
     DrawerItemId.LIBRARY -> Icons.Rounded.Home
     DrawerItemId.CATALOG_SEARCH -> Icons.Rounded.Search
     DrawerItemId.HUB -> Icons.Rounded.Newspaper
@@ -3827,14 +3831,15 @@ private fun drawerItemIcon(item: DrawerItemId): ImageVector = when (item) {
     DrawerItemId.GAME_SETTINGS -> Icons.Rounded.Tune
     DrawerItemId.DATA_TRANSFER -> Icons.Rounded.SwapVert
     DrawerItemId.RESET_SETTINGS -> Icons.Rounded.Restore
-    DrawerItemId.MEMORY_CARDS, DrawerItemId.SUPPORTED_FORMATS -> Icons.Rounded.Memory
-    DrawerItemId.TEXTURE_MANAGER -> Icons.Rounded.FolderOpen
-    DrawerItemId.CHEAT_MANAGER -> Icons.Rounded.SportsEsports
+    DrawerItemId.MEMORY_CARDS -> Icons.Rounded.Memory
+    DrawerItemId.SUPPORTED_FORMATS -> Icons.Rounded.Description
+    DrawerItemId.TEXTURE_MANAGER -> Icons.Rounded.FolderZip
+    DrawerItemId.CHEAT_MANAGER -> Icons.Rounded.Code
     DrawerItemId.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents
     DrawerItemId.PROFILE -> Icons.Rounded.Person
     DrawerItemId.PLAY_TIME -> Icons.Rounded.Timer
     DrawerItemId.SAVE_STATES -> Icons.Rounded.Save
-    DrawerItemId.APP_SETTINGS -> Icons.Rounded.SettingsSuggest
+    DrawerItemId.APP_SETTINGS -> Icons.Rounded.Settings
     DrawerItemId.FEEDBACK -> Icons.Rounded.RateReview
     DrawerItemId.DISCORD -> Icons.Rounded.Forum
 }
