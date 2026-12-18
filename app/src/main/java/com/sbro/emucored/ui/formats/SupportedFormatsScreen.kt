@@ -75,9 +75,11 @@ fun SupportedFormatsScreen(
         ) {
             FormatsTopBar(topInset = topInset, onBackClick = onBackClick)
 
-            // The scrolling console tabs own their horizontal content padding;
-            // keeping them full-bleed lets the chips scroll to the screen edge.
-            ConsoleSelector(selected = selectedConsole, onSelected = { selectedConsole = it })
+            // Capped to the same column as the cards, so on a tablet the console chips start where the
+            // cards start instead of at the screen edge; on a phone the column is the full width anyway.
+            Box(modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
+                ConsoleSelector(selected = selectedConsole, onSelected = { selectedConsole = it })
+            }
 
             // Capped like the other content screens, so on a tablet the cards sit in the middle.
             Column(
