@@ -103,6 +103,7 @@ import androidx.compose.material3.OutlinedTextField
 import com.sbro.emucored.ui.common.SyncedSlider
 import androidx.compose.material3.SliderDefaults
 import com.sbro.emucored.ui.theme.style.Surface
+import com.sbro.emucored.ui.theme.style.themePattern
 import com.sbro.emucored.ui.theme.style.Switch
 import androidx.compose.material3.Text
 import com.sbro.emucored.ui.theme.style.TextButton
@@ -5385,7 +5386,8 @@ private fun GameMenuLayoutHost(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth(0.94f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .themePattern(neonShape(24.dp)),
                     shape = neonShape(24.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
@@ -5427,7 +5429,8 @@ private fun GameMenuLayoutHost(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth(0.96f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .themePattern(neonShapeCorners(topStart = 30.dp, topEnd = 30.dp, bottomStart = 18.dp, bottomEnd = 18.dp)),
                     shape = neonShapeCorners(topStart = 30.dp, topEnd = 30.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f)),
@@ -5475,7 +5478,8 @@ private fun GameMenuLayoutHost(
                             .widthIn(
                                 min = 300.dp,
                                 max = if (compactForNds) 420.dp else 352.dp
-                            ),
+                            )
+                            .themePattern(neonShape(18.dp)),
                     shape = neonShape(18.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
@@ -5519,7 +5523,7 @@ private fun GameMenuContentSurface(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.themePattern(shape),
         shape = shape,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
@@ -5569,9 +5573,11 @@ private fun GameMenuVerticalNavigation(
     onSelectTab: (EmulationMenuTab) -> Unit,
     onClose: () -> Unit
 ) {
+    val railShape = if (showLabels) neonShapeCorners(topStart = 24.dp, bottomStart = 24.dp) else neonShape(24.dp)
     Surface(
-        modifier = modifier,
-        shape = if (showLabels) neonShapeCorners(topStart = 24.dp, bottomStart = 24.dp) else neonShape(24.dp),
+        // Inside the dashboard panel (with labels) the panel's own pattern already covers the rail.
+        modifier = if (showLabels) modifier else modifier.themePattern(railShape),
+        shape = railShape,
         color = if (showLabels) {
             MaterialTheme.colorScheme.surfaceContainerLow
         } else {
