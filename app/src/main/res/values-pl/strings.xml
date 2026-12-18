@@ -472,9 +472,6 @@
     <string name="onboarding_page_2_subtitle">Graj w ulubione gry Nintendo z zaawansowanymi opcjami graficznymi, konfigurowalnym sterowaniem i optymalizacją wydajności.</string>
     <string name="onboarding_page_3_title">Buduj okładki i Twoją Bibliotekę Gier (Biblioteka)</string>
     <string name="onboarding_page_3_subtitle">Zbuduj własną bibliotekę gier z pięknymi okładkami, szczegółowymi informacjami i szybkim dostępem do ulubionych.</string>
-    <string name="onboarding_page_1_short">Twoja biblioteka i launcher Nintendo – gotowe na każdym ekranie.</string>
-    <string name="onboarding_page_2_short">Ostra grafika HD, własne sterowanie, płynna gra.</string>
-    <string name="onboarding_page_3_short">Okładki, szczegóły i ulubione – wszystko w jednym miejscu.</string>
     <string name="onboarding_page_4_title">Gotowy?</string>
     <string name="onboarding_page_4_subtitle">Wybierz foldery z grami oraz miejsce przechowywania danych emulatora, aby rozpocząć.</string>
     <string name="onboarding_profile_title">Wybierz początkowy profil emulacji wydajności z optymalnym dla układu Android ujęciem na klatki.</string>
