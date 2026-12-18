@@ -1,5 +1,6 @@
 # EmuCoreD
 
+[![Get EmuCoreD on Google Play](https://img.shields.io/badge/Google_Play-Get%20it%20on%20Google%20Play-414141?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.sbro.emucored)
 [![Support EmuCoreD on Patreon](https://img.shields.io/badge/Patreon-Support%20EmuCoreD-ff424d?logo=patreon&logoColor=white)](https://www.patreon.com/c/emucore/membership)
 [![Join the EmuCoreD Discord](https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.com/invite/c5EBeNRpz2)
 [![Website](https://img.shields.io/badge/Website-emucored.web.app-1f6feb?logo=googlechrome&logoColor=white)](https://emucored.web.app/)
@@ -171,6 +172,7 @@ EmuCoreD is independent of Nintendo, Azahar, Citra, melonDS, Mupen64Plus-Next, D
 
 If you want to support ongoing development:
 
+- Google Play: [Get EmuCoreD](https://play.google.com/store/apps/details?id=com.sbro.emucored)
 - Website: [https://emucored.web.app/](https://emucored.web.app/)
 - Patreon: [https://www.patreon.com/c/emucore/membership](https://www.patreon.com/c/emucore/membership)
 - Discord: [https://discord.com/invite/c5EBeNRpz2](https://discord.com/invite/c5EBeNRpz2)
