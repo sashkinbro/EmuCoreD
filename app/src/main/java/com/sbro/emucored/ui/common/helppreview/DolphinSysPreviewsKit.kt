@@ -35,17 +35,17 @@ internal object Dsk {
     const val GPU_C = 0xFF4E9DFF.toInt()
     const val DSP_C = AMBER
 
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val fill = TonedPaint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    val stroke = TonedPaint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
-    val dash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val dash = TonedPaint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val text = TonedPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textAlign = Paint.Align.CENTER
         fontFeatureSettings = "tnum"
