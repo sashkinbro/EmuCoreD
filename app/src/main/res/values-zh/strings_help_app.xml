@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="help_app_language">设置 EmuCoreD 界面的语言。“系統預設”在支持时使用手机的语言。游戏本身的语言不会改变。</string>
+    <string name="help_app_language">设置 EmuCoreD 界面的语言。“系统默认”在支持时使用手机的语言。游戏本身的语言不会改变。</string>
     <string name="help_app_ui_sound_volume">设置此声音相对于应用中其他声音的音量。它叠加在设备的媒体音量之上，因此可以让音乐保持轻柔，同时让点击声依然清晰。</string>
     <string name="help_app_ra_enabled">将支持的游戏连接到 RetroAchievements：游玩时会记录成就、排行榜和丰富状态。请先登录 RetroAchievements 帐户；关闭后将停止所有记录。</string>
     <string name="help_app_ra_hardcore">按严格规则游玩：读取即时存档、作弊码和减慢游戏速度都会被禁止，作为回报，成就按硬核计算，成绩会提交到排行榜。在游戏运行时开启需要重置游戏。</string>
