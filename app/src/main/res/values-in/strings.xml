@@ -454,6 +454,9 @@
     <string name="onboarding_page_2_subtitle">Mainkan game Nintendo favorit dengan opsi grafis lanjutan, kontrol yang dapat disesuaikan, dan optimasi performa.</string>
     <string name="onboarding_page_3_title">Pustaka Game Anda</string>
     <string name="onboarding_page_3_subtitle">Bangun pustaka pribadi dengan sampul indah, informasi rinci, dan akses cepat ke favorit.</string>
+    <string name="onboarding_page_1_short">Perpustakaan dan peluncur Nintendo Anda, siap di layar apa pun.</string>
+    <string name="onboarding_page_2_short">Grafis HD tajam, kontrol sendiri, permainan lancar.</string>
+    <string name="onboarding_page_3_short">Sampul, detail, dan favorit, semuanya di satu tempat.</string>
     <string name="onboarding_page_4_title">Siap Bermain</string>
     <string name="onboarding_page_4_subtitle">Pilih folder game dan lokasi data emulator untuk memulai.</string>
     <string name="onboarding_profile_title">Pilih profil awal Anda</string>

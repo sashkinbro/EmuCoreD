@@ -234,6 +234,9 @@
     <string name="onboarding_page_2_subtitle">Profitez de vos jeux Nintendo préférés avec des options graphiques avancées, des commandes personnalisables et des optimisations.</string>
     <string name="onboarding_page_3_title">Votre bibliothèque de jeux</string>
     <string name="onboarding_page_3_subtitle">Créez votre bibliothèque personnelle avec de belles jaquettes, des informations détaillées et un accès rapide aux favoris.</string>
+    <string name="onboarding_page_1_short">Votre bibliothèque et lanceur Nintendo, prêts sur tous les écrans.</string>
+    <string name="onboarding_page_2_short">Des graphismes HD nets, vos propres commandes, un jeu fluide.</string>
+    <string name="onboarding_page_3_short">Jaquettes, détails et favoris, tout au même endroit.</string>
     <string name="onboarding_page_4_title">Prêt à jouer</string>
     <string name="onboarding_page_4_subtitle">Choisissez vos dossiers de jeux et l\'emplacement des données de l\'émulateur pour commencer.</string>
     <string name="onboarding_title">Préparez-vous à jouer</string>
