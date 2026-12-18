@@ -4181,7 +4181,7 @@ internal val LocalSettingsHorizontalPadding = androidx.compose.runtime.staticCom
  */
 @Composable
 internal fun settingsRowHorizontalPadding(): Dp =
-    LocalSettingsHorizontalPadding.current.let { if (it == 0.dp) it else 16.dp }
+    LocalSettingsHorizontalPadding.current.let { if (it == 0.dp) it else com.sbro.emucored.ui.common.LocalSettingItemInset.current }
 
 /**
  * Extra inset that horizontal option rows should bleed past their container.
@@ -4635,7 +4635,7 @@ private fun GamepadBindingRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = com.sbro.emucored.ui.common.LocalSettingItemInset.current)
             .gamepadFocusableCard(
                 shape = shape,
                 interactionSource = interactionSource,
