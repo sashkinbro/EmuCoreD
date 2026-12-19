@@ -329,6 +329,7 @@ private fun getOrCreateRemoteImageCacheFile(context: android.content.Context, ur
                 connection.readTimeout = 12_000
                 connection.instanceFollowRedirects = true
                 if (connection.responseCode !in 200..299) {
+                    Log.w("GameCoverArt", "Remote image HTTP ${connection.responseCode} for $candidateUrl")
                     if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) receivedNotFound = true
                     return@runCatching null
                 }

@@ -378,14 +378,15 @@ class PlayerProfileRepository(context: Context) {
             } else {
                 null
             }
-        } catch (_: GetCredentialCancellationException) {
+        } catch (e: GetCredentialCancellationException) {
+            Log.w(TAG, "Credential Manager sign-in cancelled: type=${e.type}, message=${e.errorMessage}", e)
             return
         } catch (e: GetCredentialException) {
-            Log.w("PlayerProfileRepository", "Credential Manager sign-in failed, using browser flow", e)
+            Log.w(TAG, "Credential Manager sign-in failed, using browser flow", e)
             null
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            Log.w("PlayerProfileRepository", "Credential Manager sign-in failed, using browser flow", e)
+            Log.w(TAG, "Credential Manager sign-in failed, using browser flow", e)
             null
         }
 
@@ -494,7 +495,7 @@ class PlayerProfileRepository(context: Context) {
                     put(GAME_SESSIONS, existingGame.longValue(GAME_SESSIONS) + entry.sessionCount)
                     put(GAME_LAST_PLAYED_AT_MS, entry.lastPlayedAtMs)
                     entry.serial?.takeIf { it.isNotBlank() }?.let { put(GAME_SERIAL, it.take(MAX_SERIAL_LENGTH)) }
-                    buildShareableCoverPath(entry.coverArtPath, entry.serial, platform)?.let { put(GAME_COVER_ART_PATH, it.take(MAX_COVER_PATH_LENGTH)) }
+                    buildShareableCoverPath(entry.coverArtPath, entry.serial, cleanTitle, platform)?.let { put(GAME_COVER_ART_PATH, it.take(MAX_COVER_PATH_LENGTH)) }
                 }
                 existingGames[gameKey] = nextGame
                 changedGames[gameKey] = nextGame
@@ -922,7 +923,7 @@ class PlayerProfileRepository(context: Context) {
             gameKey = gameKey,
             title = title,
             serial = serial,
-            coverArtPath = resolveReadableCoverPath(map.stringValue(GAME_COVER_ART_PATH), serial, platform),
+            coverArtPath = resolveReadableCoverPath(map.stringValue(GAME_COVER_ART_PATH), serial, title, platform),
             totalPlayTimeMs = map.longValue(GAME_TOTAL_MS),
             sessions = map.longValue(GAME_SESSIONS).toInt(),
             lastPlayedAtMs = map.longValue(GAME_LAST_PLAYED_AT_MS).takeIf { it > 0L },
@@ -1011,22 +1012,32 @@ class PlayerProfileRepository(context: Context) {
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestampMs))
     }
 
-    private fun buildShareableCoverPath(coverArtPath: String?, serial: String?, platform: GamePlatform?): String? {
+    private fun buildShareableCoverPath(
+        coverArtPath: String?,
+        serial: String?,
+        title: String?,
+        platform: GamePlatform?
+    ): String? {
         val cover = coverArtPath?.trim().orEmpty()
         return when {
             cover.startsWith("http://") || cover.startsWith("https://") -> cover
-            else -> platform?.let { coverArtRepository.buildPublicCoverUrl(serial, platform = it) }
+            else -> platform?.let { coverArtRepository.buildPublicCoverUrl(serial, title = title, platform = it) }
         }
     }
 
-    private fun resolveReadableCoverPath(coverArtPath: String, serial: String?, platform: GamePlatform?): String? {
+    private fun resolveReadableCoverPath(
+        coverArtPath: String,
+        serial: String?,
+        title: String?,
+        platform: GamePlatform?
+    ): String? {
         val cover = coverArtPath.trim()
         return when {
-            cover.isBlank() -> platform?.let { coverArtRepository.buildPublicCoverUrl(serial, platform = it) }
+            cover.isBlank() -> platform?.let { coverArtRepository.buildPublicCoverUrl(serial, title = title, platform = it) }
             cover.startsWith("http://") || cover.startsWith("https://") -> cover
             cover.startsWith("content://") -> cover
             File(cover).exists() -> cover
-            else -> platform?.let { coverArtRepository.buildPublicCoverUrl(serial, platform = it) }
+            else -> platform?.let { coverArtRepository.buildPublicCoverUrl(serial, title = title, platform = it) }
         }
     }
 

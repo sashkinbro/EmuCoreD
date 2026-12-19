@@ -188,7 +188,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     fun signInWithGoogle(activity: Activity) {
         runAuthAction {
             repository.signInWithGoogle(activity)
-            "profile_signed_in"
+            if (repository.hasSignedInUser()) "profile_signed_in" else null
         }
     }
 
@@ -621,7 +621,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun runAuthAction(action: suspend () -> String) {
+    private fun runAuthAction(action: suspend () -> String?) {
         viewModelScope.launch {
             _uiState.update { it.copy(isAuthLoading = true, messageKey = null, errorMessage = null) }
             runCatching { action() }

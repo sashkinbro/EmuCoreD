@@ -24,7 +24,9 @@ class CoverIndexRepository(private val context: Context) {
         val discIds = titles.mapNotNull { it?.takeIf { hint -> hint.startsWith(DISC_ID_PREFIX) }?.removePrefix(DISC_ID_PREFIX) }
         val names = titles.filterNot { it != null && it.startsWith(DISC_ID_PREFIX) }
         val id = discIds.firstNotNullOfOrNull { loaded.identities.resolve(it, null, platform) }
-            ?: names.firstNotNullOfOrNull { loaded.identities.resolve(serial, it, platform) } ?: return null
+            ?: (if (names.isEmpty()) loaded.identities.resolve(serial, null, platform)
+                else names.firstNotNullOfOrNull { loaded.identities.resolve(serial, it, platform) })
+            ?: return null
         val game = loaded.index.optJSONObject("games")?.optJSONObject(id) ?: return null
         val asset = selectAsset(game, platform, threeDimensional, darkTheme, id) ?: return null
         val source = game.optString("source_url").takeIf { IGDB_SOURCE.matches(it) }.orEmpty()
