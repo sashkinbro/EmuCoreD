@@ -71,6 +71,14 @@ object DocumentPathResolver {
         return null
     }
 
+    /** A plain path the app may not read itself can still lie in a granted folder: then its document is returned. */
+    fun openablePath(context: Context, path: String): String {
+        if (path.startsWith("content://") || path.startsWith("file://")) return path
+        val local = File(path.removePrefix("!"))
+        if (local.canRead()) return path
+        return findAccessibleTreeUriForRawPath(context, local.path)?.toString() ?: path
+    }
+
     /** Launchers often pass /sdcard/..., while a granted folder is known by the real storage path. */
     internal fun withoutStorageAlias(path: String, storage: String): String {
         val alias = STORAGE_ALIASES.firstOrNull { path == it || path.startsWith("$it/") } ?: return path

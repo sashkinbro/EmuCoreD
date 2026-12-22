@@ -6,6 +6,7 @@ import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.ConsoleImageAccess
 import com.sbro.emucored.core.ConsoleImageParts
 import com.sbro.emucored.core.CoreRuntime
+import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.platform.CoreId
 import org.json.JSONObject
 import java.io.File
@@ -50,13 +51,15 @@ object AdditionalConsoleSession {
         pad.reset()
         sticks.reset()
         try {
-            val nativeContent = launch.platform.core == CoreId.DOLPHIN &&
-                launch.launchPath.startsWith("content://") &&
+            val document = if (launch.platform.core == CoreId.DOLPHIN &&
                 !ConsoleImageParts.isMultipart(launch.sourceDisplayName)
-            if (nativeContent) {
+            ) DocumentPathResolver.openablePath(launch.context, launch.launchPath).takeIf { it.startsWith("content://") }
+            else null
+            if (document != null) {
                 // Dolphin owns SAF access through its Android file layer. Keeping
                 // the document URI preserves the grant and avoids a multi-GB copy.
                 image = null
+                request = launch.copy(launchPath = document)
             } else {
                 val prepared = ConsoleImageAccess.prepare(
                     launch.context,
