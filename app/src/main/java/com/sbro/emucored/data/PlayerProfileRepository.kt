@@ -27,6 +27,8 @@ import com.sbro.emucored.R
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import java.security.MessageDigest
@@ -138,6 +140,7 @@ class PlayerProfileRepository(context: Context) {
     private val auth = FirebaseAuth.getInstance()
     private val firestore = FirebaseFirestore.getInstance()
     private val coverArtRepository = CoverArtRepository(appContext)
+    private val gameStatsRepository = GameStatsRepository(appContext)
 
     fun observeAuthState(): Flow<PlayerAccount?> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -463,6 +466,15 @@ class PlayerProfileRepository(context: Context) {
                 )
             }
         if (validEntries.isEmpty()) return
+        val communityGames = withContext(Dispatchers.IO) {
+            validEntries.mapNotNull { (gameKey, entry) ->
+                runCatching {
+                    gameStatsRepository.identify(gameKey, entry.serial, entry.title,
+                        entry.platform ?: resolveProfilePlatform(entry.serial, entry.gamePath))
+                }.getOrNull()?.let { gameKey to it }
+            }.toMap()
+        }
+        val pendingStats = ArrayList<GameStatsDelta>(validEntries.size)
 
         val latestEntry = validEntries.maxBy { it.second.lastPlayedAtMs }.second
         val latestTitle = latestEntry.title.ifBlank { latestEntry.gamePath.orEmpty().substringAfterLast('/').substringBeforeLast('.') }
@@ -479,6 +491,8 @@ class PlayerProfileRepository(context: Context) {
         }
 
         firestore.runTransaction { transaction ->
+            // The transaction body can run again after a conflict.
+            pendingStats.clear()
             val snapshot = transaction.get(userRef)
             val activitySnapshots = activityRefs.mapValues { (_, reference) -> transaction.get(reference) }
             val existingGames = snapshot.getGamesMap().toMutableMap()
@@ -496,9 +510,24 @@ class PlayerProfileRepository(context: Context) {
                     put(GAME_LAST_PLAYED_AT_MS, entry.lastPlayedAtMs)
                     entry.serial?.takeIf { it.isNotBlank() }?.let { put(GAME_SERIAL, it.take(MAX_SERIAL_LENGTH)) }
                     buildShareableCoverPath(entry.coverArtPath, entry.serial, cleanTitle, platform)?.let { put(GAME_COVER_ART_PATH, it.take(MAX_COVER_PATH_LENGTH)) }
+                    if (gameKey in communityGames || existingGame[GAME_COMMUNITY_COUNTED] == true) {
+                        put(GAME_COMMUNITY_COUNTED, true)
+                    }
                 }
                 existingGames[gameKey] = nextGame
                 changedGames[gameKey] = nextGame
+                communityGames[gameKey]?.let { game ->
+                    pendingStats += GameStatsDelta(
+                        key = game.key,
+                        serial = entry.serial,
+                        title = game.title,
+                        platform = game.platform,
+                        durationMs = entry.durationMs,
+                        sessions = entry.sessionCount,
+                        lastPlayedAtMs = entry.lastPlayedAtMs,
+                        firstPlay = existingGame[GAME_COMMUNITY_COUNTED] != true
+                    )
+                }
             }
 
             val totalPlayTimeMs = (snapshot.getLong(FIELD_TOTAL_PLAY_TIME_MS) ?: 0L) + validEntries.sumOf { it.second.durationMs }
@@ -593,6 +622,11 @@ class PlayerProfileRepository(context: Context) {
                 )
             }
         }.await()
+        // Community game stats are additive and must never make play-time persistence fail.
+        if (pendingStats.isNotEmpty()) {
+            runCatching { gameStatsRepository.recordDeltas(pendingStats) }
+                .onFailure { error -> Log.w(TAG, "Community game stats sync failed", error) }
+        }
         // Achievement sync is additive and must never make play-time persistence fail.
         val _ = runCatching { EmuAchievementRepository(appContext).evaluateCurrentProfile() }
     }
@@ -1129,5 +1163,7 @@ class PlayerProfileRepository(context: Context) {
         private const val GAME_LAST_PLAYED_AT_MS = "lp"
         private const val GAME_SERIAL = "s"
         private const val GAME_COVER_ART_PATH = "c"
+        /** Set once this player was added to the game's community player count. */
+        private const val GAME_COMMUNITY_COUNTED = "cs"
     }
 }

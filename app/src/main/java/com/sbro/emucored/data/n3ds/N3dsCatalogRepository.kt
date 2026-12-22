@@ -157,6 +157,15 @@ class N3dsCatalogRepository(private val context: Context) {
     }
 
     /** Platform metadata for the shared cover index, loaded once with that index. */
+    fun getTitle(igdbId: Long): String? {
+        if (!ensureDatabaseReady()) return null
+        val db = getDatabase() ?: return null
+        return runCatching {
+            db.rawQuery("SELECT name FROM games WHERE igdb_id = ? LIMIT 1", arrayOf(igdbId.toString()))
+                .use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        }.getOrNull()
+    }
+
     internal fun coverPlatforms(): Map<String, com.sbro.emucored.data.GamePlatform>? {
         if (!ensureDatabaseReady()) return null
         val db = getDatabase() ?: return null

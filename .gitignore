@@ -91,6 +91,8 @@ compile_commands.json
 firebase.json
 firestore.rules
 firestore.indexes.json
+/functions/
+/firebase-tests/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
