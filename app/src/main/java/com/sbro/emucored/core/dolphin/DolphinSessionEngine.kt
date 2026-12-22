@@ -98,7 +98,11 @@ class DolphinSessionEngine : CoreSessionEngine {
                 val options = request.options.toSortedMap()
                 check(com.sbro.emucored.core.GpuDriverRuntime.configureDolphin(request.context, request.platform,
                     request.identityPath, options["graphics_backend"].orEmpty().let { it.isEmpty() || it == "vulkan" }))
-                DolphinNative.surface(surface, width, height)
+                // attachSurface delivers later changes itself (starting is set). The lock and the check
+                // keep this thread from handing Dolphin a surface the UI has just destroyed.
+                synchronized(surfaceLock) {
+                    DolphinNative.surface(surface?.takeIf { it.isValid }, width, height)
+                }
                 val result = DolphinNative.start(request.launchPath, request.userDirectory.absolutePath,
                     sys.absolutePath, wii, request.startPaused, options.keys.toTypedArray(), options.values.toTypedArray())
                 ownsRuntime = result == 0
@@ -147,7 +151,9 @@ class DolphinSessionEngine : CoreSessionEngine {
             }
         }
     }
-    override fun attachSurface(surface: Surface?, width: Int, height: Int) {
+    private val surfaceLock = Any()
+
+    override fun attachSurface(surface: Surface?, width: Int, height: Int) = synchronized(surfaceLock) {
         this.surface = surface
         this.width = width.coerceAtLeast(0)
         this.height = height.coerceAtLeast(0)
@@ -165,8 +171,11 @@ class DolphinSessionEngine : CoreSessionEngine {
         val control = if (wii) wiiButton(button, profile == "classic") else gameCubeButton(button)
         if (control >= 0) DolphinNative.control(player, control, value)
         // Digital shoulder presses also fully depress the corresponding analog trigger.
-        if (!wii && button in arrayOf(EngineButton.L, EngineButton.R, EngineButton.L2, EngineButton.R2))
-            DolphinNative.control(player, if (button == EngineButton.L || button == EngineButton.L2) 12 else 13, value)
+        if (!wii) when (button) {
+            EngineButton.L, EngineButton.L2 -> DolphinNative.control(player, 12, value)
+            EngineButton.R, EngineButton.R2 -> DolphinNative.control(player, 13, value)
+            else -> Unit
+        }
         if (wii && profile == "classic" && (button == EngineButton.L || button == EngineButton.R))
             DolphinNative.control(player, if (button == EngineButton.L) 50 else 51, value)
     }
@@ -175,17 +184,11 @@ class DolphinSessionEngine : CoreSessionEngine {
     }
     private fun setOwnedAnalog(player: Int, x: Float, y: Float, secondary: Boolean): Boolean {
         if (player !in 0..3 || !x.isFinite() || !y.isFinite()) return false
-        val control = when {
-            !wii -> if (secondary) 16 else 14
-            profile == "classic" -> if (secondary) 54 else 52
-            secondary -> 29 // Wii remote pointer; primary stick is the Nunchuk.
-            profile == "nunchuk" -> 33
-            else -> return false
-        }
-        DolphinNative.control(player, control, x.coerceIn(-1f, 1f).toDouble())
-        // The shared pad bridge already sends positive-up Y, which GameCube expects.
-        val vertical = if (wii) -y else y
-        DolphinNative.control(player, control + 1, vertical.coerceIn(-1f, 1f).toDouble())
+        val control = stickControl(wii, profile, secondary)
+        if (control < 0) return false
+        // The shared pad bridge already sends positive-up Y, which every Dolphin stick expects.
+        // The native side fits the value to the stick's gate in one call.
+        DolphinNative.stick(player, control, x.coerceIn(-1f, 1f).toDouble(), y.coerceIn(-1f, 1f).toDouble())
         return true
     }
     override fun setTouch(x: Int, y: Int, pressed: Boolean): Boolean = owned(false) {
@@ -194,9 +197,9 @@ class DolphinSessionEngine : CoreSessionEngine {
     private var touchPressedA = false
     private fun setOwnedTouch(x: Int, y: Int, pressed: Boolean): Boolean {
         if (!wii || profile == "classic" || width <= 0 || height <= 0) return false
-        DolphinNative.control(0, 29, (2.0 * x / width - 1.0).coerceIn(-1.0, 1.0))
-        DolphinNative.control(0, 30, (1.0 - 2.0 * y / height).coerceIn(-1.0, 1.0))
         if (pressed) {
+            // A release carries no position: the pointer stays where the finger left it.
+            DolphinNative.pointer(0, 2.0 * x / width - 1.0, 1.0 - 2.0 * y / height)
             touchPressedA = true
             DolphinNative.control(0, 18, 1.0)
         } else if (touchPressedA) {
@@ -243,6 +246,9 @@ class DolphinSessionEngine : CoreSessionEngine {
         private val systemDataLock = Any()
         private fun installSystemData(context: Context): File = synchronized(systemDataLock) {
             val root = File(context.noBackupFilesDir, "dolphin-sys-e1d35f666")
+            // Each Dolphin update left its previous 15 MB, 3000 file copy behind.
+            context.noBackupFilesDir.listFiles { file -> file.isDirectory && file.name.startsWith("dolphin-sys-") && file != root }
+                ?.forEach { it.deleteRecursively() }
             val marker = File(root, ".ready")
             if (!marker.isFile) {
                 fun copy(path: String, target: File) {
@@ -272,6 +278,14 @@ class DolphinSessionEngine : CoreSessionEngine {
             if(values.size!=4)return null
             val platform=runCatching{ConsolePlatform.valueOf(values[0])}.getOrNull()?:return null
             return GameIdentity(platform,values[1],values[2].toIntOrNull(),values[3].takeIf{it.isNotBlank()})
+        }
+        /** Dolphin's X control of a stick (Y is the next one), or -1 when this controller has no such stick. */
+        internal fun stickControl(wii: Boolean, profile: String, secondary: Boolean): Int = when {
+            !wii -> if (secondary) 16 else 14
+            profile == "classic" -> if (secondary) 54 else 52
+            secondary -> 29 // Wii remote pointer; the primary stick is the Nunchuk.
+            profile == "nunchuk" -> 33
+            else -> -1
         }
         internal fun gameCubeButton(button: EngineButton): Int = when (button) {
             EngineButton.A -> 0; EngineButton.B -> 1; EngineButton.X -> 2; EngineButton.Y -> 3

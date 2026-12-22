@@ -4,6 +4,7 @@
 #include <android/log.h>
 #include "../../core-common/typed_cheats.h"
 #include "../../core-common/android_adpf.h"
+#include "../../core-common/frame_rate_hint.h"
 #include <android/native_window_jni.h>
 #include <algorithm>
 #include <array>
@@ -28,6 +29,7 @@
 #include "Common/MsgHandler.h"
 #include "Common/WindowSystemInfo.h"
 #include "Core/Boot/Boot.h"
+#include "AudioCommon/AudioCommon.h"
 #include "Core/ActionReplay.h"
 #include "Core/GeckoCode.h"
 #include "Core/Boot/DolReader.h"
@@ -41,6 +43,7 @@
 #include "Core/DolphinAnalytics.h"
 #include "Core/Host.h"
 #include "Core/HW/GCPad.h"
+#include "Core/HW/SI/SI_Device.h"
 #include "Core/HW/VideoInterface.h"
 #include "Core/HW/Wiimote.h"
 #include "Core/HW/WiimoteEmu/WiimoteEmu.h"
@@ -59,6 +62,7 @@
 #include "VideoCommon/VideoConfig.h"
 #include "VideoCommon/VideoEvents.h"
 #ifdef HAS_VULKAN
+#include "VideoBackends/Vulkan/ObjectCache.h"
 #include "VideoBackends/Vulkan/VulkanContext.h"
 #endif
 #include "jni/AndroidCommon/AndroidCommon.h"
@@ -80,6 +84,10 @@ struct Runtime {
   std::atomic<long long> unique_frames{0};
   std::atomic<double> target_refresh{0};
   std::atomic<unsigned> output_width{0}, output_height{0};
+  // The picture inside the surface (without black bars), as fractions of the surface.
+  std::atomic<double> picture_left{0}, picture_top{0}, picture_right{1}, picture_bottom{1};
+  std::atomic<unsigned> joined{1};  // bit per player whose controller is plugged in
+  std::atomic<bool> jobs_pending{false};
   std::atomic<int> backend{0};
   int start_result = -1;
   ANativeWindow* surface = nullptr;
@@ -161,11 +169,12 @@ void StartResult(int code) {
   runtime.start_result = code;
   runtime.changed.notify_all();
 }
-bool Alert(const char*, const char*, bool, Common::MsgType) {
+bool Alert(const char*, const char*, bool, Common::MsgType style) {
   // Engine errors are returned as stable codes; upstream English dialogs never
-  // become app UI. Reject prompts which would require a user decision.
+  // become app UI. Only a real question is declined: for warnings the answer means
+  // "ignore and continue", and Dolphin's ASSERT kills the process on a "no".
   runtime.alert = true;
-  return false;
+  return style != Common::MsgType::Question;
 }
 std::string OptionKey(std::string key) {
   if (key.starts_with("dolphin.")) key.erase(0, 8);
@@ -348,6 +357,9 @@ bool Option(std::string key, const std::string& value, bool boot) {
   auto guard = std::make_shared<SyncCallGuard>(call);
   Core::RunOnCPUThread(Core::System::GetInstance(), [binding, value, call, guard] {
     binding->write(value, false);
+    // The stream keeps its own volume and is told about a change only here.
+    if (binding->key == "volume" || binding->key == "audio_enabled")
+      AudioCommon::UpdateSoundStream(Core::System::GetInstance());
     AsyncRequests::GetInstance()->PushBlockingEvent([] { CheckForConfigChanges(); });
     call->complete(binding->read() == value);
   });
@@ -394,6 +406,31 @@ void SyncAdpf(AdpfHostState& host, bool running) {
   host = {true, cpu, gpu, target};
 }
 
+// A window forgets its frame rate hint when it is replaced, so both parts are compared.
+struct FrameRateState {
+  ANativeWindow* window = nullptr;
+  double rate = 0;
+};
+void SyncFrameRate(FrameRateState& state, bool running) {
+  if (!running) return;
+  const double rate = runtime.target_refresh.load() * Config::Get(Config::MAIN_EMULATION_SPEED);
+  std::lock_guard lock(runtime.mutex);
+  if (!runtime.presented_surface || (state.window == runtime.presented_surface && std::abs(state.rate - rate) < 0.01)) return;
+  emucored::SetWindowFrameRate(runtime.presented_surface, rate);
+  state = {runtime.presented_surface, rate};
+}
+
+// Players 2-4 are plugged in by their first press, like a real controller. Games would
+// otherwise see either no second pad (GameCube) or four remotes in every game (Wii).
+void JoinPlayer(int player) {
+  const unsigned bit = 1u << player;
+  if (runtime.joined.fetch_or(bit) & bit) return;
+  Post([player] {
+    if (runtime.wii) Config::SetBase(Config::GetInfoForWiimoteSource(player), WiimoteSource::Emulated);
+    else Config::SetBase(Config::GetInfoForSIDevice(player), SerialInterface::SIDEVICE_GC_CONTROLLER);
+  });
+}
+
 void ApplySurface() {
   ANativeWindow* next_window = nullptr;
   ANativeWindow* prev_window = nullptr;
@@ -402,7 +439,10 @@ void ApplySurface() {
   bool user_paused = false;
   {
     std::lock_guard lock(runtime.mutex);
-    active = runtime.active && g_presenter != nullptr;
+    const auto state = Core::GetState(Core::System::GetInstance());
+    // The presenter is destroyed by the emulation thread once the core starts stopping.
+    active = runtime.active && g_presenter != nullptr &&
+             (state == Core::State::Running || state == Core::State::Paused);
     next_window = runtime.surface;
     if (next_window) ANativeWindow_acquire(next_window);
     seq = runtime.surface_seq;
@@ -415,7 +455,15 @@ void ApplySurface() {
   auto& system = Core::System::GetInstance();
   if (!next_window && Core::GetState(system) == Core::State::Running)
     Core::SetState(system, Core::State::Paused);
-  g_presenter->ChangeSurface(next_window);
+#ifdef HAS_VULKAN
+  // Android may kill the app in the background, and Dolphin saves this cache only on exit.
+  if (!next_window && runtime.backend == 1)
+    AsyncRequests::GetInstance()->PushEvent([] {
+      if (Vulkan::g_object_cache) Vulkan::g_object_cache->SavePipelineCache();
+    });
+#endif
+  // Rotation and resizing keep the window; only its swap chain has to follow.
+  if (!next_window || next_window != runtime.presented_surface) g_presenter->ChangeSurface(next_window);
   g_presenter->ResizeSurface();
   if (next_window && !user_paused && Core::GetState(system) == Core::State::Paused)
     Core::SetState(system, Core::State::Running);
@@ -488,6 +536,10 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   runtime.target_refresh = 0;
   runtime.output_width = 0;
   runtime.output_height = 0;
+  runtime.picture_left = runtime.picture_top = 0;
+  runtime.picture_right = runtime.picture_bottom = 1;
+  runtime.joined = 1;
+  runtime.jobs_pending = false;
   runtime.backend = 0;
   runtime.alert = false;
   runtime.cpu_tid = 0;
@@ -515,13 +567,18 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   Config::SetBase(Config::GFX_SHOW_FPS, false);
   Config::SetBase(Config::GFX_DRIVER_LIB_NAME, runtime.gpu_driver_name);
   Config::SetBase(Config::MAIN_OSD_MESSAGES, false);
+  // The app counts play time itself; this would rewrite an INI file every 30 seconds.
+  Config::SetBase(Config::MAIN_TIME_TRACKING, false);
   for (const auto& [key, value] : options) {
     if (!Option(key, value, true)) {
       UICommon::Shutdown(); runtime.initialized = false; StartResult(6); return;
     }
   }
-  for (int i = 0; i < 4; ++i)
-    Config::SetBase(Config::GetInfoForWiimoteSource(i), wii ? WiimoteSource::Emulated : WiimoteSource::None);
+  for (int i = 0; i < 4; ++i) {
+    Config::SetBase(Config::GetInfoForWiimoteSource(i), wii && i == 0 ? WiimoteSource::Emulated : WiimoteSource::None);
+    Config::SetBase(Config::GetInfoForSIDevice(i),
+                    i == 0 ? SerialInterface::SIDEVICE_GC_CONTROLLER : SerialInterface::SIDEVICE_NONE);
+  }
   VideoBackendBase::ActivateBackend(Config::Get(Config::MAIN_GFX_BACKEND));
   UICommon::InitControllers(WindowSystemInfo(WindowSystemType::Android, nullptr, nullptr, nullptr));
   {
@@ -545,6 +602,16 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
     runtime.unique_frames = info.frame_count;
     runtime.output_width = info.frame_buffer_width;
     runtime.output_height = info.frame_buffer_height;
+    if (g_presenter) {
+      const double width = g_presenter->GetBackbufferWidth(), height = g_presenter->GetBackbufferHeight();
+      const auto& picture = g_presenter->GetTargetRectangle();
+      if (width > 0 && height > 0 && picture.GetWidth() > 0 && picture.GetHeight() > 0) {
+        runtime.picture_left = picture.left / width;
+        runtime.picture_right = picture.right / width;
+        runtime.picture_top = picture.top / height;
+        runtime.picture_bottom = picture.bottom / height;
+      }
+    }
   });
   auto refresh_hook = GetVideoEvents().vi_end_field_event.Register([] {
     runtime.target_refresh = Core::System::GetInstance().GetVideoInterface().GetTargetRefreshRate();
@@ -611,12 +678,16 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   }
   StartResult(booted ? 0 : (runtime.stop ? 5 : unsupported_hardware_option ? 6 : 3));
   AdpfHostState adpf;
+  FrameRateState frame_rate;
   while (runtime.active && Core::IsRunning(system) && !runtime.stop) {
     DrainCommands();
+    runtime.jobs_pending = false;
     Core::HostDispatchJobs(system);
-    SyncAdpf(adpf, Core::GetState(system) == Core::State::Running);
+    const bool guest_running = Core::GetState(system) == Core::State::Running;
+    SyncAdpf(adpf, guest_running);
+    SyncFrameRate(frame_rate, guest_running);
     std::unique_lock lock(runtime.mutex);
-    runtime.changed.wait_for(lock, 8ms, [] { return !runtime.commands.empty() || runtime.stop; });
+    runtime.changed.wait_for(lock, 8ms, [] { return !runtime.commands.empty() || runtime.jobs_pending || runtime.stop; });
   }
   {
     std::lock_guard lock(runtime.mutex);
@@ -660,6 +731,7 @@ void Host_Message(HostMessageID id) {
   {
     std::lock_guard lock(runtime.mutex);
     if (id == HostMessageID::WMUserStop) runtime.stop = true;
+    if (id == HostMessageID::WMUserJobDispatch) runtime.jobs_pending = true;
   }
   runtime.changed.notify_all();
 }
@@ -785,9 +857,49 @@ JNIEXPORT void JNICALL JNI_METHOD(surface)(JNIEnv* env, jobject, jobject surface
 }
 JNIEXPORT void JNICALL JNI_METHOD(control)(JNIEnv*, jobject, jint player, jint control, jdouble value) {
   if (!runtime.active || player < 0 || player > 3 || control < 0 || control >= ciface::Touch::NUMBER_OF_CONTROLS) return;
+  if (value != 0) JoinPlayer(player);
   const auto lock = ControllerEmu::EmulatedController::GetStateLock();
   if (runtime.active)
     ciface::Touch::SetControlState(player, static_cast<ciface::Touch::ControlID>(control), std::clamp(double(value), -1., 1.));
+}
+// Both axes of the stick whose X control is given, Y positive up. Input overriders bypass the
+// controller's calibration, so the octagonal gate of the real stick is applied here: without it
+// a full push reads 127 where the hardware gives about 100.
+JNIEXPORT void JNICALL JNI_METHOD(stick)(JNIEnv*, jobject, jint player, jint control, jdouble x, jdouble y) {
+  namespace Touch = ciface::Touch;
+  if (!runtime.active || player < 0 || player > 3 || !std::isfinite(x) || !std::isfinite(y)) return;
+  const bool gated = control == Touch::GCPAD_MAIN_STICK_X || control == Touch::GCPAD_C_STICK_X ||
+                     control == Touch::NUNCHUK_STICK_X || control == Touch::CLASSIC_LEFT_STICK_X ||
+                     control == Touch::CLASSIC_RIGHT_STICK_X;
+  if (!gated && control != Touch::WIIMOTE_IR_X) return;
+  // Half-way out, so that an idle pad with a drifting stick does not join.
+  if (std::hypot(x, y) > .5) JoinPlayer(player);
+  const auto lock = ControllerEmu::EmulatedController::GetStateLock();
+  if (!runtime.active) return;
+  if (gated) {
+    const double length = std::hypot(x, y);
+    if (length > 1.) { x /= length; y /= length; }
+    const double gate = Touch::GetGateRadiusAtAngle(player, static_cast<Touch::ControlID>(control), std::atan2(y, x));
+    if (gate > 0. && gate <= 1.) { x *= gate; y *= gate; }
+  }
+  Touch::SetControlState(player, static_cast<Touch::ControlID>(control), std::clamp(double(x), -1., 1.));
+  Touch::SetControlState(player, static_cast<Touch::ControlID>(control + 1), std::clamp(double(y), -1., 1.));
+}
+// Remote pointer from a touch on the surface, both axes -1..1 with Y positive up. The game draws
+// inside black bars on most phones, and the pointer has to land where the finger is in the picture.
+JNIEXPORT void JNICALL JNI_METHOD(pointer)(JNIEnv*, jobject, jint player, jdouble x, jdouble y) {
+  namespace Touch = ciface::Touch;
+  if (!runtime.active || player < 0 || player > 3 || !std::isfinite(x) || !std::isfinite(y)) return;
+  const double left = runtime.picture_left, right = runtime.picture_right;
+  const double top = runtime.picture_top, bottom = runtime.picture_bottom;
+  double across = (x + 1.) / 2., down = (1. - y) / 2.;
+  if (right > left) across = (across - left) / (right - left);
+  if (bottom > top) down = (down - top) / (bottom - top);
+  JoinPlayer(player);
+  const auto lock = ControllerEmu::EmulatedController::GetStateLock();
+  if (!runtime.active) return;
+  Touch::SetControlState(player, Touch::WIIMOTE_IR_X, std::clamp(across * 2. - 1., -1., 1.));
+  Touch::SetControlState(player, Touch::WIIMOTE_IR_Y, std::clamp(1. - down * 2., -1., 1.));
 }
 JNIEXPORT jboolean JNICALL JNI_METHOD(speed)(JNIEnv*, jobject, jfloat speed) {
   if (!std::isfinite(speed) || speed < .1f || speed > 4.f) return false;

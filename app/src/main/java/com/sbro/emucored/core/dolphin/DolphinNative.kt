@@ -18,6 +18,10 @@ internal object DolphinNative {
     external fun pause(paused: Boolean): Boolean
     external fun surface(surface: Surface?, width: Int, height: Int)
     external fun control(player: Int, control: Int, value: Double)
+    /** Both axes of one stick, positive up; [control] is its X axis. Values are fitted to the stick's gate. */
+    external fun stick(player: Int, control: Int, x: Double, y: Double)
+    /** Wii Remote pointer in surface space, -1..1 with positive up; the picture's borders are taken out. */
+    external fun pointer(player: Int, x: Double, y: Double)
     external fun speed(multiplier: Float): Boolean
     external fun state(path: String, save: Boolean): Boolean
     external fun option(key: String, value: String): Boolean

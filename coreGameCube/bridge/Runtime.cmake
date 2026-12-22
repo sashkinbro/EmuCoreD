@@ -17,17 +17,26 @@ set_property(TARGET androidcommon PROPERTY SOURCES "${BRIDGE_DIR}/AndroidService
 
 # The public upstream state API queues work and has no completion result. Extend
 # a build-local copy so our JNI reports completed disk I/O and actual load status.
+include("${CMAKE_CURRENT_LIST_DIR}/../../core-common/diagnostics.cmake")
 file(READ "${CMAKE_SOURCE_DIR}/Source/Core/Core/State.cpp" state_source)
-string(REPLACE "static void LoadAsFromCore(Core::System& system, std::string filename)"
-  "static bool LoadAsFromCore(Core::System& system, std::string filename)" state_source "${state_source}")
-string(REPLACE "if (s_on_after_load_callback)\n    s_on_after_load_callback();\n}"
-  "if (s_on_after_load_callback)\n    s_on_after_load_callback();\n  return loaded_successfully;\n}" state_source "${state_source}")
+emucored_replace_checked(state_source "static void LoadAsFromCore(Core::System& system, std::string filename)"
+  "static bool LoadAsFromCore(Core::System& system, std::string filename)")
+emucored_replace_checked(state_source "if (s_on_after_load_callback)\n    s_on_after_load_callback();\n}"
+  "if (s_on_after_load_callback)\n    s_on_after_load_callback();\n  return loaded_successfully;\n}")
+emucored_replace_checked(state_source "static void CompressAndDumpState("
+  "static std::atomic<bool> s_emucored_dump_ok{false};\nstatic void CompressAndDumpState(")
+emucored_replace_checked(state_source "  if (!f.IsGood())\n    Core::DisplayMessage(\"Failed to write state file\", 2000);\n"
+  "  bool written = f.IsGood();\n  if (!written)\n    Core::DisplayMessage(\"Failed to write state file\", 2000);\n")
+emucored_replace_checked(state_source "  if (!f.Close())\n    Core::DisplayMessage(\"Failed to close state file\", 2000);\n"
+  "  if (!f.Close())\n  {\n    written = false;\n    Core::DisplayMessage(\"Failed to close state file\", 2000);\n  }\n")
+emucored_replace_checked(state_source "    const std::filesystem::path temp_path(StringToPath(filename));\n"
+  "    s_emucored_dump_ok = written;\n    const std::filesystem::path temp_path(StringToPath(filename));\n")
 # Re-run the copy when either input changes; otherwise the build keeps a stale
 # EmuCoreDState.cpp after edits to the completion code.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   "${CMAKE_SOURCE_DIR}/Source/Core/Core/State.cpp" "${BRIDGE_DIR}/StateCompletion.inc")
 file(READ "${BRIDGE_DIR}/StateCompletion.inc" state_extension)
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDState.cpp" "${state_source}\n${state_extension}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDState.cpp" "#include <atomic>\n${state_source}\n${state_extension}")
 target_sources(core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDState.cpp")
 
 add_library(emucored_dolphin SHARED "${BRIDGE_DIR}/DolphinRuntime.cpp"

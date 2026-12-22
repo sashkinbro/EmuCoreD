@@ -21,7 +21,8 @@ internal object GpuDriverRuntime {
         File(root, "FileRedirect").mkdirs()
         val extracted = File(root, "Extracted").toPath()
         if (Files.isSymbolicLink(extracted)) Files.delete(extracted)
-        else if (Files.exists(extracted)) return false
+        // A real folder here (from an old build) would otherwise block every GameCube and Wii launch.
+        else if (Files.exists(extracted) && !extracted.toFile().deleteRecursively()) return false
         if (library != null) Files.createSymbolicLink(extracted, library.parentFile!!.toPath())
         return DolphinNative.configureGpuDriver(root.absolutePath, context.applicationInfo.nativeLibraryDir + "/",
             library?.name.orEmpty())
