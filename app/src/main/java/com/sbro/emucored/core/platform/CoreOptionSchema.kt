@@ -22,6 +22,7 @@ object CoreOptionSchema {
     private val frame = listOf(filter, audio,
         option("aspect_ratio", SettingsCategory.Graphics, "auto", "auto", "pixel", "4:3", "16:9"),
         toggle("rewind", SettingsCategory.Emulation, false))
+    private val runAhead = option("run_ahead_frames", SettingsCategory.Emulation, "OFF", "OFF", "1", "2", "3", "4")
     private val handheldAudio = listOf(
         option("highpass_filter", SettingsCategory.Audio, "accurate", "off", "accurate", "remove_dc"),
         CoreOptionDefinition("interference_volume", SettingsCategory.Audio, "0", (0..100).map(Int::toString))
@@ -98,15 +99,15 @@ object CoreOptionSchema {
             option("wii_motion", SettingsCategory.Controls, "shake", "off", "shake", "tilt"),
             toggle("wii_speaker", SettingsCategory.Audio, restart = true)
         )
-        ConsolePlatform.GBA -> frame + listOf(
+        ConsolePlatform.GBA -> frame + runAhead + listOf(
             CoreOptionDefinition("frameskip", SettingsCategory.Emulation, "0", (0..10).map(Int::toString)),
             CoreOptionDefinition("volume", SettingsCategory.Audio, "100", (0..100).map(Int::toString)),
             option("idle_optimization", SettingsCategory.Emulation, "detect", "detect", "remove", "ignore"),
             toggle("allow_opposing_directions", SettingsCategory.Controls, default = false)
         )
-        ConsolePlatform.GB -> frame + handheldAudio + option("palette", SettingsCategory.Graphics, "dmg", "dmg", "grey", "pocket", "light")
-        ConsolePlatform.GBC -> frame + handheldAudio + toggle("color_correction", SettingsCategory.Graphics)
-        ConsolePlatform.NES -> frame + toggle("unlimited_sprites", SettingsCategory.Graphics, default = false)
+        ConsolePlatform.GB -> frame + runAhead + handheldAudio + option("palette", SettingsCategory.Graphics, "dmg", "dmg", "grey", "pocket", "light")
+        ConsolePlatform.GBC -> frame + runAhead + handheldAudio + toggle("color_correction", SettingsCategory.Graphics)
+        ConsolePlatform.NES -> frame + runAhead + toggle("unlimited_sprites", SettingsCategory.Graphics, default = false)
         ConsolePlatform.SNES -> frame + listOf(
             option("bsnes_ppu_fast", SettingsCategory.Emulation, "ON", "ON", "OFF", restart = true),
             option("bsnes_dsp_fast", SettingsCategory.Audio, "ON", "ON", "OFF", restart = true),

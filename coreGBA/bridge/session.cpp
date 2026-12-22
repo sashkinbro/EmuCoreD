@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "android_output.h"
 #include "rewind_buffer.h"
+#include "run_ahead.h"
 #include <mgba-util/audio-buffer.h>
 #include <mgba-util/vfs.h>
 #include <mgba/core/config.h>
@@ -29,6 +30,12 @@ struct Session {
   AndroidOutput output;
   Rewinder rewind;
   std::vector<uint8_t> rewindState;
+  RunAhead runAhead;
+  mCore *scout = nullptr; // plays the frames shown ahead
+  std::vector<uint8_t> present;
+  std::vector<TypedCheatInput> cheats;
+  std::string path;
+  std::vector<int16_t> samples;
   AudioRateStream avStream;
   RumbleMotor rumble;
   mCore *core = nullptr;
@@ -50,10 +57,14 @@ struct Session {
   }
   ~Session() {
     flushSave();
-    if (core) {
-      mCoreConfigDeinit(&core->config);
-      core->deinit(core);
-    }
+    close(scout);
+    close(core);
+  }
+  static void close(mCore *&core) {
+    if (!core) return;
+    mCoreConfigDeinit(&core->config);
+    core->deinit(core);
+    core = nullptr;
   }
   void flushSave() {
     if (core && batteryReady && saveFile) {
@@ -73,9 +84,8 @@ struct Session {
 static bool (*allowBatteryInitialization)(Session *) = nullptr;
 #endif
 #define JNI(name) Java_com_sbro_emucored_core_gba_MgbaSessionEngine_##name
-static bool replaceCheats(Session* s,const std::vector<TypedCheatInput>& codes) {
-  if(!s || !s->core)return false;
-  auto* device=s->core->cheatDevice(s->core); if(!device)return false;
+static bool installCheats(mCore* core,const std::vector<TypedCheatInput>& codes) {
+  auto* device=core->cheatDevice(core); if(!device)return false;
   std::vector<mCheatSet*> staged;
   auto discard=[&] {for(auto* set:staged)mCheatSetDeinit(set);};
   for(const auto& block:codes) {
@@ -94,6 +104,29 @@ static bool replaceCheats(Session* s,const std::vector<TypedCheatInput>& codes) 
   for(auto* set:staged){set->enabled=true;mCheatAddSet(device,set);}
   return true;
 }
+static bool replaceCheats(Session* s,const std::vector<TypedCheatInput>& codes) {
+  if(!s || !s->core || !installCheats(s->core,codes))return false;
+  s->cheats=codes;
+  if(s->scout)installCheats(s->scout,codes);
+  return true;
+}
+/// A console with the game in it, drawing into [pixels]; not started yet.
+static mCore *openGame(const std::string &path, uint32_t *pixels) {
+  mCore *core = GBACoreCreate();
+  if (!core || !core->init(core)) return nullptr;
+  mCoreInitConfig(core, nullptr);
+  core->opts.useBios = false;
+  core->opts.skipBios = true;
+  auto *f = VFileOpen(path.c_str(), O_RDONLY);
+  if (!f || !core->isROM(f) || !core->loadROM(core, f)) {
+    if (f) f->close(f);
+    Session::close(core);
+    return nullptr;
+  }
+  core->setVideoBuffer(core, pixels, 240);
+  core->setAudioBufferSize(core, 8192);
+  return core;
+}
 extern "C" JNIEXPORT jboolean JNICALL JNI(nativeCheats)(JNIEnv* env,jobject,jlong handle,jobjectArray formats,jobjectArray codes) {
   std::vector<TypedCheatInput> inputs; return typedCheatInputs(env,formats,codes,inputs) && replaceCheats(reinterpret_cast<Session*>(handle),inputs);
 }
@@ -108,24 +141,12 @@ static Session *createSession(const std::string &path,
   s->battery = battery;
   s->output.guestRate = 59.72750057;
   s->rom = hashBytes(bytes.data(), bytes.size());
-  s->core = GBACoreCreate();
-  if (!s->core || !s->core->init(s->core)) {
-    s->core = nullptr;
+  s->path = path;
+  s->core = openGame(path, s->pixels.data());
+  if (!s->core) {
     delete s;
     return 0;
   }
-  mCoreInitConfig(s->core, nullptr);
-  s->core->opts.useBios = false;
-  s->core->opts.skipBios = true;
-  auto *f = VFileOpen(path.c_str(), O_RDONLY);
-  if (!f || !s->core->isROM(f) || !s->core->loadROM(s->core, f)) {
-    if (f)
-      f->close(f);
-    delete s;
-    return 0;
-  }
-  s->core->setVideoBuffer(s->core, s->pixels.data(), 240);
-  s->core->setAudioBufferSize(s->core, 8192);
   s->avStream.session = s;
   s->avStream.av.audioRateChanged = [](mAVStream *av, unsigned rate) {
     auto *holder = reinterpret_cast<Session::AudioRateStream *>(av);
@@ -177,6 +198,33 @@ extern "C" JNIEXPORT void JNICALL JNI(nativeDestroy)(JNIEnv *, jobject,
                                                      jlong h) {
   delete (Session *)h;
 }
+/// Draws the picture [frames] later. A second copy of the console plays them: a state of this core does
+/// not bring back every detail, and the game itself must not notice that somebody looked ahead.
+static void showAhead(Session *s, int frames) {
+  if (!s->scout) {
+    s->scout = openGame(s->path, s->pixels.data());
+    if (!s->scout) return;
+    s->scout->reset(s->scout);
+    installCheats(s->scout, s->cheats);
+  }
+  s->present.resize(s->core->stateSize(s->core));
+  if (!s->core->saveState(s->core, s->present.data()) || !s->scout->loadState(s->scout, s->present.data()))
+    return;
+  auto *from = static_cast<GBA *>(s->core->board), *to = static_cast<GBA *>(s->scout->board);
+  to->idleOptimization = from->idleOptimization;
+  to->idleLoop = from->idleLoop;
+  to->allowOpposingDirections = from->allowOpposingDirections;
+  // The battery is not part of a state.
+  const auto &battery = from->memory.savedata;
+  auto &copy = to->memory.savedata;
+  if (battery.data && copy.data && battery.type == copy.type)
+    memcpy(copy.data, battery.data, GBASavedataSize(&battery));
+  s->scout->setKeys(s->scout, s->core->getKeys(s->core));
+  for (int i = 0; i < frames; i++) {
+    s->scout->runFrame(s->scout);
+    mAudioBufferClear(s->scout->getAudioBuffer(s->scout));
+  }
+}
 extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
                                                        jlong h) {
   auto *s = (Session *)h;
@@ -189,20 +237,19 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
     s->core->loadState(s->core, s->rewindState.data());
   }
   s->core->runFrame(s->core);
-  s->output.present(s->pixels.data(), 240, 160);
-  int16_t samples[8192];
   auto *a = s->core->getAudioBuffer(s->core);
-  size_t n = 0;
-  while ((n = mAudioBufferRead(a, samples, 4096)) > 0) {
-    if (!goingBack)
-      s->output.audioWrite(samples, static_cast<int>(n));
-  }
+  s->samples.resize(mAudioBufferAvailable(a) * 2);
+  s->samples.resize(mAudioBufferRead(a, s->samples.data(), s->samples.size() / 2) * 2);
   s->rewind.capture([s] {
     std::vector<uint8_t> state(s->core->stateSize(s->core));
     if (!s->core->saveState(s->core, state.data()))
       state.clear();
     return state;
   });
+  if (const int lookAhead = s->runAhead.frames(s->output.speed, goingBack)) showAhead(s, lookAhead);
+  s->output.present(s->pixels.data(), 240, 160);
+  if (!goingBack)
+    s->output.audioWrite(s->samples.data(), static_cast<int>(s->samples.size() / 2));
   return true;
 }
 /// The motor's strength if it has changed since the last call, otherwise -1.
@@ -342,6 +389,10 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
     return false;
   auto k = utf(e, key), v = utf(e, value);
   if (s->rewind.setOption(k, v)) return true;
+  if (s->runAhead.setOption(k, v)) {
+    if (v == "OFF") Session::close(s->scout);
+    return true;
+  }
   if (s->output.setOutputOption(k, v)) return true;
   if (k == "aspect_ratio") return s->output.setAspectOption(v);
   if (k == "audio_enabled" && (v == "true" || v == "false")) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "android_output.h"
 #include "rewind_buffer.h"
+#include "run_ahead.h"
 #include "api/NstApiEmulator.hpp"
 #include "api/NstApiCheats.hpp"
 #include "typed_cheats.h"
@@ -28,10 +29,30 @@ template <auto Member> struct DiskAccess {
 };
 void saveDisk(const Nes::Core::Fds &fds);
 template struct DiskAccess<&Nes::Core::Fds::disks>;
+// A state restarts the clock that spaces the sound samples and rounds the length of a playing drum
+// sample, which would be heard if it was done on every frame. The same way as above, both are kept
+// aside and put back.
+template <typename T> static void keepBytes(T &value, std::vector<uint8_t> &kept, bool putBack) {
+  static_assert(std::is_trivially_copyable_v<T>);
+  auto *bytes = reinterpret_cast<uint8_t *>(&value);
+  if (putBack) std::copy(kept.begin(), kept.end(), bytes);
+  else kept.assign(bytes, bytes + sizeof(value));
+}
+template <auto Clock, auto Drums> struct SoundAccess {
+  friend void keepSound(Nes::Core::Apu &apu, std::vector<uint8_t> (&kept)[2], bool putBack) {
+    keepBytes(apu.*Clock, kept[0], putBack);
+    keepBytes(apu.*Drums, kept[1], putBack);
+  }
+};
+void keepSound(Nes::Core::Apu &apu, std::vector<uint8_t> (&kept)[2], bool putBack);
+template struct SoundAccess<&Nes::Core::Apu::cycles, &Nes::Core::Apu::dmc>;
 struct Session {
   AndroidOutput output;
   Rewinder rewind;
   std::vector<uint8_t> rewindState;
+  RunAhead runAhead;
+  std::vector<uint8_t> presentSound[2];
+  int samples = 0; // sound of the last frame, in `stereo`
   Session() { output.defaultAspect = 4.0 / 3; }
   Emulator emulator;
   Input::Controllers input;
@@ -260,15 +281,27 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
   Sound::Output a(pcm, 2048);
   if (NES_FAILED(s->emulator.Execute(&v, &a, &s->input)))
     return false;
-  s->output.present(s->pixels.data(), 256, 240);
-  const int frames = std::clamp<int>(a.length[0], 0, 2048);
-  for (int i = 0; i < frames; i++) {
+  s->samples = std::clamp<int>(a.length[0], 0, 2048);
+  for (int i = 0; i < s->samples; i++) {
     s->stereo[i * 2] = pcm[i];
     s->stereo[i * 2 + 1] = pcm[i];
   }
-  if (!goingBack)
-    s->output.audioWrite(s->stereo, frames);
   s->rewind.capture([s] { return state(s); });
+  // A state of a disk game holds the whole changed disk, which is too much for every frame.
+  if (const int lookAhead = s->runAhead.frames(s->output.speed, goingBack);
+      lookAhead > 0 && !Machine(s->emulator).Is(Machine::DISK)) {
+    if (const auto present = state(s); !present.empty()) {
+      auto &apu = static_cast<Nes::Core::Machine &>(s->emulator).cpu.GetApu();
+      keepSound(apu, s->presentSound, false);
+      for (int i = 1; i <= lookAhead; i++)
+        s->emulator.Execute(i < lookAhead ? nullptr : &v, nullptr, &s->input);
+      restore(s, present);
+      keepSound(apu, s->presentSound, true);
+    }
+  }
+  s->output.present(s->pixels.data(), 256, 240);
+  if (!goingBack)
+    s->output.audioWrite(s->stereo, s->samples);
   return true;
 }
 extern "C" JNIEXPORT jdouble JNICALL JNI(nativeRate)(JNIEnv *, jobject,
@@ -394,6 +427,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
     return false;
   auto k = utf(e, key), v = utf(e, value);
   if (s->rewind.setOption(k, v)) return true;
+  if (s->runAhead.setOption(k, v)) return true;
   if (s->output.setOutputOption(k, v)) return true;
   if (k == "aspect_ratio") return s->output.setAspectOption(v);
   if (k == "fds_disk_side" || k == "fds_ejected") return applyDiskOption(s, k, v);

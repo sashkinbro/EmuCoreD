@@ -3,6 +3,8 @@
 #include "gb.h"
 #include "open_boot_roms.h"
 #include "rewind_buffer.h"
+#include "run_ahead.h"
+#include "audio_output_state.h"
 #include "typed_cheats.h"
 #include <sys/stat.h>
 #include <algorithm>
@@ -12,6 +14,9 @@ struct Session {
   AndroidOutput output;
   Rewinder rewind;
   std::vector<uint8_t> rewindState;
+  RunAhead runAhead;
+  std::vector<uint8_t> present, presentAudio; // where the game really is while a later frame is shown
+  bool ahead = false;                         // the frame being run will be taken back
   GB_gameboy_t *gb = nullptr;
   std::vector<uint32_t> pixels = std::vector<uint32_t>(160 * 144);
   std::vector<int16_t> samples;
@@ -25,7 +30,7 @@ struct Session {
   bool motorChanged = false;
   void setMotor(double strength) {
     const int value = strength > 0 ? std::clamp(static_cast<int>(strength * 255 + 0.5), 1, 255) : 0;
-    if (value == motor) return;
+    if (ahead || value == motor) return;
     motor = value;
     motorChanged = true;
   }
@@ -191,7 +196,7 @@ static uint32_t rgb(GB_gameboy_t *, uint8_t r, uint8_t g, uint8_t b) {
 }
 static void sample(GB_gameboy_t *g, GB_sample_t *p) {
   auto *s = (Session *)GB_get_user_data(g);
-  if (s->samples.size() < 16384) {
+  if (!s->ahead && s->samples.size() < 16384) {
     s->samples.push_back(p->left);
     s->samples.push_back(p->right);
   }
@@ -267,16 +272,32 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
       return true;
     GB_load_state_from_buffer(s->gb, s->rewindState.data(), s->rewindState.size());
   }
+  const int lookAhead = s->runAhead.frames(s->output.speed, goingBack);
+  GB_set_rendering_disabled(s->gb, lookAhead > 0);
   s->samples.clear();
   GB_run_frame(s->gb);
-  s->output.present(s->pixels.data(), 160, 144);
-  if (!goingBack)
-    s->output.audioWrite(s->samples.data(), s->samples.size() / 2);
   s->rewind.capture([s] {
     std::vector<uint8_t> state(GB_get_save_state_size(s->gb));
     GB_save_state_to_buffer(s->gb, state.data());
     return state;
   });
+  if (lookAhead > 0) {
+    s->present.resize(GB_get_save_state_size(s->gb));
+    GB_save_state_to_buffer(s->gb, s->present.data());
+    s->presentAudio.resize(emucoredAudioOutputSize());
+    emucoredSaveAudioOutput(s->gb, s->presentAudio.data());
+    s->ahead = true;
+    for (int i = 1; i <= lookAhead; i++) {
+      GB_set_rendering_disabled(s->gb, i < lookAhead);
+      GB_run_frame(s->gb);
+    }
+    GB_load_state_from_buffer(s->gb, s->present.data(), s->present.size());
+    emucoredLoadAudioOutput(s->gb, s->presentAudio.data());
+    s->ahead = false;
+  }
+  s->output.present(s->pixels.data(), 160, 144);
+  if (!goingBack)
+    s->output.audioWrite(s->samples.data(), s->samples.size() / 2);
   return true;
 }
 /// The motor's strength if it has changed since the last call, otherwise -1.
@@ -376,6 +397,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
     return false;
   auto k = utf(e, key), v = utf(e, value);
   if (s->rewind.setOption(k, v)) return true;
+  if (s->runAhead.setOption(k, v)) return true;
   if (s->output.setOutputOption(k, v)) return true;
   if (k == "aspect_ratio") return s->output.setAspectOption(v);
   if (k == "audio_enabled" && (v == "true" || v == "false")) {

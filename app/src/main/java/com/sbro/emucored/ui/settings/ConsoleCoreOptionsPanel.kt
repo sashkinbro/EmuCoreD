@@ -165,7 +165,7 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
     "bsnes_dsp_echo_shadow" -> R.string.core_option_dsp_echo_shadow
     "bsnes_coprocessor_delayed_sync" -> R.string.core_option_delayed_sync
     "bsnes_coprocessor_prefer_hle" -> R.string.core_option_prefer_hle
-    "bsnes_run_ahead_frames" -> R.string.core_option_run_ahead
+    "bsnes_run_ahead_frames", "run_ahead_frames" -> R.string.core_option_run_ahead
     "bsnes_video_filter" -> R.string.core_option_video_signal
     "rewind" -> R.string.settings_rewind
     "frameskip" -> R.string.core_option_frameskip

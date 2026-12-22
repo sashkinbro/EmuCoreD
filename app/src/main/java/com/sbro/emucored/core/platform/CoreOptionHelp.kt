@@ -10,6 +10,7 @@ object CoreOptionHelp {
 
     private fun keys(value: String) = value.trim().split(Regex("\\s+")).toSet()
     private val frame = keys("video_filter audio_enabled aspect_ratio rewind")
+    private const val runAhead = "run_ahead_frames"
     private val handheld = keys("highpass_filter interference_volume")
     private val gba = keys("frameskip volume idle_optimization allow_opposing_directions")
     private val dolphin = keys("""
@@ -37,17 +38,17 @@ object CoreOptionHelp {
             ConsolePlatform.N64 -> setOf("n64_resolution", "n64_framebuffer", "n64_rsp", "n64_pak", "aspect_ratio", "audio_enabled", "cpu_backend")
             ConsolePlatform.GAMECUBE -> dolphin + "gc_language"
             ConsolePlatform.WII -> dolphin + setOf("wii_profile", "wii_motion", "wii_speaker")
-            ConsolePlatform.GBA -> frame + gba
-            ConsolePlatform.GB -> frame + handheld + "palette"
-            ConsolePlatform.GBC -> frame + handheld + "color_correction"
-            ConsolePlatform.NES -> frame + "unlimited_sprites"
+            ConsolePlatform.GBA -> frame + runAhead + gba
+            ConsolePlatform.GB -> frame + runAhead + handheld + "palette"
+            ConsolePlatform.GBC -> frame + runAhead + handheld + "color_correction"
+            ConsolePlatform.NES -> frame + runAhead + "unlimited_sprites"
             ConsolePlatform.SNES -> frame + snes
         }
         if (key !in available) return null
         val variant = if (key == "aspect_ratio") {
             if (platform == ConsolePlatform.GAMECUBE || platform == ConsolePlatform.WII) "aspect_ratio_dolphin"
             else "aspect_ratio_frame"
-        } else key
+        } else if (key == runAhead) "bsnes_run_ahead_frames" else key
         return "core_option_help_$variant"
     }
 }

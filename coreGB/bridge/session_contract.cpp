@@ -2,6 +2,7 @@
 #include <cassert>
 #include <chrono>
 #include <cstdio>
+#include <dirent.h>
 #include <thread>
 #define CHECK(x)                                                               \
   do {                                                                         \
@@ -24,6 +25,21 @@ static bool envelopeContract(Session *s, const std::vector<uint8_t> &b,
   return true;
 }
 
+/// The bytes of a save that was kept aside as `<path>.<reason>-<seconds>`; the copy is removed.
+static std::vector<uint8_t> takeAside(const std::string &path, const std::string &reason) {
+  const auto slash = path.rfind('/');
+  const std::string dir = path.substr(0, slash), prefix = path.substr(slash + 1) + "." + reason + "-";
+  std::vector<uint8_t> bytes;
+  DIR *d = opendir(dir.c_str());
+  while (dirent *entry = d ? readdir(d) : nullptr) {
+    if (std::string(entry->d_name).rfind(prefix, 0) != 0) continue;
+    const std::string found = dir + "/" + entry->d_name;
+    bytes = readBytes(found);
+    unlink(found.c_str());
+  }
+  if (d) closedir(d);
+  return bytes;
+}
 int main(int argc, char **argv) {
   CHECK(argc == 2);
   {
@@ -66,17 +82,20 @@ int main(int argc, char **argv) {
     CHECK(!createSession(malformedPath, failedBattery, cgb ? "GBC" : "GB",
                          false));
     CHECK(readBytes(failedBattery) == seed);
-    // A valid cartridge must not replace a truncated or malformed battery file.
+    // A truncated or malformed battery file neither blocks the game nor gets lost.
+    const auto startsAndKeeps = [&](const std::vector<uint8_t> &battery) {
+      auto *s = createSession(p, failedBattery, cgb ? "GBC" : "GB", false);
+      delete s;
+      return s && takeAside(failedBattery, "incompatible") == battery;
+    };
     const std::vector<uint8_t> shortBattery(16, 0x5c);
     CHECK(writeBytes(failedBattery, shortBattery.data(), shortBattery.size()));
-    CHECK(!createSession(p, failedBattery, cgb ? "GBC" : "GB", false));
-    CHECK(readBytes(failedBattery) == shortBattery);
+    CHECK(startsAndKeeps(shortBattery));
     std::vector<uint8_t> corruptRtc(32768 + 48, 0);
     corruptRtc[32768 + 1] =
         0x81; // nonzero padding in canonical RTC register format
     CHECK(writeBytes(failedBattery, corruptRtc.data(), corruptRtc.size()));
-    CHECK(!createSession(p, failedBattery, cgb ? "GBC" : "GB", false));
-    CHECK(readBytes(failedBattery) == corruptRtc);
+    CHECK(startsAndKeeps(corruptRtc));
     for (int attempt = 0; attempt < 2; attempt++) {
       auto *s = createSession(p, d + (cgb ? "/gbc.sav" : "/gb.sav"),
                               cgb ? "GBC" : "GB", false);

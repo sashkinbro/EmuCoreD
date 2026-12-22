@@ -3,6 +3,7 @@
 #include <cassert>
 #include <chrono>
 #include <cstdio>
+#include <dirent.h>
 #include <thread>
 #define CHECK(x)                                                               \
   do {                                                                         \
@@ -25,6 +26,21 @@ static bool envelopeContract(Session *s, const std::vector<uint8_t> &b,
   return true;
 }
 
+/// The bytes of a save that was kept aside as `<path>.<reason>-<seconds>`; the copy is removed.
+static std::vector<uint8_t> takeAside(const std::string &path, const std::string &reason) {
+  const auto slash = path.rfind('/');
+  const std::string dir = path.substr(0, slash), prefix = path.substr(slash + 1) + "." + reason + "-";
+  std::vector<uint8_t> bytes;
+  DIR *d = opendir(dir.c_str());
+  while (dirent *entry = d ? readdir(d) : nullptr) {
+    if (std::string(entry->d_name).rfind(prefix, 0) != 0) continue;
+    const std::string found = dir + "/" + entry->d_name;
+    bytes = readBytes(found);
+    unlink(found.c_str());
+  }
+  if (d) closedir(d);
+  return bytes;
+}
 int main(int argc, char **argv) {
   CHECK(argc == 2);
   {
@@ -151,10 +167,13 @@ int main(int argc, char **argv) {
     CHECK(!createSession(image, d + "/fds.sav", "NES", false));
     const std::string corruptPatch = "not a valid UPS patch";
     CHECK(writeBytes(d + "/fds.sav.fds.ups", corruptPatch.data(), corruptPatch.size()));
-    CHECK(!createSession(image, d + "/fds.sav", "NES", false, firmware));
-    const auto retainedPatch = readBytes(d + "/fds.sav.fds.ups");
+    // A damaged disk save neither blocks the game nor gets lost.
+    auto *s = createSession(image, d + "/fds.sav", "NES", false, firmware);
+    CHECK(s);
+    delete s;
+    const auto retainedPatch = takeAside(d + "/fds.sav.fds.ups", "bad");
     CHECK(std::string(retainedPatch.begin(), retainedPatch.end()) == corruptPatch);
-    CHECK(unlink((d + "/fds.sav.fds.ups").c_str()) == 0);
+    unlink((d + "/fds.sav.fds.ups").c_str());
     puts("PASS FDS: original BIOS/two-side image, missing and stale BIOS rejection, "
          "disk insert/eject/side bounds, frames/state restore/reopen, corrupt patch preservation, readonly source");
   }

@@ -19,6 +19,8 @@ set_target_properties(emucored_sameboy PROPERTIES C_STANDARD 11 C_STANDARD_REQUI
 target_include_directories(emucored_sameboy PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/SameBoy/Core")
 target_compile_definitions(emucored_sameboy PUBLIC GB_DISABLE_DEBUGGER GB_DISABLE_CHEAT_SEARCH)
 target_compile_definitions(emucored_sameboy PRIVATE GB_INTERNAL _GNU_SOURCE GB_VERSION="${sameboy_version}" GB_COPYRIGHT_YEAR="2026")
+# The bridge's own file that needs the private fields of the core.
+target_sources(emucored_sameboy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/bridge/audio_output_state.c")
 target_link_libraries(emucored_sameboy PUBLIC m)
 
 option(EMUCORED_BUILD_CORE_TESTS "Build standalone native core contract tests" OFF)
@@ -42,6 +44,11 @@ if(ANDROID AND EMUCORED_BUILD_ANDROID_RUNTIME)
   target_include_directories(emucored_gb_session_contract PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../core-common")
   target_compile_features(emucored_gb_session_contract PRIVATE cxx_std_17)
   target_link_libraries(emucored_gb_session_contract PRIVATE emucored_sameboy android aaudio EGL GLESv2)
+  add_executable(emucored_gb_run_ahead_contract ../core-common/tests/run_ahead_contract.cpp)
+  target_include_directories(emucored_gb_run_ahead_contract PRIVATE bridge "${CMAKE_CURRENT_SOURCE_DIR}/../core-common")
+  target_compile_definitions(emucored_gb_run_ahead_contract PRIVATE RUN_AHEAD_GB)
+  target_compile_features(emucored_gb_run_ahead_contract PRIVATE cxx_std_17)
+  target_link_libraries(emucored_gb_run_ahead_contract PRIVATE emucored_sameboy android aaudio EGL GLESv2)
  endif()
 endif()
 
