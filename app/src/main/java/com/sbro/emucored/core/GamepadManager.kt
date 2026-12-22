@@ -867,7 +867,7 @@ object GamepadManager {
             savedGlobalRightStickCurve = this.rightStickCurve
             perGameBindingsActive = true
         }
-        if (bindingsByPad != null && bindingsByPad.isNotEmpty()) {
+        if (bindingsByPad != null) {
             val previousBindingsByPad = customBindingsByPad
             customBindingsByPad = bindingsByPad
             customShortcutBindingsByPadAndKeyCode = bindingsByPad.mapValues { (_, bindings) ->

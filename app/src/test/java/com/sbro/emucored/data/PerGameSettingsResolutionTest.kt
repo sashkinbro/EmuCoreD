@@ -40,6 +40,18 @@ class PerGameSettingsResolutionTest {
         assertEquals(120, savedAgain.touchControlsLayout?.stickScale)
     }
 
+    @Test fun aGameKeepsOnlyButtonsOfItsOwnAndAlsoClearedOnes() {
+        val common = mapOf(0 to mapOf("zl" to 104))
+        assertFalse(hasOwnGamepadBindings(common, common))
+        assertFalse(hasOwnGamepadBindings(mapOf(0 to emptyMap()), emptyMap()))
+        assertTrue(hasOwnGamepadBindings(common + (1 to mapOf("a" to 96)), common))
+        assertTrue(hasOwnGamepadBindings(emptyMap(), common))
+        val cleared = PerGameSettings(gameKey = "game.rvz", gameTitle = "Game", providedKeys = setOf("gamepadBindingsByPad"))
+            .toJson().toPerGameSettings()
+        val resolved = cleared.resolveAgainst(PerGameSettings(gameKey = "game.rvz", gameTitle = "Game", gamepadBindingsByPad = common))
+        assertEquals(emptyMap<Int, Map<String, Int>>(), resolved.gamepadBindingsByPad)
+    }
+
     /** A field left out there reads as the default, and the next change of any other setting erases it. */
     @Test fun everyFieldOfAProfileIsReadBack() {
         val names = PerGameSettings::class.java.declaredFields

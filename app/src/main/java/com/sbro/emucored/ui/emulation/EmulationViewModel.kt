@@ -46,6 +46,7 @@ import com.sbro.emucored.core.platform.session.ConsoleSessionStorage
 import com.sbro.emucored.data.GamePlatform
 import com.sbro.emucored.data.DsSettingsPolicy
 import com.sbro.emucored.data.forPlatform
+import com.sbro.emucored.data.hasOwnGamepadBindings
 import com.sbro.emucored.data.SettingsSnapshot
 import com.sbro.emucored.data.AppPreferences.Companion.FPS_OVERLAY_MODE_SIMPLE
 import com.sbro.emucored.data.AppPreferences.Companion.FPS_OVERLAY_MODE_DETAILED
@@ -693,6 +694,14 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             preferences.compactControls.collect { enabled ->
                 _uiState.update { latest -> latest.copy(compactControls = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            // A copy taken at the start would overwrite newer buttons once a profile is made from it.
+            preferences.gamepadBindingsByPad.collect { bindings ->
+                _uiState.update { latest ->
+                    if (latest.gameSettingsProfileActive) latest else latest.copy(gamepadBindingsByPad = bindings)
+                }
             }
         }
         viewModelScope.launch {
@@ -2171,15 +2180,13 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setGamepadBindingsByPad(bindingsByPad: Map<Int, Map<String, Int>>) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(gamepadBindingsByPad = bindingsByPad) }
-            GamepadManager.applyPerGameOverrides(
-                bindingsByPad = bindingsByPad,
-                deadzone = null,
-                leftSensitivity = null,
-                rightSensitivity = null
-            )
-        }
+        GamepadManager.applyPerGameOverrides(
+            bindingsByPad = bindingsByPad,
+            deadzone = null,
+            leftSensitivity = null,
+            rightSensitivity = null
+        )
+        viewModelScope.launch { persistRuntimeState({ it.copy(gamepadBindingsByPad = bindingsByPad) }) }
     }
 
     fun toggleLeftInputMode() {
@@ -3789,7 +3796,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         if (gamepadRightStickAntiDeadzone != settings.gamepadRightStickAntiDeadzone) add("gamepadRightStickAntiDeadzone")
         if (gamepadLeftStickCurve != settings.gamepadLeftStickCurve) add("gamepadLeftStickCurve")
         if (gamepadRightStickCurve != settings.gamepadRightStickCurve) add("gamepadRightStickCurve")
-        if (gamepadBindingsByPad.isNotEmpty()) add("gamepadBindingsByPad")
+        if (hasOwnGamepadBindings(gamepadBindingsByPad, settings.gamepadBindingsByPad)) add("gamepadBindingsByPad")
         if (autoSaveOnExit) add("autoSaveOnExit")
         if (autoLoadOnStart) add("autoLoadOnStart")
     }

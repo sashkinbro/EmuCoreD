@@ -591,7 +591,7 @@ fun EmulationScreen(
     }
     val dsFramebufferHeight = if (uiState.renderer == 13) 384 else 386
     val activeDsLayout = if (externalDisplayActive) DsSession.LAYOUT_SEPARATE else storedDsLayout
-    val effectiveGamepadBindingsByPad = if (uiState.gameSettingsProfileActive && uiState.gamepadBindingsByPad.isNotEmpty()) {
+    val effectiveGamepadBindingsByPad = if (uiState.gameSettingsProfileActive) {
         uiState.gamepadBindingsByPad
     } else {
         gamepadBindingsByPad

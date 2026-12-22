@@ -475,7 +475,8 @@ internal fun PerGameSettings.toJson(): JSONObject {
             "gamepadRightStickCurve",
             gamepadRightStickCurve.coerceIn(AppPreferences.GAMEPAD_STICK_CURVE_MIN, AppPreferences.GAMEPAD_STICK_CURVE_MAX)
         )
-        if (shouldWrite("gamepadBindingsByPad") && gamepadBindingsByPad.isNotEmpty()) {
+        // Named on purpose and empty: the game's buttons were cleared, the common ones must not return.
+        if (shouldWrite("gamepadBindingsByPad") && (keys != null || gamepadBindingsByPad.isNotEmpty())) {
             put("gamepadBindingsByPad", encodeGamepadBindingsPerGameJson(gamepadBindingsByPad))
         }
         if (shouldWrite("keyboardMouse") && keyboardMouse != null) {

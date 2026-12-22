@@ -119,3 +119,7 @@ internal fun PerGameSettings.resolveAgainst(defaultProfile: PerGameSettings): Pe
         customTouchControls = pick("customTouchControls", customTouchControls, defaultProfile.customTouchControls)
     )
 }
+
+/** Buttons equal to the common ones are not the game's own, so they keep following the common ones. */
+internal fun hasOwnGamepadBindings(game: Map<Int, Map<String, Int>>, common: Map<Int, Map<String, Int>>): Boolean =
+    game.filterValues { it.isNotEmpty() } != common.filterValues { it.isNotEmpty() }
