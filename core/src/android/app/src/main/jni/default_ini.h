@@ -437,6 +437,15 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # 0 (default): No, 1: Yes
 )") DECLARE_KEY(simulate_headphones_plugged) BOOST_HANA_STRING(R"(
 
+# How much sound is held back on its way to the speaker, in milliseconds.
+# Lower values are quicker, higher values survive longer frames. Read when a game starts.
+# 10 - 500, 40 (default)
+)") DECLARE_KEY(audio_output_latency_ms) BOOST_HANA_STRING(R"(
+
+# Use the smallest buffer the audio device offers, whatever the latency above says.
+# 0 (default): No, 1: Yes
+)") DECLARE_KEY(audio_low_latency) BOOST_HANA_STRING(R"(
+
 # Output volume.
 # 1.0 (default): 100%, 0.0; mute
 )") DECLARE_KEY(volume) BOOST_HANA_STRING(R"(

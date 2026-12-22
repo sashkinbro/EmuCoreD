@@ -263,6 +263,8 @@ void Config::ReadValues() {
     ReadSetting("Audio", Settings::values.enable_realtime_audio);
     ReadSetting("Audio", Settings::values.simulate_headphones_plugged);
     ReadSetting("Audio", Settings::values.volume);
+    ReadSetting("Audio", Settings::values.audio_output_latency_ms);
+    ReadSetting("Audio", Settings::values.audio_low_latency);
     ReadSetting("Audio", Settings::values.output_type);
     ReadSetting("Audio", Settings::values.output_device);
     ReadSetting("Audio", Settings::values.input_type);

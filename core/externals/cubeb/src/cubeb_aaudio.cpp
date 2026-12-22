@@ -1125,7 +1125,9 @@ realize_stream(AAudioStreamBuilder * sb, const cubeb_stream_params * params,
   assert(params->channels);
 
   WRAP(AAudioStreamBuilder_setSampleRate)
-  (sb, static_cast<int32_t>(params->rate));
+  (sb, (params->prefs & CUBEB_STREAM_PREF_DEVICE_RATE)
+           ? AAUDIO_UNSPECIFIED
+           : static_cast<int32_t>(params->rate));
   WRAP(AAudioStreamBuilder_setChannelCount)
   (sb, static_cast<int32_t>(params->channels));
 

@@ -111,14 +111,6 @@ object NativeApp {
     @JvmStatic fun setAudioOutputGain(volume: Int, muted: Boolean) =
         CoreRuntime.setAudioGain(volume, muted)
 
-    @JvmStatic fun setAudioOutputLatencyMs(milliseconds: Int) {
-        CoreOptionStore.set("audio_output_latency_ms", milliseconds.toString())
-    }
-
-    @JvmStatic fun setAudioLowLatency(enabled: Boolean) {
-        CoreOptionStore.set("audio_low_latency", enabled.toString())
-    }
-
     @JvmStatic @Synchronized fun setPadButton(padIndex: Int, index: Int, range: Int, pressed: Boolean) {
         if (padIndex !in 0..3) return
         if (index == PAD_FAST_FORWARD || index == PAD_REWIND) {

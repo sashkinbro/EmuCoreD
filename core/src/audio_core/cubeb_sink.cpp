@@ -14,6 +14,22 @@
 
 namespace AudioCore {
 
+namespace {
+
+/// Frames per callback, at the given rate, for the latency the user asked for. Sound waits in the
+/// FIFO, which keeps about 10 ms, then in the device buffer, which holds about two callbacks.
+u32 CallbackFrames(u32 rate, u32 minimum_latency) {
+    if (Settings::values.audio_low_latency.GetValue()) {
+        return minimum_latency;
+    }
+    constexpr u32 fifo_ms = 10;
+    const u32 latency_ms = Settings::values.audio_output_latency_ms.GetValue();
+    const u32 buffer_ms = std::max(latency_ms, fifo_ms) - fifo_ms;
+    return std::max(buffer_ms * rate / 1000 / 2, minimum_latency);
+}
+
+} // namespace
+
 struct CubebSink::Impl {
     cubeb* ctx = nullptr;
     cubeb_stream* stream = nullptr;
@@ -56,6 +72,13 @@ CubebSink::CubebSink(std::string_view target_device_name) : impl(std::make_uniqu
                     "Error getting minimum output latency, falling back to default latency.");
     }
 
+    // Android mixes a stream at the rate of the console on its slow path, which adds about 80 ms.
+    // The quick path takes only the rate of the device.
+    u32 rate = native_sample_rate;
+    if (cubeb_get_preferred_sample_rate(impl->ctx, &rate) == CUBEB_OK) {
+        params.prefs = CUBEB_STREAM_PREF_DEVICE_RATE;
+    }
+
     cubeb_devid output_device = nullptr;
     if (target_device_name != auto_device_name && !target_device_name.empty()) {
         cubeb_device_collection collection;
@@ -77,7 +100,7 @@ CubebSink::CubebSink(std::string_view target_device_name) : impl(std::make_uniqu
     }
 
     auto stream_err = cubeb_stream_init(impl->ctx, &impl->stream, "AzaharAudio", nullptr, nullptr,
-                                        output_device, &params, std::max(512u, minimum_latency),
+                                        output_device, &params, CallbackFrames(rate, minimum_latency),
                                         &Impl::DataCallback, &Impl::StateCallback, impl.get());
     if (stream_err != CUBEB_OK) {
         switch (stream_err) {

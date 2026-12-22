@@ -638,6 +638,8 @@ struct Values {
     SwitchableSetting<bool> enable_audio_stretching{false, Keys::enable_audio_stretching};
     SwitchableSetting<bool> enable_realtime_audio{false, Keys::enable_realtime_audio};
     SwitchableSetting<float, true> volume{1.f, 0.f, 1.f, Keys::volume};
+    Setting<u32, true> audio_output_latency_ms{40, 10, 500, Keys::audio_output_latency_ms};
+    Setting<bool> audio_low_latency{false, Keys::audio_low_latency};
     Setting<AudioCore::SinkType> output_type{AudioCore::SinkType::Auto, Keys::output_type};
     Setting<std::string> output_device{"Auto", Keys::output_device};
 #ifdef ENABLE_QT

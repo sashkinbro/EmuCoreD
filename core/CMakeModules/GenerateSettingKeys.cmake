@@ -108,6 +108,8 @@ foreach(KEY IN ITEMS
     "audio_emulation"
     "enable_audio_stretching"
     "enable_realtime_audio"
+    "audio_output_latency_ms"
+    "audio_low_latency"
     "volume"
     "output_type"
     "output_device"

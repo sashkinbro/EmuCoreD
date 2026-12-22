@@ -253,6 +253,10 @@ typedef enum {
                                        settings should persist across restarts
                                        of the stream and/or application. This is
                                        obsolete and ignored by all backends. */
+  CUBEB_STREAM_PREF_DEVICE_RATE = 0x40, /**< EmuCoreD: open the output at the
+                                           rate of the device and resample to
+                                           it. Android plays only such streams
+                                           on its quick path. AAudio only. */
   CUBEB_STREAM_PREF_JACK_NO_AUTO_CONNECT = 0x20 /**< Don't automatically try to
                                                    connect ports.  Only affects
                                                    the jack backend. */

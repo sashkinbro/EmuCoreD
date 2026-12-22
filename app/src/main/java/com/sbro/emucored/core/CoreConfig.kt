@@ -196,6 +196,9 @@ internal object CoreConfig {
             // Off like upstream: stretching buffers tens of milliseconds of sound.
             CoreOptionStore.value("enable_audio_stretching") ?: "false"
         )
+        put("Audio", "audio_output_latency_ms",
+            AudioDefaults.coerceOutputLatencyMs(values.audioOutputLatencyMs).toString())
+        put("Audio", "audio_low_latency", values.audioMinimalOutputLatency.toString())
         put("System", "is_new_3ds", "true")
         put("System", "region_value", "-1")
         put("Data Storage", "use_virtual_sd", "true")
