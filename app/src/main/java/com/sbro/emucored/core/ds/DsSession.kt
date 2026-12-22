@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.net.Uri
 import android.view.Surface
+import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.NdsGameMetadataReader
 import com.sbro.emucored.data.DsSettingsPolicy
 import com.sbro.emucored.data.GamePlatform
@@ -92,9 +93,22 @@ object DsSession {
         }
         val saveDir = File(appContext.filesDir, "ds/saves").apply { mkdirs() }
         val userDir = File(appContext.filesDir, "ds").apply { mkdirs() }
-        val saveName = romFile.nameWithoutExtension
+        val fileName = romFile.nameWithoutExtension
             .replace(Regex("[^A-Za-z0-9._-]+"), "_")
             .take(120)
+        val saveName = if (path.removePrefix("!").startsWith("content://")) {
+            DsSaveName.resolve(
+                saves = saveDir,
+                states = File(appContext.filesDir, "ds/states"),
+                header = runCatching {
+                    romFile.inputStream().use { input ->
+                        ByteArray(DsSaveName.HEADER_SIZE).let { it.copyOf(input.read(it).coerceAtLeast(0)) }
+                    }
+                }.getOrDefault(ByteArray(0)),
+                displayName = runCatching { DocumentPathResolver.getDisplayName(appContext, path) }.getOrDefault(""),
+                legacy = fileName
+            )
+        } else fileName
         val saveFile = File(saveDir, "$saveName.sav")
         stateDirectory = File(appContext.filesDir, "ds/states/$saveName").apply { mkdirs() }
         stateGamePath = identityPath

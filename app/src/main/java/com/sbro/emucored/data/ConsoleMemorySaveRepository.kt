@@ -81,7 +81,7 @@ object ConsoleMemorySaveRepository {
                     items += ConsoleMemorySaveItem(
                         id = file.absolutePath,
                         filePath = file.absolutePath,
-                        title = formatTitle(file.nameWithoutExtension),
+                        title = formatTitle(com.sbro.emucored.core.ds.DsSaveName.title(file.nameWithoutExtension)),
                         consoleId = "nds",
                         consoleShort = "DS",
                         sizeBytes = file.length(),
