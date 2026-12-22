@@ -47,6 +47,7 @@ namespace {
 std::atomic<bool> g_stop_requested{false};
 std::mutex g_save_mutex;
 std::string g_rom_path;
+std::atomic<bool> g_blowing{false};
 
 constexpr size_t kMaxRomSize = 512ull * 1024ull * 1024ull;
 constexpr size_t kMaxSaveSize = 128ull * 1024ull * 1024ull;
@@ -256,6 +257,18 @@ void WriteNdsSave(const u8* data, u32 length, u32 offset, u32 written) {
 
 void WriteFirmwareData(const u8* data, u32 length, u32, u32) {
     g_save_writer.Enqueue(EmuCoreDS::g_firmware_path, data, length, 0, length);
+}
+
+/// A blow is loud noise; silence is a steady zero, not a missing sample, or the last loud one stays.
+void ReadMicrophone(int16_t* samples, int count) {
+    static uint32_t noise = 0x2545F491u;
+    const bool blowing = g_blowing.load(std::memory_order_relaxed);
+    for (int i = 0; i < count; ++i) {
+        noise ^= noise << 13;
+        noise ^= noise >> 17;
+        noise ^= noise << 5;
+        samples[i] = blowing ? static_cast<int16_t>(noise >> 16) : 0;
+    }
 }
 
 DsEmulator& Emulator() {
@@ -508,10 +521,13 @@ void DsEmulator::ClearTemporalHistory() {
 }
 
 void DsEmulator::Run() {
-    constexpr int64_t kFrameNs = 16'715'000;  // 59.83 Hz
+    constexpr int64_t kNormalFrameNs = 16'715'000;  // 59.83 Hz
     setpriority(PRIO_PROCESS, 0, -8);
     using clock = std::chrono::steady_clock;
     auto next_frame = clock::now();
+    auto last_frame = next_frame;
+    float speed = 1.0f;
+    int64_t frame_ns = kNormalFrameNs;
     // Keeps the scheduler from lowering clocks once touch boost ends; closed
     // while paused and when this loop exits.
     emucored::adpf::LoopThreadHint frame_hint;
@@ -546,10 +562,18 @@ void DsEmulator::Run() {
             frame_hint.Pause();
             std::this_thread::sleep_for(std::chrono::milliseconds(8));
             next_frame = clock::now();
+            last_frame = next_frame;
             continue;
         }
+        if (const float wanted = speed_.load(std::memory_order_relaxed); wanted != speed) {
+            speed = wanted;
+            frame_ns = static_cast<int64_t>(kNormalFrameNs / speed);
+            // Time lost at the old speed is not caught up at the new one.
+            next_frame = last_frame = clock::now();
+            measured_speed_ = 1.0;
+        }
         if (nds_ && nds_->IsRunning()) {
-            frame_hint.Frame(emucored::adpf::MonotonicNs(), kFrameNs);
+            frame_hint.Frame(emucored::adpf::MonotonicNs(), frame_ns);
             const uint32_t tapped = tapped_keys_.exchange(0, std::memory_order_relaxed);
             nds_->SetKeyMask(pending_key_mask_.load(std::memory_order_relaxed) & ~tapped);
             {
@@ -576,6 +600,13 @@ void DsEmulator::Run() {
             }
             nds_->RunFrame();
             frame_count_.fetch_add(1, std::memory_order_relaxed);
+            if (speed != 1.0f) {
+                // The sound follows the speed the device reaches, not the one that was asked for.
+                const auto now = clock::now();
+                const double ns = std::chrono::duration<double, std::nano>(now - last_frame).count();
+                measured_speed_ += (std::clamp(kNormalFrameNs / std::max(ns, 1.0), 0.25, 5.0) - measured_speed_) * 0.05;
+                last_frame = now;
+            }
             DrainAudio();
             if (vulkan_output_) {
                 if (auto* renderer2d =
@@ -588,7 +619,7 @@ void DsEmulator::Run() {
                 PresentFrame();
             }
         }
-        next_frame += std::chrono::nanoseconds(kFrameNs);
+        next_frame += std::chrono::nanoseconds(frame_ns);
         const auto now = clock::now();
         if (next_frame > now) {
             std::this_thread::sleep_for(next_frame - now);
@@ -1325,7 +1356,18 @@ void DsEmulator::DrainAudio() {
     // The sound card and the frame timer run on different clocks. Up to 0.5% of pitch keeps the
     // cushion in place; above 1 fewer samples are made.
     const double excess = (static_cast<double>(w + to_copy - r) - kAudioCushion) / kAudioCushion;
-    nds_->SPU.SetOutputSkew(1.0 + 0.005 * std::clamp(excess, -1.0, 1.0));
+    // Sped up, the pitch rises with the game instead of parts of the sound being dropped.
+    const bool sped_up = speed_.load(std::memory_order_relaxed) != 1.0f;
+    nds_->SPU.SetOutputSkew(sped_up ? measured_speed_ * (1.0 + 0.2 * std::clamp(excess, -1.0, 1.0))
+                                    : 1.0 + 0.005 * std::clamp(excess, -1.0, 1.0));
+}
+
+void DsEmulator::SetSpeed(float speed) {
+    speed_.store(speed >= 0.25f && speed <= 5.0f ? speed : 1.0f, std::memory_order_relaxed);
+}
+
+void DsEmulator::SetBlowing(bool blowing) {
+    g_blowing.store(blowing, std::memory_order_relaxed);
 }
 
 void DsEmulator::SetRenderer(int renderer) {

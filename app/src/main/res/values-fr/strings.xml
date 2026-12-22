@@ -2071,6 +2071,7 @@
         <string name="core_option_wii_motion_tilt">Secouer et incliner</string>
         <string name="core_option_n64_pak">Accessoire de la manette</string>
         <string name="wii_shake">Secouer</string>
+        <string name="ds_blow">Souffler dans le micro</string>
         <string name="core_option_video_filter">Filtrage de l’image</string>
         <string name="core_option_color_correction">Correction des couleurs</string>
         <string name="core_option_unlimited_sprites">Supprimer la limite de sprites</string>

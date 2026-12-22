@@ -2069,6 +2069,7 @@
         <string name="core_option_wii_motion_tilt">Sallama ve eğme</string>
         <string name="core_option_n64_pak">Denetleyici aksesuarı</string>
         <string name="wii_shake">Sallama</string>
+        <string name="ds_blow">Mikrofona üfle</string>
         <string name="core_option_video_filter">Görüntü filtreleme</string>
         <string name="core_option_color_correction">Renk düzeltme</string>
         <string name="core_option_unlimited_sprites">Hareketli nesne sınırını kaldır</string>

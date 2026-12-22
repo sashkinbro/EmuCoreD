@@ -52,6 +52,10 @@ public:
     void SetPaused(bool paused);
     void SetRenderer(int renderer);
     void SetVolume(float volume);
+    /// 1 is the console's own speed.
+    void SetSpeed(float speed);
+    /// While held, the microphone hears somebody blowing into it.
+    void SetBlowing(bool blowing);
     bool SaveState(const std::string& path);
     bool LoadState(const std::string& path);
     bool ReplaceCheats(std::vector<std::vector<uint32_t>> codes);
@@ -108,6 +112,9 @@ private:
     /// Emulation thread only: no earlier attempt to open a lost audio device again.
     std::chrono::steady_clock::time_point audio_retry_at_{};
     std::atomic<float> audio_volume_{1.0f};
+    std::atomic<float> speed_{1.0f};
+    /// Emulation thread only: how fast the game really runs while it is sped up, for the sound.
+    double measured_speed_ = 1.0;
     std::unique_ptr<DsPresenter> presenter_;
     std::unique_ptr<DsPresenter> secondary_presenter_;
     std::thread thread_;
@@ -155,5 +162,8 @@ private:
 };
 
 DsEmulator& Emulator();
+
+/// What the DS microphone hears.
+void ReadMicrophone(int16_t* samples, int count);
 
 } // namespace EmuCoreDS

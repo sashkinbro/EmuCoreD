@@ -2084,6 +2084,7 @@
         <string name="core_option_wii_motion_tilt">تکان و کج کردن</string>
         <string name="core_option_n64_pak">لوازم جانبی دسته</string>
         <string name="wii_shake">تکان دادن</string>
+        <string name="ds_blow">فوت کردن در میکروفون</string>
         <string name="core_option_video_filter">فیلتر تصویر</string>
         <string name="core_option_color_correction">تصحیح رنگ</string>
         <string name="core_option_unlimited_sprites">حذف محدودیت اسپرایت</string>

@@ -1905,7 +1905,7 @@ fun EmulationScreen(
                     com.sbro.emucored.data.QuickDockActionId.SAVE -> !uiState.isActionInProgress
                     com.sbro.emucored.data.QuickDockActionId.LOAD -> !uiState.isActionInProgress
                     com.sbro.emucored.data.QuickDockActionId.SCREENSHOT -> uiState.isRunning
-                    com.sbro.emucored.data.QuickDockActionId.TURBO -> uiState.isRunning && viewModel.supportsFastForward()
+                    com.sbro.emucored.data.QuickDockActionId.TURBO -> uiState.isRunning
                     else -> true
                 },
                 active = when (id) {

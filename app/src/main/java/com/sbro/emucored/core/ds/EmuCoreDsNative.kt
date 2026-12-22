@@ -44,6 +44,8 @@ object EmuCoreDsNative {
     external fun nativeSetPaused(paused: Boolean)
     external fun nativeSetRenderer(renderer: Int)
     external fun nativeSetVolume(volume: Float)
+    external fun nativeSetSpeed(speed: Float)
+    external fun nativeSetBlowing(blowing: Boolean)
     external fun nativeIsGuestStopped(): Boolean
     external fun nativeConfigureGpuDriver(tmp: String?, hook: String?, directory: String?, name: String?)
     external fun nativeIsCustomGpuDriverActive(): Boolean

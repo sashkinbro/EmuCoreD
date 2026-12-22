@@ -50,4 +50,5 @@ fun gamepadActionLabel(actionId: String): String = stringResource(gamepadActionL
 @Composable
 fun consoleInputLabel(policy: ConsoleOverlayPolicy, actionId: String): String =
     if (policy.isShake(actionId)) stringResource(R.string.wii_shake)
+    else if (policy.isBlow(actionId)) stringResource(R.string.ds_blow)
     else policy.mappingLabel(actionId) ?: gamepadActionLabel(actionId)

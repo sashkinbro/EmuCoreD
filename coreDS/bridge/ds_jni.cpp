@@ -166,6 +166,16 @@ Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeSetVolume(JNIEnv*, jobject,
 }
 
 JNIEXPORT void JNICALL
+Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeSetSpeed(JNIEnv*, jobject, jfloat speed) {
+    EmuCoreDS::Emulator().SetSpeed(speed);
+}
+
+JNIEXPORT void JNICALL
+Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeSetBlowing(JNIEnv*, jobject, jboolean blowing) {
+    EmuCoreDS::Emulator().SetBlowing(blowing == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
 Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeSetRenderer(JNIEnv*, jobject,
                                                                  jint renderer) {
     EmuCoreDS::Emulator().SetRenderer(static_cast<int>(renderer));

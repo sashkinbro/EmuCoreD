@@ -2083,6 +2083,7 @@
         <string name="core_option_wii_motion_tilt">Goyang dan miring</string>
         <string name="core_option_n64_pak">Aksesori kontroler</string>
         <string name="wii_shake">Goyang</string>
+        <string name="ds_blow">Tiup ke mikrofon</string>
         <string name="core_option_video_filter">Penyaringan gambar</string>
         <string name="core_option_color_correction">Koreksi warna</string>
         <string name="core_option_unlimited_sprites">Hapus batas sprite</string>

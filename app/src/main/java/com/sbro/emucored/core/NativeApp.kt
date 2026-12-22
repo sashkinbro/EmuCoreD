@@ -51,6 +51,8 @@ object NativeApp {
     private val padSourceAnalogHalfAxes = Array(4) {
         Array(KEYBOARD_MOUSE_SOURCE_COUNT) { IntArray(8) }
     }
+    /** Fast forward and rewind. */
+    val TIME_CONTROL_KEYS = PAD_FAST_FORWARD..PAD_REWIND
     private val sourceTimeControlHeld = Array(4) {
         Array(KEYBOARD_MOUSE_SOURCE_COUNT) { BooleanArray(2) }
     }

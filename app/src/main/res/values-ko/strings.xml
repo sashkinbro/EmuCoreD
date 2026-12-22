@@ -2068,6 +2068,7 @@
         <string name="core_option_wii_motion_tilt">흔들기와 기울이기</string>
         <string name="core_option_n64_pak">컨트롤러 액세서리</string>
         <string name="wii_shake">흔들기</string>
+        <string name="ds_blow">마이크에 바람 불기</string>
         <string name="core_option_video_filter">이미지 필터링</string>
         <string name="core_option_color_correction">색상 보정</string>
         <string name="core_option_unlimited_sprites">스프라이트 제한 해제</string>

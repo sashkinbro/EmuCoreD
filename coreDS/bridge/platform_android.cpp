@@ -23,6 +23,7 @@ std::string g_firmware_path;
 void RequestStop(melonDS::Platform::StopReason reason);
 void WriteNdsSave(const melonDS::u8* data, melonDS::u32 length, melonDS::u32 offset, melonDS::u32 write_length);
 void WriteFirmwareData(const melonDS::u8* data, melonDS::u32 length, melonDS::u32 offset, melonDS::u32 write_length);
+void ReadMicrophone(int16_t* samples, int count);
 } // namespace EmuCoreDS
 
 namespace melonDS::Platform {
@@ -386,8 +387,9 @@ void Sleep(u64 usecs) {
 void Mic_Start(void*) {}
 void Mic_Stop(void*) {}
 int Mic_ReadInput(s16* data, int maxlength, void*) {
-    if (data && maxlength > 0) memset(data, 0, static_cast<size_t>(maxlength) * sizeof(s16));
-    return 0;
+    if (!data || maxlength <= 0) return 0;
+    EmuCoreDS::ReadMicrophone(data, maxlength);
+    return maxlength;
 }
 
 u64 GetMSCount() {

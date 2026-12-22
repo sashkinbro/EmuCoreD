@@ -2315,17 +2315,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     /**
      * Turbo from the quick dock (a toggle) or the Select hotkey (while held): the core runs at the
-     * fast-forward speed until it is released. The melonDS core has no speed control.
+     * fast-forward speed until it is released.
      */
     fun setFastForwardHeld(held: Boolean) {
         val state = _uiState.value
         if (state.fastForwardLatched == held) return
-        if (held && (!state.isRunning || !supportsFastForward())) return
+        if (held && !state.isRunning) return
         _uiState.update { it.copy(fastForwardLatched = held) }
         NativeApp.setFastForwardLatched(held)
     }
-
-    fun supportsFastForward(): Boolean = !com.sbro.emucored.core.ds.DsSession.isActive
 
     fun resetTouchControlsLayout() {
         viewModelScope.launch {

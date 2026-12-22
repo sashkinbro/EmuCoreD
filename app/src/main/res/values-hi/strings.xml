@@ -2069,6 +2069,7 @@
         <string name="core_option_wii_motion_tilt">हिलाना और झुकाना</string>
         <string name="core_option_n64_pak">कंट्रोलर एक्सेसरी</string>
         <string name="wii_shake">हिलाना</string>
+        <string name="ds_blow">माइक में फूँकें</string>
         <string name="core_option_video_filter">छवि फ़िल्टरिंग</string>
         <string name="core_option_color_correction">रंग सुधार</string>
         <string name="core_option_unlimited_sprites">स्प्राइट सीमा हटाएँ</string>

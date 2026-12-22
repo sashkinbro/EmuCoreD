@@ -2086,6 +2086,7 @@
         <string name="core_option_wii_motion_tilt">Струс і нахил</string>
         <string name="core_option_n64_pak">Аксесуар контролера</string>
         <string name="wii_shake">Струс</string>
+        <string name="ds_blow">Дути в мікрофон</string>
         <string name="core_option_video_filter">Фільтрація зображення</string>
         <string name="core_option_color_correction">Корекція кольорів</string>
         <string name="core_option_unlimited_sprites">Зняти обмеження спрайтів</string>

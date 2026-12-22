@@ -40,7 +40,8 @@ data class ConsoleOverlayPolicy private constructor(
         }
         val action = inputAlias(id)
         if (action == "swap_screen") return capabilities.supportsScreenSwap
-        if (action in setOf("fast_forward", "rewind")) return platform == ConsolePlatform.N3DS
+        if (action == "fast_forward") return true
+        if (action == "rewind") return platform == ConsolePlatform.N3DS
         if (action == "touch") return platform == ConsolePlatform.N3DS
         // Walk scales the left stick, so it exists only where there is one.
         if (action == "walk") return leftAnalog
@@ -65,6 +66,9 @@ data class ConsoleOverlayPolicy private constructor(
     /** ZR of a gamepad and of the touch layout, which a Wii Remote does not have, shakes it. */
     fun isShake(id: String): Boolean = platform == ConsolePlatform.WII && wiiProfile != "classic" && id == "zr"
 
+    /** ZR, which a DS does not have, blows into its microphone. */
+    fun isBlow(id: String): Boolean = platform == ConsolePlatform.NDS && id == "zr"
+
     /** Symbols printed on the console's physical buttons are language independent. */
     fun buttonLabel(id: String): String? = when {
         platform == ConsolePlatform.N64 && id == "zl" -> "Z"
@@ -78,6 +82,7 @@ data class ConsoleOverlayPolicy private constructor(
         platform == ConsolePlatform.N64 && id == "right_stick_right" -> "C→"
         platform == ConsolePlatform.GAMECUBE && id == "select" -> "Z"
         isShake(id) -> "\u21C5"
+        isBlow(id) -> "MIC"
         platform == ConsolePlatform.WII && id == "start" -> "+"
         platform == ConsolePlatform.WII && id == "select" -> "\u2212"
         platform == ConsolePlatform.WII && id == "home" -> "\u2302"

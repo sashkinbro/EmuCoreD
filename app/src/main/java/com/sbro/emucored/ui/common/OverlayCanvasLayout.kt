@@ -325,7 +325,7 @@ fun buildOverlayCanvasLayout(
             baseX = rightShoulderColumnBaseX,
             baseY = rightShoulderBaseY + shoulderH * 1.15f,
             shape = RoundedCornerShape(10.dp),
-            visible = !dsMode
+            visible = true
         )
     )
 

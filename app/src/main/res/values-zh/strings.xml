@@ -2070,6 +2070,7 @@
         <string name="core_option_wii_motion_tilt">摇晃和倾斜</string>
         <string name="core_option_n64_pak">手柄配件</string>
         <string name="wii_shake">摇晃</string>
+        <string name="ds_blow">向麦克风吹气</string>
         <string name="core_option_video_filter">图像过滤</string>
         <string name="core_option_color_correction">色彩校正</string>
         <string name="core_option_unlimited_sprites">移除精灵数量限制</string>

@@ -2068,6 +2068,7 @@
         <string name="core_option_wii_motion_tilt">シェイクと傾き</string>
         <string name="core_option_n64_pak">コントローラの周辺機器</string>
         <string name="wii_shake">シェイク</string>
+        <string name="ds_blow">マイクに息を吹く</string>
         <string name="core_option_video_filter">画像フィルター</string>
         <string name="core_option_color_correction">色補正</string>
         <string name="core_option_unlimited_sprites">スプライト制限を解除</string>

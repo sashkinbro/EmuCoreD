@@ -2077,6 +2077,7 @@
         <string name="core_option_wii_motion_tilt">الهز والإمالة</string>
         <string name="core_option_n64_pak">ملحق وحدة التحكم</string>
         <string name="wii_shake">هز</string>
+        <string name="ds_blow">النفخ في الميكروفون</string>
         <string name="core_option_video_filter">ترشيح الصورة</string>
         <string name="core_option_color_correction">تصحيح الألوان</string>
         <string name="core_option_unlimited_sprites">إزالة حد الكائنات الرسومية</string>

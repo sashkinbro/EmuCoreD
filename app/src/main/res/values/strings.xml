@@ -2105,6 +2105,7 @@
         <string name="core_option_wii_motion_tilt">Shake and tilt</string>
         <string name="core_option_n64_pak">Controller accessory</string>
         <string name="wii_shake">Shake</string>
+        <string name="ds_blow">Blow into the microphone</string>
         <string name="core_option_video_filter">Image filtering</string>
         <string name="core_option_color_correction">Color correction</string>
         <string name="core_option_unlimited_sprites">Remove sprite limit</string>

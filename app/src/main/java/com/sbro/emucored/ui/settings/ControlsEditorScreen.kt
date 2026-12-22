@@ -2078,6 +2078,7 @@ private fun controlTitle(controlId: String, consolePolicy: ConsoleOverlayPolicy)
     // The console's own symbol wins over the generic action name: Wii 1/2, +/−, C/Z,
     // GameCube Z. This is what the matching button already shows on the canvas.
     if (consolePolicy.isShake(controlId)) return stringResource(R.string.wii_shake)
+    if (consolePolicy.isBlow(controlId)) return stringResource(R.string.ds_blow)
     consolePolicy.buttonLabel(controlId)?.let { return it }
     return when (controlId) {
         "zl" -> "ZL"
@@ -2117,6 +2118,7 @@ private fun controlTitle(controlId: String, consolePolicy: ConsoleOverlayPolicy)
 @Composable
 private fun consoleActionLabel(actionId: String, consolePolicy: ConsoleOverlayPolicy): String =
     if (consolePolicy.isShake(actionId)) stringResource(R.string.wii_shake)
+    else if (consolePolicy.isBlow(actionId)) stringResource(R.string.ds_blow)
     else consolePolicy.buttonLabel(actionId) ?: actionLabel(actionId)
 
 @SuppressLint("ConfigurationScreenWidthHeight")
@@ -2235,7 +2237,7 @@ private fun PreviewLayout(
         fun shouldShowButton(id: String): Boolean = when {
             dsMode && id !in setOf(
                 "dpad_up", "dpad_down", "dpad_left", "dpad_right",
-                "a", "b", "x", "y", "l", "r", "select", "start"
+                "a", "b", "x", "y", "l", "r", "zr", "select", "start"
             ) -> false
             id in setOf("dpad_up", "dpad_down", "dpad_left", "dpad_right") ->
                 !showLeftStick && !showIndependentDpad && !showToggleDpad

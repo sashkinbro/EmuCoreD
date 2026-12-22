@@ -2090,6 +2090,7 @@
         <string name="core_option_wii_motion_tilt">Třesení a naklánění</string>
         <string name="core_option_n64_pak">Příslušenství ovladače</string>
         <string name="wii_shake">Zatřesení</string>
+        <string name="ds_blow">Fouknout do mikrofonu</string>
         <string name="core_option_video_filter">Filtrování obrazu</string>
         <string name="core_option_color_correction">Korekce barev</string>
         <string name="core_option_unlimited_sprites">Odstranit limit spritů</string>

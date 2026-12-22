@@ -20,7 +20,7 @@ class CoreCapabilities private constructor(
     }
 
     companion object {
-        private val dsActions = setOf("a", "b", "x", "y", "l", "r", "start", "select",
+        private val dsActions = setOf("a", "b", "x", "y", "l", "r", "zr", "start", "select",
             "dpad_up", "dpad_down", "dpad_left", "dpad_right", "quick_save", "quick_load",
             "swap_screens", "toggle_second_screen")
         private val azahar = CoreCapabilities(listOf(12, 14), 14, true, true, 2, mapOf(12 to 10, 14 to 10))

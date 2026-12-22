@@ -2090,6 +2090,7 @@
         <string name="core_option_wii_motion_tilt">Potrząsanie i przechylanie</string>
         <string name="core_option_n64_pak">Akcesorium kontrolera</string>
         <string name="wii_shake">Potrząsanie</string>
+        <string name="ds_blow">Dmuchanie w mikrofon</string>
         <string name="core_option_video_filter">Filtrowanie obrazu</string>
         <string name="core_option_color_correction">Korekcja kolorów</string>
         <string name="core_option_unlimited_sprites">Usuń limit sprite’ów</string>

@@ -44,6 +44,9 @@ object DsSession {
     @Volatile
     private var volume: Float = 1f
 
+    @Volatile
+    private var speed: Float = 1f
+
     private var renderScale: Int = 1
     private var renderer: Int = DsSettingsPolicy.DEFAULT_RENDERER
 
@@ -111,6 +114,8 @@ object DsSession {
         swapScreens = swapped
         EmuCoreDsNative.nativeSetSwapScreens(swapped)
         EmuCoreDsNative.nativeSetVolume(volume)
+        EmuCoreDsNative.nativeSetSpeed(speed)
+        EmuCoreDsNative.nativeSetBlowing(false)
         val started = EmuCoreDsNative.nativeStart(
             romFile.absolutePath,
             saveFile.absolutePath,
@@ -180,6 +185,12 @@ object DsSession {
     fun setVolume(percent: Int, muted: Boolean) {
         volume = if (muted) 0f else percent.coerceIn(0, 100) / 100f
         if (isActive) EmuCoreDsNative.nativeSetVolume(volume)
+    }
+
+    /** 1 is the console's own speed. Kept when the renderer change restarts the core. */
+    fun setSpeed(speed: Float) {
+        this.speed = speed
+        if (isActive) EmuCoreDsNative.nativeSetSpeed(speed)
     }
 
     /** True once the game switched the console off or crashed it: only leaving the session helps. */
@@ -273,6 +284,9 @@ object DsSession {
 
     fun currentRenderer(): Int = renderer
 
+    /** R2 of a gamepad and ZR of the touch layout, which a DS does not have, blow into the microphone. */
+    private const val BLOW_KEY = 105
+
     const val LAYOUT_STACKED = 0
     const val LAYOUT_SEPARATE = 1
     const val LAYOUT_TOP_ONLY = 2
@@ -330,7 +344,10 @@ object DsSession {
     fun resetKeys() {
         synchronized(inputLock) {
             keyMask = 0xFFF
-            if (isActive) EmuCoreDsNative.nativeSetKeyMask(keyMask)
+            if (isActive) {
+                EmuCoreDsNative.nativeSetKeyMask(keyMask)
+                EmuCoreDsNative.nativeSetBlowing(false)
+            }
         }
     }
 
@@ -371,6 +388,10 @@ object DsSession {
 
     fun setPadButton(index: Int, pressed: Boolean) {
         if (!isActive) return
+        if (index == BLOW_KEY) {
+            EmuCoreDsNative.nativeSetBlowing(pressed)
+            return
+        }
         val bit = ndsButtonBit(index) ?: return
         synchronized(inputLock) {
             keyMask = if (pressed) keyMask and (1 shl bit).inv() else keyMask or (1 shl bit)

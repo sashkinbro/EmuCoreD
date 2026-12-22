@@ -2071,6 +2071,7 @@
         <string name="core_option_wii_motion_tilt">Schütteln und Neigen</string>
         <string name="core_option_n64_pak">Controller-Zubehör</string>
         <string name="wii_shake">Schütteln</string>
+        <string name="ds_blow">Ins Mikrofon pusten</string>
         <string name="core_option_video_filter">Bildfilterung</string>
         <string name="core_option_color_correction">Farbkorrektur</string>
         <string name="core_option_unlimited_sprites">Sprite-Limit aufheben</string>

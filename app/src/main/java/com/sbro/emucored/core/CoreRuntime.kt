@@ -715,6 +715,9 @@ internal object CoreRuntime {
             AdditionalConsoleSession.setTimeControl(mode, multiplier.toFloat())
             return
         }
+        val dsSpeed = if (mode == 1) multiplier.toFloat() else 1f
+        if (com.sbro.emucored.core.ds.DsSession.isActive || dsSpeed == 1f) com.sbro.emucored.core.ds.DsSession.setSpeed(dsSpeed)
+        if (com.sbro.emucored.core.ds.DsSession.isActive) return
         // 0 normal, 1 fast forward, 2 rewind (the core has no rewind).
         if (!running) return
         val _ = runCatching {

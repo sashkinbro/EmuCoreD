@@ -24,7 +24,7 @@ class ConsoleControlsDefaultsTest {
             ConsolePlatform.GBA to basic + setOf("l", "r"),
             ConsolePlatform.SNES to basic + setOf("x", "y", "l", "r"),
             ConsolePlatform.NDS to basic - "dpad_cluster" +
-                setOf("x", "y", "l", "r", "dpad_up", "dpad_down", "dpad_left", "dpad_right"),
+                setOf("x", "y", "l", "r", "zr", "dpad_up", "dpad_down", "dpad_left", "dpad_right"),
             ConsolePlatform.N64 to basic - "select" + setOf("l", "r", "zl", "left_stick", "right_stick"),
             ConsolePlatform.GAMECUBE to basic + setOf("x", "y", "l", "r", "left_stick", "right_stick"),
             ConsolePlatform.N3DS to basic +

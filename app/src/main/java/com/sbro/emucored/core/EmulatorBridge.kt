@@ -770,7 +770,8 @@ object EmulatorBridge {
     }
 
     private fun sendPadButton(padIndex: Int, index: Int, range: Int, pressed: Boolean) {
-        if (DsSession.isActive) {
+        // The speed buttons are the app's own and take the common path below.
+        if (DsSession.isActive && index !in NativeApp.TIME_CONTROL_KEYS) {
             DsSession.setPadButton(index, pressed)
             return
         }
@@ -792,7 +793,8 @@ object EmulatorBridge {
     }
 
     private fun sendPadButtonFromSource(padIndex: Int, index: Int, range: Int, pressed: Boolean, source: Int) {
-        if (DsSession.isActive) {
+        // The speed buttons are the app's own and take the common path below.
+        if (DsSession.isActive && index !in NativeApp.TIME_CONTROL_KEYS) {
             DsSession.setPadButton(index, pressed)
             return
         }
@@ -806,6 +808,7 @@ object EmulatorBridge {
         InputRemapper.reset()
         if (DsSession.isActive) {
             DsSession.resetKeys()
+            NativeApp.resetKeyStatus()
             return
         }
         if (AdditionalConsoleSession.isActive) {

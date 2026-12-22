@@ -2078,6 +2078,7 @@
         <string name="core_option_wii_motion_tilt">Встряска и наклон</string>
         <string name="core_option_n64_pak">Аксессуар контроллера</string>
         <string name="wii_shake">Встряска</string>
+        <string name="ds_blow">Дуть в микрофон</string>
         <string name="core_option_video_filter">Фильтрация изображения</string>
         <string name="core_option_color_correction">Коррекция цветов</string>
         <string name="core_option_unlimited_sprites">Снять ограничение спрайтов</string>

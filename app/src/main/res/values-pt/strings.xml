@@ -2071,6 +2071,7 @@
         <string name="core_option_wii_motion_tilt">Agitar e inclinar</string>
         <string name="core_option_n64_pak">Acessório do controle</string>
         <string name="wii_shake">Agitar</string>
+        <string name="ds_blow">Soprar no microfone</string>
         <string name="core_option_video_filter">Filtragem de imagem</string>
         <string name="core_option_color_correction">Correção de cores</string>
         <string name="core_option_unlimited_sprites">Remover limite de sprites</string>
