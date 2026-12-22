@@ -17,6 +17,7 @@
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
 #include "video_core/renderer_vulkan/vk_render_manager.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
+#include "video_core/renderer_vulkan/vk_shader_chain.h"
 
 namespace Core {
 class System;
@@ -102,6 +103,8 @@ private:
                         bool flipped);
 
     void DrawScreens(Frame* frame, const Layout::FramebufferLayout& layout, bool flipped);
+    /// Runs the chosen shader preset over the screens of a finished frame.
+    void ApplyShaderChain(Frame* frame, const Layout::FramebufferLayout& layout);
     void DrawBottomScreen(const Layout::FramebufferLayout& layout,
                           const Common::Rectangle<u32>& bottom_screen);
 
@@ -139,6 +142,7 @@ private:
     std::mutex secondary_present_mutex;
     bool secondary_surface_changed{}; ///< Guarded by secondary_present_mutex
     DescriptorHeap present_heap;
+    ShaderChain shader_chain;
     vk::UniquePipelineLayout present_pipeline_layout;
     std::array<vk::Pipeline, PRESENT_PIPELINES> present_pipelines;
     std::array<vk::ShaderModule, PRESENT_PIPELINES> present_shaders;

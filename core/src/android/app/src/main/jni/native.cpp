@@ -78,6 +78,7 @@
 #include "video_core/debug_utils/debug_utils.h"
 #include "video_core/gpu.h"
 #include "video_core/renderer_base.h"
+#include "video_core/shader_preset.h"
 #include "android_adpf.h"
 #include "frame_rate_hint.h"
 
@@ -1327,6 +1328,12 @@ void Java_com_sbro_emucored_core_EmuCoreNative_logUserDirectory(JNIEnv* env,
     std::string_view path = env->GetStringUTFChars(j_path, 0);
     LOG_INFO(Frontend, "User directory path: {}", path);
     env->ReleaseStringUTFChars(j_path, path.data());
+}
+
+void Java_com_sbro_emucored_core_EmuCoreNative_setShaderPreset(JNIEnv* env,
+                                                              [[maybe_unused]] jobject obj,
+                                                              jstring j_path) {
+    VideoCore::ShaderPreset::Select(GetJString(env, j_path));
 }
 
 void Java_com_sbro_emucored_core_EmuCoreNative_reloadSettings([[maybe_unused]] JNIEnv* env,

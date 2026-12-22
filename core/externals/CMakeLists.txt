@@ -65,6 +65,10 @@ else()
     add_subdirectory(cryptopp EXCLUDE_FROM_ALL)
 endif()
 
+# librashader (its library comes with the app)
+add_library(librashader-headers INTERFACE)
+target_include_directories(librashader-headers SYSTEM INTERFACE ./librashader)
+
 # dds-ktx
 add_library(dds-ktx INTERFACE)
 target_include_directories(dds-ktx INTERFACE ./dds-ktx)

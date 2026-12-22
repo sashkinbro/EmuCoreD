@@ -35,7 +35,7 @@ add_library(citra-android SHARED
 )
 target_include_directories(citra-android PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../../core-common)
 
-target_link_libraries(citra-android PRIVATE audio_core citra_common citra_core input_common network cryptopp)
+target_link_libraries(citra-android PRIVATE audio_core citra_common citra_core input_common librashader-headers network cryptopp)
 target_link_libraries(citra-android PRIVATE android camera2ndk inih jnigraphics log mediandk yuv)
 
 # EmuCoreD ships the core's own Android bridge under the EmuCoreD library name.

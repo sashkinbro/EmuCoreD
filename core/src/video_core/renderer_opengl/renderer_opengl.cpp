@@ -5,6 +5,7 @@
 #include "common/logging/log.h"
 #include "common/microprofile.h"
 #include "common/settings.h"
+#include "core/3ds.h"
 #include "core/core.h"
 #include "core/frontend/emu_window.h"
 #include "core/frontend/framebuffer_layout.h"
@@ -270,6 +271,7 @@ void RendererOpenGL::RenderToMailbox(const Layout::FramebufferLayout& layout,
             state.draw.draw_framebuffer = frame->render.handle;
             state.Apply();
             DrawScreens(layout, flipped);
+            ApplyShaderChain(frame->render.handle, layout, flipped);
             // Create a fence for the frontend to wait on and swap this frame to OffTex
             frame->render_fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
             glFlush();
@@ -752,6 +754,55 @@ void RendererOpenGL::DrawScreens(const Layout::FramebufferLayout& layout, bool f
         }
     }
     ResetSecondLayerOpacity();
+}
+
+void RendererOpenGL::ApplyShaderChain(GLuint framebuffer, const Layout::FramebufferLayout& layout,
+                                      bool flipped) {
+    if (flipped || !shader_chain.Update() || !layout.is_rotated ||
+        layout.render_3d_mode != Settings::StereoRenderOption::Off) {
+        return;
+    }
+
+    const u32 scale = GetResolutionScaleFactor();
+    const std::size_t first_slot = isSecondaryWindow ? ShaderChain::SLOTS / 2 : 0;
+    const auto apply = [&](std::size_t slot, bool is_bottom, const Common::Rectangle<u32>& rect) {
+        const u32 width =
+            (is_bottom ? Core::kScreenBottomWidth : Core::kScreenTopWidth) * scale;
+        const u32 height = Core::kScreenTopHeight * scale;
+        const GLuint source = shader_chain.PrepareSource(first_slot + slot, width, height,
+                                                         rect.GetWidth(), rect.GetHeight());
+        if (!source) {
+            return;
+        }
+        state.draw.draw_framebuffer = source;
+        state.Apply();
+        glViewport(0, 0, width, height);
+        const std::array<GLfloat, 3 * 2> ortho_matrix = MakeOrthographicMatrix(
+            static_cast<float>(width), static_cast<float>(height), false);
+        glUniformMatrix3x2fv(uniform_modelview_matrix, 1, GL_FALSE, ortho_matrix.data());
+        glUniform1i(uniform_layer, 0);
+        const std::size_t screen =
+            is_bottom ? 2 : static_cast<std::size_t>(Settings::values.mono_render_option.GetValue());
+        DrawSingleScreen(screen_infos[screen], 0.0f, 0.0f, static_cast<float>(width),
+                         static_cast<float>(height), Layout::DisplayOrientation::Landscape);
+        shader_chain.Apply(first_slot + slot, framebuffer, layout.height, rect);
+    };
+
+    // The screens go in the order they were drawn in. A see-through one stays as it is.
+    const bool swapped = Settings::values.swap_screen.GetValue();
+    for (const bool is_bottom : {swapped, !swapped}) {
+        const bool visible = is_bottom ? layout.bottom_screen_enabled : layout.top_screen_enabled;
+        const float opacity = is_bottom ? layout.bottom_opacity : layout.top_opacity;
+        if (visible && (is_bottom == swapped || opacity >= 1.0f)) {
+            apply(is_bottom ? 1 : 0, is_bottom,
+                  is_bottom ? layout.bottom_screen : layout.top_screen);
+        }
+    }
+    if (layout.additional_screen_enabled) {
+        apply(2, layout.additional_screen_is_bottom, layout.additional_screen);
+    }
+    state.draw.draw_framebuffer = framebuffer;
+    state.Apply();
 }
 
 void RendererOpenGL::ApplySecondLayerOpacity(float opacity) {

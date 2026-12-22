@@ -9,6 +9,7 @@
 #include "video_core/renderer_opengl/frame_dumper_opengl.h"
 #include "video_core/renderer_opengl/gl_driver.h"
 #include "video_core/renderer_opengl/gl_rasterizer.h"
+#include "video_core/renderer_opengl/gl_shader_chain.h"
 #include "video_core/renderer_opengl/gl_resource_manager.h"
 #include "video_core/renderer_opengl/gl_state.h"
 
@@ -66,6 +67,9 @@ private:
                                      const Pica::FramebufferConfig& framebuffer,
                                      const Pica::ColorFill& color_fill);
     void DrawScreens(const Layout::FramebufferLayout& layout, bool flipped);
+    /// Runs the chosen shader preset over the screens of a finished frame.
+    void ApplyShaderChain(GLuint framebuffer, const Layout::FramebufferLayout& layout,
+                          bool flipped);
     void ApplySecondLayerOpacity(float opacity = 1.0f);
     void ResetSecondLayerOpacity();
     void DrawBottomScreen(const Layout::FramebufferLayout& layout,
@@ -113,6 +117,7 @@ private:
     GLuint attrib_tex_coord;
 
     FrameDumperOpenGL frame_dumper;
+    ShaderChain shader_chain;
     bool isSecondaryWindow;
     bool secondaryWindowEnabled;
     GLsync previous_game_frame_fence{};

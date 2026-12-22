@@ -265,15 +265,15 @@ internal object CoreConfig {
     }
 
     /**
-     * Stores the RetroArch shader chain choice and pushes it into the frontend
-     * shader library, which builds its filter chain for the next present.
+     * Stores the RetroArch shader choice and hands it to the core, which runs
+     * the preset over both screens from its next frame on.
      */
     fun setShaderChain(enabled: Boolean, presetPath: String) {
         enabledFlag = enabled && presetPath.isNotBlank()
         presetPathValue = presetPath.trim()
         remember { it.copy(shaderChainEnabled = enabledFlag, shaderChainPreset = presetPathValue) }
         runCatching {
-            shaderBridge.nativeSetShaderPreset(presetPathValue, enabledFlag)
+            EmuCoreNative.setShaderPreset(if (enabledFlag) presetPathValue else "")
         }.onFailure { Log.w(TAG, "Unable to apply the shader chain", it) }
     }
 
@@ -286,8 +286,6 @@ internal object CoreConfig {
 
     @Volatile
     private var presetPathValue: String = ""
-
-    private val shaderBridge: NativeCoreBridge by lazy { NativeCoreBridge() }
 
     /**
      * Rewrites the values of [overrides] inside [existing], keeping every other

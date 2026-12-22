@@ -213,6 +213,8 @@ internal object CoreRuntime {
         currentGamePath = gamePath
         pendingCheatTitleId = 0L
         runCatching {
+            // Where librashader keeps the shaders it has compiled.
+            android.system.Os.setenv("XDG_CACHE_HOME", active.cacheDir.absolutePath, true)
             EmuCoreNative.createConfigFile()
             EmuCoreNative.setUserDirectory(userDirectory())
             // Hand the presentation surface to the native side before the

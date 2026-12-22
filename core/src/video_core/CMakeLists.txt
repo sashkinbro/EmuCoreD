@@ -18,6 +18,8 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     rasterizer_accelerated.cpp
     rasterizer_accelerated.h
     rasterizer_interface.h
+    shader_preset.cpp
+    shader_preset.h
     renderer_base.cpp
     renderer_base.h
     pica/dirty_regs.h
@@ -113,6 +115,8 @@ if (ENABLE_OPENGL)
         renderer_opengl/gl_rasterizer_cache.cpp
         renderer_opengl/gl_resource_manager.cpp
         renderer_opengl/gl_resource_manager.h
+        renderer_opengl/gl_shader_chain.cpp
+        renderer_opengl/gl_shader_chain.h
         renderer_opengl/gl_shader_disk_cache.cpp
         renderer_opengl/gl_shader_disk_cache.h
         renderer_opengl/gl_shader_manager.cpp
@@ -171,6 +175,8 @@ if (ENABLE_VULKAN)
         renderer_vulkan/vk_present_window.h
         renderer_vulkan/vk_render_manager.cpp
         renderer_vulkan/vk_render_manager.h
+        renderer_vulkan/vk_shader_chain.cpp
+        renderer_vulkan/vk_shader_chain.h
         renderer_vulkan/vk_shader_disk_cache.cpp
         renderer_vulkan/vk_shader_disk_cache.h
         renderer_vulkan/vk_shader_util.cpp
@@ -192,7 +198,7 @@ target_include_directories(video_core PRIVATE ${HOST_SHADERS_INCLUDE})
 
 create_target_directory_groups(video_core)
 
-target_link_libraries(video_core PUBLIC citra_common citra_core)
+target_link_libraries(video_core PUBLIC citra_common citra_core librashader-headers)
 target_link_libraries(video_core PRIVATE Boost::serialization dds-ktx json-headers nihstro-headers tsl::robin_map)
 
 if ("x86_64" IN_LIST ARCHITECTURE)

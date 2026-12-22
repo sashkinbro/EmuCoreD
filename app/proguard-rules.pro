@@ -14,14 +14,10 @@
 # Signatures/annotations are read at runtime by Room and the Discord SDK.
 -keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod
 
-# --- JNI: frontend shader bridge and Discord --------------------------------
+# --- JNI: Discord ------------------------------------------------------------
 # Native entry points are resolved by their mangled names
-# (Java_com_sbro_emucored_core_NativeCoreBridge_*,
-#  Java_com_sbro_emucored_discord_DiscordNative_*), so class and method names
+# (Java_com_sbro_emucored_discord_DiscordNative_*), so class and method names
 # must stay stable in release builds.
--keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.NativeCoreBridge {
-    native <methods>;
-}
 -keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.discord.DiscordNative {
     native <methods>;
 }

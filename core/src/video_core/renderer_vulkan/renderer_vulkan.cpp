@@ -7,6 +7,7 @@
 #include "common/memory_detect.h"
 #include "common/microprofile.h"
 #include "common/settings.h"
+#include "core/3ds.h"
 #include "core/core.h"
 #include "core/frontend/emu_window.h"
 #include "video_core/gpu.h"
@@ -125,7 +126,8 @@ RendererVulkan::RendererVulkan(Core::System& system, Pica::PicaCore& pica_,
                                          renderpass_cache,
                                          update_queue,
                                          main_present_window.ImageCount()},
-      present_heap{instance, scheduler.GetMasterSemaphore(), PRESENT_BINDINGS, 32} {
+      present_heap{instance, scheduler.GetMasterSemaphore(), PRESENT_BINDINGS, 32},
+      shader_chain{instance, scheduler, main_present_window} {
     CompileShaders();
     BuildLayouts();
     BuildPipelines();
@@ -255,6 +257,7 @@ void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::Framebu
         clear_color.float32[3] = 1.0f;
 
         DrawScreens(frame, layout, flipped);
+        ApplyShaderChain(frame, layout);
         scheduler.Flush(frame->render_ready);
         window.Present(frame);
         if ((secondaryWindowEnabled && isSecondaryWindow) || (!secondaryWindowEnabled)) {
@@ -1124,6 +1127,53 @@ void RendererVulkan::DrawCursor(const Layout::FramebufferLayout& layout) {
         const u32 first_vertex = static_cast<u32>(offset) / (sizeof(float) * 2);
         cmdbuf.draw(12, 1, first_vertex, 0);
     });
+}
+
+void RendererVulkan::ApplyShaderChain(Frame* frame, const Layout::FramebufferLayout& layout) {
+    if (!shader_chain.Update() || !layout.is_rotated ||
+        layout.render_3d_mode != Settings::StereoRenderOption::Off) {
+        return;
+    }
+
+    const u32 scale = GetResolutionScaleFactor();
+    const std::size_t first_slot = isSecondaryWindow ? ShaderChain::SLOTS / 2 : 0;
+    const auto apply = [&](std::size_t slot, bool is_bottom, const Common::Rectangle<u32>& rect) {
+        const u32 width =
+            (is_bottom ? Core::kScreenBottomWidth : Core::kScreenTopWidth) * scale;
+        const u32 height = Core::kScreenTopHeight * scale;
+        Frame* const source = shader_chain.PrepareSource(first_slot + slot, width, height,
+                                                         rect.GetWidth(), rect.GetHeight());
+        if (!source) {
+            return;
+        }
+        Layout::FramebufferLayout source_layout{};
+        source_layout.width = width;
+        source_layout.height = height;
+        PrepareDraw(source, source_layout);
+        draw_info.modelview = MakeOrthographicMatrix(width, height);
+        draw_info.layer = 0;
+        ApplySecondLayerOpacity(1.0f);
+        const u32 screen_id =
+            is_bottom ? 2 : static_cast<u32>(Settings::values.mono_render_option.GetValue());
+        DrawSingleScreen(screen_id, 0.0f, 0.0f, static_cast<float>(width),
+                         static_cast<float>(height), Layout::DisplayOrientation::Landscape);
+        scheduler.Record([](vk::CommandBuffer cmdbuf) { cmdbuf.endRenderPass(); });
+        shader_chain.Apply(first_slot + slot, frame, rect);
+    };
+
+    // The screens go in the order they were drawn in. A see-through one stays as it is.
+    const bool swapped = Settings::values.swap_screen.GetValue();
+    for (const bool is_bottom : {swapped, !swapped}) {
+        const bool visible = is_bottom ? layout.bottom_screen_enabled : layout.top_screen_enabled;
+        const float opacity = is_bottom ? layout.bottom_opacity : layout.top_opacity;
+        if (visible && (is_bottom == swapped || opacity >= 1.0f)) {
+            apply(is_bottom ? 1 : 0, is_bottom,
+                  is_bottom ? layout.bottom_screen : layout.top_screen);
+        }
+    }
+    if (layout.additional_screen_enabled) {
+        apply(2, layout.additional_screen_is_bottom, layout.additional_screen);
+    }
 }
 
 void RendererVulkan::SwapBuffers() {

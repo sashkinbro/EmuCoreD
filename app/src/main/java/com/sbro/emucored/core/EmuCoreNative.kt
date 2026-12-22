@@ -66,6 +66,8 @@ object EmuCoreNative {
     external fun createLogFile()
     external fun logUserDirectory(directory: String)
     external fun reloadSettings()
+    /** RetroArch preset file (.slangp) to run over both screens; empty turns it off. */
+    external fun setShaderPreset(path: String)
     external fun logDeviceInfo()
     /** Human readable core build, e.g. "Azahar 2120.1 (master-abc1234)". */
     external fun getCoreVersionString(): String
