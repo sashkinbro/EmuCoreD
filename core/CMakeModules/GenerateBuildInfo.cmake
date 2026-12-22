@@ -34,6 +34,8 @@ macro(generate_build_info)
 
     # Set build version
     set(REPO_NAME "")
+    # Save states of another version are refused, so this must not follow the release tag.
+    # Raise it by hand when the state format really becomes incompatible.
     set(BUILD_VERSION "0")
     set(BUILD_FULLNAME "${GIT_SHORT_REV}")
     if (DEFINED ENV{CI} AND DEFINED ENV{GITHUB_ACTIONS})
@@ -46,8 +48,7 @@ macro(generate_build_info)
     endif()
 
     if (DEFINED GIT_TAG AND NOT "${GIT_TAG}" STREQUAL "unknown")
-        set(BUILD_VERSION "${GIT_TAG}")
-        set(BUILD_FULLNAME "${BUILD_VERSION}")
+        set(BUILD_FULLNAME "${GIT_TAG}")
     endif()
 
     # Set build variant

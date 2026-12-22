@@ -7,7 +7,6 @@
 #include <thread>
 #include <future>
 #include <fstream>
-#include <cryptopp/sha.h>
 #include <dlfcn.h>
 
 #include <android/api-level.h>
@@ -30,6 +29,7 @@
 #include "common/dynamic_library.h"
 #include "common/file_derived.h"
 #include "common/file_util.h"
+#include "common/hash.h"
 #include "common/logging/backend.h"
 #include "common/logging/log.h"
 #include "common/microprofile.h"
@@ -123,35 +123,25 @@ struct TemporaryStateRequest {
 std::mutex temporary_state_mutex;
 std::shared_ptr<TemporaryStateRequest> temporary_state_request;
 std::atomic<int> active_renderer{-1};
-constexpr std::array<u8, 8> recovery_magic{'E', 'C', 'D', 'R', 'E', 'C', '0', '1'};
+constexpr std::array<u8, 8> recovery_magic{'E', 'C', 'D', 'R', 'E', 'C', '0', '2'};
 
 // Validate guest state rather than serialized host objects, which can differ
 // across renderers. This runs only for explicit recovery, never once per frame.
-std::array<u8, 128> RecoveryGuestFingerprint(Core::System& system) {
-    CryptoPP::SHA256 hash;
-    std::array<u8, 128> result;
-    const auto ticks = system.CoreTiming().GetGlobalTicks();
-    hash.Update(reinterpret_cast<const u8*>(&ticks), sizeof(ticks));
-    hash.Final(result.data());
+using GuestFingerprint = std::array<u64, 4>; // timing, CPU, RAM, VRAM
+GuestFingerprint RecoveryGuestFingerprint(Core::System& system) {
+    std::vector<u32> registers;
     for (u32 core = 0; core < system.GetNumCores(); ++core) {
         const auto& cpu = system.GetCore(core);
-        for (int index = 0; index < 16; ++index) {
-            const auto value = cpu.GetReg(index);
-            hash.Update(reinterpret_cast<const u8*>(&value), sizeof(value));
-        }
-        const auto cpsr = cpu.GetCPSR();
-        hash.Update(reinterpret_cast<const u8*>(&cpsr), sizeof(cpsr));
-        for (int index = 0; index < 32; ++index) {
-            const auto value = cpu.GetVFPReg(index);
-            hash.Update(reinterpret_cast<const u8*>(&value), sizeof(value));
-        }
+        for (int index = 0; index < 16; ++index) registers.push_back(cpu.GetReg(index));
+        registers.push_back(cpu.GetCPSR());
+        for (int index = 0; index < 32; ++index) registers.push_back(cpu.GetVFPReg(index));
     }
-    hash.Final(result.data() + 32);
-    hash.Update(system.Memory().GetFCRAMPointer(0), Memory::FCRAM_N3DS_SIZE);
-    hash.Final(result.data() + 64);
-    hash.Update(system.Memory().GetPhysicalPointer(Memory::VRAM_PADDR), Memory::VRAM_SIZE);
-    hash.Final(result.data() + 96);
-    return result;
+    return {
+        static_cast<u64>(system.CoreTiming().GetGlobalTicks()),
+        Common::ComputeHash64(registers.data(), registers.size() * sizeof(u32)),
+        Common::ComputeHash64(system.Memory().GetFCRAMPointer(0), Memory::FCRAM_N3DS_SIZE),
+        Common::ComputeHash64(system.Memory().GetPhysicalPointer(Memory::VRAM_PADDR), Memory::VRAM_SIZE),
+    };
 }
 
 bool HasTemporaryStateRequest() {
@@ -203,23 +193,21 @@ void ProcessTemporaryStateRequest(Core::System& system) {
             // virtual NAND/SAF paths. Do not translate them through FileUtil.
             std::ifstream file(request->path, std::ios::binary | std::ios::ate);
             const auto size = file.tellg();
-            constexpr std::size_t prefix_size = recovery_magic.size() + 128;
+            constexpr std::size_t prefix_size = recovery_magic.size() + sizeof(GuestFingerprint);
             if (size >= prefix_size + 256 && size <= 512LL * 1024 * 1024) {
                 std::array<u8, 8> magic;
-                std::array<u8, 128> fingerprint;
+                GuestFingerprint fingerprint;
                 std::vector<u8> buffer(static_cast<std::size_t>(size) - prefix_size);
                 file.seekg(0);
                 file.read(reinterpret_cast<char*>(magic.data()), magic.size());
-                file.read(reinterpret_cast<char*>(fingerprint.data()), fingerprint.size());
+                file.read(reinterpret_cast<char*>(fingerprint.data()), sizeof(fingerprint));
                 if (magic == recovery_magic && file.read(reinterpret_cast<char*>(buffer.data()), buffer.size())) {
                     if (system.LoadStateBuffer(std::move(buffer))) {
                         const auto restored = RecoveryGuestFingerprint(system);
                         success = restored == fingerprint;
                         if (!success) {
                             for (std::size_t component = 0; component < 4; ++component) {
-                                if (!std::equal(fingerprint.begin() + component * 32,
-                                                fingerprint.begin() + (component + 1) * 32,
-                                                restored.begin() + component * 32)) {
+                                if (fingerprint[component] != restored[component]) {
                                     LOG_ERROR(Frontend, "Recovery guest mismatch component {} (timing, CPU, RAM, VRAM)", component);
                                 }
                             }
@@ -232,7 +220,7 @@ void ProcessTemporaryStateRequest(Core::System& system) {
             const auto fingerprint = RecoveryGuestFingerprint(system);
             std::ofstream file(request->path, std::ios::binary | std::ios::trunc);
             file.write(reinterpret_cast<const char*>(recovery_magic.data()), recovery_magic.size());
-            file.write(reinterpret_cast<const char*>(fingerprint.data()), fingerprint.size());
+            file.write(reinterpret_cast<const char*>(fingerprint.data()), sizeof(fingerprint));
             file.write(reinterpret_cast<const char*>(buffer.data()), buffer.size());
             file.flush();
             file.close();
