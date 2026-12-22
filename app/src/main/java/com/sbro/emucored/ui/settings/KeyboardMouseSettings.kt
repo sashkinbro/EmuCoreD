@@ -1,6 +1,5 @@
 package com.sbro.emucored.ui.settings
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,11 +43,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
 import com.sbro.emucored.R
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.ui.common.ConsoleOverlayPolicy
@@ -645,9 +642,6 @@ internal fun KeyboardMouseMappingDialog(
                 )
             },
             text = {
-                if (activeCapture.source == KeyboardMouseManager.BindingSource.MOUSE) {
-                    MouseBindingCaptureBridge()
-                }
                 Text(
                     stringResource(
                         if (activeCapture.source == KeyboardMouseManager.BindingSource.MOUSE) {
@@ -659,25 +653,6 @@ internal fun KeyboardMouseMappingDialog(
                 )
             }
         )
-    }
-}
-
-@SuppressLint("ClickableViewAccessibility")
-@Composable
-private fun MouseBindingCaptureBridge() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        val decorView = (view.parent as? DialogWindowProvider)?.window?.decorView ?: view
-        decorView.setOnTouchListener { _, event ->
-            KeyboardMouseManager.handleMouseBindingCapture(event)
-        }
-        decorView.setOnGenericMotionListener { _, event ->
-            KeyboardMouseManager.handleMouseBindingCapture(event)
-        }
-        onDispose {
-            decorView.setOnTouchListener(null)
-            decorView.setOnGenericMotionListener(null)
-        }
     }
 }
 

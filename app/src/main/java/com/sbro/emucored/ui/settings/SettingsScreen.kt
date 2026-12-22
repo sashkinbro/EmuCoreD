@@ -749,7 +749,6 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_gamepad_mapping_listening_title))
             },
             text = {
-                com.sbro.emucored.ui.common.GamepadCaptureBridge()
                 Text(
                     stringResource(
                         R.string.settings_gamepad_mapping_listening_player_desc,

@@ -106,4 +106,13 @@ class GamepadManagerTest {
         assertEquals("select", GamepadManager.resolveMappedActionIdForKeyCode(109, bindings))
         assertEquals("b", GamepadManager.resolveMappedActionIdForKeyCode(96, emptyMap()))
     }
+
+    @Test
+    fun aKeyWithoutANameSentWithATriggerMeansTheTrigger() {
+        assertEquals(null, GamepadManager.capturedTrigger(0.3f, 0f, unnamedKeyPressed = false))
+        assertEquals(true, GamepadManager.capturedTrigger(0.7f, 0f, unnamedKeyPressed = false))
+        assertEquals(true, GamepadManager.capturedTrigger(0.01f, 0f, unnamedKeyPressed = true))
+        assertEquals(false, GamepadManager.capturedTrigger(0f, 0.01f, unnamedKeyPressed = true))
+        assertEquals(null, GamepadManager.capturedTrigger(0f, 0f, unnamedKeyPressed = true))
+    }
 }

@@ -61,7 +61,9 @@ object GamepadManager {
 
     private data class BindingCaptureState(
         val padIndex: Int,
-        val onCaptured: (Int) -> Unit
+        val onCaptured: (Int) -> Unit,
+        /** A pressed key without a name that may only repeat a trigger; its release or the trigger decides. */
+        var unnamedKey: Int? = null
     )
 
     private data class AnalogState(
@@ -678,7 +680,17 @@ object GamepadManager {
             // overwriting the selected player's mapping.
             return true
         }
+        if (event.action == KeyEvent.ACTION_UP && code == captureState.unnamedKey) {
+            bindingCaptureState = null
+            captureState.onCaptured(code)
+            return true
+        }
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return true
+        if (code < 0 && hasTriggerAxes(event.device)) {
+            // Xbox pads over Bluetooth send a key without a name with every pull, just before the axis moves.
+            captureState.unnamedKey = code
+            return true
+        }
         captureState.onCaptured(code)
         bindingCaptureState = null
         return true
@@ -686,7 +698,7 @@ object GamepadManager {
 
     /**
      * Triggers, a d-pad and sticks that are axes. A dialog is a window of its own, so it has to
-     * hand its events over itself: see GamepadCaptureBridge.
+     * hand its events over itself: see BindingCaptureInput.
      */
     fun handleMotionBindingCapture(event: MotionEvent): Boolean {
         val captureState = bindingCaptureState ?: return false
@@ -694,13 +706,11 @@ object GamepadManager {
         if (resolvePadIndexForDevice(event.deviceId) != captureState.padIndex) return true
         val layout = profileOf(event.device).layout ?: return true
         layout.read(event)
-        val left = layout.leftTrigger
-        val right = layout.rightTrigger
+        val pulledLeft = capturedTrigger(layout.leftTrigger, layout.rightTrigger, captureState.unnamedKey != null)
         val hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X)
         val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
         val captured = when {
-            left > 0.65f && left >= right -> layout.triggerKeyCode(left = true)
-            right > 0.65f -> layout.triggerKeyCode(left = false)
+            pulledLeft != null -> layout.triggerKeyCode(pulledLeft)
             hatY < -0.5f -> KeyEvent.KEYCODE_DPAD_UP
             hatY > 0.5f -> KeyEvent.KEYCODE_DPAD_DOWN
             hatX < -0.5f -> KeyEvent.KEYCODE_DPAD_LEFT
@@ -712,6 +722,12 @@ object GamepadManager {
             captureState.onCaptured(captured)
         }
         return true
+    }
+
+    /** True for the left trigger, false for the right one, null if neither is pulled enough to be meant. */
+    internal fun capturedTrigger(left: Float, right: Float, unnamedKeyPressed: Boolean): Boolean? {
+        val enough = if (unnamedKeyPressed) 0f else 0.65f
+        return if (left > enough && left >= right) true else if (right > enough) false else null
     }
 
     private val axisCaptureBaselines = mutableMapOf<Int, FloatArray>()
