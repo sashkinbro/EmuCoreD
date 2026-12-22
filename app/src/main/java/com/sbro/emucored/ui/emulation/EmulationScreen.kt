@@ -683,12 +683,9 @@ fun EmulationScreen(
             updateAnalogStick(
                 x = x,
                 y = y,
-                upKey = if (targetRightStick) PadKey.RIGHT_STICK_UP else PadKey.LEFT_STICK_UP,
-                rightKey = if (targetRightStick) PadKey.RIGHT_STICK_RIGHT else PadKey.LEFT_STICK_RIGHT,
-                downKey = if (targetRightStick) PadKey.RIGHT_STICK_DOWN else PadKey.LEFT_STICK_DOWN,
-                leftKey = if (targetRightStick) PadKey.RIGHT_STICK_LEFT else PadKey.LEFT_STICK_LEFT,
-                onPadInput = { key, range, pressed ->
-                    EmulatorBridge.setPadButtonFromSource(currentOverlayPadIndex, key, range, pressed, PAD_SOURCE_GYROSCOPE)
+                right = targetRightStick,
+                onStickInput = { right, stickX, stickY ->
+                    EmulatorBridge.setPadStick(currentOverlayPadIndex, right, stickX, stickY, PAD_SOURCE_GYROSCOPE)
                 }
             )
         }
@@ -1433,6 +1430,7 @@ fun EmulationScreen(
                     onPadInput = { keyCode, range, pressed ->
                         viewModel.onPadInput(overlayPadIndex, keyCode, range, pressed)
                     },
+                    onStickInput = { right, x, y -> EmulatorBridge.setPadStick(overlayPadIndex, right, x, y) },
                     // Keep controls clear of the camera cutout and system bars, regardless
                     // of whether the user allows the game image itself into the cutout.
                     safeInsets = if (onSecondDisplay) PaddingValues(0.dp) else PaddingValues(
@@ -2127,10 +2125,9 @@ fun EmulationScreen(
                             { x, y ->
                                 updateAnalogStick(
                                     x = x, y = y,
-                                    upKey = PadKey.RIGHT_STICK_UP, rightKey = PadKey.RIGHT_STICK_RIGHT,
-                                    downKey = PadKey.RIGHT_STICK_DOWN, leftKey = PadKey.RIGHT_STICK_LEFT,
-                                    onPadInput = { key, range, pressed ->
-                                        viewModel.onPadInput(currentOverlayPadIndex, key, range, pressed)
+                                    right = true,
+                                    onStickInput = { right, stickX, stickY ->
+                                        EmulatorBridge.setPadStick(currentOverlayPadIndex, right, stickX, stickY)
                                     }
                                 )
                             }
@@ -2775,6 +2772,7 @@ internal fun OnScreenControls(
     stickToggleTarget: Int = AppPreferences.DEFAULT_STICK_TOGGLE_TARGET,
     onToggleLeftInputMode: () -> Unit,
     onPadInput: (Int, Int, Boolean) -> Unit,
+    onStickInput: (right: Boolean, x: Float, y: Float) -> Unit,
     onSwapScreens: () -> Unit = {},
     onScreenDoubleTap: () -> Unit = {},
     respectSystemInsets: Boolean = true,
@@ -3087,6 +3085,7 @@ internal fun OnScreenControls(
                 invertLeftStick = invertLeftStick,
                 invertLeftStickHorizontal = invertLeftStickHorizontal,
                 onPadInput = onPadInput,
+                onStickInput = onStickInput,
                 onScreenDoubleTap = onScreenDoubleTap,
                 guestTouchEnabled = consolePolicy.guestTouch && (!dsMode || dsTouchTarget != null),
                 onGuestTouch = { x, y, phase ->
@@ -3153,11 +3152,8 @@ internal fun OnScreenControls(
                         x = if (invertLeftStickHorizontal) -x else x,
                         y = if (invertLeftStick) -y else y,
                         sensitivity = leftStickSensitivity,
-                        upKey = PadKey.LEFT_STICK_UP,
-                        rightKey = PadKey.LEFT_STICK_RIGHT,
-                        downKey = PadKey.LEFT_STICK_DOWN,
-                        leftKey = PadKey.LEFT_STICK_LEFT,
-                        onPadInput = onPadInput
+                        right = false,
+                        onStickInput = onStickInput
                     )
                 },
                 modifier = Modifier.offset {
@@ -3192,7 +3188,7 @@ internal fun OnScreenControls(
                         x = if (invertRightStickHorizontal) -x else x,
                         y = if (invertRightStick) -y else y,
                         sensitivity = rightStickSensitivity,
-                        onPadInput = onPadInput
+                        onStickInput = onStickInput
                     )
                 },
                 modifier = Modifier.offset {
@@ -3275,6 +3271,7 @@ internal fun TouchButtonGroup(
     invertLeftStick: Boolean = false,
     invertLeftStickHorizontal: Boolean = false,
     onPadInput: (Int, Int, Boolean) -> Unit,
+    onStickInput: (right: Boolean, x: Float, y: Float) -> Unit,
     onScreenDoubleTap: () -> Unit = {},
     visualStyle: TouchControlVisualStyle,
     pressEffect: TouchControlPressEffect,
@@ -3299,6 +3296,7 @@ internal fun TouchButtonGroup(
     val specById = specs.associateBy { it.id }
     val currentSpecById by rememberUpdatedState(specById)
     val currentOnPadInput by rememberUpdatedState(onPadInput)
+    val currentOnStickInput by rememberUpdatedState(onStickInput)
     val currentTouchscreenRightStickSensitivity by rememberUpdatedState(touchscreenRightStickSensitivity)
     val currentTouchscreenLeftStickSensitivity by rememberUpdatedState(touchscreenLeftStickSensitivity)
     val currentInvertRightStick by rememberUpdatedState(invertRightStick)
@@ -3502,7 +3500,7 @@ internal fun TouchButtonGroup(
                     x = 0f,
                     y = 0f,
                     sensitivity = currentTouchscreenLeftStickSensitivity,
-                    onPadInput = currentOnPadInput
+                    onStickInput = currentOnStickInput
                 )
                 leftGesturePointerId = null
             }
@@ -3511,7 +3509,7 @@ internal fun TouchButtonGroup(
                     x = 0f,
                     y = 0f,
                     sensitivity = currentTouchscreenRightStickSensitivity,
-                    onPadInput = currentOnPadInput
+                    onStickInput = currentOnStickInput
                 )
                 rightGesturePointerId = null
             }
@@ -3709,7 +3707,7 @@ internal fun TouchButtonGroup(
                                         x = if (currentInvertLeftStickHorizontal) -value.x else value.x,
                                         y = if (currentInvertLeftStick) -value.y else value.y,
                                         sensitivity = currentTouchscreenLeftStickSensitivity,
-                                        onPadInput = currentOnPadInput
+                                        onStickInput = currentOnStickInput
                                     )
                                     change.consume()
                                 } else if (pointerId == rightGesturePointerId) {
@@ -3722,7 +3720,7 @@ internal fun TouchButtonGroup(
                                         x = if (currentInvertRightStickHorizontal) -value.x else value.x,
                                         y = if (currentInvertRightStick) -value.y else value.y,
                                         sensitivity = currentTouchscreenRightStickSensitivity,
-                                        onPadInput = currentOnPadInput
+                                        onStickInput = currentOnStickInput
                                     )
                                     change.consume()
                                 } else if (touchPointerId == pointerId) {
@@ -3799,38 +3797,28 @@ internal fun TouchButtonGroup(
 private fun updateAnalogStick(
     x: Float, y: Float,
     sensitivity: Float = 1f,
-    upKey: Int, rightKey: Int, downKey: Int, leftKey: Int,
-    onPadInput: (Int, Int, Boolean) -> Unit
+    right: Boolean,
+    onStickInput: (right: Boolean, x: Float, y: Float) -> Unit
 ) {
     val feel = TouchStickFeel.current
     val (shapedX, shapedY) = if (feel.isIdentity) x to y else feel.shape(x, y)
     val scaledX = (shapedX * sensitivity.coerceIn(0.5f, 2f)).coerceIn(-1f, 1f)
     val scaledY = (shapedY * sensitivity.coerceIn(0.5f, 2f)).coerceIn(-1f, 1f)
-    val right = (scaledX.coerceAtLeast(0f) * 255f).roundToInt()
-    val left = ((-scaledX).coerceAtLeast(0f) * 255f).roundToInt()
-    val down = (scaledY.coerceAtLeast(0f) * 255f).roundToInt()
-    val up = ((-scaledY).coerceAtLeast(0f) * 255f).roundToInt()
-    onPadInput(upKey, up, up > 0)
-    onPadInput(rightKey, right, right > 0)
-    onPadInput(downKey, down, down > 0)
-    onPadInput(leftKey, left, left > 0)
+    onStickInput(right, scaledX, scaledY)
 }
 
 private fun updateRightAnalogStick(
     x: Float,
     y: Float,
     sensitivity: Float = 1f,
-    onPadInput: (Int, Int, Boolean) -> Unit
+    onStickInput: (right: Boolean, x: Float, y: Float) -> Unit
 ) {
     updateAnalogStick(
         x = x,
         y = y,
         sensitivity = sensitivity,
-        upKey = PadKey.RIGHT_STICK_UP,
-        rightKey = PadKey.RIGHT_STICK_RIGHT,
-        downKey = PadKey.RIGHT_STICK_DOWN,
-        leftKey = PadKey.RIGHT_STICK_LEFT,
-        onPadInput = onPadInput
+        right = true,
+        onStickInput = onStickInput
     )
 }
 
@@ -3838,17 +3826,14 @@ private fun updateLeftAnalogStick(
     x: Float,
     y: Float,
     sensitivity: Float = 1f,
-    onPadInput: (Int, Int, Boolean) -> Unit
+    onStickInput: (right: Boolean, x: Float, y: Float) -> Unit
 ) {
     updateAnalogStick(
         x = x,
         y = y,
         sensitivity = sensitivity,
-        upKey = PadKey.LEFT_STICK_UP,
-        rightKey = PadKey.LEFT_STICK_RIGHT,
-        downKey = PadKey.LEFT_STICK_DOWN,
-        leftKey = PadKey.LEFT_STICK_LEFT,
-        onPadInput = onPadInput
+        right = false,
+        onStickInput = onStickInput
     )
 }
 

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-EmuCoreD-Proprietary
 package com.sbro.emucored.core
 
+import com.sbro.emucored.core.platform.session.ConsoleStickState
+import kotlin.math.roundToInt
 import android.content.Context
 import android.util.Log
 import android.view.Surface
@@ -125,7 +127,7 @@ object NativeApp {
         }
         val halfAxis = analogHalfAxisIndex(index)
         if (halfAxis != null) {
-            padAnalogHalfAxes[padIndex][halfAxis] = if (pressed) range.coerceIn(0, 255) else 0
+            padAnalogHalfAxes[padIndex][halfAxis] = if (pressed) halfAxisValue(range) else 0
             dispatchPadAnalog(padIndex)
             return
         }
@@ -135,6 +137,28 @@ object NativeApp {
         else padButtons[padIndex] or (1 shl bit)
         CoreRuntime.setPadButtons(padIndex, effectivePadButtons(padIndex))
     }
+
+    /** A whole stick at once, -1..1 and positive right and down. */
+    @JvmStatic @Synchronized fun setPadStick(padIndex: Int, right: Boolean, x: Float, y: Float, source: Int) {
+        if (padIndex !in 0..3 || !x.isFinite() || !y.isFinite()) return
+        val sourceSlot = extraSourceSlot(source)
+        val axes = if (sourceSlot == null) padAnalogHalfAxes[padIndex] else padSourceAnalogHalfAxes[padIndex][sourceSlot]
+        val first = if (right) 4 else 0
+        val stickX = (x.coerceIn(-1f, 1f) * ConsoleStickState.FULL).roundToInt()
+        val stickY = (y.coerceIn(-1f, 1f) * ConsoleStickState.FULL).roundToInt()
+        val up = maxOf(-stickY, 0)
+        val toRight = maxOf(stickX, 0)
+        val down = maxOf(stickY, 0)
+        val toLeft = maxOf(-stickX, 0)
+        if (axes[first] == up && axes[first + 1] == toRight && axes[first + 2] == down && axes[first + 3] == toLeft) return
+        axes[first] = up
+        axes[first + 1] = toRight
+        axes[first + 2] = down
+        axes[first + 3] = toLeft
+        dispatchPadAnalog(padIndex)
+    }
+
+    private fun halfAxisValue(range: Int): Int = range.coerceIn(0, 255) * ConsoleStickState.FULL / 255
 
     @JvmStatic @Synchronized fun setPadButtonFromSource(
         padIndex: Int,
@@ -160,7 +184,7 @@ object NativeApp {
         val halfAxis = analogHalfAxisIndex(index)
         if (halfAxis != null) {
             val axes = padSourceAnalogHalfAxes[padIndex][sourceSlot]
-            val value = if (pressed) range.coerceIn(0, 255) else 0
+            val value = if (pressed) halfAxisValue(range) else 0
             if (axes[halfAxis] == value) return
             axes[halfAxis] = value
             dispatchPadAnalog(padIndex)
@@ -211,7 +235,7 @@ object NativeApp {
         setTrigger(padIndex, false, 0)
         setTrigger(padIndex, true, 0)
         CoreRuntime.setPadButtons(padIndex, 0xFFFF)
-        CoreRuntime.setPadAnalog(padIndex, 128, 128, 128, 128)
+        CoreRuntime.setPadAnalog(padIndex, 0, 0, 0, 0)
     }
 
     /** A digital press has no range and counts as a full pull. */
@@ -510,12 +534,6 @@ object NativeApp {
         else -> null
     }
 
-    private fun mergeHalfAxes(negative: Int, positive: Int): Int {
-        val delta = positive - negative
-        return if (delta >= 0) 128 + ((delta * 127 + 127) / 255)
-        else 128 - (((-delta * 128) + 127) / 255)
-    }
-
     private fun dispatchPadAnalog(padIndex: Int) {
         val axes = combinedAnalogHalfAxes
         for (axis in 0 until axes.size) {
@@ -525,10 +543,10 @@ object NativeApp {
             }
             axes[axis] = value
         }
-        val lx = mergeHalfAxes(axes[3], axes[1])
-        val ly = mergeHalfAxes(axes[0], axes[2])
-        val rx = mergeHalfAxes(axes[7], axes[5])
-        val ry = mergeHalfAxes(axes[4], axes[6])
+        val lx = axes[1] - axes[3]
+        val ly = axes[2] - axes[0]
+        val rx = axes[5] - axes[7]
+        val ry = axes[6] - axes[4]
         CoreRuntime.setPadAnalog(padIndex, lx, ly, rx, ry)
         updateDerivedDpadButtons(padIndex, lx, ly)
     }
@@ -542,12 +560,12 @@ object NativeApp {
         var derived = DPAD_ALL_RELEASED
         if (isAnalogDpadInDigitalModeEnabled()) {
             when {
-                ly < 128 - ANALOG_DPAD_THRESHOLD -> derived = derived and (1 shl N3DS_BUTTON_UP).inv()
-                ly > 128 + ANALOG_DPAD_THRESHOLD -> derived = derived and (1 shl N3DS_BUTTON_DOWN).inv()
+                ly < -ANALOG_DPAD_THRESHOLD -> derived = derived and (1 shl N3DS_BUTTON_UP).inv()
+                ly > ANALOG_DPAD_THRESHOLD -> derived = derived and (1 shl N3DS_BUTTON_DOWN).inv()
             }
             when {
-                lx < 128 - ANALOG_DPAD_THRESHOLD -> derived = derived and (1 shl N3DS_BUTTON_LEFT).inv()
-                lx > 128 + ANALOG_DPAD_THRESHOLD -> derived = derived and (1 shl N3DS_BUTTON_RIGHT).inv()
+                lx < -ANALOG_DPAD_THRESHOLD -> derived = derived and (1 shl N3DS_BUTTON_LEFT).inv()
+                lx > ANALOG_DPAD_THRESHOLD -> derived = derived and (1 shl N3DS_BUTTON_RIGHT).inv()
             }
         }
         if (derivedDpadButtons[padIndex] != derived) {
@@ -598,7 +616,7 @@ private const val PAD_SELECT = 109
 private const val TIME_CONTROL_HOLD_MS = 450L
 private const val TIME_CONTROL_TAP_MS = 60L
 private const val DPAD_ALL_RELEASED = 0xFFFF
-private const val ANALOG_DPAD_THRESHOLD = 64
+private const val ANALOG_DPAD_THRESHOLD = ConsoleStickState.FULL / 2
 private const val N3DS_BUTTON_UP = 4
 private const val N3DS_BUTTON_RIGHT = 5
 private const val N3DS_BUTTON_DOWN = 6

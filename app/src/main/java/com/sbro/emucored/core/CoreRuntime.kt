@@ -4,6 +4,7 @@ package com.sbro.emucored.core
 
 import android.content.Context
 import com.sbro.emucored.core.platform.session.AdditionalConsoleSession
+import com.sbro.emucored.core.platform.session.ConsoleStickState
 import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +14,7 @@ import android.view.Surface
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicIntegerArray
+import java.util.concurrent.atomic.AtomicLongArray
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
@@ -119,8 +121,9 @@ internal object CoreRuntime {
 
     private val desiredPadButtons = AtomicIntegerArray(IntArray(4) { 0xFFFF })
     private val appliedPadButtons = AtomicIntegerArray(IntArray(4) { 0xFFFF })
-    private val desiredPadAnalog = AtomicIntegerArray(IntArray(4) { 0x80808080.toInt() })
-    private val appliedPadAnalog = AtomicIntegerArray(IntArray(4) { 0x80808080.toInt() })
+    // Four axes of 16 bits each: left x, left y, right x, right y.
+    private val desiredPadAnalog = AtomicLongArray(4)
+    private val appliedPadAnalog = AtomicLongArray(4)
 
     // 3DS pad bit (active low) -> core button id.
     private val padButtonMap = mapOf(
@@ -493,6 +496,7 @@ internal object CoreRuntime {
         if (port == 0) flushPadButtons(port)
     }
 
+    /** Axes are -[ConsoleStickState.FULL]..[ConsoleStickState.FULL], positive right and down. */
     fun setPadAnalog(port: Int, lx: Int, ly: Int, rx: Int, ry: Int) {
         if (port !in 0..3) return
         desiredPadAnalog.set(port, packedAnalog(lx, ly, rx, ry))
@@ -549,8 +553,7 @@ internal object CoreRuntime {
         for (port in 0..3) {
             AdditionalConsoleSession.setPadButtons(port, desiredPadButtons.get(port))
             val axes = desiredPadAnalog.get(port)
-            AdditionalConsoleSession.setPadAnalog(port, axes and 255, (axes ushr 8) and 255,
-                (axes ushr 16) and 255, (axes ushr 24) and 255)
+            AdditionalConsoleSession.setPadAnalog(port, axisOf(axes, 0), axisOf(axes, 1), axisOf(axes, 2), axisOf(axes, 3))
         }
     }
 
@@ -594,17 +597,17 @@ internal object CoreRuntime {
         if (desired == applied) return
         val changed = desired xor applied
         val _ = runCatching {
-            if (changed and 0xFFFF != 0) EmuCoreNative.onGamePadMoveEvent(
+            if (changed and 0xFFFFFFFFL != 0L) EmuCoreNative.onGamePadMoveEvent(
                 EmuCoreNative.TOUCHSCREEN_DEVICE,
                 EmuCoreNative.ButtonType.STICK_LEFT,
-                axisValue(desired and 0xFF),
-                axisValue((desired ushr 8) and 0xFF)
+                axisValue(axisOf(desired, 0)),
+                axisValue(axisOf(desired, 1))
             )
-            if (changed ushr 16 != 0) EmuCoreNative.onGamePadMoveEvent(
+            if (changed ushr 32 != 0L) EmuCoreNative.onGamePadMoveEvent(
                 EmuCoreNative.TOUCHSCREEN_DEVICE,
                 EmuCoreNative.ButtonType.STICK_C,
-                axisValue((desired ushr 16) and 0xFF),
-                axisValue((desired ushr 24) and 0xFF)
+                axisValue(axisOf(desired, 2)),
+                axisValue(axisOf(desired, 3))
             )
         }
     }
@@ -613,8 +616,8 @@ internal object CoreRuntime {
         for (port in 0..3) {
             desiredPadButtons.set(port, 0xFFFF)
             appliedPadButtons.set(port, 0xFFFF)
-            desiredPadAnalog.set(port, 0x80808080.toInt())
-            appliedPadAnalog.set(port, 0x80808080.toInt())
+            desiredPadAnalog.set(port, 0L)
+            appliedPadAnalog.set(port, 0L)
         }
     }
 
@@ -812,12 +815,13 @@ internal object CoreRuntime {
         }
     }
 
-    private fun packedAnalog(lx: Int, ly: Int, rx: Int, ry: Int): Int =
-        lx.coerceIn(0, 255) or
-            (ly.coerceIn(0, 255) shl 8) or
-            (rx.coerceIn(0, 255) shl 16) or
-            (ry.coerceIn(0, 255) shl 24)
+    private fun packedAnalog(lx: Int, ly: Int, rx: Int, ry: Int): Long =
+        axisBits(lx) or (axisBits(ly) shl 16) or (axisBits(rx) shl 32) or (axisBits(ry) shl 48)
 
-    /** 0..255 unsigned axis value the core expects (-1..1 float). */
-    private fun axisValue(raw: Int): Float = ((raw.coerceIn(0, 255) - 128) / 127f)
+    private fun axisBits(value: Int): Long =
+        value.coerceIn(-ConsoleStickState.FULL, ConsoleStickState.FULL).toLong() and 0xFFFFL
+
+    private fun axisOf(axes: Long, index: Int): Int = (axes ushr (index * 16)).toShort().toInt()
+
+    private fun axisValue(raw: Int): Float = raw / ConsoleStickState.FULL.toFloat()
 }

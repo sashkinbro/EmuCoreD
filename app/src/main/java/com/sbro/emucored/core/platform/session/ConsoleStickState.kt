@@ -11,7 +11,7 @@ internal class ConsoleStickState {
 
     @Synchronized fun reset() = sent.fill(UNSENT)
 
-    /** Raw axes are 0..255 with 128 centred and positive down; [send] gets -1..1 with positive up. */
+    /** Axes are -[FULL]..[FULL] and positive down; [send] gets -1..1 with positive up. */
     @Synchronized fun update(
         player: Int, lx: Int, ly: Int, rx: Int, ry: Int,
         send: (player: Int, x: Float, y: Float, secondary: Boolean) -> Unit
@@ -29,7 +29,11 @@ internal class ConsoleStickState {
         send(player, axis(x), -axis(y), secondary)
     }
 
-    private fun axis(value: Int) = ((value - 128) / 127f).coerceIn(-1f, 1f)
+    private fun axis(value: Int) = (value / FULL.toFloat()).coerceIn(-1f, 1f)
 
-    private companion object { const val UNSENT = Int.MIN_VALUE }
+    companion object {
+        /** A fully pushed stick. */
+        const val FULL = 32767
+        private const val UNSENT = Int.MIN_VALUE
+    }
 }

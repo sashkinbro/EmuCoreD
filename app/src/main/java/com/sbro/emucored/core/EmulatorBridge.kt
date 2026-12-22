@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-EmuCoreD-Proprietary
 package com.sbro.emucored.core
 
+import com.sbro.emucored.data.PadKeys
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import android.content.Context
@@ -773,6 +774,29 @@ object EmulatorBridge {
         try {
             NativeApp.setPadButton(padIndex, index, range, pressed)
         } catch (_: Exception) { }
+    }
+
+    /** Moves a whole stick, -1..1 and positive right and down. */
+    fun setPadStick(padIndex: Int, right: Boolean, x: Float, y: Float, source: Int = InputRemapper.SOURCE_DIRECT) {
+        if (!DsSession.isActive && !InputRemapper.handlesStick(right)) {
+            if (!isNativeLoaded) return
+            try {
+                NativeApp.setPadStick(padIndex, right, x, y, source)
+            } catch (_: Exception) { }
+            return
+        }
+        // A profile may send each direction to a button of its own.
+        val first = if (right) PadKeys.RIGHT_STICK_UP else PadKeys.LEFT_STICK_UP
+        sendStickDirection(padIndex, first, -y, source)
+        sendStickDirection(padIndex, first + 1, x, source)
+        sendStickDirection(padIndex, first + 2, y, source)
+        sendStickDirection(padIndex, first + 3, -x, source)
+    }
+
+    private fun sendStickDirection(padIndex: Int, key: Int, push: Float, source: Int) {
+        val range = (push.coerceIn(0f, 1f) * 255f).roundToInt()
+        if (source == InputRemapper.SOURCE_DIRECT) setPadButton(padIndex, key, range, range > 0)
+        else setPadButtonFromSource(padIndex, key, range, range > 0, source)
     }
 
     fun setPadButtonFromSource(

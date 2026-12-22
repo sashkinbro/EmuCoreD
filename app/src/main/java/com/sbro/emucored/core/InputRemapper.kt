@@ -98,6 +98,9 @@ object InputRemapper {
         }
     }
 
+    /** Whether moves of this stick have to come through [process]; otherwise they may go to the core whole. */
+    fun handlesStick(right: Boolean): Boolean = !profileIsDefault || (walkActive && !right)
+
     /** Returns false when the profile is empty, so callers can forward the event untouched. */
     fun process(padIndex: Int, key: Int, range: Int, pressed: Boolean, source: Int): Boolean {
         val isDefault = profileIsDefault

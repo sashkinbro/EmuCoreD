@@ -2,6 +2,7 @@ package com.sbro.emucored.core.platform
 
 import com.sbro.emucored.core.dolphin.DolphinSessionEngine
 import com.sbro.emucored.core.platform.session.ConsoleStickState
+import com.sbro.emucored.core.platform.session.ConsoleStickState.Companion.FULL
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -14,29 +15,34 @@ class ConsoleStickStateTest {
         sticks.update(player, lx, ly, rx, ry) { p, x, y, secondary -> sent += Sent(p, x, y, secondary) }
 
     @Test fun movingOneStickNeverRepeatsTheOther() {
-        update(128, 128, 128, 128)
+        update(0, 0, 0, 0)
         assertEquals("a new guest gets both positions", 2, sent.size)
         sent.clear()
-        update(255, 128, 128, 128)
-        update(255, 0, 128, 128)
+        update(FULL, 0, 0, 0)
+        update(FULL, -FULL, 0, 0)
         assertEquals(listOf(false, false), sent.map { it.secondary })
         sent.clear()
-        update(255, 0, 200, 128)
+        update(FULL, -FULL, 18000, 0)
         assertEquals(listOf(true), sent.map { it.secondary })
         sent.clear()
-        update(255, 0, 200, 128)
+        update(FULL, -FULL, 18000, 0)
         assertEquals(emptyList<Sent>(), sent)
     }
 
     @Test fun pushingUpIsPositiveAndPlayersAreIndependent() {
-        update(128, 0, 128, 128)
+        update(0, -FULL, 0, 0)
         assertEquals(1f, sent.first().y, 0f)
         sent.clear()
-        update(128, 0, 128, 128, player = 1)
+        update(-FULL, 1, 0, 0)
+        assertEquals("both ways reach the same end", -1f, sent.first().x, 0f)
+        assertEquals("the smallest step is not lost", -1f / FULL, sent.first().y, 0f)
+        update(0, -FULL, 0, 0)
+        sent.clear()
+        update(0, -FULL, 0, 0, player = 1)
         assertEquals(2, sent.size)
         sent.clear()
         sticks.reset()
-        update(128, 0, 128, 128)
+        update(0, -FULL, 0, 0)
         assertEquals(2, sent.size)
     }
 

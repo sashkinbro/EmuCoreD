@@ -72,7 +72,8 @@ class N64LayoutDeviceInstrumentedTest {
                     onToggleLeftInputMode = {}, onPadInput = { key, range, pressed ->
                         events.add(Triple(key, range, pressed))
                         EmulatorBridge.setPadButton(0, key, range, pressed)
-                    }, consolePolicy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.N64)
+                    }, onStickInput = { right, x, y -> EmulatorBridge.setPadStick(0, right, x, y) },
+                    consolePolicy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.N64)
                 )
             }
         }

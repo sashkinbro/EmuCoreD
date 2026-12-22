@@ -1193,10 +1193,7 @@ object GamepadManager {
                 padIndex = padIndex,
                 x = leftX,
                 y = leftY,
-                upKey = PadKey.LeftStickUp,
-                rightKey = PadKey.LeftStickRight,
-                downKey = PadKey.LeftStickDown,
-                leftKey = PadKey.LeftStickLeft
+                right = false
             )
             state.prevLeftX = leftX
             state.prevLeftY = leftY
@@ -1221,10 +1218,7 @@ object GamepadManager {
                 padIndex = padIndex,
                 x = rightX,
                 y = rightStickY,
-                upKey = PadKey.RightStickUp,
-                rightKey = PadKey.RightStickRight,
-                downKey = PadKey.RightStickDown,
-                leftKey = PadKey.RightStickLeft
+                right = true
             )
             state.prevRightX = rightX
             state.prevRightY = rightStickY
@@ -1385,16 +1379,8 @@ object GamepadManager {
         padIndex: Int,
         x: Float,
         y: Float,
-        upKey: Int,
-        rightKey: Int,
-        downKey: Int,
-        leftKey: Int
-    ) {
-        dispatchAnalogButton(padIndex, upKey, (-y).coerceAtLeast(0f))
-        dispatchAnalogButton(padIndex, rightKey, x.coerceAtLeast(0f))
-        dispatchAnalogButton(padIndex, downKey, y.coerceAtLeast(0f))
-        dispatchAnalogButton(padIndex, leftKey, (-x).coerceAtLeast(0f))
-    }
+        right: Boolean
+    ) = EmulatorBridge.setPadStick(padIndex, right, x, y)
 
     private fun dispatchAnalogButton(padIndex: Int, key: Int, value: Float) {
         val range = (value.coerceIn(0f, 1f) * 255f).roundToInt().coerceIn(0, 255)
