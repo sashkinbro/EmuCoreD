@@ -67,7 +67,11 @@ object ConsoleGameDiscovery {
             // ContentResolver. Only split images need the named sibling stage.
             if (!ConsoleImageParts.isMultipart(displayName)) {
                 checkActive()
-                return@runCatching DolphinSessionEngine.probePlatform(path)
+                val local = File(path.removePrefix("!"))
+                // A plain path the app may not read itself can still lie in a granted folder.
+                val readable = if (path.startsWith("content://") || path.startsWith("file://") || local.canRead()) path
+                    else DocumentPathResolver.findAccessibleTreeUriForRawPath(context, local.path)?.toString() ?: path
+                return@runCatching DolphinSessionEngine.probePlatform(readable)
             }
             // The probe needs the same sibling namespace and ownership as boot:
             // a bare FD loses WBFS and .part0.iso companion names.

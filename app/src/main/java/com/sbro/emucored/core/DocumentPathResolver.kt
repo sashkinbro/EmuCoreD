@@ -12,6 +12,7 @@ import androidx.core.net.toUri
 
 object DocumentPathResolver {
     private const val TAG = "DocumentPathResolver"
+    private val STORAGE_ALIASES = listOf("/sdcard", "/mnt/sdcard", "/storage/self/primary")
 
     fun resolveFilePath(context: Context, rawPath: String): String? {
         if (!rawPath.startsWith("content://")) return rawPath
@@ -27,7 +28,9 @@ object DocumentPathResolver {
     fun findAccessibleTreeUriForRawPath(context: Context, rawPath: String): Uri? {
         if (rawPath.startsWith("content://")) return rawPath.toUri()
 
-        val normalizedRawPath = File(rawPath).absolutePath.removeSuffix("/")
+        val normalizedRawPath = withoutStorageAlias(
+            File(rawPath).absolutePath, Environment.getExternalStorageDirectory().absolutePath
+        ).removeSuffix("/")
         val persistedTrees = context.contentResolver.persistedUriPermissions
             .mapNotNull { permission ->
                 val treeUri = permission.uri
@@ -66,6 +69,12 @@ object DocumentPathResolver {
         }
 
         return null
+    }
+
+    /** Launchers often pass /sdcard/..., while a granted folder is known by the real storage path. */
+    internal fun withoutStorageAlias(path: String, storage: String): String {
+        val alias = STORAGE_ALIASES.firstOrNull { path == it || path.startsWith("$it/") } ?: return path
+        return storage.removeSuffix("/") + path.removePrefix(alias)
     }
 
     fun isScopedStorageExternalPath(rawPath: String): Boolean {
