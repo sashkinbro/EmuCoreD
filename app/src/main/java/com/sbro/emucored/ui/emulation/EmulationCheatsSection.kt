@@ -12,7 +12,12 @@ import com.sbro.emucored.ui.theme.style.Surface
 import com.sbro.emucored.ui.theme.style.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,6 +28,9 @@ import com.sbro.emucored.data.CheatBlock
 import com.sbro.emucored.ui.cheats.CheatCategory
 import com.sbro.emucored.ui.cheats.groupCheatBlocks
 import com.sbro.emucored.ui.theme.neon.neonShape
+
+/** Some games have hundreds of codes, and the menu's tab builds every card it is given at once. */
+private const val CHEATS_PER_PAGE = 15
 
 /**
  * In-game cheat list, grouped the same way as the cheat manager. Every cheat is
@@ -90,6 +98,7 @@ private fun CheatGroupSection(
     onGroupToggle: (List<String>, Boolean) -> Unit
 ) {
     val allEnabled = blocks.all { it.enabled }
+    var visible by rememberSaveable(category) { mutableIntStateOf(CHEATS_PER_PAGE) }
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -100,13 +109,24 @@ private fun CheatGroupSection(
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
             color = MaterialTheme.colorScheme.primary
         )
-        blocks.forEach { block ->
-            CheatOptionCard(
-                title = block.title,
-                subtitle = block.author,
-                checked = block.enabled,
-                onCheckedChange = { enabled -> onCheatToggle(block.id, enabled) }
-            )
+        for (index in 0 until minOf(visible, blocks.size)) {
+            val block = blocks[index]
+            key(block.id) {
+                CheatOptionCard(
+                    title = block.title,
+                    subtitle = block.author,
+                    checked = block.enabled,
+                    onCheckedChange = { enabled -> onCheatToggle(block.id, enabled) }
+                )
+            }
+        }
+        if (visible < blocks.size) {
+            OutlinedButton(
+                onClick = { visible += CHEATS_PER_PAGE * 2 },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("${stringResource(R.string.detail_show_more)} (${blocks.size - visible})")
+            }
         }
         CheatOptionCard(
             title = stringResource(R.string.emulation_cheats_group_enable),
