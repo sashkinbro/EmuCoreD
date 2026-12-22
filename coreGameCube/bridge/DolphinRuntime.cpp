@@ -184,9 +184,8 @@ void MapMotionDevice(int player) {
   MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Rumble), player, {"Motor"});
   MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Shake), player, {"Shake", "Shake", "Shake"});
   MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Tilt), player, {"Forward", "Back", "Left", "Right"});
-  auto* attachments = static_cast<ControllerEmu::Attachments*>(Wiimote::GetWiimoteGroup(player, WiimoteGroup::Attachments));
-  auto& nunchuk = *attachments->GetAttachmentList()[WiimoteEmu::ExtensionNumber::NUNCHUK];
-  MapMotion(nunchuk, *Wiimote::GetNunchukGroup(player, WiimoteEmu::NunchukGroup::Shake), player, {"Shake", "Shake", "Shake"});
+  // An attachment has no references of its own to update: the remote does it for the Nunchuk.
+  MapMotion(remote, *Wiimote::GetNunchukGroup(player, WiimoteEmu::NunchukGroup::Shake), player, {"Shake", "Shake", "Shake"});
   for (auto& setting : Wiimote::GetWiimoteGroup(player, WiimoteGroup::Options)->numeric_settings)
     if (std::string_view(setting->GetININame()) == WiimoteEmu::Wiimote::SIDEWAYS_OPTION)
       static_cast<ControllerEmu::NumericSetting<bool>*>(setting.get())->SetValue(runtime.sideways);
