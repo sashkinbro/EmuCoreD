@@ -31,7 +31,7 @@ if ($InitializeDependencies) {
         'Externals/libadrenotools', 'Externals/pugixml/pugixml', 'Externals/enet/enet',
         'Externals/xxhash/xxHash', 'Externals/bzip2/bzip2', 'Externals/zstd/zstd',
         'Externals/zlib-ng/zlib-ng', 'Externals/minizip-ng/minizip-ng', 'Externals/lz4/lz4',
-        'Externals/libspng/libspng', 'Externals/cubeb/cubeb', 'Externals/SFML/SFML',
+        'Externals/libspng/libspng', 'Externals/SFML/SFML',
         'Externals/curl/curl', 'Externals/watcher/watcher',
         'Externals/VulkanMemoryAllocator', 'Externals/Vulkan-Headers'
     )

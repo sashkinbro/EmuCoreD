@@ -284,8 +284,9 @@ class DolphinSessionEngine : CoreSessionEngine {
     companion object {
         private val ownership = NativeSessionOwnership()
         private val systemDataLock = Any()
+        fun prepareSystemData(context: Context) { if (DolphinNative.available) installSystemData(context.applicationContext) }
         private fun installSystemData(context: Context): File = synchronized(systemDataLock) {
-            val root = File(context.noBackupFilesDir, "dolphin-sys-e1d35f666")
+            val root = File(context.noBackupFilesDir, "dolphin-sys-413bd3dad")
             // Each Dolphin update left its previous 15 MB, 3000 file copy behind.
             context.noBackupFilesDir.listFiles { file -> file.isDirectory && file.name.startsWith("dolphin-sys-") && file != root }
                 ?.forEach { it.deleteRecursively() }
@@ -302,7 +303,7 @@ class DolphinSessionEngine : CoreSessionEngine {
                     }
                 }
                 copy("Sys", root)
-                marker.writeText("e1d35f666")
+                marker.writeText("413bd3dad")
             }
             root
         }

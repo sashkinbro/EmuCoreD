@@ -39,6 +39,16 @@ file(READ "${BRIDGE_DIR}/StateCompletion.inc" state_extension)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDState.cpp" "#include <atomic>\n${state_source}\n${state_extension}")
 target_sources(core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDState.cpp")
 
+# A Wii game that looks for an SD card gets an empty one of 128 MB. Leave its free space unwritten:
+# the file takes a few kilobytes and the game does not wait for the storage.
+set(sd_source_path "${CMAKE_SOURCE_DIR}/Source/Core/Common/SDCardUtil.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${sd_source_path}")
+file(READ "${sd_source_path}" sd_source)
+emucored_replace_checked(sd_source "  if (!write_empty(file, sectors_per_disk - RESERVED_SECTORS - 2 * sectors_per_fat))"
+  "  if (!file.Flush() || !file.Resize(disk_size))")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDSDCardUtil.cpp" "${sd_source}")
+emucored_use_source(common "${sd_source_path}" "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDSDCardUtil.cpp")
+
 add_library(emucored_dolphin SHARED "${BRIDGE_DIR}/DolphinRuntime.cpp"
   "${BRIDGE_DIR}/../../core-common/android_adpf.cpp")
 target_compile_features(emucored_dolphin PRIVATE cxx_std_23)

@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.sbro.emucored.R
 import com.sbro.emucored.core.CiaInstallWorker
 import com.sbro.emucored.core.CoreBinaryFingerprint
+import com.sbro.emucored.core.dolphin.DolphinSessionEngine
 import com.sbro.emucored.core.DeviceGpuInfoProvider
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.HardwareWarningPolicy
@@ -175,6 +176,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
     private var deferredCoverSync = false
     private var pendingCoreFingerprint: String? = null
     private val publishPending = AtomicBoolean(false)
+    private var dolphinPrepared = false
     private var publishJob: Job? = null
 
     private val _uiState = MutableStateFlow(HomeUiState(platformFilter = restoreLibraryPlatforms(savedStateHandle)))
@@ -862,6 +864,16 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         updateBootstrapState()
     }
 
+    /** Dolphin's 3000 system files are unpacked while the library is on screen, not when a game starts. */
+    private fun prepareDolphin() {
+        if (dolphinPrepared || allGames.none { it.platform == GamePlatform.GAMECUBE || it.platform == GamePlatform.WII }) return
+        dolphinPrepared = true
+        viewModelScope.launch(Dispatchers.IO) {
+            delay(2000.milliseconds)
+            runCatching { DolphinSessionEngine.prepareSystemData(getApplication()) }
+        }
+    }
+
     /**
      * Recomputes the visible game list off the main thread. Callers only
      * request a refresh; concurrent requests collapse into a single pass so
@@ -871,6 +883,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
      */
     private fun publishVisibleGames() {
         publishVisibleGamesNow()
+        prepareDolphin()
         if (!publishPending.compareAndSet(false, true)) return
         if (publishJob?.isActive == true) return
         publishJob = viewModelScope.launch(Dispatchers.Default) {

@@ -1,7 +1,7 @@
 # GameCube and Wii: Dolphin
 
 - Official upstream: https://github.com/dolphin-emu/dolphin
-- Source: pinned Git submodule `dolphin/`, revision `e1d35f666cc35f6ead55d32ea2679df44d04da72`.
+- Source: pinned Git submodule `dolphin/`, revision `413bd3dad0c594edfba8c06d38d3836d4536f0ff`.
 - Licensing: see `dolphin/COPYING` and `dolphin/LICENSES/`. Most original code is GPLv2+; the aggregate repository is GPLv3 compatible. Enabled dependencies require their own notice audit.
 - Integration status: Android ARM64 static core and Vulkan build verified; no EmuCoreD Android bridge or playable platform yet. One adapter will serve two distinct platform identities and controller/storage policies.
 

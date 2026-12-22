@@ -16,12 +16,12 @@ if(NOT EMUCORED_DIAGNOSTICS)
 ]==])
     emucored_replace_checked(source [==[
   const auto message = fmt::vformat(format, args);
-  instance->Log(level, type, file, line, message.c_str());
+  instance->Log(level, type, file, line, message);
 }
 
 ]==] [==[
   const auto message = fmt::vformat(format, args);
-  instance->Log(level, type, file, line, message.c_str());
+  instance->Log(level, type, file, line, message);
 #endif
 }
 
@@ -367,10 +367,6 @@ int FrameDumper::GetRequiredResolutionLeastCommonMultiple() const
     emucored_replace_checked(source [==[Config::Get(Config::MAIN_NETWORK_SSL_DUMP_PEER_CERT)]==] [==[false]==])
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/diagnostics/Core/IOS/Network/Socket.cpp" "${source}")
     emucored_use_source(core "${CMAKE_SOURCE_DIR}/Source/Core/Core/IOS/Network/Socket.cpp" "${CMAKE_CURRENT_BINARY_DIR}/diagnostics/Core/IOS/Network/Socket.cpp")
-    file(READ "${CMAKE_SOURCE_DIR}/Source/Core/Core/HW/WiimoteReal/WiimoteReal.cpp" source)
-    emucored_replace_checked(source [==[Config::Get(Config::MAIN_BB_DUMP_PORT)]==] [==[0]==])
-    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/diagnostics/Core/HW/WiimoteReal/WiimoteReal.cpp" "${source}")
-    emucored_use_source(core "${CMAKE_SOURCE_DIR}/Source/Core/Core/HW/WiimoteReal/WiimoteReal.cpp" "${CMAKE_CURRENT_BINARY_DIR}/diagnostics/Core/HW/WiimoteReal/WiimoteReal.cpp")
     file(READ "${CMAKE_SOURCE_DIR}/Source/Core/Core/DSP/DSPCodeUtil.cpp" source)
     emucored_replace_checked(source [==[
 bool DumpDSPCode(const u8* code_be, size_t size_in_bytes, u32 crc)
