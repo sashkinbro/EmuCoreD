@@ -18,6 +18,7 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
     private val buttons = FrameButtonLatch { player, button, pressed ->
         nativeSetButton(nativeHandle, player, button, pressed)
     }
+    private val sticks = LatestStickPosition()
     private val worker = OwnedCoreThread("EmuCore-frame", {
         val ok = nativeRunFrame(nativeHandle)
         if (ok) buttons.frameFinished()
@@ -51,6 +52,7 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
             val directory = File(request.userDirectory, "${request.platform.id}/$identity")
             check(directory.isDirectory || directory.mkdirs())
             buttons.reset()
+            sticks.reset()
             nativeHandle = nativeOpen(request, directory)
             if (nativeHandle == 0L) false else {
                 if (!request.options.all { (key, value) -> nativeApplyOption(nativeHandle, key, value) }) {
@@ -94,7 +96,11 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
     }
     final override fun setAnalog(player: Int, x: Float, y: Float, secondary: Boolean): Boolean {
         if (!nativeSupportsAnalog || player !in 0..3 || !x.isFinite() || !y.isFinite() || !worker.isRunning) return false
-        worker.post { nativeSetAnalog(nativeHandle, player, x.coerceIn(-1f, 1f), y.coerceIn(-1f, 1f), secondary) }
+        val slot = player * 2 + if (secondary) 1 else 0
+        // A gamepad reports up to a thousand positions a second, and the core sees one per frame.
+        if (sticks.put(slot, x.coerceIn(-1f, 1f), y.coerceIn(-1f, 1f))) {
+            worker.post { sticks.take(slot) { px, py -> nativeSetAnalog(nativeHandle, player, px, py, secondary) } }
+        }
         return true
     }
     final override fun setSpeed(multiplier: Float): Boolean {
