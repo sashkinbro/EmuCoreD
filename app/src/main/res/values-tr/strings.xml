@@ -337,6 +337,7 @@
     <string name="settings_reset_all_action">Tüm ayarları sıfırla</string>
     <string name="settings_reset_all_confirm">Tüm ayarları sıfırlamak istediğinizden emin misiniz? Bu işlem varsayılan uygulama yapılandırmasını geri yükleyecektir.</string>
     <string name="settings_gamepad_hide_overlay_desc">Fiziksel bir gamepad bağlandığında dokunmatik kontrolleri gizle</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">Düğmelerini yeniden atamak için bir oyun kumandası bağlayın.</string>
     <string name="settings_gamepad_mapping_title">Gamepad Düğme Eşleme</string>
     <string name="settings_gamepad_player_1">1. Oyuncu</string>
     <string name="settings_gamepad_player_2">2. Oyuncu</string>

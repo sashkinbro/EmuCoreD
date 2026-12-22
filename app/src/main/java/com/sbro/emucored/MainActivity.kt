@@ -458,21 +458,31 @@ open class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (KeyboardMouseManager.handleKeyBindingCapture(event)) return true
 
-        if (GamepadManager.isGameControllerEvent(event)) {
+        val fromController = GamepadManager.isGameControllerEvent(event)
+        // The app's own screens know buttons by what is printed on them; the game mapping keeps the raw codes.
+        val uiEvent = if (fromController) event.withStandardKeyCode() else event
+        if (!fromController &&
+            GamepadManager.isBindableInputDevice(event.device, GamepadManager.physicalKeyCode(event))
+        ) {
+            // Secondary controller nodes (paddles, M1/M2, Share on a keyboard-class device).
+            if (GamepadManager.handleBindingCapture(event)) return true
+            if (GamepadManager.isEmulationInputEnabled() && GamepadManager.handleKeyEvent(event)) return true
+        }
+        if (fromController) {
             if (GamepadManager.handleBindingCapture(event)) return true
             if (GamepadManager.isEmulationInputEnabled()) {
-                if (GamepadUiInputRouter.handleEmulationOverlayKeyEvent(event)) return true
+                if (GamepadUiInputRouter.handleEmulationOverlayKeyEvent(uiEvent)) return true
                 if (GamepadManager.handleKeyEvent(event)) return true
             } else {
-                if (NintendoShellHost.handleKeyEvent(event)) return true
-                if (GamepadUiInputRouter.handleKeyEvent(event)) return true
-                if (GamepadUiInputRouter.shouldMapToPrimaryClick(event)) {
+                if (NintendoShellHost.handleKeyEvent(uiEvent)) return true
+                if (GamepadUiInputRouter.handleKeyEvent(uiEvent)) return true
+                if (GamepadUiInputRouter.shouldMapToPrimaryClick(uiEvent)) {
                     return super.dispatchKeyEvent(event.withKeyCode(KeyEvent.KEYCODE_DPAD_CENTER))
                 }
             }
         }
 
-        if (!GamepadManager.isEmulationInputEnabled() && NintendoShellHost.handleKeyEvent(event)) {
+        if (!GamepadManager.isEmulationInputEnabled() && NintendoShellHost.handleKeyEvent(uiEvent)) {
             return true
         }
 
@@ -505,6 +515,7 @@ open class MainActivity : ComponentActivity() {
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (KeyboardMouseManager.handleMouseBindingCapture(event)) return true
+        if (GamepadManager.handleMotionBindingCapture(event)) return true
         if (GamepadManager.isEmulationInputEnabled() && handleMouseMotionEvent(event)) return true
         return super.dispatchGenericMotionEvent(event)
     }
@@ -617,6 +628,9 @@ open class MainActivity : ComponentActivity() {
             (source and android.view.InputDevice.SOURCE_MOUSE_RELATIVE) ==
             android.view.InputDevice.SOURCE_MOUSE_RELATIVE
     }
+
+    private fun KeyEvent.withStandardKeyCode(): KeyEvent =
+        GamepadManager.standardKeyCode(this).let { if (it == keyCode) this else withKeyCode(it) }
 
     private fun KeyEvent.withKeyCode(keyCode: Int): KeyEvent {
         return KeyEvent(

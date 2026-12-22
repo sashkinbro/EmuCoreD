@@ -199,6 +199,7 @@
     <string name="settings_reset_all_action">Redefinir todas as configurações</string>
     <string name="settings_reset_all_confirm">Tem certeza de que deseja redefinir todas as configurações? Isso restaurará a configuração padrão do aplicativo.</string>
     <string name="settings_gamepad_hide_overlay_desc">Ocultar os controles de toque quando um gamepad físico estiver conectado</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">Conecte um controle para remapear os botões dele.</string>
     <string name="settings_gamepad_mapping_title">Mapeamento de Botões do Gamepad</string>
     <string name="settings_gamepad_mapping_auto_format">Auto</string>
     <string name="settings_gamepad_mapping_reset_title">Redefinir Mapeamento do Gamepad</string>

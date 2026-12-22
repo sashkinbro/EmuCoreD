@@ -432,6 +432,7 @@
     <string name="settings_reset_all_action">Obnovit všechna nastavení</string>
     <string name="settings_reset_all_confirm">Jste si jisti, že si přejete vyresetovat/obnovit kompletně veškerá svá nastavení? Zcela to navrátí (obnoví) výchozí (původní) konfiguraci aplikace.</string>
     <string name="settings_gamepad_hide_overlay_desc">Skrýt dotykové ovládací prvky (překrytí), pokud je připojen fyzický gamepad</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">Připojte gamepad a pak můžete přemapovat jeho tlačítka.</string>
     <string name="settings_gamepad_mapping_title">Mapování tlačítek gamepadu</string>
     <string name="settings_gamepad_player_1">Hráč 1</string>
     <string name="settings_gamepad_player_2">Hráč 2</string>

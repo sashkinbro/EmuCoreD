@@ -220,6 +220,7 @@
     <string name="settings_reset_all_action">Скинути всі налаштування</string>
     <string name="settings_reset_all_confirm">Ви впевнені, що хочете скинути всі налаштування? Це відновить стандартну конфігурацію застосунку.</string>
     <string name="settings_gamepad_hide_overlay_desc">Приховувати сенсорне керування при підключенні фізичного геймпада</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">Підключіть геймпад, щоб перевизначити його кнопки.</string>
     <string name="settings_gamepad_mapping_title">Переназначення кнопок геймпада</string>
     <string name="settings_gamepad_mapping_auto_format">Авто</string>
     <string name="settings_gamepad_mapping_reset_title">Скинути розкладку геймпада</string>

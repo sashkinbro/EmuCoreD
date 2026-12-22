@@ -749,6 +749,7 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_gamepad_mapping_listening_title))
             },
             text = {
+                com.sbro.emucored.ui.common.GamepadCaptureBridge()
                 Text(
                     stringResource(
                         R.string.settings_gamepad_mapping_listening_player_desc,
@@ -2047,14 +2048,10 @@ private fun SettingsContent(
                             )
                         )
                         for (action in gamepadActions) {
-                            val assignedKeyCode = GamepadManager.resolveBindingForAction(
-                                actionId = action.id,
-                                customBindings = selectedBindings
-                            )
                             val isCustomBinding = selectedBindings.containsKey(action.id)
                             GamepadBindingRow(
-                                title = gamepadConsolePolicy.buttonLabel(action.id) ?: gamepadActionLabel(action.id),
-                                value = assignedKeyCode?.let(GamepadManager::keyCodeLabel)
+                                title = gamepadConsolePolicy.mappingLabel(action.id) ?: gamepadActionLabel(action.id),
+                                value = GamepadManager.bindingLabel(selectedGamepadPadIndex, action.id, selectedBindings)
                                     ?: stringResource(R.string.settings_not_set),
                                 autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) null else {
                                     stringResource(R.string.settings_gamepad_mapping_auto_format)

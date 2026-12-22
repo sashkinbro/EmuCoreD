@@ -411,6 +411,7 @@
     <string name="settings_reset_all_action">بازنشانی همه تنظیمات</string>
     <string name="settings_reset_all_confirm">آیا مطمئن هستید که می‌خواهید همه تنظیمات را بازنشانی کنید؟ این کار پیکربندی پیش‌فرض برنامه را بازیابی می‌کند.</string>
     <string name="settings_gamepad_hide_overlay_desc">هنگام اتصال یک گیم‌پد فیزیکی، کنترل‌های لمسی را مخفی کنید</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">برای تغییر چیدمان دکمه‌ها، یک دسته بازی وصل کنید.</string>
     <string name="settings_gamepad_mapping_title">نگاشت دکمه‌های گیم‌پد</string>
     <string name="settings_gamepad_player_1">بازیکن 1</string>
     <string name="settings_gamepad_player_2">بازیکن 2</string>

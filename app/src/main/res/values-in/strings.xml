@@ -411,6 +411,7 @@
     <string name="settings_reset_all_action">Reset semua pengaturan</string>
     <string name="settings_reset_all_confirm">Anda yakin ingin mengatur ulang semua pengaturan? Ini akan memulihkan konfigurasi aplikasi default.</string>
     <string name="settings_gamepad_hide_overlay_desc">Sembunyikan kontrol sentuh saat gamepad fisik tersambung</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">Hubungkan gamepad untuk memetakan ulang tombolnya.</string>
     <string name="settings_gamepad_mapping_title">Pemetaan Tombol Gamepad</string>
     <string name="settings_gamepad_player_1">Pemain 1</string>
     <string name="settings_gamepad_player_2">Pemain 2</string>

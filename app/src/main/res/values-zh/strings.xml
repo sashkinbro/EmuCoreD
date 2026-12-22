@@ -199,6 +199,7 @@
     <string name="settings_reset_all_action">重设所有设置</string>
     <string name="settings_reset_all_confirm">您确定要重设所有设置吗？这将还原默认的应用程序设置。</string>
     <string name="settings_gamepad_hide_overlay_desc">连接实体游戏手柄时隐藏触摸控制</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">连接手柄后即可重新映射其按键。</string>
     <string name="settings_gamepad_mapping_title">游戏手柄按钮对应</string>
     <string name="settings_gamepad_mapping_auto_format">自动</string>
     <string name="settings_gamepad_mapping_reset_title">重设游戏手柄对应</string>

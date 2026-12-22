@@ -298,6 +298,7 @@
     <string name="settings_reset_all_action">Ripristina tutto</string>
     <string name="settings_reset_all_confirm">Sei sicuro di voler ripristinare tutte le impostazioni? Questo ripristinerà la configurazione predefinita dell\'app.</string>
     <string name="settings_gamepad_hide_overlay_desc">Nascondi i controlli touch quando è collegato un gamepad fisico</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">Collega un controller per rimappare i suoi tasti.</string>
     <string name="settings_gamepad_mapping_title">Mappatura pulsanti Gamepad</string>
     <string name="settings_gamepad_player_1">Giocatore 1</string>
     <string name="settings_gamepad_player_2">Giocatore 2</string>

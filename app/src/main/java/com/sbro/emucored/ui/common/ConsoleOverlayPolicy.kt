@@ -84,6 +84,24 @@ data class ConsoleOverlayPolicy private constructor(
         else -> null
     }
 
+    /**
+     * [buttonLabel] for mapping lists, where there is room to say which part of the controller an
+     * input belongs to: the Nunchuk has no other name on the pad ("Left Stick Up" says little).
+     */
+    fun mappingLabel(id: String): String? {
+        if (platform == ConsolePlatform.WII && wiiProfile != "classic") {
+            val arrow = when (id.substringAfterLast('_')) {
+                "up" -> "\u2191"; "down" -> "\u2193"; "left" -> "\u2190"; "right" -> "\u2192"; else -> ""
+            }
+            if (id.startsWith("right_stick_")) return "Wii Remote IR $arrow"
+            if (wiiProfile == "nunchuk") {
+                if (id.startsWith("left_stick_")) return "Nunchuk $arrow"
+                if (id == "l" || id == "r") return "Nunchuk ${buttonLabel(id)}"
+            }
+        }
+        return buttonLabel(id)
+    }
+
     fun customControls(controls: List<CustomTouchControl>): List<CustomTouchControl> = controls
         .filter { supportsAction(it.actionId) }
         .map { control ->

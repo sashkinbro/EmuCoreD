@@ -129,6 +129,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
@@ -1043,6 +1044,7 @@ fun EmulationScreen(
                     if (uiState.gameSettingsProfileActive) {
                         val currentBindings = uiState.gamepadBindingsByPad.toMutableMap()
                         val padBindings = currentBindings[pendingGamepadPadIndex].orEmpty().toMutableMap()
+                        padBindings.entries.removeAll { it.value == keyCode }
                         padBindings[actionId] = keyCode
                         currentBindings[pendingGamepadPadIndex] = padBindings
                         viewModel.setGamepadBindingsByPad(currentBindings)
@@ -2542,14 +2544,10 @@ fun EmulationScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                         gamepadActions.forEach { action ->
-                            val assignedKeyCode = GamepadManager.resolveBindingForAction(
-                                actionId = action.id,
-                                customBindings = selectedBindings
-                            )
                             val isCustomBinding = selectedBindings.containsKey(action.id)
                             EmulationGamepadBindingRow(
-                                title = overlayPolicy.buttonLabel(action.id) ?: gamepadActionLabel(action.id),
-                                value = assignedKeyCode?.let(GamepadManager::keyCodeLabel)
+                                title = overlayPolicy.mappingLabel(action.id) ?: gamepadActionLabel(action.id),
+                                value = GamepadManager.bindingLabel(selectedGamepadPadIndex, action.id, selectedBindings)
                                     ?: stringResource(R.string.settings_not_set),
                                 autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) {
                                     null
@@ -2651,11 +2649,12 @@ fun EmulationScreen(
                 },
             title = { Text(stringResource(R.string.settings_gamepad_mapping_listening_title)) },
             text = {
+                com.sbro.emucored.ui.common.GamepadCaptureBridge()
                 Text(
                     stringResource(
                         R.string.settings_gamepad_mapping_listening_player_desc,
                         gamepadPlayerLabel(pendingGamepadPadIndex),
-                        overlayPolicy.buttonLabel(pendingGamepadActionId.orEmpty())
+                        overlayPolicy.mappingLabel(pendingGamepadActionId.orEmpty())
                             ?: gamepadActionLabel(pendingGamepadActionId.orEmpty())
                     )
                 )
@@ -5082,6 +5081,14 @@ private fun EmulationSidebarMenu(
                             enabled = gamepadConnected,
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f)
                         )
+                        // Without a gamepad the button above is disabled: say why.
+                        if (!gamepadConnected) {
+                            Text(
+                                text = stringResource(R.string.settings_gamepad_mapping_disconnected_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
 
                         MenuButton(
                             icon = Icons.Rounded.Keyboard,
@@ -7447,6 +7454,7 @@ private fun MenuButton(
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .alpha(if (enabled || showProgress) 1f else 0.45f)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,

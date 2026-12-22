@@ -199,6 +199,7 @@
     <string name="settings_reset_all_action">Réinitialiser tous les paramètres</string>
     <string name="settings_reset_all_confirm">Voulez-vous vraiment réinitialiser tous les paramètres ? Cela restaurera la configuration par défaut de l\'application.</string>
     <string name="settings_gamepad_hide_overlay_desc">Masquer les contrôles tactiles lorsqu\'une manette physique est connectée</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">Connectez une manette pour réattribuer ses boutons.</string>
     <string name="settings_gamepad_mapping_title">Configuration des boutons de la manette</string>
     <string name="settings_gamepad_mapping_auto_format">Auto</string>
     <string name="settings_gamepad_mapping_reset_title">Réinitialiser la configuration de la manette</string>

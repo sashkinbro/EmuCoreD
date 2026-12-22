@@ -337,6 +337,7 @@
     <string name="settings_reset_all_action">إعادة تعيين جميع الإعدادات</string>
     <string name="settings_reset_all_confirm">هل أنت متأكد أنك تريد إعادة تعيين جميع الإعدادات؟ سيؤدي هذا إلى استعادة التكوين الافتراضي للتطبيق.</string>
     <string name="settings_gamepad_hide_overlay_desc">إخفاء عناصر التحكم باللمس عند توصيل وحدة تحكم فعلية</string>
+    <string name="settings_gamepad_mapping_disconnected_hint">وصّل يد تحكم لإعادة تعيين أزرارها.</string>
     <string name="settings_gamepad_mapping_title">تعيين أزرار وحدة التحكم</string>
     <string name="settings_gamepad_player_1">اللاعب 1</string>
     <string name="settings_gamepad_player_2">اللاعب 2</string>
