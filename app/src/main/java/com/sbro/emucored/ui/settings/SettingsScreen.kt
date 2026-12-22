@@ -2050,7 +2050,7 @@ private fun SettingsContent(
                         for (action in gamepadActions) {
                             val isCustomBinding = selectedBindings.containsKey(action.id)
                             GamepadBindingRow(
-                                title = gamepadConsolePolicy.mappingLabel(action.id) ?: gamepadActionLabel(action.id),
+                                title = com.sbro.emucored.ui.common.consoleInputLabel(gamepadConsolePolicy, action.id),
                                 value = GamepadManager.bindingLabel(selectedGamepadPadIndex, action.id, selectedBindings)
                                     ?: stringResource(R.string.settings_not_set),
                                 autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) null else {

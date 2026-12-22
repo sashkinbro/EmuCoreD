@@ -30,6 +30,7 @@ class ConsoleOverlayPolicyTest {
         assertTrue(policy.supportsAction("z"))
         assertFalse(policy.supportsControl("zl"))
         assertFalse(policy.supportsControl("zr"))
+        assertFalse(policy.isShake("zr"))
         assertFalse(policy.guestTouch)
         assertTrue(policy.leftAnalog && policy.rightAnalog)
     }
@@ -43,6 +44,9 @@ class ConsoleOverlayPolicyTest {
         assertFalse(remote.leftAnalog)
         assertTrue(remote.rightAnalog)
         assertFalse(remote.supportsAction("l"))
+        assertTrue(remote.supportsAction("zr") && remote.isShake("zr"))
+        assertFalse(remote.supportsAction("zl"))
+        assertEquals(remote, ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "sideways"))
         val nunchuk = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "nunchuk")
         assertEquals("C", nunchuk.buttonLabel("l"))
         assertEquals("Z", nunchuk.buttonLabel("r"))
@@ -53,6 +57,7 @@ class ConsoleOverlayPolicyTest {
         assertTrue(classic.supportsAction("zl"))
         assertTrue(classic.supportsAction("zr"))
         assertFalse(classic.guestTouch)
+        assertFalse(classic.isShake("zr"))
         assertEquals(nunchuk, ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "invalid"))
     }
 

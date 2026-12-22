@@ -43,16 +43,23 @@
 #include "Core/DolphinAnalytics.h"
 #include "Core/Host.h"
 #include "Core/HW/GCPad.h"
+#include "Core/HW/GCPadEmu.h"
 #include "Core/HW/SI/SI_Device.h"
 #include "Core/HW/VideoInterface.h"
 #include "Core/HW/Wiimote.h"
 #include "Core/HW/WiimoteEmu/WiimoteEmu.h"
 #include "Core/HW/WiimoteEmu/Extension/Extension.h"
+#include "Core/HW/WiimoteEmu/Extension/Nunchuk.h"
 #include "Core/PowerPC/PowerPC.h"
 #include "Core/System.h"
 #include "DiscIO/Volume.h"
 #include "InputCommon/ControllerEmu/ControllerEmu.h"
+#include "InputCommon/ControllerEmu/Control/Control.h"
 #include "InputCommon/ControllerEmu/ControlGroup/Attachments.h"
+#include "InputCommon/ControllerEmu/Setting/NumericSetting.h"
+#include "InputCommon/ControlReference/ControlReference.h"
+#include "InputCommon/ControllerInterface/ControllerInterface.h"
+#include "InputCommon/ControllerInterface/CoreDevice.h"
 #include "InputCommon/InputConfig.h"
 #include "InputCommon/ControllerInterface/Touch/InputOverrider.h"
 #include "UICommon/UICommon.h"
@@ -73,6 +80,7 @@ bool EmuCoreDSaveCompleted(Core::System&, const std::string&);
 bool EmuCoreDLoadCompleted(Core::System&, const std::string&);
 }
 jint EmuCoreDInitializeAndroid(JavaVM*);
+void EmuCoreDRumble(int player, float strength);
 namespace {
 using namespace std::chrono_literals;
 struct Runtime {
@@ -100,11 +108,89 @@ struct Runtime {
   bool user_paused = false;
   std::string gpu_driver_name;
   int profile = 1;
+  bool sideways = false;  // the remote is held like a gamepad, D-pad on the left
   std::atomic<bool> alert{false};
   // ADPF: emulated CPU thread (VI fields, throttling) and video thread (present).
   std::atomic<int32_t> cpu_tid{0}, gpu_tid{0};
   std::atomic<bool> adpf_reset{true};
 } runtime;
+
+// Dolphin's touch overriders know only buttons and sticks. Shaking, tilting and the motors go through
+// a device of our own, mapped the same way a real controller is.
+enum MotionControl { MOTION_SHAKE, MOTION_TILT_X, MOTION_TILT_Y, MOTION_CONTROLS };
+std::array<std::array<std::atomic<double>, MOTION_CONTROLS>, 4> motion;
+
+class MotionDevice final : public ciface::Core::Device {
+ public:
+  explicit MotionDevice(int player) : m_player(player) {
+    AddInput(new Direction("Shake", motion[player][MOTION_SHAKE], 1.));
+    AddInput(new Direction("Left", motion[player][MOTION_TILT_X], -1.));
+    AddInput(new Direction("Right", motion[player][MOTION_TILT_X], 1.));
+    AddInput(new Direction("Back", motion[player][MOTION_TILT_Y], -1.));
+    AddInput(new Direction("Forward", motion[player][MOTION_TILT_Y], 1.));
+    AddOutput(new Motor(player));
+  }
+  std::string GetName() const override { return "Motion"; }
+  std::string GetSource() const override { return "EmuCoreD"; }
+  std::optional<int> GetPreferredId() const override { return m_player; }
+  bool IsVirtualDevice() const override { return true; }
+
+ private:
+  class Direction final : public Input {
+   public:
+    Direction(const char* name, const std::atomic<double>& value, double sign)
+        : m_name(name), m_value(value), m_sign(sign) {}
+    std::string GetName() const override { return m_name; }
+    ControlState GetState() const override { return std::max(0., m_value.load(std::memory_order_relaxed) * m_sign); }
+
+   private:
+    const char* m_name;
+    const std::atomic<double>& m_value;
+    const double m_sign;
+  };
+  class Motor final : public Output {
+   public:
+    explicit Motor(int player) : m_player(player) {}
+    std::string GetName() const override { return "Motor"; }
+    void SetState(ControlState state) override {
+      const float strength = std::clamp(static_cast<float>(state), 0.f, 1.f);
+      if (m_strength.exchange(strength) != strength) EmuCoreDRumble(m_player, strength);
+    }
+
+   private:
+    const int m_player;
+    std::atomic<float> m_strength{0.f};
+  };
+  const int m_player;
+};
+
+void MapMotion(ControllerEmu::EmulatedController& controller, ControllerEmu::ControlGroup& group,
+               int player, std::initializer_list<const char*> names) {
+  size_t index = 0;
+  for (const char* name : names) {
+    auto& reference = *group.controls[index++]->control_ref;
+    reference.SetExpression("`EmuCoreD/" + std::to_string(player) + "/Motion:" + name + "`");
+    controller.UpdateSingleControlReference(g_controller_interface, &reference);
+  }
+}
+
+void MapMotionDevice(int player) {
+  for (auto& value : motion[player]) value = 0.;
+  g_controller_interface.AddDevice(std::make_shared<MotionDevice>(player));
+  auto& pad = *Pad::GetConfig()->GetController(player);
+  MapMotion(pad, *Pad::GetGroup(player, PadGroup::Rumble), player, {"Motor"});
+  using WiimoteEmu::WiimoteGroup;
+  auto& remote = *Wiimote::GetConfig()->GetController(player);
+  MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Rumble), player, {"Motor"});
+  MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Shake), player, {"Shake", "Shake", "Shake"});
+  MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Tilt), player, {"Forward", "Back", "Left", "Right"});
+  auto* attachments = static_cast<ControllerEmu::Attachments*>(Wiimote::GetWiimoteGroup(player, WiimoteGroup::Attachments));
+  auto& nunchuk = *attachments->GetAttachmentList()[WiimoteEmu::ExtensionNumber::NUNCHUK];
+  MapMotion(nunchuk, *Wiimote::GetNunchukGroup(player, WiimoteEmu::NunchukGroup::Shake), player, {"Shake", "Shake", "Shake"});
+  for (auto& setting : Wiimote::GetWiimoteGroup(player, WiimoteGroup::Options)->numeric_settings)
+    if (std::string_view(setting->GetININame()) == WiimoteEmu::Wiimote::SIDEWAYS_OPTION)
+      static_cast<ControllerEmu::NumericSetting<bool>*>(setting.get())->SetValue(runtime.sideways);
+}
 
 void Post(std::function<void()> work) {
   std::lock_guard lock(runtime.mutex);
@@ -332,8 +418,9 @@ bool Option(std::string key, const std::string& value, bool boot) {
   key = OptionKey(std::move(key));
   if (!OptionPlatform(key)) return false;
   if (key == "wii_profile") {
-    if (!boot || (value != "remote" && value != "nunchuk" && value != "classic")) return false;
-    runtime.profile = value == "remote" ? 0 : value == "nunchuk" ? 1 : 2;
+    if (!boot || (value != "remote" && value != "sideways" && value != "nunchuk" && value != "classic")) return false;
+    runtime.sideways = value == "sideways";
+    runtime.profile = value == "nunchuk" ? 1 : value == "classic" ? 2 : 0;
     return true;
   }
   const auto* binding = FindOption(key);
@@ -373,7 +460,7 @@ std::string ReadOption(std::string key) {
     const auto state_lock = ControllerEmu::EmulatedController::GetStateLock();
     auto* attachment = static_cast<ControllerEmu::Attachments*>(Wiimote::GetWiimoteGroup(0, WiimoteEmu::WiimoteGroup::Attachments));
     const int profile = attachment->GetSelectedAttachment();
-    return profile == 0 ? "remote" : profile == 1 ? "nunchuk" : profile == 2 ? "classic" : "";
+    return profile == 0 ? (runtime.sideways ? "sideways" : "remote") : profile == 1 ? "nunchuk" : profile == 2 ? "classic" : "";
   }
   const auto* binding = FindOption(key);
   return binding ? binding->read() : std::string{};
@@ -531,6 +618,7 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   auto& system = Core::System::GetInstance();
   runtime.wii = wii;
   runtime.profile = 1;
+  runtime.sideways = false;
   runtime.user_paused = paused;
   runtime.frames = 0;
   runtime.unique_frames = 0;
@@ -589,6 +677,7 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
       ciface::Touch::RegisterWiiInputOverrider(i);
       auto* attachments = static_cast<ControllerEmu::Attachments*>(Wiimote::GetWiimoteGroup(i, WiimoteEmu::WiimoteGroup::Attachments));
       attachments->SetSelectedAttachment(runtime.profile);
+      MapMotionDevice(i);
       for (int control = 0; control < ciface::Touch::NUMBER_OF_CONTROLS; ++control)
         ciface::Touch::SetControlState(i, static_cast<ciface::Touch::ControlID>(control), 0);
     }
@@ -889,6 +978,12 @@ JNIEXPORT void JNICALL JNI_METHOD(stick)(JNIEnv*, jobject, jint player, jint con
   Touch::SetControlState(player, static_cast<Touch::ControlID>(control), std::clamp(double(x), -1., 1.));
   Touch::SetControlState(player, static_cast<Touch::ControlID>(control + 1), std::clamp(double(y), -1., 1.));
 }
+// Shaking (0..1) or tilting (-1..1, positive right and forward) the Wii Remote; the Nunchuk shakes with it.
+JNIEXPORT void JNICALL JNI_METHOD(motion)(JNIEnv*, jobject, jint player, jint control, jdouble value) {
+  if (!runtime.active || player < 0 || player > 3 || control < 0 || control >= MOTION_CONTROLS || !std::isfinite(value)) return;
+  if (control == MOTION_SHAKE && value != 0) JoinPlayer(player);
+  motion[player][control].store(std::clamp(double(value), -1., 1.), std::memory_order_relaxed);
+}
 // Remote pointer from a touch on the surface, both axes -1..1 with Y positive up. The game draws
 // inside black bars on most phones, and the pointer has to land where the finger is in the picture.
 JNIEXPORT void JNICALL JNI_METHOD(pointer)(JNIEnv*, jobject, jint player, jdouble x, jdouble y) {
@@ -946,7 +1041,7 @@ JNIEXPORT jobjectArray JNICALL JNI_METHOD(optionCapabilities)(JNIEnv* env, jobje
       }
       rows.push_back(std::move(row));
     }
-    if (runtime.wii) rows.emplace_back("wii_profile\tboot\tremote,nunchuk,classic");
+    if (runtime.wii) rows.emplace_back("wii_profile\tboot\tremote,sideways,nunchuk,classic");
     return true;
   });
   auto result = env->NewObjectArray(jsize(rows.size()), env->FindClass("java/lang/String"), nullptr);

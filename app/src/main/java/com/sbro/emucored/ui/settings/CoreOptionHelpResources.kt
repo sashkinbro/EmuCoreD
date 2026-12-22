@@ -8,6 +8,7 @@ import com.sbro.emucored.core.platform.CoreOptionHelp
 internal val coreOptionHelpResources = mapOf(
     "core_option_help_n64_resolution" to R.string.core_option_help_n64_resolution,
     "core_option_help_n64_framebuffer" to R.string.core_option_help_n64_framebuffer,
+    "core_option_help_n64_pak" to R.string.core_option_help_n64_pak,
     "core_option_help_n64_rsp" to R.string.core_option_help_n64_rsp,
     "core_option_help_video_filter" to R.string.core_option_help_video_filter,
     "core_option_help_audio_enabled" to R.string.core_option_help_audio_enabled,
@@ -65,6 +66,7 @@ internal val coreOptionHelpResources = mapOf(
     "core_option_help_speed" to R.string.core_option_help_speed,
     "core_option_help_gc_language" to R.string.core_option_help_gc_language,
     "core_option_help_wii_profile" to R.string.core_option_help_wii_profile,
+    "core_option_help_wii_motion" to R.string.core_option_help_wii_motion,
     "core_option_help_wii_speaker" to R.string.core_option_help_wii_speaker,
     "core_option_help_frameskip" to R.string.core_option_help_frameskip,
     "core_option_help_idle_optimization" to R.string.core_option_help_idle_optimization,

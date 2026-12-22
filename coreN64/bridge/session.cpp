@@ -36,6 +36,8 @@ struct Session {
     bool battery_ready = false;  // the save on disk was read, so it may be replaced
     bool started = false;        // states work only after the first frame
     double aspect = 4.0 / 3.0;
+    uint16_t motors[4][2]{};     // strength per player, strong and weak
+    bool motors_changed = false;
 
     EGLSurface currentSurface() const { return window_surface == EGL_NO_SURFACE ? pbuffer : window_surface; }
     bool makeCurrent() const {
@@ -209,6 +211,10 @@ bool applyOption(Session& session, const std::string& key, const std::string& va
         setting = value == "jit" ? "dynamic_recompiler" : value == "interpreter" ? "pure_interpreter" : value;
     } else if (key == "n64_rsp" && (value == "hle" || value == "parallel" || value == "cxd4")) {
         upstream = "mupen64plus-rsp-plugin"; setting = value;
+    } else if (key == "n64_pak" && (value == "memory" || value == "rumble")) {
+        if (boot) for (const char* player : {"1", "2", "3", "4"})
+            session.options[std::string("mupen64plus-pak") + player] = value;
+        return true;
     } else if (key == "n64_framebuffer" && (value == "true" || value == "false")) {
         upstream = "mupen64plus-EnableFBEmulation"; setting = value == "true" ? "True" : "False";
     } else return false;
@@ -234,6 +240,13 @@ retro_proc_address_t getProc(const char* name) {
     return address ? reinterpret_cast<retro_proc_address_t>(address)
                    : reinterpret_cast<retro_proc_address_t>(dlsym(RTLD_DEFAULT, name));
 }
+// Called while a frame runs; the frontend collects the change after it.
+bool setRumble(unsigned player, retro_rumble_effect effect, uint16_t strength) {
+    if (!active || player >= 4) return false;
+    uint16_t& motor = active->motors[player][effect == RETRO_RUMBLE_WEAK ? 1 : 0];
+    if (motor != strength) { motor = strength; active->motors_changed = true; }
+    return true;
+}
 bool environment(unsigned command, void* data) {
     if (!active) return false;
     switch (command) {
@@ -242,6 +255,8 @@ bool environment(unsigned command, void* data) {
         *static_cast<const char**>(data) = active->directory.c_str(); return true;
     case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
         static_cast<retro_log_callback*>(data)->log = logMessage; return true;
+    case RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE:
+        static_cast<retro_rumble_interface*>(data)->set_rumble_state = setRumble; return true;
     case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:
         *static_cast<unsigned*>(data) = 0; return true;
     case RETRO_ENVIRONMENT_SET_VARIABLES: {
@@ -377,6 +392,16 @@ JNI(jboolean) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeFrame(JNIEnv*,
     auto* session = reinterpret_cast<Session*>(handle);
     if (!session || session != active || !session->makeCurrent()) return false;
     retro_run(); session->started = true; return true;
+}
+// Motor strength of the four players, one byte each, or -1 when nothing changed since the last call.
+JNI(jlong) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeRumble(JNIEnv*, jobject, jlong handle) {
+    auto* session = reinterpret_cast<Session*>(handle);
+    if (!session || session != active || !session->motors_changed) return -1;
+    session->motors_changed = false;
+    jlong packed = 0;
+    for (int player = 0; player < 4; ++player)
+        packed |= static_cast<jlong>(std::max(session->motors[player][0], session->motors[player][1]) >> 8) << (player * 8);
+    return packed;
 }
 JNI(jdouble) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeRate(JNIEnv*, jobject, jlong handle) {
     auto* session = reinterpret_cast<Session*>(handle);

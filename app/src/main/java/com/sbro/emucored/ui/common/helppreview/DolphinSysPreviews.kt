@@ -44,6 +44,10 @@ internal val dolphinSysPreviews: List<Pair<Int, CustomPreview>> by lazy {
             labels = R.string.dolphin_choice_english to R.string.dolphin_choice_german),
         R.string.core_option_help_wii_profile to CustomPreview(dsyWiiProfile, layout = side,
             labelText = previewTexts("Wii Remote", "Wii Remote + Nunchuk · Wii Classic Controller")),
+        R.string.core_option_help_wii_motion to CustomPreview(dsyWiiMotion, layout = side,
+            labels = R.string.wii_shake to R.string.core_option_wii_motion_tilt),
+        R.string.core_option_help_n64_pak to CustomPreview(dsyN64Pak, layout = side,
+            labelText = previewTexts("Controller Pak", "Rumble Pak")),
         R.string.core_option_help_wii_speaker to CustomPreview(dsyWiiSpeaker, usesScene = true, layout = side, labels = offOn)
     )
 }

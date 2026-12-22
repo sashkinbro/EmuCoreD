@@ -85,12 +85,12 @@ object AdditionalConsoleSession {
         }
     }
     fun attachSurface(surface: Surface?, width: Int, height: Int) = host.attachSurface(surface, width, height)
-    suspend fun pause() { host.session?.pause() }
-    suspend fun resume() { host.session?.resume() }
+    suspend fun pause() { GuestRumble.shared.setPaused(true); host.session?.pause() }
+    suspend fun resume() { host.session?.resume(); GuestRumble.shared.setPaused(false) }
     fun requestStop() { startingJob?.cancel(); host.requestStop() }
     suspend fun stop() {
         requestStop()
-        lifecycle.withLock { withContext(NonCancellable) { host.stop(); releaseImage() } }
+        lifecycle.withLock { withContext(NonCancellable) { host.stop(); GuestRumble.shared.reset(); releaseImage() } }
     }
     private fun releaseImage() { image?.close(); image = null; request = null }
 

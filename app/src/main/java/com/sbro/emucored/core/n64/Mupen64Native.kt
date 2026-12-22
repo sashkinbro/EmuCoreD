@@ -11,6 +11,8 @@ internal object Mupen64Native {
     external fun nativeCreate(path: String, directory: String, keys: Array<String>, values: Array<String>): Long
     external fun nativeDestroy(handle: Long)
     external fun nativeFrame(handle: Long): Boolean
+    /** Motor strengths of the four players, one byte each, or -1 when none changed since the last call. */
+    external fun nativeRumble(handle: Long): Long
     external fun nativeRate(handle: Long): Double
     external fun nativeSurface(handle: Long, surface: Surface?)
     external fun nativePause(handle: Long, paused: Boolean)

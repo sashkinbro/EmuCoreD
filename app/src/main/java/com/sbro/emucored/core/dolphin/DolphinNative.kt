@@ -22,6 +22,8 @@ internal object DolphinNative {
     external fun stick(player: Int, control: Int, x: Double, y: Double)
     /** Wii Remote pointer in surface space, -1..1 with positive up; the picture's borders are taken out. */
     external fun pointer(player: Int, x: Double, y: Double)
+    /** [control]: 0 shake (0..1), 1 tilt right, 2 tilt forward (both -1..1). */
+    external fun motion(player: Int, control: Int, value: Double)
     external fun speed(multiplier: Float): Boolean
     external fun state(path: String, save: Boolean): Boolean
     external fun option(key: String, value: String): Boolean

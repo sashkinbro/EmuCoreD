@@ -2077,6 +2077,7 @@ private fun ComboActionSection(
 private fun controlTitle(controlId: String, consolePolicy: ConsoleOverlayPolicy): String {
     // The console's own symbol wins over the generic action name: Wii 1/2, +/−, C/Z,
     // GameCube Z. This is what the matching button already shows on the canvas.
+    if (consolePolicy.isShake(controlId)) return stringResource(R.string.wii_shake)
     consolePolicy.buttonLabel(controlId)?.let { return it }
     return when (controlId) {
         "zl" -> "ZL"
@@ -2115,7 +2116,8 @@ private fun controlTitle(controlId: String, consolePolicy: ConsoleOverlayPolicy)
 
 @Composable
 private fun consoleActionLabel(actionId: String, consolePolicy: ConsoleOverlayPolicy): String =
-    consolePolicy.buttonLabel(actionId) ?: actionLabel(actionId)
+    if (consolePolicy.isShake(actionId)) stringResource(R.string.wii_shake)
+    else consolePolicy.buttonLabel(actionId) ?: actionLabel(actionId)
 
 @SuppressLint("ConfigurationScreenWidthHeight")
 @Composable

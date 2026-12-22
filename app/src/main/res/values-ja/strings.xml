@@ -2023,8 +2023,10 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">音声出力の短いギャップを無音のままにするのではなく埋めます。一時的な速度低下の影響を軽減することはできますが、失われたゲーム速度を復元することはできず、失速中にサウンドが変化する可能性があります。通常は有効のままにし、オーディオのタイミングやアーティファクトを比較する場合は無効にします。</string>
         <string name="core_option_help_speed" formatted="false">通常のゲームプレイと比較してターゲットのエミュレーション速度を設定します。ターゲットが高速になると、より多くのデバイスのパフォーマンスが必要となり、ゲームのペーシングとオーディオが変化します。遅いターゲットは意図的にゲームを遅くします。通常の再生には 1.0 を使用し、意図的な高速またはスローモーションの場合にのみ変更します。</string>
         <string name="core_option_help_gc_language" formatted="false">エミュレートされた GameCube コンソールによって報告される言語を選択します。ゲームに含まれている言語のみが利用可能であり、一部のリリースではこの設定が無視されます。サポートされている言語を選択し、独自の選択が提供されている場合はゲーム メニューを使用します。</string>
-        <string name="core_option_help_wii_profile" formatted="false">エミュレートする Wii リモコン、ヌンチャク付き Wii リモコン、またはクラシックコントローラを選びます。ゲームに送るボタンやスティックが変わり、非対応のコントローラは使えない場合があります。すべての拡張機器を有効にするのではなく、ゲームが対応する種類を選んでください。</string>
+        <string name="core_option_help_wii_profile" formatted="false">エミュレートする Wii リモコン、ヌンチャク付き Wii リモコン、またはクラシックコントローラを選びます。ゲームに送るボタンやスティックが変わり、非対応のコントローラは使えない場合があります。すべての拡張機器を有効にするのではなく、ゲームが対応する種類を選んでください。横持ちは、リモコンをゲームパッドのように持つゲーム用です。十字ボタンの向きが正しくなります。</string>
         <string name="core_option_help_wii_speaker" formatted="false">エミュレートされた Wii リモコンのスピーカー機能を有効にします。ゲームではこれを追加のサウンド キューとして使用できますが、これを無効にすると、それらのキューが沈黙したり、ミックスが不完全になる可能性があります。リモート スピーカーの音声がゲームに問題を引き起こす場合を除き、有効にしておきます。</string>
+        <string name="core_option_help_wii_motion" formatted="false">端末を振ると、Wii リモコンとヌンチャクを振る操作になります。「シェイクと傾き」では、端末に合わせてリモコンも傾きます。ゲームの開始時や再開時の持ち方が水平とみなされます。ゲームパッドでは R2 で振り、拡張コントローラがないときは左スティックでリモコンを傾けます。</string>
+        <string name="core_option_help_n64_pak" formatted="false">コントローラパックは、カートリッジにメモリがないゲームの進行状況を保存します。振動パックを選ぶとゲームパッドやスマートフォンが振動しますが、その種のゲームは保存できません。実機と同じく装着できるのは一方だけで、変更は再起動後に有効になります。</string>
         <string name="core_option_help_frameskip" formatted="false">表示されたフレーム間で、選択した数のレンダリングされたフレームをスキップします。これにより、遅いデバイスでのレンダリング作業が軽減されますが、動きが滑らかでなくなり、ゲーム ロジックがより正確になるわけではありません。ゼロのままにし、ゲームの速度を維持できない場合にのみ増加させます。</string>
         <string name="core_option_help_idle_optimization" formatted="false">mGBA がエミュレートされた CPU アイドル ループを検出または削除するか、そのままにしておくかを制御します。アイドル作業を避けると速度が向上しますが、強制的に削除すると、異常なタイミングでゲームに影響を与える可能性があります。タイミングや互換性の問題を調査する場合は、最初に検出を使用し、無視を選択します。</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">左と右など、反対方向の方向ボタンを同時にゲームに到達できるようにします。通常、オリジナルのコントロールはこれらの組み合わせを防止しており、一部のゲームはこれらの組み合わせに予期せぬ反応を示します。特定の自作プログラムまたは入力テストで反対の指示が必要な場合を除き、オフのままにしておきます。</string>
@@ -2061,6 +2063,11 @@
         <string name="core_option_dsp_hle">DSP HLE</string>
         <string name="core_option_speed">エミュレーション速度</string>
         <string name="core_option_wii_profile">Wiiコントローラー</string>
+        <string name="core_option_wii_sideways">Wii リモコン(横持ち)</string>
+        <string name="core_option_wii_motion">端末の動き</string>
+        <string name="core_option_wii_motion_tilt">シェイクと傾き</string>
+        <string name="core_option_n64_pak">コントローラの周辺機器</string>
+        <string name="wii_shake">シェイク</string>
         <string name="core_option_video_filter">画像フィルター</string>
         <string name="core_option_color_correction">色補正</string>
         <string name="core_option_unlimited_sprites">スプライト制限を解除</string>

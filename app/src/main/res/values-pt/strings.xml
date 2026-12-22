@@ -2026,8 +2026,10 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Preenche pequenas lacunas de áudio em vez de deixá-las silenciosas. Suaviza quedas breves, mas não recupera velocidade perdida e pode alterar o som durante uma parada. Mantenha ativado normalmente e desative ao comparar tempos ou artefatos de áudio.</string>
         <string name="core_option_help_speed" formatted="false">Define a velocidade alvo da emulação em relação ao jogo normal. Acelerar exige mais desempenho e muda ritmo e som; valores menores desaceleram de propósito. Use 1,0 normalmente e altere apenas para câmera rápida ou lenta desejada.</string>
         <string name="core_option_help_gc_language" formatted="false">Seleciona o idioma informado pela GameCube emulada. Só estão disponíveis idiomas incluídos no jogo e algumas versões ignoram a preferência. Escolha seu idioma compatível ou use a seleção própria do jogo.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Seleciona Wii Remote, Remote com Nunchuk ou Classic Controller. Altera botões e analógicos recebidos pelo jogo e controles incompatíveis podem não funcionar. Escolha o tipo previsto pelo jogo em vez de ativar todos os acessórios.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Seleciona Wii Remote, Remote com Nunchuk ou Classic Controller. Altera botões e analógicos recebidos pelo jogo e controles incompatíveis podem não funcionar. Escolha o tipo previsto pelo jogo em vez de ativar todos os acessórios. O Wii Remote de lado é para jogos em que ele é segurado como um gamepad: o direcional já fica na posição certa.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Ativa o alto-falante do Wii Remote emulado. Jogos podem usá-lo para sinais extras que ficam ausentes ao desativar. Mantenha ativado salvo se o áudio do controle causar problemas no jogo.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Agitar o dispositivo agita o Wii Remote e o Nunchuk. “Agitar e inclinar” também gira o Wii Remote junto com o dispositivo; a posição em que ele estava ao iniciar ou retomar o jogo conta como reta. No gamepad, R2 agita e, sem extensão, o analógico esquerdo inclina o Wii Remote.</string>
+        <string name="core_option_help_n64_pak" formatted="false">O Controller Pak salva o progresso de jogos sem memória no cartucho. O Rumble Pak faz o gamepad ou o telefone vibrar, mas esses jogos não conseguem salvar com ele. Como no console, só cabe um deles, e a mudança vale depois de reiniciar.</string>
         <string name="core_option_help_frameskip" formatted="false">Pula o número escolhido de quadros renderizados entre os exibidos. Reduz trabalho gráfico em aparelhos lentos, mas piora fluidez e não aumenta precisão da lógica. Mantenha zero e aumente apenas se o jogo não mantiver velocidade de outra forma.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Controla se mGBA detecta, remove ou preserva ciclos ociosos da CPU emulada. Evitar trabalho ocioso ajuda a velocidade, mas remoção forçada pode afetar tempos incomuns. Use detectar primeiro e ignorar ao investigar problemas de tempo ou compatibilidade.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">Permite direções opostas simultâneas, como esquerda e direita. Controles originais normalmente impedem isso e alguns jogos reagem de modo imprevisível. Deixe desligado salvo programas caseiros ou testes de entrada que precisem disso.</string>
@@ -2064,6 +2066,11 @@
         <string name="core_option_dsp_hle">DSP HLE</string>
         <string name="core_option_speed">Velocidade de emulação</string>
         <string name="core_option_wii_profile">Comando Wii</string>
+        <string name="core_option_wii_sideways">Wii Remote (de lado)</string>
+        <string name="core_option_wii_motion">Movimento do dispositivo</string>
+        <string name="core_option_wii_motion_tilt">Agitar e inclinar</string>
+        <string name="core_option_n64_pak">Acessório do controle</string>
+        <string name="wii_shake">Agitar</string>
         <string name="core_option_video_filter">Filtragem de imagem</string>
         <string name="core_option_color_correction">Correção de cores</string>
         <string name="core_option_unlimited_sprites">Remover limite de sprites</string>

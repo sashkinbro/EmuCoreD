@@ -5,7 +5,8 @@ import org.json.JSONObject
 
 /** Layout identity follows the running Wii attachment, independently of pending boot options. */
 data class ConsoleControlsScope(val platform: ConsolePlatform, val wiiProfile: String = "nunchuk") {
-    val normalizedWiiProfile: String = wiiProfile.takeIf { it in setOf("remote", "nunchuk", "classic") } ?: "nunchuk"
+    // Held sideways the remote has the same buttons.
+    val normalizedWiiProfile: String = (if (wiiProfile == "sideways") "remote" else wiiProfile).takeIf { it in setOf("remote", "nunchuk", "classic") } ?: "nunchuk"
     val key: String get() = if (platform == ConsolePlatform.WII) "wii.$normalizedWiiProfile" else platform.id
 
     companion object {
@@ -34,9 +35,9 @@ object ConsoleControlsDefaults {
             ConsolePlatform.N64 -> basic - "select" + setOf("l", "r", "zl", "left_stick", "right_stick")
             ConsolePlatform.GAMECUBE -> basic + setOf("x", "y", "l", "r", "left_stick", "right_stick")
             ConsolePlatform.WII -> basic + setOf("x", "y", "home", "right_stick") + when (scope.normalizedWiiProfile) {
-                "remote" -> emptySet()
+                "remote" -> setOf("zr")
                 "classic" -> setOf("l", "r", "zl", "zr", "left_stick")
-                else -> setOf("l", "r", "left_stick")
+                else -> setOf("l", "r", "zr", "left_stick")
             }
             // Both Circle Pad/C-stick inputs are part of the 3DS control surface. The
             // right analog is used by the C-stick, Circle Pad Pro, and New 3DS models.

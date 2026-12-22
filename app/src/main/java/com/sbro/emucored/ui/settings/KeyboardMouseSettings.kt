@@ -533,7 +533,7 @@ internal fun KeyboardMouseMappingDialog(
                     else -> KeyboardMouseBindings.keyboardKeyLabel(resolved)
                 }
                 KeyboardMouseBindingRow(
-                    title = consolePolicy.mappingLabel(action.id) ?: gamepadActionLabel(action.id),
+                    title = com.sbro.emucored.ui.common.consoleInputLabel(consolePolicy, action.id),
                     modifier = Modifier.testTag("keyboard_mouse_action_${action.id}"),
                     value = value,
                     autoLabel = if (!hasCustom && resolved != null) {

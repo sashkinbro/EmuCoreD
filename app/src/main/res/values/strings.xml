@@ -2060,8 +2060,10 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Fills short gaps in audio output instead of leaving them silent. It can make brief slowdowns less disruptive but cannot restore missing game speed and may alter the sound during a stall. Keep it enabled normally and disable it when comparing audio timing or artifacts.</string>
         <string name="core_option_help_speed" formatted="false">Sets the target emulation speed relative to normal gameplay. Faster targets require more device performance and change game pacing and audio; slower targets intentionally slow the game. Use 1.0 for normal play and change it only for deliberate fast or slow motion.</string>
         <string name="core_option_help_gc_language" formatted="false">Selects the language reported by the emulated GameCube console. Only languages included in the game are available, and some releases ignore this preference. Choose your preferred supported language and use the game menu if it offers its own selection.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Selects the emulated Wii Remote, Remote with Nunchuk, or Classic Controller attachment. The choice changes which buttons and sticks the game receives, and unsupported controllers may not work in that game. Choose the controller type listed by the game rather than enabling every attachment.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Selects the emulated Wii Remote, Remote with Nunchuk, or Classic Controller attachment. The choice changes which buttons and sticks the game receives, and unsupported controllers may not work in that game. Choose the controller type listed by the game rather than enabling every attachment. The sideways remote is for games held like a gamepad: its D-pad already points the right way.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Enables the emulated Wii Remote speaker feature. Games can use it for extra sound cues, while disabling it may silence those cues or make the mix less complete. Keep it enabled unless remote-speaker audio causes a problem in the game.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Shaking your device shakes the Wii Remote and the Nunchuk. Shake and tilt also turns the remote together with the device; the way you hold it when the game starts or resumes counts as level. On a gamepad R2 shakes, and without an extension the left stick tilts the remote.</string>
+        <string name="core_option_help_n64_pak" formatted="false">Controller Pak saves the progress of games that have no memory in the cartridge. Rumble Pak vibrates the gamepad or phone instead, but such games cannot save while it is plugged in. As on the console, only one of them fits, and the change applies after a restart.</string>
         <string name="core_option_help_frameskip" formatted="false">Skips a selected number of rendered frames between displayed frames. This can reduce rendering work on a slow device but makes motion less smooth and does not make game logic more accurate. Keep it at zero and increase it only if the game otherwise cannot maintain speed.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Controls whether mGBA detects or removes emulated CPU idle loops, or leaves them untouched. Avoiding idle work can help speed, but forced removal may affect games with unusual timing. Use detect first and choose ignore when investigating timing or compatibility problems.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">Allows opposite directional buttons, such as left and right, to reach the game together. Original controls normally prevent these combinations, and some games react unpredictably to them. Leave it off unless a specific homebrew program or input test needs opposing directions.</string>
@@ -2098,6 +2100,11 @@
         <string name="core_option_dsp_hle">DSP HLE</string>
         <string name="core_option_speed">Emulation speed</string>
         <string name="core_option_wii_profile">Wii controller</string>
+        <string name="core_option_wii_sideways">Wii Remote (sideways)</string>
+        <string name="core_option_wii_motion">Device motion</string>
+        <string name="core_option_wii_motion_tilt">Shake and tilt</string>
+        <string name="core_option_n64_pak">Controller accessory</string>
+        <string name="wii_shake">Shake</string>
         <string name="core_option_video_filter">Image filtering</string>
         <string name="core_option_color_correction">Color correction</string>
         <string name="core_option_unlimited_sprites">Remove sprite limit</string>

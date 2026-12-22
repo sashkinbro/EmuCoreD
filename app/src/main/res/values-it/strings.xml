@@ -2024,8 +2024,10 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Riempie brevi vuoti audio anziché lasciarli silenziosi. Rende meno fastidiosi piccoli rallentamenti ma non ripristina velocità persa e può alterare il suono durante un blocco. Mantienilo attivo normalmente e disattiva per confrontare tempi o artefatti audio.</string>
         <string name="core_option_help_speed" formatted="false">Imposta la velocità obiettivo rispetto al gioco normale. Velocità maggiori richiedono più prestazioni e cambiano ritmo e audio; valori inferiori rallentano intenzionalmente. Usa 1,0 normalmente e cambia solo per accelerazioni o rallentamenti voluti.</string>
         <string name="core_option_help_gc_language" formatted="false">Seleziona la lingua comunicata dalla GameCube emulata. Sono disponibili solo lingue presenti nel gioco e alcune edizioni ignorano questa preferenza. Scegli la lingua supportata preferita o usa il menu del gioco se offre una selezione propria.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Seleziona telecomando Wii, telecomando con Nunchuk o Classic Controller. Cambia pulsanti e stick ricevuti e i controller non supportati possono non funzionare. Scegli il tipo previsto dal gioco anziché tutte le espansioni.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Seleziona telecomando Wii, telecomando con Nunchuk o Classic Controller. Cambia pulsanti e stick ricevuti e i controller non supportati possono non funzionare. Scegli il tipo previsto dal gioco anziché tutte le espansioni. Il telecomando di lato è per i giochi in cui si impugna come un gamepad: la croce è già orientata bene.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Attiva l’altoparlante del telecomando Wii emulato. I giochi possono usarlo per segnali aggiuntivi che disattivandolo mancano al mix. Mantienilo attivo salvo problemi causati dall’audio del telecomando.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Scuotendo il dispositivo si scuotono il telecomando Wii e il Nunchuk. «Scuoti e inclina» ruota anche il telecomando insieme al dispositivo; vale come dritta la posizione tenuta all\'avvio o alla ripresa del gioco. Su un gamepad scuote R2 e, senza estensione, lo stick sinistro inclina il telecomando.</string>
+        <string name="core_option_help_n64_pak" formatted="false">Il Controller Pak salva i progressi dei giochi senza memoria nella cartuccia. Il Rumble Pak invece fa vibrare il gamepad o il telefono, ma quei giochi non potranno salvare. Come sulla console ne entra uno solo e la modifica vale dopo il riavvio.</string>
         <string name="core_option_help_frameskip" formatted="false">Salta il numero scelto di fotogrammi renderizzati fra quelli mostrati. Riduce il rendering su dispositivi lenti ma rende il movimento meno fluido senza rendere più precisa la logica. Mantieni zero e aumenta solo se altrimenti il gioco non mantiene velocità.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Controlla se mGBA rileva, rimuove o mantiene i cicli inattivi della CPU emulata. Evitare lavoro inutile accelera ma la rimozione forzata può influenzare tempi insoliti. Usa prima rilevamento e scegli ignora per indagare problemi temporali o di compatibilità.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">Consente direzioni opposte simultanee, come sinistra e destra. I controlli originali normalmente lo impediscono e alcuni giochi reagiscono in modo imprevedibile. Lascialo spento salvo programmi amatoriali o prove di input che lo richiedono.</string>
@@ -2062,6 +2064,11 @@
         <string name="core_option_dsp_hle">DSP HLE</string>
         <string name="core_option_speed">Velocità di emulazione</string>
         <string name="core_option_wii_profile">Controller Wii</string>
+        <string name="core_option_wii_sideways">Wii Remote (di lato)</string>
+        <string name="core_option_wii_motion">Movimento del dispositivo</string>
+        <string name="core_option_wii_motion_tilt">Scuoti e inclina</string>
+        <string name="core_option_n64_pak">Accessorio del controller</string>
+        <string name="wii_shake">Scuoti</string>
         <string name="core_option_video_filter">Filtro immagine</string>
         <string name="core_option_color_correction">Correzione del colore</string>
         <string name="core_option_unlimited_sprites">Rimuovi limite sprite</string>

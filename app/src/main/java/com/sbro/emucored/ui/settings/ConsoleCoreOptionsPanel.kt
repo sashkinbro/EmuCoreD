@@ -141,6 +141,8 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
     "dsp_hle" -> R.string.core_option_dsp_hle
     "speed" -> R.string.core_option_speed
     "wii_profile" -> R.string.core_option_wii_profile
+    "wii_motion" -> R.string.core_option_wii_motion
+    "n64_pak" -> R.string.core_option_n64_pak
     "video_filter" -> R.string.core_option_video_filter
     "color_correction" -> R.string.core_option_color_correction
     "unlimited_sprites", "bsnes_ppu_no_sprite_limit" -> R.string.core_option_unlimited_sprites
@@ -238,6 +240,11 @@ private fun coreOptionChoiceValue(value: String): String = when (value) {
     "nearest" -> stringResource(R.string.core_option_nearest)
     "linear" -> stringResource(R.string.core_option_linear)
     "remote" -> "Wii Remote"
+    "sideways" -> stringResource(R.string.core_option_wii_sideways)
+    "shake" -> stringResource(R.string.wii_shake)
+    "tilt" -> stringResource(R.string.core_option_wii_motion_tilt)
+    "memory" -> "Controller Pak"
+    "rumble" -> "Rumble Pak"
     "nunchuk" -> "Wii Remote + Nunchuk"
     "classic" -> "Wii Classic Controller"
     "Low" -> stringResource(R.string.core_option_low)

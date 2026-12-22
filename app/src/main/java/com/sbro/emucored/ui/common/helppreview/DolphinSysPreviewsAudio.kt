@@ -528,6 +528,47 @@ private fun dsyClassic(c: Canvas, cx: Float, cy: Float, s: Float, u: Float, t: F
  * attachments that add inputs: the Nunchuk (stick, C, Z) and then the Classic Controller (two sticks,
  * d-pad, four buttons), each plugged into the remote.
  */
+internal val dsyWiiMotion = PreviewDrawer { c, w, h, t, tilting, _, _ ->
+    val u = h / 100f
+    EmuKit.backdrop(c, w, h)
+    val turn = if (tilting) sin(t * 1.6f) * 28f else 0f
+    // Two quick shakes, then a rest.
+    val burst = if (!tilting && frac(t / 1.6f) < 0.45f) sin(t * 26f) * u * 5f else 0f
+    // The device in both hands, and the remote doing the same.
+    c.save()
+    c.translate(w * 0.32f, h * 0.5f + burst)
+    c.rotate(turn)
+    rr(c, -u * 27f, -u * 15f, u * 27f, u * 15f, u * 4f, 0xFF2B3440.toInt())
+    rr(c, -u * 24f, -u * 12f, u * 24f, u * 12f, u * 2f, TEAL)
+    c.restore()
+    c.save()
+    c.translate(w * 0.76f, h * 0.5f + burst)
+    c.rotate(turn)
+    dsyRemote(c, 0f, -u * 36f, u * 36f, u)
+    c.restore()
+}
+
+/** N64 controller accessory: a memory card that keeps saves, or a pack whose motor shakes the pad. */
+internal val dsyN64Pak = PreviewDrawer { c, w, h, t, rumble, _, _ ->
+    val u = h / 100f
+    EmuKit.backdrop(c, w, h)
+    val on = rumble && frac(t / 1.8f) < 0.55f
+    val shift = if (on) sin(t * 48f) * u * 1.6f else 0f
+    val cx = w * 0.5f + shift
+    rr(c, cx - u * 24f, u * 22f, cx + u * 24f, u * 78f, u * 5f, 0xFF7C8796.toInt())
+    rr(c, cx - u * 24f, u * 22f, cx + u * 24f, u * 32f, u * 4f, 0xFF5C6675.toInt())
+    if (rumble) {
+        Dsk.dot(c, cx, u * 55f, u * 13f, 0xFF2B3440.toInt())
+        val angle = if (on) t * 30f else 0.8f
+        Dsk.dot(c, cx + kotlin.math.cos(angle) * u * 6f, u * 55f + sin(angle) * u * 6f, u * 5f, AMBER)
+    } else {
+        // Saves land in the card one after another.
+        val filled = floor(frac(t / 4f) * 5f).toInt()
+        for (k in 0 until 4) rr(c, cx - u * 17f, u * (39f + k * 9f), cx + u * 17f, u * (45f + k * 9f), u * 1.5f,
+            if (k < filled) TEAL else 0xFF2B3440.toInt())
+    }
+}
+
 internal val dsyWiiProfile = PreviewDrawer { c, w, h, t, attachments, _, _ ->
     val u = h / 100f
     EmuKit.backdrop(c, w, h)

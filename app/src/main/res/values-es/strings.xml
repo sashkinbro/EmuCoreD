@@ -2026,8 +2026,10 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Rellena huecos breves de sonido en vez de dejarlos silenciosos. Reduce molestias de pequeñas caídas pero no recupera velocidad perdida y puede alterar el sonido durante un bloqueo. Mantén activo normalmente y desactiva para comparar tiempos o artefactos de audio.</string>
         <string name="core_option_help_speed" formatted="false">Establece la velocidad objetivo respecto al juego normal. Acelerar exige más rendimiento y cambia ritmo y sonido; velocidades inferiores ralentizan deliberadamente. Usa 1,0 normalmente y cambia solo para cámara rápida o lenta deseada.</string>
         <string name="core_option_help_gc_language" formatted="false">Selecciona el idioma comunicado por la GameCube emulada. Solo hay idiomas incluidos en el juego y algunas ediciones ignoran la preferencia. Elige tu idioma compatible preferido o usa la selección propia del juego.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Selecciona mando Wii, mando con Nunchuk o mando clásico. Cambia botones y palancas recibidos por el juego y los controladores incompatibles pueden no funcionar. Elige el tipo indicado por el juego en vez de todas las extensiones.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Selecciona mando Wii, mando con Nunchuk o mando clásico. Cambia botones y palancas recibidos por el juego y los controladores incompatibles pueden no funcionar. Elige el tipo indicado por el juego en vez de todas las extensiones. El mando en horizontal es para juegos que se sujetan como un mando clásico: la cruceta ya apunta bien.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Activa el altavoz del mando Wii emulado. Los juegos pueden usarlo para señales adicionales que al apagarlo desaparecen de la mezcla. Mantén activo salvo que ese audio cause problemas en el juego.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Al agitar el dispositivo se agitan el mando de Wii y el Nunchuk. «Agitar e inclinar» además gira el mando junto con el dispositivo; se toma como recta la posición que tenía al iniciar o reanudar el juego. En un mando, R2 agita y, sin extensión, el stick izquierdo inclina el mando de Wii.</string>
+        <string name="core_option_help_n64_pak" formatted="false">El Controller Pak guarda el progreso de los juegos sin memoria en el cartucho. El Rumble Pak hace vibrar el mando o el teléfono, pero esos juegos no podrán guardar. Como en la consola, solo cabe uno, y el cambio se aplica al reiniciar.</string>
         <string name="core_option_help_frameskip" formatted="false">Omite el número elegido de fotogramas renderizados entre los mostrados. Reduce trabajo gráfico en dispositivos lentos pero empeora fluidez y no aumenta precisión de la lógica. Mantén cero y aumenta solo si el juego no mantiene velocidad de otro modo.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Controla si mGBA detecta, elimina o conserva bucles inactivos de la CPU emulada. Evitar trabajo inactivo acelera pero la eliminación forzada puede alterar tiempos inusuales. Usa detectar primero e ignorar al investigar problemas temporales o de compatibilidad.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">Permite direcciones opuestas simultáneas, como izquierda y derecha. Los controles originales suelen impedirlo y algunos juegos reaccionan imprevisiblemente. Déjalo apagado salvo programas caseros o pruebas de entrada que lo requieran.</string>
@@ -2064,6 +2066,11 @@
         <string name="core_option_dsp_hle">DSP HLE</string>
         <string name="core_option_speed">Velocidad de emulación</string>
         <string name="core_option_wii_profile">Mando de Wii</string>
+        <string name="core_option_wii_sideways">Wii Remote (horizontal)</string>
+        <string name="core_option_wii_motion">Movimiento del dispositivo</string>
+        <string name="core_option_wii_motion_tilt">Agitar e inclinar</string>
+        <string name="core_option_n64_pak">Accesorio del mando</string>
+        <string name="wii_shake">Agitar</string>
         <string name="core_option_video_filter">Filtrado de imagen</string>
         <string name="core_option_color_correction">Corrección de color</string>
         <string name="core_option_unlimited_sprites">Quitar el límite de sprites</string>

@@ -2045,8 +2045,10 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Vyplňuje krátké mezery zvukového výstupu místo ticha. Zmírní krátká zpomalení, ale neobnoví chybějící rychlost a během zastavení může změnit zvuk. Běžně ponechte zapnuté a vypněte při porovnávání zvukového časování či artefaktů.</string>
         <string name="core_option_help_speed" formatted="false">Nastavuje cílovou rychlost emulace vůči normálnímu hraní. Vyšší rychlosti vyžadují více výkonu a mění tempo i zvuk, nižší hru úmyslně zpomalují. Běžně použijte 1,0 a měňte jen pro zamýšlené zrychlení či zpomalení.</string>
         <string name="core_option_help_gc_language" formatted="false">Vybírá jazyk hlášený emulovanou konzolí GameCube. Dostupné jsou pouze jazyky obsažené ve hře a některá vydání nastavení ignorují. Zvolte preferovaný podporovaný jazyk nebo vlastní jazykové menu hry.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Vybírá Wii Remote, Remote s Nunchukem nebo Classic Controller. Mění tlačítka a páčky dostupné hře a nepodporované ovladače nemusí fungovat. Vyberte typ uvedený hrou místo zapnutí všech rozšíření.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Vybírá Wii Remote, Remote s Nunchukem nebo Classic Controller. Mění tlačítka a páčky dostupné hře a nepodporované ovladače nemusí fungovat. Vyberte typ uvedený hrou místo zapnutí všech rozšíření. Ovladač naležato je pro hry, kde se drží jako gamepad: směrový kříž je pak už správně otočený.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Zapíná reproduktor emulovaného Wii Remote. Hry jej používají pro doplňkové zvuky, které po vypnutí mohou v mixu chybět. Ponechte zapnuté, pokud zvuk ovladače ve hře nezpůsobuje problém.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Zatřesením zařízení zatřesete Wii Remotem i Nunchukem. „Třesení a naklánění“ navíc otáčí ovladačem spolu se zařízením; za rovnou se bere poloha při spuštění nebo pokračování hry. Na gamepadu třese R2 a bez rozšíření naklání ovladač levá páčka.</string>
+        <string name="core_option_help_n64_pak" formatted="false">Controller Pak ukládá postup her, které nemají paměť v cartridgi. Rumble Pak místo toho rozvibruje gamepad nebo telefon, ale takové hry se s ním neuloží. Stejně jako na konzoli funguje jen jeden a změna platí po restartu.</string>
         <string name="core_option_help_frameskip" formatted="false">Přeskakuje zvolený počet vykreslovaných snímků mezi zobrazovanými snímky. Šetří vykreslování na pomalém zařízení, ale zhoršuje plynulost a nezpřesňuje herní logiku. Ponechte nulu a zvyšujte jen pokud hra jinak neudrží rychlost.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Určuje, zda mGBA detekuje, odstraňuje nebo zachovává nečinné smyčky emulované CPU. Vynechání nečinnosti může zrychlit, ale nucené odstranění ovlivnit neobvyklé časování. Nejprve použijte detekci a při zkoumání časových či kompatibilních problémů ignorování.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">Dovoluje souběžný vstup opačných směrů, například vlevo a vpravo. Původní ovládání to obvykle znemožňuje a některé hry reagují nepředvídatelně. Ponechte vypnuté kromě konkrétního domácího programu či testu vstupu, který to potřebuje.</string>
@@ -2083,6 +2085,11 @@
         <string name="core_option_dsp_hle">DSP HLE</string>
         <string name="core_option_speed">Rychlost emulace</string>
         <string name="core_option_wii_profile">Ovladač Wii</string>
+        <string name="core_option_wii_sideways">Wii Remote (naležato)</string>
+        <string name="core_option_wii_motion">Pohyb zařízení</string>
+        <string name="core_option_wii_motion_tilt">Třesení a naklánění</string>
+        <string name="core_option_n64_pak">Příslušenství ovladače</string>
+        <string name="wii_shake">Zatřesení</string>
         <string name="core_option_video_filter">Filtrování obrazu</string>
         <string name="core_option_color_correction">Korekce barev</string>
         <string name="core_option_unlimited_sprites">Odstranit limit spritů</string>

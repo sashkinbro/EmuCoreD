@@ -31,7 +31,7 @@ class PhysicalGamepadConsolePolicyTest {
         assertEquals(actions, actions.filter(classic::supportsAction))
         val remoteOverlay = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "remote")
         val remote = KeyboardMouseConsolePolicy(remoteOverlay)
-        assertEquals(listOf("a", "x", "select", "start", "home", "right_stick_up"), actions.filter(remote::supportsAction))
+        assertEquals(listOf("a", "x", "select", "start", "zr", "home", "right_stick_up"), actions.filter(remote::supportsAction))
         assertEquals("1", remoteOverlay.buttonLabel("x"))
         assertEquals("+", remoteOverlay.buttonLabel("start"))
         assertEquals("\u2212", remoteOverlay.buttonLabel("select"))

@@ -15,7 +15,7 @@ namespace {
 JavaVM* vm;
 jclass services;
 jmethodID rate_method, frames_method, permission_method, request_method;
-jmethodID open_content_method, content_size_method, content_name_method, delete_content_method;
+jmethodID open_content_method, content_size_method, content_name_method, delete_content_method, rumble_method;
 struct ThreadEnv {
   JNIEnv* env = nullptr;
   bool attached = false;
@@ -42,6 +42,7 @@ jint EmuCoreDInitializeAndroid(JavaVM* java_vm) {
                                                "(Ljava/lang/String;)Ljava/lang/String;");
   delete_content_method = env->GetStaticMethodID(services, "deleteContent",
                                                  "(Ljava/lang/String;)Z");
+  rumble_method = env->GetStaticMethodID(services, "rumble", "(IF)V");
   return env->ExceptionCheck() ? JNI_ERR : JNI_VERSION_1_6;
 }
 namespace IDCache {
@@ -61,6 +62,13 @@ jmethodID GetAudioUtilsGetFramesPerBuffer() { return frames_method; }
 jclass GetPermissionHandlerClass() { return services; }
 jmethodID GetPermissionHandlerHasRecordAudioPermission() { return permission_method; }
 jmethodID GetPermissionHandlerRequestRecordAudioPermission() { return request_method; }
+}
+// The motor of a controller changed; called on the emulation threads.
+void EmuCoreDRumble(int player, float strength) {
+  JNIEnv* env = IDCache::GetEnvForThread();
+  if (!env || !services) return;
+  env->CallStaticVoidMethod(services, rumble_method, jint(player), jfloat(strength));
+  if (env->ExceptionCheck()) env->ExceptionClear();
 }
 std::string GetJString(JNIEnv* env, jstring value) {
   if (!value) return {};

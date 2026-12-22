@@ -90,7 +90,8 @@ class ConsoleOverlayCanvasLayoutTest {
     @Test fun wiiRemoteCannotExposeNunchukButtonsThroughGlobalThreeDsSettings() {
         val controls = AppPreferences.defaultOverlayControlLayouts().mapValues { (_, value) -> value.copy(visible = true) }
         val remote = layout(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "remote"), controls, true)
-        assertTrue(remote.leftShoulders.isEmpty() && remote.rightShoulders.isEmpty())
+        assertTrue(remote.leftShoulders.isEmpty())
+        assertEquals("only the shake button", listOf("zr"), remote.rightShoulders.map { it.id })
         assertNull(remote.leftStick)
         assertNotNull(remote.rightStick)
         val classic = layout(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "classic"), controls, true)

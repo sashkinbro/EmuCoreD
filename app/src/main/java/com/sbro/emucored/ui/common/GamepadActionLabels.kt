@@ -45,3 +45,9 @@ fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
 
 @Composable
 fun gamepadActionLabel(actionId: String): String = stringResource(gamepadActionLabelRes(actionId))
+
+/** What an input does on this console, for mapping lists. */
+@Composable
+fun consoleInputLabel(policy: ConsoleOverlayPolicy, actionId: String): String =
+    if (policy.isShake(actionId)) stringResource(R.string.wii_shake)
+    else policy.mappingLabel(actionId) ?: gamepadActionLabel(actionId)

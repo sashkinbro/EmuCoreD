@@ -2025,8 +2025,10 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">填补短暂的音频输出间隙，而非保持静音。可以减轻短暂掉速带来的听感变化，但不能恢复缺失的游戏速度，停顿时也可能改变声音。通常保持开启；比较声音时序或瑕疵时再关闭。</string>
         <string name="core_option_help_speed" formatted="false">设置相对于正常游玩的目标模拟速度。更快需要更多设备性能，并改变游戏节奏和声音；较慢则有意放慢游戏。正常游玩用 1.0，只在需要快进或慢动作时更改。</string>
         <string name="core_option_help_gc_language" formatted="false">选择模拟 GameCube 向游戏报告的语言。只能使用游戏内置的语言，部分版本会忽略此设置。请选择支持的首选语言；如果游戏有自己的语言选项，可使用游戏菜单设置。</string>
-        <string name="core_option_help_wii_profile" formatted="false">选择模拟 Wii 遥控器、连接双节棍的 Wii 遥控器，或经典控制器。决定游戏接收到哪些按键和摇杆；不支持的控制器可能无法使用。请选择游戏要求的类型，而非试图同时启用所有扩展配件。</string>
+        <string name="core_option_help_wii_profile" formatted="false">选择模拟 Wii 遥控器、连接双节棍的 Wii 遥控器，或经典控制器。决定游戏接收到哪些按键和摇杆；不支持的控制器可能无法使用。请选择游戏要求的类型，而非试图同时启用所有扩展配件。横握遥控器适用于像手柄一样握持的游戏：十字键的方向已经正确。</string>
         <string name="core_option_help_wii_speaker" formatted="false">开启模拟 Wii 遥控器扬声器功能。游戏可用它播放额外提示音，关闭后这些声音可能缺失，混音也不完整。通常保持开启，仅在遥控器扬声器声音导致问题时关闭。</string>
+        <string name="core_option_help_wii_motion" formatted="false">摇晃设备就会摇晃 Wii 遥控器和双节棍。“摇晃和倾斜”还会让遥控器随设备一起转动；游戏开始或继续时设备的握持姿势视为水平。使用手柄时按 R2 摇晃；没有扩展配件时，左摇杆可倾斜遥控器。</string>
+        <string name="core_option_help_n64_pak" formatted="false">Controller Pak 用来保存卡带没有存储器的游戏进度。Rumble Pak 则让手柄或手机振动，但这类游戏此时无法存档。与主机一样，两者只能插一个，更改在重新启动后生效。</string>
         <string name="core_option_help_frameskip" formatted="false">在显示的帧之间跳过指定数量的渲染帧。能减少低性能设备的渲染负担，但动作会更不流畅，也不会提高游戏逻辑的准确性。先用零，仅在否则无法维持速度时增加。</string>
         <string name="core_option_help_idle_optimization" formatted="false">决定 mGBA 是检测、移除模拟 CPU 空闲循环，还是保持原样。省去空闲运算可能提速，但强制移除会影响时序特殊的游戏。先用检测，排查时序或兼容性问题时再选忽略。</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">允许同时向游戏发送相反方向，例如左和右。原始控制器通常无法产生这种组合，部分游戏会出现不可预期的反应。除非特定自制程序或输入测试需要，否则保持关闭。</string>
@@ -2063,6 +2065,11 @@
         <string name="core_option_dsp_hle">DSP HLE</string>
         <string name="core_option_speed">模拟速度</string>
         <string name="core_option_wii_profile">Wii 控制器</string>
+        <string name="core_option_wii_sideways">Wii 遥控器(横握)</string>
+        <string name="core_option_wii_motion">设备动作</string>
+        <string name="core_option_wii_motion_tilt">摇晃和倾斜</string>
+        <string name="core_option_n64_pak">手柄配件</string>
+        <string name="wii_shake">摇晃</string>
         <string name="core_option_video_filter">图像过滤</string>
         <string name="core_option_color_correction">色彩校正</string>
         <string name="core_option_unlimited_sprites">移除精灵数量限制</string>

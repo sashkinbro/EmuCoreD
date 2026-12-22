@@ -2,6 +2,8 @@
 package com.sbro.emucored.core.dolphin
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.view.Surface
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.CoreId
@@ -82,20 +84,28 @@ class DolphinSessionEngine : CoreSessionEngine {
             claimed(lease)
             sessionLease = lease
             starting = true
-            touchPressedA = false
+            touchPress.reset()
+            shakeButton = false
+            shakeSensor = false
             try {
                 request.userDirectory.mkdirs()
                 val sys = installSystemData(request.context.applicationContext)
                 DolphinServices.configure(request.context.applicationContext)
                 wii = request.platform == ConsolePlatform.WII
-                profile = request.options["wii_profile"] ?: request.options["dolphin.wii_profile"] ?: "nunchuk"
+                val controller = request.options["wii_profile"] ?: request.options["dolphin.wii_profile"] ?: "nunchuk"
+                // Held sideways it is still the plain remote; Dolphin turns its D-pad and its motion.
+                profile = if (controller == "sideways") "remote" else controller
+                motionMode = request.options["wii_motion"] ?: "shake"
+                motionSensor = WiiMotionSensor(request.context.applicationContext,
+                    { pressed -> owned(Unit) { shakeSensor = pressed; sendShake(0) } },
+                    { x, y -> owned(Unit) { sendTilt(0, x, y) } }).takeIf { wii && profile != "classic" }
                 // The shared launch layer materializes SAF URIs. Disc identity is
                 // checked by Dolphin's actual volume parser, including RVZ/WIA.
                 val detected = DolphinNative.probe(request.launchPath)
                 if ((detected == 1 && wii) || (detected == 2 && !wii)) {
                     return@withLock EngineStartResult.Failed("dolphin_platform_mismatch")
                 }
-                val options = request.options.toSortedMap()
+                val options = request.options.toSortedMap().apply { remove("wii_motion") }
                 check(com.sbro.emucored.core.GpuDriverRuntime.configureDolphin(request.context, request.platform,
                     request.identityPath, options["graphics_backend"].orEmpty().let { it.isEmpty() || it == "vulkan" }))
                 // attachSurface delivers later changes itself (starting is set). The lock and the check
@@ -106,6 +116,7 @@ class DolphinSessionEngine : CoreSessionEngine {
                 val result = DolphinNative.start(request.launchPath, request.userDirectory.absolutePath,
                     sys.absolutePath, wii, request.startPaused, options.keys.toTypedArray(), options.values.toTypedArray())
                 ownsRuntime = result == 0
+                if (ownsRuntime && !request.startPaused) motionSensor?.start(motionMode)
                 if (ownsRuntime) EngineStartResult.Started else {
                     DolphinNative.stop()
                     EngineStartResult.Failed(when (result) {
@@ -128,8 +139,12 @@ class DolphinSessionEngine : CoreSessionEngine {
             }
         }
     }
-    override suspend fun pause() { resetPerformance(); ownedIo(false) { DolphinNative.pause(true) } }
-    override suspend fun resume() { resetPerformance(); ownedIo(false) { DolphinNative.pause(false) } }
+    override suspend fun pause() { resetPerformance(); motionSensor?.stop(); ownedIo(false) { DolphinNative.pause(true) } }
+    override suspend fun resume() {
+        resetPerformance()
+        ownedIo(false) { DolphinNative.pause(false) }
+        motionSensor?.start(motionMode)
+    }
     override fun requestStop() {
         resetPerformance()
         ownership.call(sessionLease, Unit) { if (ownsRuntime || starting) DolphinNative.requestStop() }
@@ -144,6 +159,8 @@ class DolphinSessionEngine : CoreSessionEngine {
             ownership.call(lease, Unit) { if (ownsRuntime || starting) DolphinNative.requestStop() }
             lifecycle.withLock {
                 ownership.release(lease) {
+                    motionSensor?.stop()
+                    motionSensor = null
                     if (ownsRuntime) DolphinNative.stop()
                     ownsRuntime = false
                 }
@@ -169,7 +186,9 @@ class DolphinSessionEngine : CoreSessionEngine {
         if (player !in 0..3) return
         val value = if (pressed) 1.0 else 0.0
         val control = if (wii) wiiButton(button, profile == "classic") else gameCubeButton(button)
-        if (control >= 0) DolphinNative.control(player, control, value)
+        if (control == SHAKE) {
+            if (player == 0) { shakeButton = pressed; sendShake(0) } else DolphinNative.motion(player, 0, value)
+        } else if (control >= 0) DolphinNative.control(player, control, value)
         // Digital shoulder presses also fully depress the corresponding analog trigger.
         if (!wii) when (button) {
             EngineButton.L, EngineButton.L2 -> DolphinNative.control(player, 12, value)
@@ -185,7 +204,8 @@ class DolphinSessionEngine : CoreSessionEngine {
     private fun setOwnedAnalog(player: Int, x: Float, y: Float, secondary: Boolean): Boolean {
         if (player !in 0..3 || !x.isFinite() || !y.isFinite()) return false
         val control = stickControl(wii, profile, secondary)
-        if (control < 0) return false
+        // Without an extension the left stick has nothing to move, so it tilts the remote.
+        if (control < 0) { sendTilt(player, x.coerceIn(-1f, 1f), y.coerceIn(-1f, 1f)); return true }
         // The shared pad bridge already sends positive-up Y, which every Dolphin stick expects.
         // The native side fits the value to the stick's gate in one call.
         DolphinNative.stick(player, control, x.coerceIn(-1f, 1f).toDouble(), y.coerceIn(-1f, 1f).toDouble())
@@ -194,18 +214,26 @@ class DolphinSessionEngine : CoreSessionEngine {
     override fun setTouch(x: Int, y: Int, pressed: Boolean): Boolean = owned(false) {
         setOwnedTouch(x, y, pressed)
     }
-    private var touchPressedA = false
+    private val touchPress = WiiTouchPress(
+        { delay, action -> val _ = Handler(Looper.getMainLooper()).postDelayed(action, delay) },
+        { pressed -> owned(Unit) { DolphinNative.control(0, 18, if (pressed) 1.0 else 0.0) } }
+    )
+    @Volatile private var motionSensor: WiiMotionSensor? = null
+    @Volatile private var motionMode = "shake"
+    @Volatile private var shakeButton = false
+    @Volatile private var shakeSensor = false
+    private fun sendShake(player: Int) = DolphinNative.motion(player, 0, if (shakeButton || shakeSensor) 1.0 else 0.0)
+    private fun sendTilt(player: Int, x: Float, y: Float) {
+        DolphinNative.motion(player, 1, x.toDouble())
+        DolphinNative.motion(player, 2, y.toDouble())
+    }
     private fun setOwnedTouch(x: Int, y: Int, pressed: Boolean): Boolean {
         if (!wii || profile == "classic" || width <= 0 || height <= 0) return false
         if (pressed) {
             // A release carries no position: the pointer stays where the finger left it.
             DolphinNative.pointer(0, 2.0 * x / width - 1.0, 1.0 - 2.0 * y / height)
-            touchPressedA = true
-            DolphinNative.control(0, 18, 1.0)
-        } else if (touchPressedA) {
-            touchPressedA = false
-            DolphinNative.control(0, 18, 0.0)
-        }
+            touchPress.move(x, y, slop = width / 40)
+        } else touchPress.release()
         return true
     }
     override fun setSpeed(multiplier: Float): Boolean = owned(false) { DolphinNative.speed(multiplier) }
@@ -216,8 +244,13 @@ class DolphinSessionEngine : CoreSessionEngine {
     override suspend fun loadState(source: File): Boolean = ownedIo(false) {
         source.isFile && DolphinNative.state(source.absolutePath, false)
     }
-    override suspend fun applyOption(key: String, value: String): Boolean = ownedIo(false) {
-        DolphinNative.option(key, value)
+    override suspend fun applyOption(key: String, value: String): Boolean {
+        if (key == "wii_motion") {
+            motionMode = value
+            if (isRunning && !isPaused) motionSensor?.start(value)
+            return true
+        }
+        return ownedIo(false) { DolphinNative.option(key, value) }
     }
     override fun frameCount(): Long = owned(0L) { DolphinNative.frames() }
     override fun performanceSnapshot(nowMillis: Long): CorePerformanceSnapshot? = synchronized(performanceLock) { owned(null) {
@@ -279,6 +312,8 @@ class DolphinSessionEngine : CoreSessionEngine {
             val platform=runCatching{ConsolePlatform.valueOf(values[0])}.getOrNull()?:return null
             return GameIdentity(platform,values[1],values[2].toIntOrNull(),values[3].takeIf{it.isNotBlank()})
         }
+        /** Past Dolphin's own touch controls: sent to our motion device instead. */
+        internal const val SHAKE = 1000
         /** Dolphin's X control of a stick (Y is the next one), or -1 when this controller has no such stick. */
         internal fun stickControl(wii: Boolean, profile: String, secondary: Boolean): Int = when {
             !wii -> if (secondary) 16 else 14
@@ -306,7 +341,8 @@ class DolphinSessionEngine : CoreSessionEngine {
             EngineButton.TWO, EngineButton.Y -> 21; EngineButton.START, EngineButton.PLUS -> 22
             EngineButton.SELECT, EngineButton.MINUS -> 23; EngineButton.HOME -> 24
             EngineButton.UP -> 25; EngineButton.DOWN -> 26; EngineButton.LEFT -> 27; EngineButton.RIGHT -> 28
-            EngineButton.C, EngineButton.L -> 31; EngineButton.Z, EngineButton.R, EngineButton.L2, EngineButton.R2 -> 32
+            EngineButton.C, EngineButton.L -> 31; EngineButton.Z, EngineButton.R, EngineButton.L2 -> 32
+            EngineButton.R2 -> SHAKE
         }
     }
 }

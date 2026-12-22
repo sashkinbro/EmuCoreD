@@ -5,6 +5,7 @@ import android.view.Surface
 import com.sbro.emucored.core.platform.CoreId
 import com.sbro.emucored.core.platform.session.EngineButton
 import com.sbro.emucored.core.platform.session.EngineLaunchRequest
+import com.sbro.emucored.core.platform.session.GuestRumble
 import com.sbro.emucored.core.platform.session.ThreadedFrameSessionEngine
 import java.io.File
 
@@ -17,7 +18,12 @@ class Mupen64SessionEngine : ThreadedFrameSessionEngine() {
             entries.map { it.key }.toTypedArray(), entries.map { it.value }.toTypedArray())
     }
     override fun nativeClose(handle: Long) = Mupen64Native.nativeDestroy(handle)
-    override fun nativeRunFrame(handle: Long) = Mupen64Native.nativeFrame(handle)
+    override fun nativeRunFrame(handle: Long): Boolean {
+        val ran = Mupen64Native.nativeFrame(handle)
+        val motors = Mupen64Native.nativeRumble(handle)
+        if (motors >= 0) GuestRumble.shared.setPacked(motors)
+        return ran
+    }
     override fun nativeFrameRate(handle: Long) = Mupen64Native.nativeRate(handle)
     override fun nativeAttachSurface(handle: Long, surface: Surface?, width: Int, height: Int) = Mupen64Native.nativeSurface(handle, surface)
     override fun nativeSetPaused(handle: Long, paused: Boolean) = Mupen64Native.nativePause(handle, paused)

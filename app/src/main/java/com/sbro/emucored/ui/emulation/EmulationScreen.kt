@@ -2550,7 +2550,7 @@ fun EmulationScreen(
                         gamepadActions.forEach { action ->
                             val isCustomBinding = selectedBindings.containsKey(action.id)
                             EmulationGamepadBindingRow(
-                                title = overlayPolicy.mappingLabel(action.id) ?: gamepadActionLabel(action.id),
+                                title = com.sbro.emucored.ui.common.consoleInputLabel(overlayPolicy, action.id),
                                 value = GamepadManager.bindingLabel(selectedGamepadPadIndex, action.id, selectedBindings)
                                     ?: stringResource(R.string.settings_not_set),
                                 autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) {
@@ -2658,8 +2658,7 @@ fun EmulationScreen(
                     stringResource(
                         R.string.settings_gamepad_mapping_listening_player_desc,
                         gamepadPlayerLabel(pendingGamepadPadIndex),
-                        overlayPolicy.mappingLabel(pendingGamepadActionId.orEmpty())
-                            ?: gamepadActionLabel(pendingGamepadActionId.orEmpty())
+                        com.sbro.emucored.ui.common.consoleInputLabel(overlayPolicy, pendingGamepadActionId.orEmpty())
                     )
                 )
             },

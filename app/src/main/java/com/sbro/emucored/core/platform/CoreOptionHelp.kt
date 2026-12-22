@@ -34,9 +34,9 @@ object CoreOptionHelp {
     fun resourceName(platform: ConsolePlatform, key: String): String? {
         val available = when (platform) {
             ConsolePlatform.NDS, ConsolePlatform.N3DS -> emptySet()
-            ConsolePlatform.N64 -> setOf("n64_resolution", "n64_framebuffer", "n64_rsp", "aspect_ratio", "audio_enabled", "cpu_backend")
+            ConsolePlatform.N64 -> setOf("n64_resolution", "n64_framebuffer", "n64_rsp", "n64_pak", "aspect_ratio", "audio_enabled", "cpu_backend")
             ConsolePlatform.GAMECUBE -> dolphin + "gc_language"
-            ConsolePlatform.WII -> dolphin + setOf("wii_profile", "wii_speaker")
+            ConsolePlatform.WII -> dolphin + setOf("wii_profile", "wii_motion", "wii_speaker")
             ConsolePlatform.GBA -> frame + gba
             ConsolePlatform.GB -> frame + handheld + "palette"
             ConsolePlatform.GBC -> frame + handheld + "color_correction"

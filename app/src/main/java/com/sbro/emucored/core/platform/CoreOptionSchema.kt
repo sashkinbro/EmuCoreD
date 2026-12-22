@@ -88,11 +88,13 @@ object CoreOptionSchema {
             toggle("n64_framebuffer", SettingsCategory.Graphics, restart = true),
             option("cpu_backend", SettingsCategory.Emulation, "jit", "jit", "cached_interpreter", "interpreter", restart = true),
             option("n64_rsp", SettingsCategory.Emulation, "hle", "hle", "parallel", "cxd4", restart = true),
+            option("n64_pak", SettingsCategory.Controls, "memory", "memory", "rumble", restart = true),
             audio
         )
         ConsolePlatform.GAMECUBE -> dolphin + option("gc_language", SettingsCategory.Emulation, "english", "english", "german", "french", "spanish", "italian", "dutch", restart = true)
         ConsolePlatform.WII -> dolphin + listOf(
-            option("wii_profile", SettingsCategory.Controls, "nunchuk", "remote", "nunchuk", "classic", restart = true),
+            option("wii_profile", SettingsCategory.Controls, "nunchuk", "remote", "sideways", "nunchuk", "classic", restart = true),
+            option("wii_motion", SettingsCategory.Controls, "shake", "off", "shake", "tilt"),
             toggle("wii_speaker", SettingsCategory.Audio, restart = true)
         )
         ConsolePlatform.GBA -> frame + listOf(

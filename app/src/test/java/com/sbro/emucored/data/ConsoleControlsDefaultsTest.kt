@@ -43,7 +43,7 @@ class ConsoleControlsDefaultsTest {
 
     @Test fun wiiProfilesHaveIndependentCompleteControllerDefaults() {
         val base = setOf("a", "b", "x", "y", "select", "start", "home", "dpad_cluster", "right_stick")
-        for ((profile, extra) in mapOf("remote" to emptySet(), "nunchuk" to setOf("l", "r", "left_stick"),
+        for ((profile, extra) in mapOf("remote" to setOf("zr"), "sideways" to setOf("zr"), "nunchuk" to setOf("l", "r", "zr", "left_stick"),
             "classic" to setOf("l", "r", "zl", "zr", "left_stick"))) {
             val scope = ConsoleControlsScope(ConsolePlatform.WII, profile)
             assertEquals(base + extra, ConsoleControlsDefaults.layout(scope).controlLayouts.filterValues { it.visible }.keys)

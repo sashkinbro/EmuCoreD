@@ -8,6 +8,7 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.annotation.Keep
 import androidx.documentfile.provider.DocumentFile
+import com.sbro.emucored.core.platform.session.GuestRumble
 import java.io.File
 
 /** Services used by Dolphin's Android audio backend, without upstream UI classes. */
@@ -32,6 +33,8 @@ internal object DolphinServices {
 
     @JvmStatic fun sampleRate(): Int = outputRate
     @JvmStatic fun framesPerBuffer(): Int = outputFrames
+    /** The motor of a player's controller changed. Called by Dolphin's emulation threads. */
+    @JvmStatic fun rumble(player: Int, strength: Float) = GuestRumble.shared.set(player, strength)
     // Microphone peripherals have no frontend permission workflow yet. Playback
     // audio remains available; do not trigger unsolicited permission dialogs.
     @JvmStatic fun hasMicrophonePermission(): Boolean = false

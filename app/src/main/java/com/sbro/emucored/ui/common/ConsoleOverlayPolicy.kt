@@ -48,7 +48,7 @@ data class ConsoleOverlayPolicy private constructor(
         if (action !in BUTTON_ACTIONS) return false
         if (platform == ConsolePlatform.GAMECUBE && action in setOf("zl", "zr")) return false
         if (platform == ConsolePlatform.WII) {
-            if (action in setOf("zl", "zr") && wiiProfile != "classic") return false
+            if (action == "zl" && wiiProfile != "classic") return false
             if (action in setOf("l", "r") && wiiProfile == "remote") return false
         }
         return capabilities.supportsMappedAction(action)
@@ -62,6 +62,9 @@ data class ConsoleOverlayPolicy private constructor(
         else -> supportsAction(id)
     }
 
+    /** ZR of a gamepad and of the touch layout, which a Wii Remote does not have, shakes it. */
+    fun isShake(id: String): Boolean = platform == ConsolePlatform.WII && wiiProfile != "classic" && id == "zr"
+
     /** Symbols printed on the console's physical buttons are language independent. */
     fun buttonLabel(id: String): String? = when {
         platform == ConsolePlatform.N64 && id == "zl" -> "Z"
@@ -74,6 +77,7 @@ data class ConsoleOverlayPolicy private constructor(
         platform == ConsolePlatform.N64 && id == "right_stick_left" -> "C←"
         platform == ConsolePlatform.N64 && id == "right_stick_right" -> "C→"
         platform == ConsolePlatform.GAMECUBE && id == "select" -> "Z"
+        isShake(id) -> "\u21C5"
         platform == ConsolePlatform.WII && id == "start" -> "+"
         platform == ConsolePlatform.WII && id == "select" -> "\u2212"
         platform == ConsolePlatform.WII && id == "home" -> "\u2302"
@@ -113,7 +117,7 @@ data class ConsoleOverlayPolicy private constructor(
         private val BUTTON_ACTIONS = setOf("a", "b", "x", "y", "l", "r", "zl", "zr", "start", "select", "home",
             "dpad_up", "dpad_down", "dpad_left", "dpad_right")
         fun forPlatform(platform: ConsolePlatform, wiiProfile: String = "nunchuk"): ConsoleOverlayPolicy =
-            ConsoleOverlayPolicy(platform, wiiProfile.takeIf { platform == ConsolePlatform.WII && it in setOf("remote", "nunchuk", "classic") }
+            ConsoleOverlayPolicy(platform, (if (wiiProfile == "sideways") "remote" else wiiProfile).takeIf { platform == ConsolePlatform.WII && it in setOf("remote", "nunchuk", "classic") }
                 ?: "nunchuk")
     }
 }
