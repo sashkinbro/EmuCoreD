@@ -4,7 +4,15 @@
 
 #include <algorithm>
 #include <chrono>
-#include <sstream>
+#include <cstring>
+#include <istream>
+#include <ostream>
+#include <thread>
+#include <utility>
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 #include <cryptopp/hex.h>
 #include <cryptopp/sha.h>
 #include <fmt/ranges.h>
@@ -14,7 +22,7 @@
 #include "common/logging/log.h"
 #include "common/scm_rev.h"
 #include "common/swap.h"
-#include "common/zstd_compression.h"
+#include "common/zstd_stream.h"
 #include "core/core.h"
 #include "core/loader/loader.h"
 #include "core/movie.h"
@@ -170,21 +178,68 @@ SaveStateInfo GetSaveStateInfo(u64 program_id, u64 movie_id, u32 slot) {
     return info;
 }
 
+static CSTHeader MakeHeader(u64 title_id) {
+    CSTHeader header{};
+    header.filetype = header_magic_bytes;
+    header.program_id = title_id;
+    header.revision = CurrentStateRevision();
+    header.time = std::chrono::duration_cast<std::chrono::seconds>(
+                      std::chrono::system_clock::now().time_since_epoch())
+                      .count();
+    const std::string build_fullname = Common::g_build_fullname;
+    std::memset(header.build_name.data(), 0, sizeof(header.build_name));
+    std::memcpy(header.build_name.data(), build_fullname.c_str(),
+                std::min(build_fullname.length(), sizeof(header.build_name) - 1));
+
+    const std::string build_version = Common::g_build_version;
+    std::memset(header.build_version.data(), 0, sizeof(header.build_version));
+    std::memcpy(header.build_version.data(), build_version.c_str(),
+                std::min(build_version.length(), sizeof(header.build_version) - 1));
+    return header;
+}
+
+using Common::Compression::ZstdReader;
+using Common::Compression::ZstdWriter;
+
+/// Serializes right into the compressor: the console's whole memory is never copied.
+static void WriteState(const System& system, ZstdWriter::Sink sink) {
+    ZstdWriter writer{std::move(sink)};
+    std::ostream stream{&writer};
+    {
+        oarchive archive{stream};
+        archive&system;
+    }
+    if (!writer.Finish()) {
+        throw std::runtime_error("Could not write the state");
+    }
+}
+
+static void ReadState(System& system, ZstdReader::Source source) {
+    ZstdReader reader{std::move(source)};
+    std::istream stream{&reader};
+    iarchive archive{stream};
+    archive&system;
+}
+
+/// The data reaches the storage itself in the background: the game does not wait for it.
+static void SyncLater(const std::string& path) {
+#ifndef _WIN32
+    std::thread{[path] {
+        const int file = open(path.c_str(), O_RDONLY | O_CLOEXEC);
+        if (file >= 0) {
+            fsync(file);
+            close(file);
+        }
+    }}.detach();
+#endif
+}
+
 void System::SaveState(u32 slot) const {
     if (app_loader) {
         if (!app_loader->SupportsSaveStates()) {
             throw std::runtime_error("The current app loader doesn't support save states");
         }
     }
-
-    std::ostringstream sstream{std::ios_base::binary};
-    // Serialize
-    oarchive oa{sstream};
-    oa&* this;
-
-    const std::string& str{sstream.str()};
-    const auto data = std::span<const u8>{reinterpret_cast<const u8*>(str.data()), str.size()};
-    auto buffer = Common::Compression::CompressDataZSTDDefault(data);
 
     const u64 movie_id = movie.GetCurrentMovieID();
     const auto path = GetSaveStatePath(title_id, movie_id, slot);
@@ -205,33 +260,20 @@ void System::SaveState(u32 slot) const {
         throw std::runtime_error("Could not open file " + path);
     }
 
-    CSTHeader header{};
-    header.filetype = header_magic_bytes;
-    header.program_id = title_id;
-    header.revision = CurrentStateRevision();
-    header.time = std::chrono::duration_cast<std::chrono::seconds>(
-                      std::chrono::system_clock::now().time_since_epoch())
-                      .count();
-    const std::string build_fullname = Common::g_build_fullname;
-    std::memset(header.build_name.data(), 0, sizeof(header.build_name));
-    std::memcpy(header.build_name.data(), build_fullname.c_str(),
-                std::min(build_fullname.length(), sizeof(header.build_name) - 1));
-
-    const std::string build_version = Common::g_build_version;
-    std::memset(header.build_version.data(), 0, sizeof(header.build_version));
-    std::memcpy(header.build_version.data(), build_version.c_str(),
-                std::min(build_version.length(), sizeof(header.build_version) - 1));
-
-    if (file.WriteBytes(&header, sizeof(header)) != sizeof(header) ||
-        file.WriteBytes(buffer.data(), buffer.size()) != buffer.size()) {
+    const CSTHeader header = MakeHeader(title_id);
+    if (file.WriteBytes(&header, sizeof(header)) != sizeof(header)) {
         throw std::runtime_error("Could not write to file " + path);
     }
+    WriteState(*this, [&file](std::span<const char> part) {
+        return file.WriteBytes(part.data(), part.size()) == part.size();
+    });
     if (!file.Flush() || !file.Close()) {
         throw std::runtime_error("Could not finish writing file " + path);
     }
     if (!FileUtil::Rename(pending_path, path)) {
         throw std::runtime_error("Could not publish save state " + path);
     }
+    SyncLater(path);
 }
 
 void System::LoadState(u32 slot) {
@@ -248,71 +290,45 @@ void System::LoadState(u32 slot) {
     const u64 movie_id = movie.GetCurrentMovieID();
     const auto path = GetSaveStatePath(title_id, movie_id, slot);
 
-    std::vector<u8> decompressed;
-    {
-        std::vector<u8> buffer(FileUtil::GetSize(path) - sizeof(CSTHeader));
+    FileUtil::IOFile file(path, "rb");
 
-        FileUtil::IOFile file(path, "rb");
-
-        // load header
-        CSTHeader header;
-        if (file.ReadBytes(&header, sizeof(header)) != sizeof(header)) {
-            throw std::runtime_error("Could not read from file at " + path);
-        }
-
-        // validate header
-        SaveStateInfo info;
-        info.slot = slot;
-        if (!ValidateSaveState(header, info, title_id, movie_id) ||
-            info.status == SaveStateInfo::ValidationStatus::BuildMismatch) {
-            throw std::runtime_error("Invalid savestate");
-        }
-
-        if (file.ReadBytes(buffer.data(), buffer.size()) != buffer.size()) {
-            throw std::runtime_error("Could not read from file at " + path);
-        }
-        decompressed = Common::Compression::DecompressDataZSTD(buffer);
+    // load header
+    CSTHeader header;
+    if (file.ReadBytes(&header, sizeof(header)) != sizeof(header)) {
+        throw std::runtime_error("Could not read from file at " + path);
     }
-    std::istringstream sstream{
-        std::string{reinterpret_cast<char*>(decompressed.data()), decompressed.size()},
-        std::ios_base::binary};
-    decompressed.clear();
 
-    // Deserialize
-    iarchive ia{sstream};
-    ia&* this;
+    // validate header
+    SaveStateInfo info;
+    info.slot = slot;
+    if (!ValidateSaveState(header, info, title_id, movie_id) ||
+        info.status == SaveStateInfo::ValidationStatus::BuildMismatch) {
+        throw std::runtime_error("Invalid savestate");
+    }
+
+    u64 left = file.GetSize() - sizeof(header);
+    const auto source = [&file, &left](std::span<char> part) {
+        const std::size_t wanted = static_cast<std::size_t>(std::min<u64>(part.size(), left));
+        const std::size_t got = wanted == 0 ? 0 : file.ReadBytes(part.data(), wanted);
+        left = got == wanted ? left - got : 0;
+        return got <= wanted ? got : 0;
+    };
+    // A damaged slot must not leave the running game half replaced.
+    if (!ZstdReader::Verify(source) || !file.Seek(sizeof(header), SEEK_SET)) {
+        throw std::runtime_error("Damaged save state " + path);
+    }
+    left = file.GetSize() - sizeof(header);
+    ReadState(*this, source);
 }
 
 std::vector<u8> System::SaveStateBuffer() const {
-    std::ostringstream sstream{std::ios_base::binary};
-    // Serialize
-    oarchive oa{sstream};
-    oa&* this;
-
-    const std::string& str{sstream.str()};
-    const auto data = std::span<const u8>{reinterpret_cast<const u8*>(str.data()), str.size()};
-    auto buffer = Common::Compression::CompressDataZSTDDefault(data);
-
-    CSTHeader header{};
-    header.filetype = header_magic_bytes;
-    header.program_id = title_id;
-    header.revision = CurrentStateRevision();
-    header.time = std::chrono::duration_cast<std::chrono::seconds>(
-                      std::chrono::system_clock::now().time_since_epoch())
-                      .count();
-    const std::string build_fullname = Common::g_build_fullname;
-    std::memset(header.build_name.data(), 0, sizeof(header.build_name));
-    std::memcpy(header.build_name.data(), build_fullname.c_str(),
-                std::min(build_fullname.length(), sizeof(header.build_name) - 1));
-
-    const std::string build_version = Common::g_build_version;
-    std::memset(header.build_version.data(), 0, sizeof(header.build_version));
-    std::memcpy(header.build_version.data(), build_version.c_str(),
-                std::min(build_version.length(), sizeof(header.build_version) - 1));
-
-    std::vector<u8> result((u8*)&header, (u8*)&header + sizeof(header));
-    std::copy(buffer.begin(), buffer.end(), std::back_inserter(result));
-
+    const CSTHeader header = MakeHeader(title_id);
+    const auto* bytes = reinterpret_cast<const u8*>(&header);
+    std::vector<u8> result(bytes, bytes + sizeof(header));
+    WriteState(*this, [&result](std::span<const char> part) {
+        result.insert(result.end(), part.begin(), part.end());
+        return true;
+    });
     return result;
 }
 
@@ -343,17 +359,20 @@ bool System::LoadStateBuffer(std::vector<u8> buffer) {
         return false;
     }
 
-    std::vector<u8> state(buffer.begin() + sizeof(CSTHeader), buffer.end());
-    auto decompressed = Common::Compression::DecompressDataZSTD(state);
-
-    std::istringstream sstream{
-        std::string{reinterpret_cast<char*>(decompressed.data()), decompressed.size()},
-        std::ios_base::binary};
-    decompressed.clear();
-
-    // Deserialize
-    iarchive ia{sstream};
-    ia&* this;
+    const auto state = std::span<const u8>{buffer}.subspan(sizeof(CSTHeader));
+    auto left = state;
+    const auto source = [&left](std::span<char> part) {
+        const std::size_t size = std::min(part.size(), left.size());
+        std::memcpy(part.data(), left.data(), size);
+        left = left.subspan(size);
+        return size;
+    };
+    if (!ZstdReader::Verify(source)) {
+        LOG_ERROR(Core, "Damaged save state");
+        return false;
+    }
+    left = state;
+    ReadState(*this, source);
 
     return true;
 }
