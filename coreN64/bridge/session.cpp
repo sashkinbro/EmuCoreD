@@ -6,9 +6,13 @@
 #include <chrono>
 #include <cstdarg>
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 // The loader reports success even when the state was rejected; this is the core's own result.
 extern "C" int retro_savestate_result;
@@ -16,6 +20,25 @@ extern "C" int retro_savestate_result;
 extern "C" void retro_emucored_save_shaders();
 
 namespace {
+struct MappedFile {
+    uint8_t* data = nullptr;
+    size_t size = 0;
+    explicit MappedFile(const std::string& path) {
+        const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
+        if (fd < 0) return;
+        struct stat info{};
+        if (fstat(fd, &info) == 0 && info.st_size > 0 && info.st_size <= 64 * 1024 * 1024) {
+            // Private and writable: the core takes a const pointer, but nothing it does may reach the file.
+            void* view = mmap(nullptr, info.st_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_POPULATE, fd, 0);
+            if (view != MAP_FAILED) { data = static_cast<uint8_t*>(view); size = info.st_size; }
+        }
+        ::close(fd);
+    }
+    ~MappedFile() { if (data) munmap(data, size); }
+    MappedFile(const MappedFile&) = delete;
+    MappedFile& operator=(const MappedFile&) = delete;
+};
+
 struct Session {
     AndroidOutput audio;
     EGLDisplay display = EGL_NO_DISPLAY;
@@ -28,7 +51,6 @@ struct Session {
     retro_hw_render_callback hw{};
     retro_system_av_info av{};
     std::map<std::string, std::string> options;
-    std::vector<uint8_t> rom;
     std::string path, directory;
     uint64_t rom_hash = 0;
     uint64_t save_hash = 0;
@@ -347,18 +369,17 @@ JNI(jlong) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeCreate(JNIEnv* en
         if (value) env->DeleteLocalRef(value);
         if (!valid) return 0;
     }
-    session->rom = readBytes(session->path);
-    if (session->rom.size() < 4096 || !session->initializeGraphics()) { session->close(); return 0; }
-    session->rom_hash = hashBytes(session->rom.data(), session->rom.size());
+    // The core makes its own copy, so the file is only mapped while it is being loaded.
+    const MappedFile rom(session->path);
+    if (rom.size < 4096 || !session->initializeGraphics()) { session->close(); return 0; }
+    session->rom_hash = hashBytes(rom.data, rom.size);
     active = session.get();
     retro_set_environment(environment); retro_set_video_refresh(video); retro_set_audio_sample_batch(audio);
     retro_set_input_poll(poll); retro_set_input_state(input); retro_init(); session->initialized = true;
-    retro_game_info game{session->path.c_str(), session->rom.data(), session->rom.size(), nullptr};
+    retro_game_info game{session->path.c_str(), rom.data, rom.size, nullptr};
     if (!retro_load_game(&game) || !session->hw.context_reset) {
         session->close(); active = nullptr; return 0;
     }
-    session->rom.clear();
-    session->rom.shrink_to_fit();
     session->loaded = true;
     retro_get_system_av_info(&session->av);
     session->width = std::clamp<int>(session->av.geometry.base_width, 1, 4096);
