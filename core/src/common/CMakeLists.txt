@@ -14,7 +14,6 @@ add_library(citra_common STATIC EXCLUDE_FROM_ALL
     detached_tasks.cpp
     detached_tasks.h
     bit_field.h
-    bit_field.natvis
     bit_set.h
     bounded_threadsafe_queue.h
     cityhash.cpp
@@ -58,7 +57,6 @@ add_library(citra_common STATIC EXCLUDE_FROM_ALL
     memory_ref.cpp
     microprofile.cpp
     microprofile.h
-    microprofileui.h
     optional_helper.h
     param_package.cpp
     param_package.h
@@ -119,37 +117,16 @@ if (UNIX AND NOT APPLE)
   target_link_libraries(citra_common PRIVATE gamemode)
 endif()
 
-if (APPLE AND NOT ENABLE_LIBRETRO)
-  target_sources(citra_common PUBLIC
-    apple_authorization.h
-    apple_authorization.cpp
-    apple_utils.cpp
-    apple_utils.h
-    apple_utils.mm
-  )
-endif()
-
-# Android storage is only used for non-libretro Android builds
-if (ANDROID AND NOT ENABLE_LIBRETRO)
+if (ANDROID)
   target_sources(citra_common PRIVATE
     android_utils.cpp
     android_utils.h
   )
 endif()
 
-if (MSVC)
-  target_compile_options(citra_common PRIVATE
-    /W4
-
-    /we4242 # 'identifier': conversion from 'type1' to 'type2', possible loss of data
-    /we4254 # 'operator': conversion from 'type1:field_bits' to 'type2:field_bits', possible loss of data
-    /we4800 # Implicit conversion from 'type' to bool. Possible information loss
-  )
-else()
-  target_compile_options(citra_common PRIVATE
-    $<$<CXX_COMPILER_ID:Clang>:-fsized-deallocation>
-  )
-endif()
+target_compile_options(citra_common PRIVATE
+  $<$<CXX_COMPILER_ID:Clang>:-fsized-deallocation>
+)
 
 create_target_directory_groups(citra_common)
 
@@ -166,12 +143,6 @@ endif()
 
 if (CITRA_USE_PRECOMPILED_HEADERS)
     target_precompile_headers(citra_common PRIVATE precompiled_headers.h)
-endif()
-
-find_library(BACKTRACE_LIBRARY backtrace)
-if (BACKTRACE_LIBRARY AND ${CMAKE_SYSTEM_NAME} STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL GNU)
-    target_link_libraries(citra_common PRIVATE ${BACKTRACE_LIBRARY} dl)
-    target_compile_definitions(citra_common PRIVATE CITRA_LINUX_GCC_BACKTRACE)
 endif()
 
 if (USE_SYSTEM_XXHASH)

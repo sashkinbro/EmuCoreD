@@ -100,24 +100,6 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     video_core.h
 )
 
-if (ENABLE_SOFTWARE_RENDERER)
-    target_sources(video_core PRIVATE
-        renderer_software/renderer_software.cpp
-        renderer_software/renderer_software.h
-        renderer_software/sw_clipper.cpp
-        renderer_software/sw_clipper.h
-        renderer_software/sw_framebuffer.cpp
-        renderer_software/sw_framebuffer.h
-        renderer_software/sw_lighting.cpp
-        renderer_software/sw_lighting.h
-        renderer_software/sw_proctex.cpp
-        renderer_software/sw_proctex.h
-        renderer_software/sw_rasterizer.cpp
-        renderer_software/sw_rasterizer.h
-        renderer_software/sw_texturing.cpp
-        renderer_software/sw_texturing.h
-    )
-endif()
 if (ENABLE_OPENGL)
     target_sources(video_core PRIVATE
         renderer_opengl/frame_dumper_opengl.cpp
@@ -183,10 +165,10 @@ if (ENABLE_VULKAN)
         renderer_vulkan/vk_instance.h
         renderer_vulkan/vk_pipeline_cache.cpp
         renderer_vulkan/vk_pipeline_cache.h
-        $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_platform.cpp>
+        renderer_vulkan/vk_platform.cpp
         renderer_vulkan/vk_platform.h
-        $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_present_window.cpp>
-        $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_present_window.h>
+        renderer_vulkan/vk_present_window.cpp
+        renderer_vulkan/vk_present_window.h
         renderer_vulkan/vk_render_manager.cpp
         renderer_vulkan/vk_render_manager.h
         renderer_vulkan/vk_shader_disk_cache.cpp
@@ -195,18 +177,14 @@ if (ENABLE_VULKAN)
         renderer_vulkan/vk_shader_util.h
         renderer_vulkan/vk_stream_buffer.cpp
         renderer_vulkan/vk_stream_buffer.h
-        $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_swapchain.cpp>
-        $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_swapchain.h>
+        renderer_vulkan/vk_swapchain.cpp
+        renderer_vulkan/vk_swapchain.h
         renderer_vulkan/vk_texture_runtime.cpp
         renderer_vulkan/vk_texture_runtime.h
         shader/generator/spv_fs_shader_gen.cpp
         shader/generator/spv_fs_shader_gen.h
     )
     target_link_libraries(video_core PRIVATE vulkan-headers vma sirit SPIRV glslang)
-endif()
-
-if(ENABLE_SDL2)
-    target_link_libraries(video_core PRIVATE SDL2::SDL2)
 endif()
 
 add_dependencies(video_core host_shaders)

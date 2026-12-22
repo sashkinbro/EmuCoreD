@@ -20,16 +20,6 @@ add_library(input_common STATIC EXCLUDE_FROM_ALL
     udp/udp.h
 )
 
-if(ENABLE_SDL2)
-    target_sources(input_common PRIVATE
-        sdl/sdl_impl.cpp
-        sdl/sdl_joystick.cpp
-        sdl/sdl_impl.h
-    )
-    target_link_libraries(input_common PRIVATE SDL2::SDL2)
-    target_compile_definitions(input_common PRIVATE HAVE_SDL2)
-endif()
-
 if(ENABLE_LIBUSB)
     target_sources(input_common PRIVATE
         gcadapter/gc_adapter.cpp

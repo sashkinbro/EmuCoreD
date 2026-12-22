@@ -9,12 +9,6 @@ set(CMAKE_POLICY_DEFAULT_CMP0069 NEW)
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake" ${CMAKE_MODULE_PATH})
 set(CMAKE_USER_MAKE_RULES_OVERRIDE "${CMAKE_CURRENT_SOURCE_DIR}/cmake/DefaultBuildFlags.cmake")
-set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum OS X deployment version")
-
-option(USE_VCPKG "Use vcpkg for dependency packages" OFF)
-if (USE_VCPKG)
-	include(ConfigureVcpkg)
-endif()
 
 project(melonDS
     VERSION 1.1
@@ -63,7 +57,7 @@ detect_architecture("__arm__" ARM)
 detect_architecture("__aarch64__" ARM64)
 
 cmake_dependent_option(ENABLE_JIT "Enable JIT recompiler" ON
-    "ARCHITECTURE STREQUAL x86_64 OR ARCHITECTURE STREQUAL ARM64;NOT ARCHITECTURE STREQUAL x86_64 OR NOT APPLE" OFF)
+    "ARCHITECTURE STREQUAL x86_64 OR ARCHITECTURE STREQUAL ARM64" OFF)
 cmake_dependent_option(ENABLE_JIT_PROFILING "Enable JIT profiling with VTune" OFF "ENABLE_JIT" OFF)
 option(ENABLE_OGLRENDERER "Enable OpenGL renderer" ON)
 
@@ -79,22 +73,7 @@ if (ENABLE_LTO)
     set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
 endif()
 
-if (NOT APPLE)
-    set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} -s")
-endif()
-
-if (WIN32)
-    option(BUILD_STATIC "Statically link dependencies" OFF)
-    add_definitions(-DWIN32_LEAN_AND_MEAN -DNOMINMAX)
-    if (NOT MINGW)
-        add_definitions(-D__WIN32__ -D_CRT_SECURE_NO_WARNINGS -D_USE_MATH_DEFINES)
-        if (BUILD_STATIC)
-            set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-        endif()
-    elseif (BUILD_STATIC AND MINGW)
-        set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
-    endif()
-endif()
+set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} -s")
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
@@ -103,10 +82,4 @@ if (ENABLE_GDBSTUB)
     add_definitions(-DGDBSTUB_ENABLED)
 endif()
 
-option(BUILD_QT_SDL "Build Qt/SDL frontend" ON)
-
 add_subdirectory(src)
-
-if (BUILD_QT_SDL)
-    add_subdirectory(src/frontend/qt_sdl)
-endif()

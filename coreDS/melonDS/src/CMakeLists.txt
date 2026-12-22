@@ -134,16 +134,6 @@ if (ENABLE_JIT)
 
         dolphin/CommonFuncs.cpp)
 
-    if (WIN32)
-        # Required for memory mapping-related functions introduced in Windows 8
-        target_compile_definitions(core PRIVATE -D_WIN32_WINNT=_WIN32_WINNT_WIN8)
-        target_link_libraries(core PRIVATE onecore)
-    endif()
-
-    if (CMAKE_SYSTEM_NAME STREQUAL "OpenBSD")
-        target_link_options(core PUBLIC -Wl,-z,wxneeded)
-    endif()
-
     if (ARCHITECTURE STREQUAL x86_64)
         target_sources(core PRIVATE
             dolphin/x64ABI.cpp
@@ -196,16 +186,11 @@ add_subdirectory(teakra EXCLUDE_FROM_ALL)
 target_compile_options(teakra PRIVATE "$<$<CONFIG:DEBUG>:-Og>")
 target_link_libraries(core PRIVATE teakra)
 
-if (NOT MSVC)
-    # MSVC has its own compiler flag syntax; if we ever support it,
-    # be sure to add equivalent flags here.
+target_compile_options(core PUBLIC -fwrapv)
 
-    target_compile_options(core PUBLIC -fwrapv)
-
-    target_compile_options(core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-Wno-invalid-offsetof>")
-    # These warnings are excessive, and are only triggered in the ARMJIT code
-    # (which is fundamentally non-portable, so this is fine)
-endif()
+target_compile_options(core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-Wno-invalid-offsetof>")
+# These warnings are excessive, and are only triggered in the ARMJIT code
+# (which is fundamentally non-portable, so this is fine)
 
 # Fix xxhash compile errors when using -Og
 # See https://github.com/Cyan4973/xxHash/blob/136cc1f8fe4d5ea62a7c16c8424d4fa5158f6d68/README.md?plain=1#L159-L163
@@ -225,22 +210,6 @@ if (ENABLE_JIT)
         include(../cmake/FindVTune.cmake)
         add_definitions(-DJIT_PROFILING_ENABLED)
     endif()
-endif()
-
-if (WIN32)
-    target_link_libraries(core PRIVATE ole32 comctl32 wsock32 ws2_32)
-
-    if (NOT MINGW)
-        find_path(DIRENT_INCLUDE_DIRS "dirent.h")
-        target_include_directories(core PUBLIC ${DIRENT_INCLUDE_DIRS})
-    endif()
-elseif(NOT APPLE AND NOT HAIKU)
-    check_library_exists(rt shm_open "" NEED_LIBRT)
-    if (NEED_LIBRT)
-        target_link_libraries(core PRIVATE rt)
-    endif()
-elseif(HAIKU)
-    target_link_libraries(core PRIVATE network)
 endif()
 
 if (ENABLE_JIT_PROFILING)

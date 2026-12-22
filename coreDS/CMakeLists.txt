@@ -6,7 +6,6 @@ option(EMUCORED_DIAGNOSTICS "Compile diagnostic logging and dump tools" OFF)
 option(EMUCORED_BUILD_DS_TOOLS "Build standalone DS JIT difftest and benchmark CLI" OFF)
 add_compile_definitions(EMUCORED_DIAGNOSTICS=$<BOOL:${EMUCORED_DIAGNOSTICS}>)
 
-set(BUILD_QT_SDL OFF CACHE BOOL "" FORCE)
 set(ENABLE_GDBSTUB OFF CACHE BOOL "" FORCE)
 set(ENABLE_JIT ON CACHE BOOL "" FORCE)
 set(ENABLE_JIT_PROFILING OFF CACHE BOOL "" FORCE)

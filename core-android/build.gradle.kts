@@ -25,13 +25,7 @@ android {
             cmake {
                 arguments += listOf(
                     "-DANDROID_STL=c++_static",
-                    // Azahar's desktop frontends and services are not part of
-                    // the Android bridge build.
-                    "-DENABLE_QT=OFF",
-                    "-DENABLE_SDL2=OFF",
                     "-DENABLE_TESTS=OFF",
-                    "-DENABLE_ROOM=OFF",
-                    "-DENABLE_ROOM_STANDALONE=OFF",
                     "-DENABLE_WEB_SERVICE=ON",
                     "-DENABLE_SCRIPTING=OFF",
                     "-DENABLE_GDBSTUB=OFF",
@@ -40,7 +34,6 @@ android {
                     "-DENABLE_CUBEB=ON",
                     "-DENABLE_OPENAL=OFF",
                     "-DENABLE_LIBUSB=OFF",
-                    "-DENABLE_DISCORD_RPC=OFF",
                     "-DENABLE_NATIVE_OPTIMIZATION=OFF",
                     // The Android build does not need upstream's LTO pass; the
                     // frontend already compiles the core at -O3.

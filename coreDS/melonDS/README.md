@@ -27,9 +27,6 @@ DS BIOS dumps from a DSi or 3DS can be used with no compatibility issues. DSi BI
 
 As for the rest, the interface should be pretty straightforward. If you have a question, don't hesitate to ask, though!
 
-## How to build
-See [BUILD.md](./BUILD.md) for build instructions.
-
 ## TODO LIST
 
  * better DSi emulation

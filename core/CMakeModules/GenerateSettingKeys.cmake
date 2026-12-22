@@ -161,106 +161,7 @@ foreach(KEY IN ITEMS
     endif()
 endforeach()
 
-# Qt exclusive setting keys
-# Note: A lot of these are very generic because our Qt settings are currently put under groups:
-#       E.g. UILayout\geometry
-# TODO: We should probably get rid of these groups and use complete keys at some point. -OS
-# FIXME: Some of these settings don't use the standard snake_case. When we can migrate, address that. -OS
-if (ENABLE_QT)
-    foreach(KEY IN ITEMS
-        "nickname"
-        "ip"
-        "port"
-        "room_nickname"
-        "room_name"
-        "room_port"
-        "host_type"
-        "max_player"
-        "room_description"
-        "multiplayer_filter_text"
-        "multiplayer_filter_games_owned"
-        "multiplayer_filter_hide_empty"
-        "multiplayer_filter_hide_full"
-        "username_ban_list"
-        "username"
-        "ip_ban_list"
-        "romsPath"
-        "symbolsPath"
-        "movieRecordPath"
-        "moviePlaybackPath"
-        "videoDumpingPath"
-        "gameListRootDir"
-        "gameListDeepScan"
-        "path"
-        "deep_scan"
-        "expanded"
-        "recentFiles"
-        "output_format"
-        "format_options"
-        "theme"
-        "program_id"
-        "geometry"
-        "state"
-        "geometryRenderWindow"
-        "geometrySecondaryWindow"
-        "gameListHeaderState"
-        "microProfileDialogGeometry"
-        "name"
-        "bind"
-        "profile"
-        "use_touchpad"
-        "controller_touch_device"
-        "use_touch_from_button"
-        "input_maptype"
-        "controller_hotkey_maptype"
-        "touch_from_button_map"
-        "touch_from_button_maps" # Why are these two so similar? Basically typo bait
-        "nand_directory"
-        "sdmc_directory"
-        "game_id"
-        "KeySeq"
-        "controller_keyseq"
-        "gamedirs"
-        "libvorbis"
-        "Context"
-        "favorites"
-        "microProfileDialogVisible"
-        "singleWindowMode"
-        "fullscreen"
-        "displayTitleBars"
-        "showFilterBar"
-        "showStatusBar"
-        "show_advanced_frametime_info"
-        "confirmClose"
-        "saveStateWarning"
-        "firstStart"
-        "pauseWhenInBackground"
-        "muteWhenInBackground"
-        "hideInactiveMouse"
-        "inserted_cartridge"
-        "enable_discord_presence"
-        "iconSize"
-        "row1" # The keys for this and...
-        "row2" # this suck ass.
-        "hideNoIcon"
-        "singleLineMode"
-        "show_compat_column"
-        "show_region_column"
-        "show_type_column"
-        "show_size_column"
-        "show_play_time_column"
-        "screenshot_resolution_factor"
-        "screenshotPath"
-        "calloutFlags"
-        "showConsole"
-        "bypass_audio_effects"
-    )
-        set(SETTING_KEY_LIST "${SETTING_KEY_LIST}\n\"${KEY}\",")
-        set(SETTING_KEY_DEFINITIONS "${SETTING_KEY_DEFINITIONS}\nDEFINE_KEY(${KEY})")
-    endforeach()
-endif()
-
-# Android exclusive setting keys (standalone app only, not Android libretro)
+# Android exclusive setting keys
 if (ANDROID)
     foreach(KEY IN ITEMS
         "expand_to_cutout_area"
@@ -287,26 +188,6 @@ if (ANDROID)
     endforeach()
 endif()
 
-# Libretro exclusive setting keys
-if (ENABLE_LIBRETRO)
-    foreach(KEY IN ITEMS
-        "language_value"
-        "swap_screen_mode"
-        "use_libretro_save_path"
-        "analog_function"
-        "analog_deadzone"
-        "enable_mouse_touchscreen"
-        "enable_touch_touchscreen"
-        "enable_touch_pointer_timeout"
-        "enable_motion"
-        "motion_sensitivity"
-    )
-        string(REPLACE "_" "_1" KEY_JNI_ESCAPED ${KEY})
-        set(SETTING_KEY_LIST "${SETTING_KEY_LIST}\n\"${KEY}\",")
-        set(SETTING_KEY_DEFINITIONS "${SETTING_KEY_DEFINITIONS}\nDEFINE_KEY(${KEY})")
-    endforeach()
-endif()
-
 # Trim trailing comma and newline from SETTING_KEY_LIST
 string(LENGTH "${SETTING_KEY_LIST}" SETTING_KEY_LIST_LENGTH)
 math(EXPR SETTING_KEY_LIST_NEW_LENGTH "${SETTING_KEY_LIST_LENGTH} - 1")
@@ -314,9 +195,6 @@ string(SUBSTRING "${SETTING_KEY_LIST}" 0 ${SETTING_KEY_LIST_NEW_LENGTH} SETTING_
 
 # Configure files
 configure_file("common/setting_keys.h.in" "common/setting_keys.h" @ONLY)
-if (ENABLE_QT)
-    configure_file("citra_qt/setting_qkeys.h.in" "citra_qt/setting_qkeys.h" @ONLY)
-endif()
-if (ANDROID AND NOT ENABLE_LIBRETRO)
+if (ANDROID)
     configure_file("android/app/src/main/jni/jni_setting_keys.cpp.in" "android/app/src/main/jni/jni_setting_keys.cpp" @ONLY)
 endif()
