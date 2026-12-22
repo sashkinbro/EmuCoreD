@@ -308,6 +308,8 @@ fun buildOverlayCanvasLayout(
 
     val rightShoulderColumnBaseX = canvasWidth - edgePadEnd + rightShoulderAdjustment.first - shoulderW
     val rightShoulderBaseY = shoulderRowBaseY + rightShoulderAdjustment.second
+    // The panel under the DS screens has no room for a second row above the face buttons.
+    val secondShoulderBeside = dsMode && shoulderRowBaseY + shoulderStackHeight > primaryTop
     val rightShoulders = listOf(
         buttonSpec(
             id = "r",
@@ -322,8 +324,8 @@ fun buildOverlayCanvasLayout(
             id = "zr",
             width = shoulderW,
             height = shoulderH,
-            baseX = rightShoulderColumnBaseX,
-            baseY = rightShoulderBaseY + shoulderH * 1.15f,
+            baseX = if (secondShoulderBeside) rightShoulderColumnBaseX - shoulderW - sectionGap else rightShoulderColumnBaseX,
+            baseY = if (secondShoulderBeside) rightShoulderBaseY else rightShoulderBaseY + shoulderH * 1.15f,
             shape = RoundedCornerShape(10.dp),
             visible = true
         )
@@ -630,7 +632,7 @@ fun buildOverlayCanvasLayout(
 
     return OverlayCanvasLayout(
         leftShoulders = leftShoulders.filter { consolePolicy.supportsControl(it.id) && (!dsMode || it.id == "l") },
-        rightShoulders = rightShoulders.filter { consolePolicy.supportsControl(it.id) && (!dsMode || it.id == "r") },
+        rightShoulders = rightShoulders.filter { consolePolicy.supportsControl(it.id) },
         dpadButtons = dpadButtons.filter { consolePolicy.supportsControl(it.id) && if (dsMode) it.visible else previewMode || it.visible },
         dpadCluster = if (dsMode) null else dpadCluster.takeIf { previewMode || it.visible },
         actionButtons = actionButtons.filter { consolePolicy.supportsControl(it.id) },

@@ -2,6 +2,7 @@ package com.sbro.emucored.ui.common
 
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.OverlayControlLayout
 import org.junit.Assert.assertEquals
@@ -58,6 +59,15 @@ class DsOverlayCanvasLayoutTest {
     }
 
     @Test
+    fun `the button that blows into the microphone is on the screen`() {
+        for (width in listOf(320f, 428f, 800f)) {
+            val shoulders = buildLayout(width).rightShoulders
+            assertEquals(listOf("r", "zr"), shoulders.map { it.id })
+            assertTrue(shoulders.all { it.visible })
+        }
+    }
+
+    @Test
     fun `DS honors user scale and per-control geometry without changing the profile`() {
         val defaults = AppPreferences.defaultOverlayControlLayouts()
         val custom = defaults + ("a" to defaults.getValue("a").copy(scale = 120, offset = -12f to 9f))
@@ -92,7 +102,7 @@ class DsOverlayCanvasLayoutTest {
         controlLayouts = controls,
         safeLeftInset = safeLeft.dp, safeRightInset = 0.dp,
         safeTopInset = safeTop.dp, safeBottomInset = safeBottom.dp,
-        dsMode = true
+        dsMode = true, consolePolicy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.NDS)
     )
 
     private companion object { const val EPSILON = 0.01f }
