@@ -1,12 +1,13 @@
 #include <jni.h>
 #include <android/native_window_jni.h>
+#include <string>
 
 #include "ds_emulator.h"
 #include "VulkanDispatch.h"
 #include "../../core-common/typed_cheats.h"
 
 namespace {
-std::string gpuDriverString(JNIEnv* env, jstring value) {
+std::string javaString(JNIEnv* env, jstring value) {
     if (!value) return {};
     const char* chars = env->GetStringUTFChars(value, nullptr);
     if (!chars) return {};
@@ -24,10 +25,10 @@ JNIEXPORT jboolean JNICALL Java_com_sbro_emucored_core_ds_EmuCoreDsNative_native
 JNIEXPORT void JNICALL Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeConfigureGpuDriver(
     JNIEnv* env, jobject, jstring tmp, jstring hook, jstring directory, jstring name) {
     melonDS::VulkanDispatch::DriverConfiguration config;
-    config.TmpLibDir = gpuDriverString(env, tmp);
-    config.HookLibDir = gpuDriverString(env, hook);
-    config.CustomDriverDir = gpuDriverString(env, directory);
-    config.CustomDriverName = gpuDriverString(env, name);
+    config.TmpLibDir = javaString(env, tmp);
+    config.HookLibDir = javaString(env, hook);
+    config.CustomDriverDir = javaString(env, directory);
+    config.CustomDriverName = javaString(env, name);
     config.DisplayName = config.CustomDriverName;
     config.UseCustomDriver = !config.CustomDriverDir.empty() && !config.CustomDriverName.empty();
     melonDS::VulkanDispatch::ConfigureDriver(config);
@@ -58,15 +59,10 @@ Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeStart(JNIEnv* env, jobject,
                                                          jstring sram_path,
                                                          jstring user_dir,
                                                          jboolean start_paused) {
-    const char* rom = env->GetStringUTFChars(rom_path, nullptr);
-    const char* sram = env->GetStringUTFChars(sram_path, nullptr);
-    const char* user = env->GetStringUTFChars(user_dir, nullptr);
-    EmuCoreDS::Emulator().SetUserDirectory(user ? user : "");
-    const bool result = EmuCoreDS::Emulator().Start(rom, sram, start_paused == JNI_TRUE);
-    env->ReleaseStringUTFChars(rom_path, rom);
-    env->ReleaseStringUTFChars(sram_path, sram);
-    env->ReleaseStringUTFChars(user_dir, user);
-    return result ? JNI_TRUE : JNI_FALSE;
+    const std::string rom = javaString(env, rom_path), sram = javaString(env, sram_path);
+    if (rom.empty() || sram.empty()) return JNI_FALSE;
+    EmuCoreDS::Emulator().SetUserDirectory(javaString(env, user_dir));
+    return EmuCoreDS::Emulator().Start(rom, sram, start_paused == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
@@ -159,6 +155,16 @@ Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeSetPaused(JNIEnv*, jobject,
     EmuCoreDS::Emulator().SetPaused(paused == JNI_TRUE);
 }
 
+JNIEXPORT jboolean JNICALL
+Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeIsGuestStopped(JNIEnv*, jobject) {
+    return EmuCoreDS::Emulator().IsGuestStopped() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeSetVolume(JNIEnv*, jobject, jfloat volume) {
+    EmuCoreDS::Emulator().SetVolume(volume);
+}
+
 JNIEXPORT void JNICALL
 Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeSetRenderer(JNIEnv*, jobject,
                                                                  jint renderer) {
@@ -168,19 +174,15 @@ Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeSetRenderer(JNIEnv*, jobjec
 JNIEXPORT jboolean JNICALL
 Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeSaveState(JNIEnv* env, jobject,
                                                                jstring path) {
-    const char* state_path = env->GetStringUTFChars(path, nullptr);
-    const bool result = EmuCoreDS::Emulator().SaveState(state_path);
-    env->ReleaseStringUTFChars(path, state_path);
-    return result ? JNI_TRUE : JNI_FALSE;
+    const std::string state_path = javaString(env, path);
+    return !state_path.empty() && EmuCoreDS::Emulator().SaveState(state_path) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jboolean JNICALL
 Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeLoadState(JNIEnv* env, jobject,
                                                                jstring path) {
-    const char* state_path = env->GetStringUTFChars(path, nullptr);
-    const bool result = EmuCoreDS::Emulator().LoadState(state_path);
-    env->ReleaseStringUTFChars(path, state_path);
-    return result ? JNI_TRUE : JNI_FALSE;
+    const std::string state_path = javaString(env, path);
+    return !state_path.empty() && EmuCoreDS::Emulator().LoadState(state_path) ? JNI_TRUE : JNI_FALSE;
 }
 
 jint JNI_OnLoad(JavaVM*, void*) {

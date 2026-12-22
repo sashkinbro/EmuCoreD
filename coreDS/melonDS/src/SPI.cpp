@@ -407,7 +407,7 @@ void TSC::SetTouchCoords(u16 x, u16 y)
 void TSC::Write(u8 val)
 {
     if (DataPos == 1)
-        Data = (ConvResult >> 5) & 0xFF;
+        Data = (ConvResult >> 5) & 0x7F;
     else if (DataPos == 2)
         Data = (ConvResult << 3) & 0xFF;
     else

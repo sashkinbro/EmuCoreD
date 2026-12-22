@@ -2704,7 +2704,7 @@ void GPU::SetVCount(u16 val) noexcept
     // 3D engine seems to give up on the current frame in that situation, repeating the last two scanlines
     // TODO: also check the various DMA types that can be involved
 
-    GPU3D.AbortFrame |= NextVCount != val;
+    GPU3D.AbortFrame = true; // also when the value is the same, or the software renderer hangs
     NextVCount = val;
 }
 

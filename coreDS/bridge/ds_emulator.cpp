@@ -8,10 +8,12 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <dlfcn.h>
 #include <fstream>
 #include <map>
 #include <mutex>
+#include <set>
 #include <sys/resource.h>
 #include <sys/system_properties.h>
 #include <vector>
@@ -29,6 +31,7 @@
 #include "SPI_Firmware.h"
 #include "ds_presenter.h"
 #include "android_adpf.h"
+#include "frame_rate_hint.h"
 
 namespace EmuCoreDS {
 
@@ -46,7 +49,10 @@ std::mutex g_save_mutex;
 std::string g_rom_path;
 
 constexpr size_t kMaxRomSize = 512ull * 1024ull * 1024ull;
-constexpr size_t kMaxSaveSize = 8ull * 1024ull * 1024ull;
+constexpr size_t kMaxSaveSize = 128ull * 1024ull * 1024ull;
+// Two frames of sound: enough to ride out a late frame.
+constexpr uint32_t kAudioCushion = 1600;
+constexpr double kRefreshRate = 59.8261;
 
 bool ReadFile(const std::string& path, std::vector<u8>& out, size_t max_size) {
     std::ifstream file(path, std::ios::binary);
@@ -72,16 +78,47 @@ bool ReadFileSized(const std::string& path, std::unique_ptr<u8[]>& out, size_t& 
     return file.good() || file.eof();
 }
 
-void WriteSaveFile(const std::string& path, const u8* data, u32 length) {
-    if (path.empty() || !data || length == 0) return;
+bool WriteSaveFile(const std::string& path, const u8* data, u32 length) {
+    if (path.empty() || !data || length == 0) return false;
     std::lock_guard lock(g_save_mutex);
     const std::string tmp = path + ".tmp";
     std::FILE* file = std::fopen(tmp.c_str(), "wb");
-    if (!file) return;
+    if (!file) return false;
     bool ok = std::fwrite(data, 1, length, file) == length && std::fflush(file) == 0 && fsync(fileno(file)) == 0;
     ok = std::fclose(file) == 0 && ok;
     if (ok) ok = std::rename(tmp.c_str(), path.c_str()) == 0;
     if (!ok) std::remove(tmp.c_str());
+    return ok;
+}
+
+// The parser and the direct boot copy the ARM9 and ARM7 code without looking at the file size.
+bool RomFitsHeader(const u8* rom, size_t size) {
+    if (size < sizeof(melonDS::NDSHeader)) return false;
+    melonDS::NDSHeader header;
+    std::memcpy(&header, rom, sizeof(header));
+    size_t padded = 1;
+    while (padded < size) padded <<= 1;
+    const auto fits = [&](uint64_t offset, uint64_t length) {
+        return offset + length <= size && offset + ((length + 3) & ~3ull) <= padded;
+    };
+    // The secure area is decrypted as a block of 2 KB.
+    return fits(header.ARM9ROMOffset, header.ARM9Size) && fits(header.ARM7ROMOffset, header.ARM7Size) &&
+           uint64_t(header.ARM9ROMOffset) + 0x800 <= padded;
+}
+
+// Loading a state also brings back the battery save it was made with. The newer save on disk is
+// kept next to it first, up to three different ones.
+void BackupSave(const std::string& path) {
+    std::vector<u8> current;
+    if (path.empty() || !ReadFile(path, current, kMaxSaveSize) || current.empty()) return;
+    const auto name = [&](int index) { return path + ".bak" + std::to_string(index); };
+    for (int i = 1; i <= 3; ++i) {
+        std::vector<u8> kept;
+        if (ReadFile(name(i), kept, kMaxSaveSize) && kept == current) return;
+    }
+    std::rename(name(2).c_str(), name(3).c_str());
+    std::rename(name(1).c_str(), name(2).c_str());
+    WriteSaveFile(name(1), current.data(), static_cast<u32>(current.size()));
 }
 
 uint64_t HashSaveBytes(const u8* data, size_t size) {
@@ -97,14 +134,32 @@ class DebouncedSaveWriter {
 public:
     ~DebouncedSaveWriter() { Shutdown(); }
 
-    void Enqueue(const std::string& path, const u8* data, u32 length) {
+    /// Only [written] bytes at [offset] changed since the last call for this path; games save in
+    /// pages of 256 bytes, and copying the whole chip for each one stalled the emulation.
+    void Enqueue(const std::string& path, const u8* data, u32 length, u32 offset, u32 written) {
         if (path.empty() || !data || length == 0) return;
-        std::vector<u8> copy(data, data + length);
         std::lock_guard lock(mutex_);
         EnsureWorkerLocked();
-        pending_[path] = std::move(copy);
+        auto& image = images_[path];
+        if (image.size() != length || offset >= length || written >= length) {
+            image.assign(data, data + length);
+        } else {
+            // A page write wraps around at the end of the chip.
+            const u32 head = std::min(written, length - offset);
+            std::memcpy(image.data() + offset, data + offset, head);
+            std::memcpy(image.data(), data, written - head);
+        }
+        pending_.insert(path);
         dirty_since_ = std::chrono::steady_clock::now();
         cv_.notify_all();
+    }
+
+    /// For a new session: the file may have been replaced since the last one.
+    void Forget() {
+        Flush();
+        std::lock_guard lock(mutex_);
+        images_.clear();
+        written_hashes_.clear();
     }
 
     void Flush() {
@@ -153,7 +208,8 @@ private:
                 continue;
             }
             std::map<std::string, std::vector<u8>> batch;
-            batch.swap(pending_);
+            for (const auto& path : pending_) batch[path] = images_[path];
+            pending_.clear();
             writing_ = true;
             lock.unlock();
             for (const auto& [path, bytes] : batch) {
@@ -162,8 +218,10 @@ private:
                 if (prev != written_hashes_.end() && prev->second.first == bytes.size() && prev->second.second == h) {
                     continue;
                 }
-                WriteSaveFile(path, bytes.data(), static_cast<u32>(bytes.size()));
-                written_hashes_[path] = {bytes.size(), h};
+                if (WriteSaveFile(path, bytes.data(), static_cast<u32>(bytes.size())))
+                    written_hashes_[path] = {bytes.size(), h};
+                else
+                    written_hashes_.erase(path);
             }
             lock.lock();
             writing_ = false;
@@ -174,7 +232,8 @@ private:
     std::mutex mutex_;
     std::condition_variable cv_;
     std::condition_variable done_cv_;
-    std::map<std::string, std::vector<u8>> pending_;
+    std::map<std::string, std::vector<u8>> images_;
+    std::set<std::string> pending_;
     std::map<std::string, std::pair<size_t, uint64_t>> written_hashes_;
     std::chrono::steady_clock::time_point dirty_since_{};
     std::thread worker_;
@@ -191,12 +250,12 @@ void RequestStop(melonDS::Platform::StopReason) {
     g_stop_requested = true;
 }
 
-void WriteNdsSave(const u8* data, u32 length, u32, u32) {
-    g_save_writer.Enqueue(EmuCoreDS::g_sram_path, data, length);
+void WriteNdsSave(const u8* data, u32 length, u32 offset, u32 written) {
+    g_save_writer.Enqueue(EmuCoreDS::g_sram_path, data, length, offset, written);
 }
 
 void WriteFirmwareData(const u8* data, u32 length, u32, u32) {
-    g_save_writer.Enqueue(EmuCoreDS::g_firmware_path, data, length);
+    g_save_writer.Enqueue(EmuCoreDS::g_firmware_path, data, length, 0, length);
 }
 
 DsEmulator& Emulator() {
@@ -218,6 +277,7 @@ void DsEmulator::SetUserDirectory(const std::string& path) {
 bool DsEmulator::Start(const std::string& rom_path, const std::string& sram_path, bool start_paused) {
     std::lock_guard lifecycle_lock(lifecycle_mutex_);
     StopLocked();
+    g_save_writer.Forget();
     rom_path_ = rom_path;
     sram_path_ = sram_path;
     g_rom_path = rom_path;
@@ -233,9 +293,20 @@ bool DsEmulator::Start(const std::string& rom_path, const std::string& sram_path
         return false;
     }
 
+    if (!RomFitsHeader(rom_data.get(), rom_size)) {
+        EMUCORED_DIAGNOSTIC_LOG(__android_log_print(ANDROID_LOG_ERROR, "EmuCoreDS", "Truncated or damaged ROM"));
+        return false;
+    }
+
     melonDS::NDSCart::NDSCartArgs cart_args;
     std::vector<u8> save;
-    if (ReadFile(sram_path, save, kMaxSaveSize) && !save.empty()) {
+    const bool save_read = ReadFile(sram_path, save, kMaxSaveSize);
+    if (!save_read && access(sram_path.c_str(), F_OK) == 0) {
+        // Starting without it would write an empty save over the player's one.
+        EMUCORED_DIAGNOSTIC_LOG(__android_log_print(ANDROID_LOG_ERROR, "EmuCoreDS", "The save file cannot be read"));
+        return false;
+    }
+    if (!save.empty()) {
         auto save_data = std::make_unique<u8[]>(save.size());
         std::memcpy(save_data.get(), save.data(), save.size());
         cart_args.SRAM = std::move(save_data);
@@ -300,6 +371,7 @@ bool DsEmulator::Start(const std::string& rom_path, const std::string& sram_path
     }
     nds_->Reset();
     nds_->SetupDirectBoot(rom_path_);
+    SetHostClock();
     nds_->Start();
     paused_ = start_paused;
     presentation_dirty_ = false;
@@ -329,13 +401,19 @@ bool DsEmulator::Start(const std::string& rom_path, const std::string& sram_path
     state_pending_ = 0;
     pending_cheats_.clear();
     pending_key_mask_.store(0xFFF, std::memory_order_relaxed);
+    tapped_keys_.store(0, std::memory_order_relaxed);
     {
         std::lock_guard input_lock(input_mutex_);
         touch_dirty_ = false;
+        touch_tapped_ = false;
         pending_touch_active_ = false;
     }
     thread_ = std::thread(&DsEmulator::Run, this);
     return true;
+}
+
+bool DsEmulator::IsGuestStopped() const {
+    return running_.load() && !stop_requested_.load() && g_stop_requested.load(std::memory_order_acquire);
 }
 
 void DsEmulator::RequestStopAsync() {
@@ -406,9 +484,27 @@ void DsEmulator::Reset() {
     g_stop_requested = false;
     nds_->Reset();
     nds_->SetupDirectBoot(rom_path_);
+    SetHostClock();
     nds_->Start();
+    ClearTemporalHistory();
     running_ = true;
     thread_ = std::thread(&DsEmulator::Run, this);
+}
+
+/// The console's own clock battery is not emulated: without this every start is 1 January 2000.
+void DsEmulator::SetHostClock() {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+    localtime_r(&now, &local);
+    nds_->RTC.SetDateTime(local.tm_year + 1900, local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min,
+                          local.tm_sec);
+}
+
+/// Frames made before a reset or a state load must not show through afterwards.
+void DsEmulator::ClearTemporalHistory() {
+    if (!vulkan_output_) return;
+    vulkan_output_->invalidateTemporalHistory();
+    vulkan_output_->clearStructuredCaptureHistory();
 }
 
 void DsEmulator::Run() {
@@ -454,13 +550,20 @@ void DsEmulator::Run() {
         }
         if (nds_ && nds_->IsRunning()) {
             frame_hint.Frame(emucored::adpf::MonotonicNs(), kFrameNs);
-            nds_->SetKeyMask(pending_key_mask_.load(std::memory_order_relaxed));
+            const uint32_t tapped = tapped_keys_.exchange(0, std::memory_order_relaxed);
+            nds_->SetKeyMask(pending_key_mask_.load(std::memory_order_relaxed) & ~tapped);
             {
                 std::lock_guard input_lock(input_mutex_);
                 if (touch_dirty_) {
-                    touch_dirty_ = false;
-                    if (pending_touch_active_) nds_->TouchScreen(pending_touch_x_, pending_touch_y_);
-                    else nds_->ReleaseScreen();
+                    if (pending_touch_active_ || touch_tapped_) {
+                        nds_->TouchScreen(pending_touch_x_, pending_touch_y_);
+                        // A tap that already ended is released on the next frame.
+                        touch_dirty_ = !pending_touch_active_;
+                        touch_tapped_ = false;
+                    } else {
+                        nds_->ReleaseScreen();
+                        touch_dirty_ = false;
+                    }
                 }
             }
             if (vulkan_output_) {
@@ -906,6 +1009,7 @@ void DsEmulator::ConfigureVulkanSurfaceWithPresentLock() {
 
 void DsEmulator::SetSurface(ANativeWindow* window) {
     std::lock_guard lock(surface_mutex_);
+    if (window != window_) emucored::SetWindowFrameRate(window, kRefreshRate);
     if (window != nullptr && window == window_) {
         if (surface_presenter_ && vulkan_surface_id_ != 0) {
             const uint32_t width = static_cast<uint32_t>(std::max(1, ANativeWindow_getWidth(window)));
@@ -985,6 +1089,7 @@ void DsEmulator::SetScreenLayout(int mode) {
 
 void DsEmulator::SetSecondarySurface(ANativeWindow* window) {
     std::lock_guard lock(surface_mutex_);
+    if (window != secondary_window_) emucored::SetWindowFrameRate(window, kRefreshRate);
     if (window != nullptr && window == secondary_window_) {
         if (surface_presenter_ && vulkan_secondary_surface_id_ != 0) {
             const uint32_t width = static_cast<uint32_t>(std::max(1, ANativeWindow_getWidth(window)));
@@ -1023,13 +1128,15 @@ void DsEmulator::SetSecondarySurface(ANativeWindow* window) {
 }
 
 void DsEmulator::SetKeyMask(uint32_t mask) {
-    pending_key_mask_.store(mask, std::memory_order_relaxed);
+    const uint32_t previous = pending_key_mask_.exchange(mask, std::memory_order_relaxed);
+    tapped_keys_.fetch_or(previous & ~mask, std::memory_order_relaxed);
 }
 
 void DsEmulator::TouchScreen(uint16_t x, uint16_t y) {
     std::lock_guard input_lock(input_mutex_);
     pending_touch_x_ = x;
     pending_touch_y_ = y;
+    if (!pending_touch_active_) touch_tapped_ = true;
     pending_touch_active_ = true;
     touch_dirty_ = true;
 }
@@ -1049,6 +1156,7 @@ aaudio_data_callback_result_t DsEmulator::AudioCallback(
     const uint32_t w = self->audio_write_.load(std::memory_order_acquire);
     if (gen != self->audio_flush_seen_) {
         self->audio_flush_seen_ = gen;
+        self->audio_priming_ = true;
         self->audio_last_sample_[0] = 0;
         self->audio_last_sample_[1] = 0;
         const uint32_t discard_until = self->audio_discard_until_.load(std::memory_order_acquire);
@@ -1063,7 +1171,19 @@ aaudio_data_callback_result_t DsEmulator::AudioCallback(
         std::fill(out, out + count * 2, 0);
         return AAUDIO_CALLBACK_RESULT_CONTINUE;
     }
-    const uint32_t avail = w - r;
+    uint32_t avail = w - r;
+    if (self->audio_priming_) {
+        if (avail < kAudioCushion) {
+            std::fill(out, out + count * 2, 0);
+            return AAUDIO_CALLBACK_RESULT_CONTINUE;
+        }
+        self->audio_priming_ = false;
+    }
+    if (avail > kAudioCapacity / 2) {
+        // The device stalled: drop the oldest sound instead of playing late from now on.
+        r = w - kAudioCushion;
+        avail = kAudioCushion;
+    }
     const uint32_t n = std::min<uint32_t>(static_cast<uint32_t>(std::max(0, count)), avail);
     for (uint32_t i = 0; i < n; i++) {
         const uint32_t idx = ((r + i) % kAudioCapacity) * 2;
@@ -1140,6 +1260,8 @@ void DsEmulator::StartAudio() {
     audio_flush_gen_.store(0, std::memory_order_relaxed);
     audio_discard_until_.store(0, std::memory_order_relaxed);
     audio_flush_seen_ = 0;
+    audio_priming_ = true;
+    audio_retry_at_ = {};
     audio_last_sample_[0] = 0;
     audio_last_sample_[1] = 0;
     OpenAudioStreamLocked();
@@ -1181,7 +1303,13 @@ void DsEmulator::DrainAudio() {
                 AAudioStream_close(audio_stream_);
                 audio_stream_ = nullptr;
             }
-            if (!OpenAudioStreamLocked()) return;
+            // Opening takes tens of milliseconds of this thread, so not on every frame.
+            const auto now = std::chrono::steady_clock::now();
+            if (now < audio_retry_at_) return;
+            if (!OpenAudioStreamLocked()) {
+                audio_retry_at_ = now + std::chrono::seconds(1);
+                return;
+            }
         }
     }
     const uint32_t w = audio_write_.load(std::memory_order_relaxed);
@@ -1194,6 +1322,10 @@ void DsEmulator::DrainAudio() {
         audio_ring_[idx + 1] = audio_buffer_[i * 2 + 1];
     }
     audio_write_.store(w + to_copy, std::memory_order_release);
+    // The sound card and the frame timer run on different clocks. Up to 0.5% of pitch keeps the
+    // cushion in place; above 1 fewer samples are made.
+    const double excess = (static_cast<double>(w + to_copy - r) - kAudioCushion) / kAudioCushion;
+    nds_->SPU.SetOutputSkew(1.0 + 0.005 * std::clamp(excess, -1.0, 1.0));
 }
 
 void DsEmulator::SetRenderer(int renderer) {
@@ -1305,20 +1437,27 @@ bool DsEmulator::ReadStateFile(const std::string& path) {
     std::vector<u8> buffer;
     if (!ReadFile(path, buffer, kMaxRomSize) || buffer.empty()) return false;
 
-    melonDS::Savestate state(buffer.data(), static_cast<u32>(buffer.size()), false);
-    if (!nds_->DoSavestate(&state)) return false;
-    state.Finish();
-    if (state.Error) return false;
+    const auto load = [this](void* data, u32 size) {
+        melonDS::Savestate state(data, size, false);
+        if (state.Error || !nds_->DoSavestate(&state)) return false;
+        state.Finish();
+        return !state.Error;
+    };
+    // A damaged state fails halfway, with memory already overwritten.
+    melonDS::Savestate before;
+    const bool can_undo = nds_->DoSavestate(&before);
+    before.Finish();
+    g_save_writer.Flush();
+    BackupSave(g_sram_path);
+    const bool loaded = load(buffer.data(), static_cast<u32>(buffer.size()));
+    if (!loaded && (!can_undo || before.Error || !load(before.Buffer(), before.Length()))) return false;
 
     nds_->SetKeyMask(pending_key_mask_);
-    if (vulkan_output_) {
-        vulkan_output_->invalidateTemporalHistory();
-        vulkan_output_->clearStructuredCaptureHistory();
-    }
+    ClearTemporalHistory();
     if (auto* renderer3d = dynamic_cast<melonDS::VulkanRenderer3D*>(&nds_->GPU.GetRenderer3D())) {
         renderer3d->Reset(nds_->GPU);
     }
-    return true;
+    return loaded;
 }
 
 } // namespace EmuCoreDS

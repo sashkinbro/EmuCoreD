@@ -4455,26 +4455,9 @@ void VulkanRenderer3D::savePipelineCache()
     if (vkGetPipelineCacheData(Device, ComputePipelineCache, &cacheSize, cacheData.data()) != VK_SUCCESS || cacheSize == 0)
         return;
 
-    Platform::FileHandle* cacheFile = Platform::OpenLocalFile(ComputePipelineCacheFile, Platform::FileMode::ReadWrite);
-    if (cacheFile == nullptr)
+    if (!Platform::ReplaceLocalFile(ComputePipelineCacheFile, cacheData.data(), cacheSize))
     {
-        EMUCORED_DIAGNOSTIC_LOG(Log(LogLevel::Warn, "VulkanRenderer3D: failed to open pipeline cache for writing (%s)", ComputePipelineCacheFile.c_str()));
-        return;
-    }
-
-    const u64 written = Platform::FileWrite(cacheData.data(), 1, cacheSize, cacheFile);
-    Platform::FileFlush(cacheFile);
-    Platform::CloseFile(cacheFile);
-
-    if (written != cacheSize)
-    {
-        EMUCORED_DIAGNOSTIC_LOG(Log(
-            LogLevel::Warn,
-            "VulkanRenderer3D: incomplete pipeline cache write (%s %llu/%llu)",
-            ComputePipelineCacheFile.c_str(),
-            static_cast<unsigned long long>(written),
-            static_cast<unsigned long long>(cacheSize)
-        ));
+        EMUCORED_DIAGNOSTIC_LOG(Log(LogLevel::Warn, "VulkanRenderer3D: failed to write pipeline cache (%s)", ComputePipelineCacheFile.c_str()));
         return;
     }
 

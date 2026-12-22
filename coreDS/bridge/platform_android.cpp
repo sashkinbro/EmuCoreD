@@ -101,6 +101,18 @@ FileHandle* OpenLocalFile(const std::string& path, FileMode mode) {
     return OpenFile(path, mode);
 }
 
+bool ReplaceLocalFile(const std::string& path, const void* data, size_t size) {
+    const std::string target = ResolvePath(path);
+    const std::string temporary = target + ".tmp";
+    FILE* file = fopen(temporary.c_str(), "wb");
+    if (!file) return false;
+    bool ok = fwrite(data, 1, size, file) == size;
+    ok = fclose(file) == 0 && ok;
+    ok = ok && rename(temporary.c_str(), target.c_str()) == 0;
+    if (!ok) remove(temporary.c_str());
+    return ok;
+}
+
 FileHandle* OpenInternalFile(const std::string path, FileMode mode) {
     if (path.empty()) return nullptr;
     std::string full = path;
@@ -230,7 +242,12 @@ void Thread_Wait(Thread* thread) {
 Semaphore* Semaphore_Create() {
     auto* semaphore = static_cast<AndroidSemaphore*>(malloc(sizeof(AndroidSemaphore)));
     pthread_mutex_init(&semaphore->mutex, nullptr);
-    pthread_cond_init(&semaphore->cond, nullptr);
+    // Timed waits must not depend on the wall clock, which the user or the network can change.
+    pthread_condattr_t attributes;
+    pthread_condattr_init(&attributes);
+    pthread_condattr_setclock(&attributes, CLOCK_MONOTONIC);
+    pthread_cond_init(&semaphore->cond, &attributes);
+    pthread_condattr_destroy(&attributes);
     semaphore->val = 0;
     return reinterpret_cast<Semaphore*>(semaphore);
 }
@@ -269,7 +286,7 @@ bool Semaphore_TryWait(Semaphore* sema, int timeout_ms) {
         result = true;
     } else if (timeout_ms > 0) {
         timespec timeout{};
-        clock_gettime(CLOCK_REALTIME, &timeout);
+        clock_gettime(CLOCK_MONOTONIC, &timeout);
         timeout.tv_sec += timeout_ms / 1000;
         timeout.tv_nsec += static_cast<long>(timeout_ms % 1000) * 1000000L;
         if (timeout.tv_nsec >= 1000000000L) {

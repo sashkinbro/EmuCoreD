@@ -3883,14 +3883,7 @@ void VulkanOutput::saveFaithfulPipelineCacheIfGrown()
     std::vector<u8> cacheData(cacheSize);
     if (vkGetPipelineCacheData(device, faithfulPipelineCache, &cacheSize, cacheData.data()) != VK_SUCCESS || cacheSize == 0)
         return;
-    melonDS::Platform::FileHandle* cacheFile = melonDS::Platform::OpenLocalFile(
-        faithfulPipelineCacheFile, melonDS::Platform::FileMode::Write);
-    if (cacheFile == nullptr)
-        return;
-    const u64 written = melonDS::Platform::FileWrite(cacheData.data(), 1, cacheSize, cacheFile);
-    melonDS::Platform::FileFlush(cacheFile);
-    melonDS::Platform::CloseFile(cacheFile);
-    if (written == cacheSize)
+    if (melonDS::Platform::ReplaceLocalFile(faithfulPipelineCacheFile, cacheData.data(), cacheSize))
     {
         faithfulPipelineCacheSavedBytes = cacheSize;
         EMUCORED_DIAGNOSTIC_LOG(melonDS::Platform::Log(

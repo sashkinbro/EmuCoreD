@@ -41,6 +41,9 @@ object DsSession {
 
     private val performanceSampler = GuestFrameRateSampler()
 
+    @Volatile
+    private var volume: Float = 1f
+
     private var renderScale: Int = 1
     private var renderer: Int = DsSettingsPolicy.DEFAULT_RENDERER
 
@@ -107,6 +110,7 @@ object DsSession {
         EmuCoreDsNative.nativeSetScreenLayout(layoutMode)
         swapScreens = swapped
         EmuCoreDsNative.nativeSetSwapScreens(swapped)
+        EmuCoreDsNative.nativeSetVolume(volume)
         val started = EmuCoreDsNative.nativeStart(
             romFile.absolutePath,
             saveFile.absolutePath,
@@ -171,6 +175,15 @@ object DsSession {
         swapScreens = swap
         if (isActive) EmuCoreDsNative.nativeSetSwapScreens(swap)
     }
+
+    /** Remembered for the next start too. */
+    fun setVolume(percent: Int, muted: Boolean) {
+        volume = if (muted) 0f else percent.coerceIn(0, 100) / 100f
+        if (isActive) EmuCoreDsNative.nativeSetVolume(volume)
+    }
+
+    /** True once the game switched the console off or crashed it: only leaving the session helps. */
+    fun isGuestStopped(): Boolean = isActive && EmuCoreDsNative.nativeIsGuestStopped()
 
     fun currentSwapScreens(): Boolean = swapScreens
 

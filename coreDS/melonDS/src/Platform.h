@@ -185,6 +185,9 @@ FileHandle* OpenFile(const std::string& path, FileMode mode);
 // For regular UNIX builds, the user's configuration directory is always used.
 FileHandle* OpenLocalFile(const std::string& path, FileMode mode);
 
+/// Writes a whole local file through a temporary one: a process killed halfway leaves the old file.
+bool ReplaceLocalFile(const std::string& path, const void* data, size_t size);
+
 /// Returns true if the given file exists.
 bool FileExists(const std::string& name);
 bool LocalFileExists(const std::string& name);

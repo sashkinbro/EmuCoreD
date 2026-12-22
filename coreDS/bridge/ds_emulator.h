@@ -3,6 +3,7 @@
 #include <aaudio/AAudio.h>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <memory>
@@ -56,6 +57,8 @@ public:
     bool ReplaceCheats(std::vector<std::vector<uint32_t>> codes);
 
     bool IsRunning() const { return running_.load(); }
+    /// The game switched the console off or crashed it; nothing runs any more.
+    bool IsGuestStopped() const;
     void SetUserDirectory(const std::string& path);
 
 private:
@@ -67,6 +70,8 @@ private:
     void StopAudio();
     void DrainAudio();
     void ApplyDefaultBios();
+    void SetHostClock();
+    void ClearTemporalHistory();
     void PresentFrame();
     void PresentVulkanFrame();
     void ApplyRenderScaleLocked();
@@ -98,6 +103,10 @@ private:
     std::atomic<uint32_t> audio_flush_gen_{0};
     std::atomic<uint32_t> audio_discard_until_{0};
     uint32_t audio_flush_seen_ = 0;
+    /// Audio callback only: silent until the ring holds a cushion, after a start or a flush.
+    bool audio_priming_ = true;
+    /// Emulation thread only: no earlier attempt to open a lost audio device again.
+    std::chrono::steady_clock::time_point audio_retry_at_{};
     std::atomic<float> audio_volume_{1.0f};
     std::unique_ptr<DsPresenter> presenter_;
     std::unique_ptr<DsPresenter> secondary_presenter_;
@@ -136,6 +145,9 @@ private:
     std::string user_dir_;
     std::vector<uint32_t> composite_;
     std::atomic<uint32_t> pending_key_mask_{0xFFF};
+    /// Keys pressed since the last frame: a press shorter than a frame still reaches the game.
+    std::atomic<uint32_t> tapped_keys_{0};
+    bool touch_tapped_ = false;
     bool touch_dirty_ = false;
     bool pending_touch_active_ = false;
     uint16_t pending_touch_x_ = 0;
