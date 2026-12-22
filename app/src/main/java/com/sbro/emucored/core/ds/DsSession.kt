@@ -5,8 +5,9 @@ package com.sbro.emucored.core.ds
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
-import android.net.Uri
 import android.view.Surface
+import androidx.core.net.toUri
+import com.sbro.emucored.core.ConsoleImageAccess
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.NdsGameMetadataReader
 import com.sbro.emucored.core.platform.session.GuestRumble
@@ -61,10 +62,6 @@ object DsSession {
     private var launchIdentityPath: String? = null
     private var appliedCheats:List<com.sbro.emucored.core.platform.session.CoreCheatCode> = emptyList()
 
-    /** Prefetches a SAF DS image while the previous core is shutting down. */
-    fun prepareRom(context: Context, path: String): File? =
-        materializeRom(context.applicationContext, path)
-
     @Synchronized
     fun start(
         context: Context,
@@ -88,21 +85,39 @@ object DsSession {
         this.launchIdentityPath = identityPath
         this.renderer = if (renderer == 13) 13 else 14
         trace(appContext, "start path=$path")
-        val romFile = materializeRom(appContext, path) ?: run {
-            trace(appContext, "materialize failed")
+        // Copies of the games that earlier versions made to open them.
+        File(appContext.cacheDir, "ds-roms").deleteRecursively()
+        val rom = ConsoleImageAccess.prepareForProbe(appContext, path) ?: run {
+            trace(appContext, "the game cannot be opened")
             return false
         }
+        // The core reads the whole game into memory before nativeStart returns.
+        return rom.use { startRom(appContext, path, identityPath, it, renderScale, startPaused, swapped, layout) }
+    }
+
+    private fun startRom(
+        appContext: Context,
+        path: String,
+        identityPath: String,
+        rom: ConsoleImageAccess.Image,
+        renderScale: Int,
+        startPaused: Boolean,
+        swapped: Boolean,
+        layout: Int
+    ): Boolean {
+        val isDocument = path.removePrefix("!").startsWith("content://")
         val saveDir = File(appContext.filesDir, "ds/saves").apply { mkdirs() }
         val userDir = File(appContext.filesDir, "ds").apply { mkdirs() }
-        val fileName = romFile.nameWithoutExtension
+        val gameName = File(rom.displayName).nameWithoutExtension
+        val fileName = (if (isDocument) legacyDocumentName(path) else gameName)
             .replace(Regex("[^A-Za-z0-9._-]+"), "_")
             .take(120)
-        val saveName = if (path.removePrefix("!").startsWith("content://")) {
+        val saveName = if (isDocument) {
             DsSaveName.resolve(
                 saves = saveDir,
                 states = File(appContext.filesDir, "ds/states"),
                 header = runCatching {
-                    romFile.inputStream().use { input ->
+                    requireNotNull(appContext.contentResolver.openInputStream(path.removePrefix("!").toUri())).use { input ->
                         ByteArray(DsSaveName.HEADER_SIZE).let { it.copyOf(input.read(it).coerceAtLeast(0)) }
                     }
                 }.getOrDefault(ByteArray(0)),
@@ -114,10 +129,10 @@ object DsSession {
         stateDirectory = File(appContext.filesDir, "ds/states/$saveName").apply { mkdirs() }
         stateGamePath = identityPath
         val metadata = runCatching {
-            NdsGameMetadataReader.read(appContext, romFile.absolutePath)
+            NdsGameMetadataReader.read(appContext, if (isDocument) path.removePrefix("!") else rom.path)
         }.getOrNull()
         stateGameTitle = metadata?.title?.takeIf { it.isNotBlank() }
-            ?: romFile.nameWithoutExtension
+            ?: gameName
         stateGameSerial = metadata?.serial?.takeIf { it.isNotBlank() }
 
         this.renderScale = renderScale.coerceIn(1, 8)
@@ -132,7 +147,7 @@ object DsSession {
         EmuCoreDsNative.nativeSetSpeed(speed)
         EmuCoreDsNative.nativeSetBlowing(false)
         val started = EmuCoreDsNative.nativeStart(
-            romFile.absolutePath,
+            rom.path,
             saveFile.absolutePath,
             userDir.absolutePath,
             startPaused
@@ -449,36 +464,9 @@ object DsSession {
         traceDsSession(context, message)
     }
 
-    private fun materializeRom(context: Context, path: String): File? {
-        val rawPath = path.removePrefix("!")
-        if (!rawPath.startsWith("content://")) {
-            val localPath = if (rawPath.startsWith("file://")) {
-                runCatching { Uri.parse(rawPath).path }.getOrNull() ?: rawPath
-            } else {
-                rawPath
-            }
-            return File(localPath).takeIf { it.isFile }
-        }
-        val extension = path.substringAfterLast('.', "nds")
-            .takeIf { it in setOf("nds", "srl", "dsi") } ?: "nds"
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest(path.toByteArray())
-            .joinToString("") { "%02x".format(it) }
-            .take(32)
-        val dir = File(context.cacheDir, "ds-roms").apply { mkdirs() }
-        val target = File(dir, "$digest.$extension")
-        if (target.isFile && target.length() > 0) return target
-        return runCatching {
-            context.contentResolver.openInputStream(Uri.parse(path))?.use { input ->
-                val temporary = File.createTempFile(digest, ".tmp", dir)
-                try {
-                    temporary.outputStream().use { output -> input.copyTo(output) }
-                    if (!temporary.renameTo(target)) temporary.copyTo(target, overwrite = true)
-                    target.takeIf { it.isFile && it.length() > 0 }
-                } finally {
-                    temporary.delete()
-                }
-            }
-        }.getOrNull()
-    }
+    /** The name saves of a granted document had before they were named after the game. */
+    private fun legacyDocumentName(path: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(path.toByteArray())
+        .joinToString("") { "%02x".format(it) }
+        .take(32)
 }

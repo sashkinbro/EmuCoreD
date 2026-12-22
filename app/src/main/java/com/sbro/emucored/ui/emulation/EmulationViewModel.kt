@@ -101,7 +101,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1269,15 +1268,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
 
-            // A first DS launch may need to materialize its SAF document. Start
-            // that work while the previous core is still shutting down so the
-            // 3DS -> DS hand-off does not wait twice.
-            val dsRomPreparation = if (knownPlatform == GamePlatform.NDS && !path.isNullOrBlank()) {
-                async(Dispatchers.IO) {
-                    runCatching { DsSession.prepareRom(getApplication(), path) }.getOrNull()
-                }
-            } else null
-
             if (_uiState.value.isRunning || EmulatorBridge.isVmActive()) {
                 _uiState.update { latest -> latest.copy(
                     isStarting = true,
@@ -1286,8 +1276,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 performShutdown()
                 Log.i(TAG, "Previous session shutdown complete")
             }
-            dsRomPreparation?.await()
-            Log.i(TAG, "ROM preparation complete")
 
             var finalLaunchPath: String? = null
             var dsRenderScale = 1

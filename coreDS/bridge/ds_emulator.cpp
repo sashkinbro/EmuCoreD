@@ -5,16 +5,21 @@
 #include <aaudio/AAudio.h>
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <mutex>
 #include <set>
+#include <string_view>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <sys/system_properties.h>
 #include <vector>
 #include <unistd.h>
@@ -71,15 +76,41 @@ bool ReadFile(const std::string& path, std::vector<u8>& out, size_t max_size) {
 }
 
 bool ReadFileSized(const std::string& path, std::unique_ptr<u8[]>& out, size_t& out_size, size_t max_size) {
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file) return false;
-    const auto size = file.tellg();
-    if (size <= 0 || static_cast<size_t>(size) > max_size) return false;
-    out_size = static_cast<size_t>(size);
-    out = std::make_unique<u8[]>(out_size);
-    file.seekg(0, std::ios::beg);
-    file.read(reinterpret_cast<char*>(out.get()), size);
-    return file.good() || file.eof();
+    // A document the user granted comes as an open descriptor, which not every provider lets us
+    // open once more by its path.
+    int granted = -1;
+    const int file = std::sscanf(path.c_str(), "/proc/self/fd/%d", &granted) == 1
+        ? dup(granted) : open(path.c_str(), O_RDONLY | O_CLOEXEC);
+    if (file < 0) return false;
+    struct stat info{};
+    size_t done = 0;
+    out_size = 0;
+    if (fstat(file, &info) == 0 && info.st_size > 0 && static_cast<size_t>(info.st_size) <= max_size) {
+        out_size = static_cast<size_t>(info.st_size);
+        out.reset(new u8[out_size]);
+        while (done < out_size) {
+            const ssize_t part = pread64(file, out.get() + done, out_size - done, static_cast<off64_t>(done));
+            if (part < 0 && errno == EINTR) continue;
+            if (part <= 0) break;
+            done += static_cast<size_t>(part);
+        }
+    }
+    close(file);
+    return out_size != 0 && done == out_size;
+}
+
+// Every driver, driver version and app version writes caches of its own: only the latest are kept.
+void PrunePipelineCaches(const std::filesystem::path& directory) {
+    std::error_code error;
+    for (const std::string_view prefix : {"vulkan_pipeline_cache_", "vulkan_output_pipeline_cache_"}) {
+        std::vector<std::filesystem::directory_entry> files;
+        for (const auto& entry : std::filesystem::directory_iterator(directory, error))
+            if (entry.path().filename().string().rfind(prefix, 0) == 0) files.push_back(entry);
+        std::sort(files.begin(), files.end(), [&](const auto& a, const auto& b) {
+            return a.last_write_time(error) > b.last_write_time(error);
+        });
+        for (size_t i = 4; i < files.size(); ++i) std::filesystem::remove(files[i].path(), error);
+    }
 }
 
 bool WriteSaveFile(const std::string& path, const u8* data, u32 length) {
@@ -301,6 +332,7 @@ bool DsEmulator::Start(const std::string& rom_path, const std::string& sram_path
     g_stop_requested = false;
     frame_trace_.reset();
 
+    PrunePipelineCaches(user_dir_);
     std::unique_ptr<u8[]> rom_data;
     size_t rom_size = 0;
     if (!ReadFileSized(rom_path, rom_data, rom_size, kMaxRomSize)) {

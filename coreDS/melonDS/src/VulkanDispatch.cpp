@@ -319,8 +319,8 @@ void loadGlobalSymbols()
 
 void unloadDriver()
 {
-    if (gVulkanHandle != nullptr)
-        dlclose(gVulkanHandle);
+    // The library itself stays in memory: vendor and Turnip drivers register thread and exit
+    // handlers that would point to unmapped code after a dlclose.
     gVulkanHandle = nullptr;
     gInitialized = false;
     gUsingCustomDriver = false;
