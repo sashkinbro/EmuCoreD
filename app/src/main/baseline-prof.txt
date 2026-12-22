@@ -1,0 +1,28 @@
+# Compiled ahead of time on install and update, so the first game, the first touch and the first
+# opening of the menu do not run in the interpreter. Library rules come with the libraries.
+
+# Start of the application and the library screen
+HSPLcom/sbro/emucored/EmuCoreDApp;->**(**)**
+HSPLcom/sbro/emucored/MainActivity;->**(**)**
+HSPLcom/sbro/emucored/MainActivity$**;->**(**)**
+SPLcom/sbro/emucored/navigation/**;->**(**)**
+SPLcom/sbro/emucored/ui/home/**;->**(**)**
+SPLcom/sbro/emucored/ui/theme/**;->**(**)**
+PLcom/sbro/emucored/data/**;->**(**)**
+
+# The game screen, its menu and the controls drawn over the game
+HPLcom/sbro/emucored/ui/emulation/**;->**(**)**
+HPLcom/sbro/emucored/ui/common/**;->**(**)**
+
+# What every input event and frame goes through
+HPLcom/sbro/emucored/core/GamepadManager;->**(**)**
+HPLcom/sbro/emucored/core/GamepadManager$**;->**(**)**
+HPLcom/sbro/emucored/core/InputRemapper;->**(**)**
+HPLcom/sbro/emucored/core/InputRemapper$**;->**(**)**
+HPLcom/sbro/emucored/core/EmulatorBridge;->**(**)**
+HPLcom/sbro/emucored/core/EmulatorBridge$**;->**(**)**
+HPLcom/sbro/emucored/core/NativeApp;->**(**)**
+HPLcom/sbro/emucored/core/CoreRuntime;->**(**)**
+HPLcom/sbro/emucored/core/CoreRuntime$**;->**(**)**
+HPLcom/sbro/emucored/core/ds/**;->**(**)**
+HPLcom/sbro/emucored/core/platform/session/**;->**(**)**

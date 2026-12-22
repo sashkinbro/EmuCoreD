@@ -1896,44 +1896,6 @@ fun EmulationScreen(
                 Toast.makeText(context, if (saved) screenshotSaved else screenshotFailed, Toast.LENGTH_SHORT).show()
             }
         }
-        val quickDockActions = com.sbro.emucored.data.QuickDockConfig.visible(
-            quickDockConfig,
-            menuReachableOtherwise = gameMenuHandleGestures != AppPreferences.GAME_MENU_HANDLE_GESTURES_DOCK_ONLY
-        ).filter { it != com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS || swapScreens != null }.map { id ->
-            val paused = uiState.isPaused
-            QuickDockAction(
-                icon = quickDockIcon(id, paused),
-                label = quickDockLabel(id, paused),
-                enabled = when (id) {
-                    com.sbro.emucored.data.QuickDockActionId.SAVE -> !uiState.isActionInProgress
-                    com.sbro.emucored.data.QuickDockActionId.LOAD -> !uiState.isActionInProgress
-                    com.sbro.emucored.data.QuickDockActionId.SCREENSHOT -> uiState.isRunning
-                    com.sbro.emucored.data.QuickDockActionId.TURBO -> uiState.isRunning
-                    else -> true
-                },
-                active = when (id) {
-                    com.sbro.emucored.data.QuickDockActionId.TURBO -> uiState.fastForwardLatched
-                    com.sbro.emucored.data.QuickDockActionId.PAUSE -> paused
-                    com.sbro.emucored.data.QuickDockActionId.CONTROLS -> !uiState.controlsVisible
-                    com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS ->
-                        if (externalDisplayActive) uiState.swapScreens else gameOnSecondDisplay
-                    else -> false
-                },
-                onClick = {
-                    when (id) {
-                        com.sbro.emucored.data.QuickDockActionId.SAVE -> { quickDockOpen = false; requestQuickSaveClick() }
-                        com.sbro.emucored.data.QuickDockActionId.LOAD -> { quickDockOpen = false; requestQuickLoadClick() }
-                        com.sbro.emucored.data.QuickDockActionId.TURBO ->
-                            viewModel.setFastForwardHeld(!uiState.fastForwardLatched)
-                        com.sbro.emucored.data.QuickDockActionId.SCREENSHOT -> { quickDockOpen = false; takeScreenshot() }
-                        com.sbro.emucored.data.QuickDockActionId.PAUSE -> togglePauseClick()
-                        com.sbro.emucored.data.QuickDockActionId.CONTROLS -> toggleControlsClick()
-                        com.sbro.emucored.data.QuickDockActionId.MENU -> handleOpen(HandleTarget.MENU)
-                        com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS -> { quickDockOpen = false; swapScreens?.invoke() }
-                    }
-                }
-            )
-        }
         AnimatedVisibility(
             visible = gameMenuEdgeHandle && !uiState.showMenu && !showControlsEditor,
             enter = fadeIn(tween(220)),
@@ -1959,6 +1921,45 @@ fun EmulationScreen(
                 dockVisible = quickDockOpen,
                 tapGuard = quickDockTapGuard,
                 dock = {
+                    // Built only while the dock is open, not with every change of the game screen.
+                    val quickDockActions = com.sbro.emucored.data.QuickDockConfig.visible(
+                        quickDockConfig,
+                        menuReachableOtherwise = gameMenuHandleGestures != AppPreferences.GAME_MENU_HANDLE_GESTURES_DOCK_ONLY
+                    ).filter { it != com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS || swapScreens != null }.map { id ->
+                        val paused = uiState.isPaused
+                        QuickDockAction(
+                            icon = quickDockIcon(id, paused),
+                            label = quickDockLabel(id, paused),
+                            enabled = when (id) {
+                                com.sbro.emucored.data.QuickDockActionId.SAVE -> !uiState.isActionInProgress
+                                com.sbro.emucored.data.QuickDockActionId.LOAD -> !uiState.isActionInProgress
+                                com.sbro.emucored.data.QuickDockActionId.SCREENSHOT -> uiState.isRunning
+                                com.sbro.emucored.data.QuickDockActionId.TURBO -> uiState.isRunning
+                                else -> true
+                            },
+                            active = when (id) {
+                                com.sbro.emucored.data.QuickDockActionId.TURBO -> uiState.fastForwardLatched
+                                com.sbro.emucored.data.QuickDockActionId.PAUSE -> paused
+                                com.sbro.emucored.data.QuickDockActionId.CONTROLS -> !uiState.controlsVisible
+                                com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS ->
+                                    if (externalDisplayActive) uiState.swapScreens else gameOnSecondDisplay
+                                else -> false
+                            },
+                            onClick = {
+                                when (id) {
+                                    com.sbro.emucored.data.QuickDockActionId.SAVE -> { quickDockOpen = false; requestQuickSaveClick() }
+                                    com.sbro.emucored.data.QuickDockActionId.LOAD -> { quickDockOpen = false; requestQuickLoadClick() }
+                                    com.sbro.emucored.data.QuickDockActionId.TURBO ->
+                                        viewModel.setFastForwardHeld(!uiState.fastForwardLatched)
+                                    com.sbro.emucored.data.QuickDockActionId.SCREENSHOT -> { quickDockOpen = false; takeScreenshot() }
+                                    com.sbro.emucored.data.QuickDockActionId.PAUSE -> togglePauseClick()
+                                    com.sbro.emucored.data.QuickDockActionId.CONTROLS -> toggleControlsClick()
+                                    com.sbro.emucored.data.QuickDockActionId.MENU -> handleOpen(HandleTarget.MENU)
+                                    com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS -> { quickDockOpen = false; swapScreens?.invoke() }
+                                }
+                            }
+                        )
+                    }
                     GameQuickDock(
                         actions = quickDockActions,
                         onInteraction = {

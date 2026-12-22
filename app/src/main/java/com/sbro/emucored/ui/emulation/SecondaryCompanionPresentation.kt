@@ -112,6 +112,7 @@ import com.sbro.emucored.ui.theme.style.Button
 import com.sbro.emucored.ui.theme.style.OutlinedButton
 import com.sbro.emucored.ui.theme.style.Surface
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private const val TAG = "CompanionPresentation"
 
@@ -315,10 +316,13 @@ internal fun CompanionSecondaryDisplayHost(
     val hostActivity = remember(context) { context.findHostActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentFailureCallback by rememberUpdatedState(onPresentationFailed)
-    val performance by viewModel.performanceState.collectAsState()
 
     val shownMode = effectiveCompanionMode(mode, panels.input, panels.gamepad != null)
     val performanceRequested = showPerformance || shownMode == AppPreferences.COMPANION_DISPLAY_MODE_MONITOR
+    // Follows only what this mode shows: anything else would redraw the whole second display for nothing.
+    val performance by remember(viewModel, performanceRequested) {
+        if (performanceRequested) viewModel.performanceState else MutableStateFlow(EmulationPerformanceState())
+    }.collectAsState()
     DisposableEffect(viewModel, performanceRequested) {
         viewModel.setCompanionPerformanceRequested(performanceRequested)
         onDispose {
@@ -332,7 +336,9 @@ internal fun CompanionSecondaryDisplayHost(
         onDispose { currentGamepadShown(false) }
     }
 
-    val activePlayTimeMs by viewModel.activePlayTimeMs.collectAsState()
+    val activePlayTimeMs by remember(viewModel, gamepadShown) {
+        if (gamepadShown) MutableStateFlow(0L) else viewModel.activePlayTimeMs
+    }.collectAsState()
     val snapshot = CompanionDisplaySnapshot(
         mode = AppPreferences.normalizeCompanionDisplayMode(mode),
         showPerformance = showPerformance,
