@@ -1,6 +1,7 @@
 #include "ds_diagnostics.h"
 #include <android/log.h>
 #include <pthread.h>
+#include <sys/resource.h>
 #include <unistd.h>
 #include <dlfcn.h>
 #include <chrono>
@@ -12,6 +13,7 @@
 #include <functional>
 #include <string>
 
+#include "android_adpf.h"
 #include "Platform.h"
 #include "SPI_Firmware.h"
 
@@ -44,6 +46,9 @@ struct AndroidThread {
 
 void* ThreadEntry(void* data) {
     auto* thread = static_cast<AndroidThread*>(data);
+    // These draw a part of every frame, like the emulation thread itself.
+    setpriority(PRIO_PROCESS, 0, -8);
+    emucored::adpf::HelperThread hint;
     thread->func();
     return nullptr;
 }

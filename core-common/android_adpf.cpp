@@ -4,6 +4,7 @@
 // (the NDK API exists from API 33; setThreads from 34, power efficiency from 35).
 #include "android_adpf.h"
 
+#include <atomic>
 #include <chrono>
 #include <mutex>
 
@@ -140,6 +141,32 @@ int64_t MonotonicNs() {
       .count();
 }
 
+namespace {
+std::mutex s_helpers_mutex;
+std::vector<int32_t> s_helpers;
+std::atomic<uint32_t> s_helpers_changes{0};
+
+int32_t CurrentThread() {
+#if defined(__ANDROID__)
+  return static_cast<int32_t>(gettid());
+#else
+  return 1;
+#endif
+}
+}  // namespace
+
+HelperThread::HelperThread() : tid_(CurrentThread()) {
+  std::lock_guard lock(s_helpers_mutex);
+  s_helpers.push_back(tid_);
+  s_helpers_changes.fetch_add(1, std::memory_order_release);
+}
+
+HelperThread::~HelperThread() {
+  std::lock_guard lock(s_helpers_mutex);
+  s_helpers.erase(std::find(s_helpers.begin(), s_helpers.end(), tid_));
+  s_helpers_changes.fetch_add(1, std::memory_order_release);
+}
+
 void LoopThreadHint::Frame(int64_t now_ns, int64_t target_ns) {
   const int64_t interval = tracker_.Sample(now_ns);
   if (target_ns <= 0) {
@@ -148,15 +175,18 @@ void LoopThreadHint::Frame(int64_t now_ns, int64_t target_ns) {
     requested_ = false;
     return;
   }
-#if defined(__ANDROID__)
-  const auto tid = static_cast<int32_t>(gettid());
-#else
-  const int32_t tid = 1;
-#endif
-  if (!requested_ || tid != tid_ || target_ns != target_ns_) {
-    // Requested once per thread/target, also when refused, so an unsupported
-    // device does not repeat the binder call on every frame.
-    UpdateSessionThreads(&tid, 1, target_ns);
+  const int32_t tid = CurrentThread();
+  const uint32_t helpers = s_helpers_changes.load(std::memory_order_acquire);
+  if (!requested_ || tid != tid_ || target_ns != target_ns_ || helpers != helpers_seen_) {
+    // Requested once per set of threads and target, also when refused, so an
+    // unsupported device does not repeat the binder call on every frame.
+    std::vector<int32_t> threads{tid};
+    {
+      std::lock_guard lock(s_helpers_mutex);
+      threads.insert(threads.end(), s_helpers.begin(), s_helpers.end());
+    }
+    UpdateSessionThreads(threads.data(), threads.size(), target_ns);
+    helpers_seen_ = helpers;
     requested_ = true;
     tid_ = tid;
     target_ns_ = target_ns;

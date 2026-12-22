@@ -2,6 +2,9 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
+#ifdef ANDROID
+#include "../../../../core-common/android_adpf.h"
+#endif
 #include "common/microprofile.h"
 #include "common/settings.h"
 #include "common/thread.h"
@@ -325,6 +328,9 @@ void PresentWindow::WaitPresent() {
 
 void PresentWindow::PresentThread(std::stop_token token) {
     Common::SetCurrentThreadName("VulkanPresent");
+#ifdef ANDROID
+    emucored::adpf::HelperThread hint;
+#endif
     while (!token.stop_requested()) {
         std::unique_lock lock{queue_mutex};
 

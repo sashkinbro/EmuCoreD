@@ -76,7 +76,23 @@ void Shutdown();
 bool HasSession();
 
 /**
- * Hint session for a core whose whole frame runs on one loop thread (DS, 3DS).
+ * Lives on the stack of a thread that does a part of every frame (a software
+ * renderer, a Vulkan submit or present thread): the loop's session covers it
+ * from the next frame on, so the scheduler does not park it on a small core.
+ */
+class HelperThread {
+ public:
+  HelperThread();
+  ~HelperThread();
+  HelperThread(const HelperThread&) = delete;
+  HelperThread& operator=(const HelperThread&) = delete;
+
+ private:
+  int32_t tid_;
+};
+
+/**
+ * Hint session for a core whose frame is paced by one loop thread (DS, 3DS).
  * Not thread-safe: every call must come from that loop thread.
  */
 class LoopThreadHint {
@@ -100,6 +116,7 @@ class LoopThreadHint {
   bool requested_ = false;
   int32_t tid_ = 0;
   int64_t target_ns_ = 0;
+  uint32_t helpers_seen_ = 0;
 };
 
 }  // namespace emucored::adpf
