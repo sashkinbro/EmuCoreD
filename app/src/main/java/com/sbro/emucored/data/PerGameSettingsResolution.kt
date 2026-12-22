@@ -98,6 +98,24 @@ internal fun PerGameSettings.resolveAgainst(defaultProfile: PerGameSettings): Pe
             "audioMinimalOutputLatency",
             audioMinimalOutputLatency,
             defaultProfile.audioMinimalOutputLatency
-        )
+        ),
+        shaderChainOverrideEnabled = pick(
+            "shaderChainOverrideEnabled",
+            shaderChainOverrideEnabled,
+            defaultProfile.shaderChainOverrideEnabled
+        ),
+        shaderChainPreset = pick("shaderChainPreset", shaderChainPreset, defaultProfile.shaderChainPreset),
+        touchControlVisualStyle = pick(
+            "touchControlVisualStyle",
+            touchControlVisualStyle,
+            defaultProfile.touchControlVisualStyle
+        ),
+        touchControlPressEffect = pick(
+            "touchControlPressEffect",
+            touchControlPressEffect,
+            defaultProfile.touchControlPressEffect
+        ),
+        touchControlsLayout = pick("touchControlsLayout", touchControlsLayout, defaultProfile.touchControlsLayout),
+        customTouchControls = pick("customTouchControls", customTouchControls, defaultProfile.customTouchControls)
     )
 }

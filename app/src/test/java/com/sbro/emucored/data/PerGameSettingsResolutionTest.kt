@@ -18,6 +18,37 @@ class PerGameSettingsResolutionTest {
         }
     }
 
+    @Test fun gamepadButtonsShaderAndButtonLookSurviveTheManager() {
+        val defaults = PerGameSettings(gameKey = "game.3ds", gameTitle = "Game")
+        val bindings = mapOf(0 to mapOf("l2" to 104, "r2" to 105))
+        val stored = defaults.copy(
+            gamepadBindingsByPad = bindings,
+            shaderChainOverrideEnabled = true,
+            shaderChainPreset = "crt.slangp",
+            touchControlVisualStyle = TouchControlVisualStyle.entries.last(),
+            touchControlPressEffect = TouchControlPressEffect.entries.last(),
+            touchControlsLayout = TouchControlsLayoutProfile(stickScale = 120)
+        ).toJson().toPerGameSettings()
+        val savedAgain = stored.resolveAgainst(defaults).copy(showFps = true, providedKeys = null)
+            .toJson().toPerGameSettings()
+        assertTrue(savedAgain.showFps)
+        assertEquals(bindings, savedAgain.gamepadBindingsByPad)
+        assertEquals(true, savedAgain.shaderChainOverrideEnabled)
+        assertEquals("crt.slangp", savedAgain.shaderChainPreset)
+        assertEquals(stored.touchControlVisualStyle, savedAgain.touchControlVisualStyle)
+        assertEquals(stored.touchControlPressEffect, savedAgain.touchControlPressEffect)
+        assertEquals(120, savedAgain.touchControlsLayout?.stickScale)
+    }
+
+    /** A field left out there reads as the default, and the next change of any other setting erases it. */
+    @Test fun everyFieldOfAProfileIsReadBack() {
+        val names = PerGameSettings::class.java.declaredFields
+            .filterNot { it.isSynthetic || java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { it.name }
+        val source = java.io.File("src/main/java/com/sbro/emucored/data/PerGameSettingsResolution.kt").readText()
+        // The repository stamps the time itself on every save.
+        assertEquals(emptyList<String>(), names.filter { it != "updatedAt" && !Regex("\\b$it = ").containsMatchIn(source) })
+    }
+
     @Test fun managerEditRetainsLegacySwapAndKeepsMissingChoiceInherited() {
         val defaults = PerGameSettings(gameKey = "game.3ds", gameTitle = "Game")
         val legacy = defaults.copy(coreOptions = mapOf("swap_screen" to "true"), providedKeys = setOf("coreOptions"))
