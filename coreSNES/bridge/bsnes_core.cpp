@@ -2,19 +2,44 @@
 // Retain the pinned upstream frontend-independent ABI, with an explicit loaded
 // acknowledgement: retro_load_game alone does not report a failed core load.
 #include "target-libretro/libretro.cpp"
+#include <vector>
+
+extern "C" void emucored_bsnes_write_save(const char* path, const void* data, size_t size);
+
+// Upstream truncates a save and then writes it byte by byte: a kill in between loses it.
+// Collect the whole file and hand it over for an atomic write when the emulator closes it.
+struct SaveFile : vfs::file {
+    explicit SaveFile(string location) : path(location) {}
+    ~SaveFile() { if (!bytes.empty()) emucored_bsnes_write_save(path.data(), bytes.data(), bytes.size()); }
+    auto size() const -> uintmax override { return bytes.size(); }
+    auto offset() const -> uintmax override { return position; }
+    auto seek(intmax offset, index mode) -> void override {
+        position = mode == index::absolute ? uintmax(offset) : position + offset;
+    }
+    auto read() -> uint8_t override { return position < bytes.size() ? bytes[position++] : 0; }
+    auto write(uint8_t data) -> void override {
+        if (position >= bytes.size()) bytes.resize(position + 1);
+        bytes[position++] = data;
+    }
+    string path;
+    std::vector<uint8_t> bytes;
+    uintmax position = 0;
+};
 
 struct EmuCoreProgram : Program {
     auto open(uint id, string name, vfs::file::mode mode, bool required) -> shared_pointer<vfs::file> override {
-        if (id == ::SuperFamicom::ID::SuperFamicom && (name == "time.rtc" || name.endsWith(".data.ram"))) {
+        if (id == ::SuperFamicom::ID::SuperFamicom && (name == "save.ram" || name == "time.rtc" || name.endsWith(".data.ram"))) {
             string save_path;
             auto suffix = Location::suffix(base_name);
             auto base = Location::base(base_name.transform("\\", "/"));
-            const string ext = (name == "time.rtc") ? string(".rtc") : string(".", name);
+            const string ext = name == "save.ram" ? string(".srm") :
+                name == "time.rtc" ? string(".rtc") : string(".", name);
             const char *save = nullptr;
             if (environ_cb && environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &save) && save)
                 save_path = { string(save).transform("\\", "/"), "/", base.trimRight(suffix, 1L), ext };
             else
                 save_path = { base_name.trimRight(suffix, 1L), ext };
+            if (mode == vfs::file::mode::write) return shared_pointer<vfs::file>{new SaveFile(save_path)};
             return vfs::fs::file::open(save_path, mode);
         }
         return Program::open(id, name, mode, required);
@@ -51,6 +76,10 @@ extern "C" void emucored_bsnes_save_sram() {
     if (emulator && emulator->loaded() && program) {
         program->save();
     }
+}
+// The mode in use after a game is loaded: a few games need the accurate one whatever is selected.
+extern "C" bool emucored_bsnes_fast_mode(const char* name) {
+    return emulator && emulator->configuration(name) == "true";
 }
 extern "C" bool emucored_bsnes_valid_cheat(const char* code) {
     string decoded(code); return decodeSNES(decoded);

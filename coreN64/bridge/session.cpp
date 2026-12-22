@@ -9,6 +9,9 @@
 #include <memory>
 #include <mutex>
 
+// The loader reports success even when the state was rejected; this is the core's own result.
+extern "C" int retro_savestate_result;
+
 namespace {
 struct Session {
     AndroidOutput audio;
@@ -30,6 +33,8 @@ struct Session {
     uint16_t buttons[4]{};
     int16_t axes[4][2][2]{};
     bool initialized = false, loaded = false, context_ready = false, options_changed = false;
+    bool battery_ready = false;  // the save on disk was read, so it may be replaced
+    bool started = false;        // states work only after the first frame
     double aspect = 4.0 / 3.0;
 
     EGLSurface currentSurface() const { return window_surface == EGL_NO_SURFACE ? pbuffer : window_surface; }
@@ -99,6 +104,7 @@ struct Session {
         if (window_surface != EGL_NO_SURFACE) eglDestroySurface(display, window_surface);
         if (window) ANativeWindow_release(window);
         window_surface = EGL_NO_SURFACE; window = nullptr;
+        audio.frameRateHint.forget();
         if (surface) {
             window = ANativeWindow_fromSurface(env, surface);
             if (window) {
@@ -115,7 +121,9 @@ struct Session {
         if (makeCurrent()) eglSwapInterval(display, 0);
     }
     void present(unsigned frameWidth, unsigned frameHeight) {
-        if (window_surface == EGL_NO_SURFACE || !makeCurrent()) return;
+        if (window_surface == EGL_NO_SURFACE || !audio.presentDue() || !makeCurrent()) return;
+        audio.guestRate = av.timing.fps;
+        audio.syncFrameRate(window);
         EGLint screen_width = 0, screen_height = 0;
         eglQuerySurface(display, window_surface, EGL_WIDTH, &screen_width);
         eglQuerySurface(display, window_surface, EGL_HEIGHT, &screen_height);
@@ -151,11 +159,11 @@ struct Session {
         if (scissor_was_enabled) glEnable(GL_SCISSOR_TEST);
     }
     void flushSave() {
-        if (!loaded) return;
+        if (!loaded || !battery_ready) return;
         void* ram = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
         const size_t size = retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
         if (ram && size && size <= 16 * 1024 * 1024)
-            writeBytesIfChanged(directory + "/battery.srm", ram, size, save_hash, save_size);
+            writeBytesIfChanged(directory + "/battery.srm", ram, size, save_hash, save_size, !audio.paused);
     }
     void close() {
         audio.pause(true);
@@ -185,6 +193,7 @@ Session* active = nullptr;
 std::mutex ownership;
 
 bool applyOption(Session& session, const std::string& key, const std::string& value, bool boot) {
+    if (session.audio.setOutputOption(key, value)) return true;
     if (key == "audio_enabled" && (value == "true" || value == "false")) {
         session.audio.muted = value == "false"; return true;
     }
@@ -306,6 +315,8 @@ JNI(jlong) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeCreate(JNIEnv* en
     session->path = utf(env, path); session->directory = utf(env, directory);
     // The frontend's button assignments use the independent C-button layout.
     session->options["mupen64plus-alt-map"] = "True";
+    // The app applies its own adjustable dead zone; the core's 15% came on top of it.
+    session->options["mupen64plus-astick-deadzone"] = "0";
     session->options["mupen64plus-EnableShadersStorage"] = "True";
     session->options["mupen64plus-HybridFilter"] = "False";
     if (!keys || !values || env->GetArrayLength(keys) != env->GetArrayLength(values)) return 0;
@@ -335,13 +346,18 @@ JNI(jlong) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeCreate(JNIEnv* en
     session->height = std::clamp<int>(session->av.geometry.base_height, 1, 4096);
     if (!session->initializeFramebuffer()) { session->close(); active = nullptr; return 0; }
     session->hw.context_reset(); session->context_ready = true;
-    auto battery = readBytes(session->directory + "/battery.srm");
+    const auto battery_path = session->directory + "/battery.srm";
+    auto battery = readBytes(battery_path);
     auto* ram = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
     const size_t ram_size = retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
     if (ram && battery.size() == ram_size) {
         std::memcpy(ram, battery.data(), ram_size);
         session->save_hash = hashBytes(battery.data(), ram_size);
         session->save_size = ram_size;
+        session->battery_ready = true;
+    } else {
+        // Damaged or from another emulator: keep it, or the first flush would replace it.
+        session->battery_ready = access(battery_path.c_str(), F_OK) != 0 || setAside(battery_path, "bad");
     }
     const int rate = static_cast<int>(session->av.timing.sample_rate);
     if (rate < 8000 || rate > 192000) {
@@ -360,7 +376,7 @@ JNI(void) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeDestroy(JNIEnv*, j
 JNI(jboolean) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeFrame(JNIEnv*, jobject, jlong handle) {
     auto* session = reinterpret_cast<Session*>(handle);
     if (!session || session != active || !session->makeCurrent()) return false;
-    retro_run(); return true;
+    retro_run(); session->started = true; return true;
 }
 JNI(jdouble) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeRate(JNIEnv*, jobject, jlong handle) {
     auto* session = reinterpret_cast<Session*>(handle);
@@ -376,7 +392,9 @@ JNI(void) Java_com_sbro_emucored_core_n64_Mupen64Native_nativePause(JNIEnv*, job
 }
 JNI(void) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeButton(JNIEnv*, jobject, jlong handle, jint player, jint button, jboolean pressed) {
     auto* session = reinterpret_cast<Session*>(handle);
-    constexpr int mapping[] = {0, 1, 9, 8, 3, -1, 2, 13, 12, 11, 4, 5, 6, 7, 12};
+    // EngineButton order. The N64 has no Select, so it gives gamepads the C-left button (10),
+    // the only one that could not be assigned; R2 is C-right (11).
+    constexpr int mapping[] = {0, 1, 9, 8, 3, 10, 2, 13, 12, 11, 4, 5, 6, 7, 12};
     if (!session || session != active || player < 0 || player >= 4 || button < 0 || button >= 15 || mapping[button] < 0) return;
     const uint16_t bit = 1u << mapping[button];
     if (pressed) session->buttons[player] |= bit; else session->buttons[player] &= ~bit;
@@ -392,6 +410,13 @@ JNI(jboolean) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeStateFile(JNIE
     auto* session = reinterpret_cast<Session*>(handle);
     if (!session || session != active || !session->makeCurrent()) return false;
     const auto file = utf(env, path);
+    if (!session->started) {
+        const bool muted = session->audio.muted;
+        session->audio.muted = true;
+        retro_run();
+        session->audio.muted = muted;
+        session->started = true;
+    }
     if (save) {
         const size_t size = retro_serialize_size();
         if (!size || size > 64 * 1024 * 1024) return false;
@@ -406,7 +431,7 @@ JNI(jboolean) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeStateFile(JNIE
         previous.resize(size);
         if (!retro_serialize(previous.data(), previous.size())) previous.clear();
     }
-    if (retro_unserialize(state.data(), state.size())) {
+    if (retro_unserialize(state.data(), state.size()) && retro_savestate_result) {
         session->audio.flushAudio();
         return true;
     }

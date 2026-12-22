@@ -4,6 +4,7 @@ import com.sbro.emucored.core.platform.session.OwnedCoreThread
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -55,18 +56,26 @@ class OwnedCoreThreadTest {
 
     @Test(timeout = 5_000) fun inputPostedWhileWaitingReachesTheVeryNextFrame() = runBlocking {
         val pressed = AtomicBoolean()
-        val seen = CopyOnWriteArrayList<Boolean>()
+        val seen = CopyOnWriteArrayList<Pair<Long, Boolean>>()
+        val postedAt = AtomicLong()
         lateinit var worker: OwnedCoreThread
         worker = OwnedCoreThread("input-before-frame", {
-            seen += pressed.get()
+            val now = System.nanoTime()
+            seen += now to pressed.get()
             // Arrives from another thread during the park that ends right before the next frame.
-            if (seen.size == 1) thread { Thread.sleep(3); worker.post { pressed.set(true) } }
+            // Spins, because a sleep may take 15 ms more than asked.
+            if (seen.size == 1) thread {
+                while (System.nanoTime() - now < 49_000_000L) Thread.onSpinWait()
+                worker.post { pressed.set(true) }
+                postedAt.set(System.nanoTime())
+            }
             true
-        }, { 100.0 }, {})
+        }, { 20.0 }, {})
         try {
             assertTrue(worker.start({ true }, false))
-            withTimeout(2_000) { while (seen.size < 2) delay(2) }
-            assertEquals(listOf(false, true), seen.take(2))
+            withTimeout(2_000) { while (seen.size < 4) delay(2) }
+            // A busy machine may post later than planned; the next frame has to see it all the same.
+            assertTrue(seen.first { it.first > postedAt.get() }.second)
         } finally { worker.stop() }
     }
 

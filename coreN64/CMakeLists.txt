@@ -16,6 +16,13 @@ execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${CMAKE_CURRENT_SO
 if(NOT revision_result EQUAL 0 OR NOT core_revision MATCHES "^[0-9a-f]+$")
     message(FATAL_ERROR "Cannot identify the Mupen64Plus-Next source revision")
 endif()
+execute_process(COMMAND git rev-parse --absolute-git-dir WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mupen64plus"
+    OUTPUT_VARIABLE core_git_dir OUTPUT_STRIP_TRAILING_WHITESPACE)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${core_git_dir}/HEAD")
+# Neither renderer can be selected in the app.
+set(n64_features "HAVE_PARALLEL_RDP=0" "HAVE_THR_AL=0")
+# ndk-build does not rebuild objects when only the flags change, so they are part of the folder name.
+string(SHA256 core_revision "${core_revision} ${n64_features}")
 string(SUBSTRING "${core_revision}" 0 8 core_revision)
 # NDK's Windows make can crash while traversing the much longer AGP paths.
 # Keep each build type isolated while using short output paths on all hosts.
@@ -63,6 +70,7 @@ add_custom_command(OUTPUT "${core_output}"
         "${n64_cflags}"
         "${n64_cppflags}"
         ${n64_diagnostics_args}
+        ${n64_features}
         "GLES3=1" "NDK_DEBUG=0" -j4
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mupen64plus"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt" "${CMAKE_CURRENT_SOURCE_DIR}/Android.mk" "${CMAKE_CURRENT_SOURCE_DIR}/Application.mk" "${CMAKE_CURRENT_SOURCE_DIR}/gen_offsets.cmake" ${n64_diagnostics_deps}

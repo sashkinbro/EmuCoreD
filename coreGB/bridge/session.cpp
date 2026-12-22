@@ -23,12 +23,12 @@ struct Session {
     }
   }
   void flushSave() {
-    if (gb && batteryReady && GB_get_battery_dirty(gb)) {
+    if (gb && batteryReady && (GB_get_battery_dirty(gb) || SaveWriter::get().hasFailed(battery))) {
       int n = GB_save_battery_size(gb);
       if (n > 0) {
         std::vector<uint8_t> b(n);
         if (!GB_save_battery_to_buffer(gb, b.data(), b.size()) &&
-            writeBytesIfChanged(battery, b.data(), b.size(), batteryHash, batterySize)) {
+            writeBytesIfChanged(battery, b.data(), b.size(), batteryHash, batterySize, !output.paused)) {
           GB_clear_battery_dirty(gb);
         }
       }
@@ -151,6 +151,28 @@ static bool loadValidatedBattery(Session *s) {
   }
   return true;
 }
+// A save from another emulator or another revision of the game must neither block the launch
+// nor be overwritten. The original is kept next to it, and everything SameBoy can read from it
+// (always the cartridge RAM, often the clock) is saved again in the canonical format.
+static bool adoptForeignBattery(Session *s) {
+  const auto bytes = readBytes(s->battery);
+  if (!setAside(s->battery, "incompatible"))
+    return false;
+  s->batteryHash = 0;
+  s->batterySize = 0;
+  if (bytes.empty())
+    return true;
+  GB_load_battery_from_buffer(s->gb, bytes.data(), bytes.size());
+  const int size = GB_save_battery_size(s->gb);
+  if (size > 0) {
+    std::vector<uint8_t> converted(size);
+    if (GB_save_battery_to_buffer(s->gb, converted.data(), converted.size()) ||
+        !writeBytesIfChanged(s->battery, converted.data(), converted.size(), s->batteryHash, s->batterySize))
+      return false;
+  }
+  GB_clear_battery_dirty(s->gb);
+  return true;
+}
 static uint32_t rgb(GB_gameboy_t *, uint8_t r, uint8_t g, uint8_t b) {
   return 0xff000000u | r | (g << 8) | (b << 16);
 }
@@ -178,6 +200,7 @@ static Session *createSession(const std::string &path,
     return 0;
   auto *s = new Session;
   s->battery = battery;
+  s->output.guestRate = 59.72750057;
   s->rom = hashBytes(bytes.data(), bytes.size());
   bool cgb = platform == "GBC";
   s->gb = GB_init(GB_alloc(), cgb ? GB_MODEL_CGB_E : GB_MODEL_DMG_B);
@@ -197,7 +220,7 @@ static Session *createSession(const std::string &path,
   GB_set_turbo_mode(s->gb, true, true);
   GB_set_sample_rate(s->gb, 48000);
   GB_apu_set_sample_callback(s->gb, sample);
-  if (!loadValidatedBattery(s)) {
+  if (!loadValidatedBattery(s) && !adoptForeignBattery(s)) {
     delete s;
     return 0;
   }
@@ -315,6 +338,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
   if (!s || !s->gb)
     return false;
   auto k = utf(e, key), v = utf(e, value);
+  if (s->output.setOutputOption(k, v)) return true;
   if (k == "aspect_ratio") return s->output.setAspectOption(v);
   if (k == "audio_enabled" && (v == "true" || v == "false")) {
     s->output.muted = v == "false";

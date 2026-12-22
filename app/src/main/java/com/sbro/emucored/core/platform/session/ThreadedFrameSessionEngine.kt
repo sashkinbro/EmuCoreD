@@ -100,6 +100,8 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
     final override fun setSpeed(multiplier: Float): Boolean {
         if (!multiplier.isFinite() || multiplier !in 0.25f..4f) return false
         worker.speed = multiplier
+        // The output plays the sound at the new speed and draws no more than the display shows.
+        worker.post { if (nativeHandle != 0L) { val _ = nativeApplyOption(nativeHandle, "output_speed", multiplier.toString()) } }
         return true
     }
     final override suspend fun saveState(target: File): Boolean = worker.call(false) { nativeState(nativeHandle, target, true) }

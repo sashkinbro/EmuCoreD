@@ -58,3 +58,21 @@ if(EMUCORED_BUILD_CORE_TESTS AND NOT EMUCORED_DIAGNOSTICS AND UNIX)
     target_compile_definitions(emucored_diagnostics_contract PRIVATE TEST_MGBA=1)
     target_link_libraries(emucored_diagnostics_contract PRIVATE emucored_gba_core)
 endif()
+
+# mCheatListAppend may move the list, and mGBA then reads the unfinished cheat through the old
+# pointer (fixed upstream in c20f0b5d4). Look it up again after the append instead.
+file(READ "${CMAKE_CURRENT_LIST_DIR}/mgba/src/gba/cheats/codebreaker.c" source)
+emucored_replace_checked(source "cheat->address = incompleteCheat->address + 2;"
+    "cheat->address = mCheatListGetPointer(&cheats->d.list, mCheatListSize(&cheats->d.list) - 2)->address + 2;")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDCodebreaker.c" "${source}")
+emucored_use_source(emucored_mgba "${CMAKE_CURRENT_LIST_DIR}/mgba/src/gba/cheats/codebreaker.c"
+    "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDCodebreaker.c")
+file(READ "${CMAKE_CURRENT_LIST_DIR}/mgba/src/gba/cheats/gameshark.c" source)
+emucored_replace_checked(source "cheat->operand = incompleteCheat->operand;"
+    "cheat->operand = mCheatListGetPointer(&cheats->d.list, cheats->incompleteCheat)->operand;")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDGameshark.c" "${source}")
+emucored_use_source(emucored_mgba "${CMAKE_CURRENT_LIST_DIR}/mgba/src/gba/cheats/gameshark.c"
+    "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDGameshark.c")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_LIST_DIR}/mgba/src/gba/cheats/codebreaker.c"
+    "${CMAKE_CURRENT_LIST_DIR}/mgba/src/gba/cheats/gameshark.c")

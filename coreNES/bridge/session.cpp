@@ -11,10 +11,22 @@
 #include "api/NstApiVideo.hpp"
 #include "NstMachine.hpp"
 #include "NstImage.hpp"
+#include "NstFds.hpp"
 #include <atomic>
 #include <sstream>
 using namespace Nes::Api;
 static std::atomic<bool> occupied{false};
+// Nestopia writes a changed disk only when the game is unloaded, and Android kills background
+// apps without that. Its disk image is private, and an explicit instantiation may name a private
+// member, so the pinned engine stays unmodified.
+template <auto Member> struct DiskAccess {
+  friend void saveDisk(const Nes::Core::Fds &fds) {
+    const auto &disks = fds.*Member;
+    if (!disks.writeProtected) disks.sides.Save();
+  }
+};
+void saveDisk(const Nes::Core::Fds &fds);
+template struct DiskAccess<&Nes::Core::Fds::disks>;
 struct Session {
   AndroidOutput output;
   Session() { output.defaultAspect = 4.0 / 3; }
@@ -56,7 +68,7 @@ static void NST_CALLBACK files(void *data, User::File &f) {
       auto bytes = patch.str();
       if (!bytes.empty())
         writeBytesIfChanged(s->diskPatch, bytes.data(), bytes.size(),
-                            s->diskPatchHash, s->diskPatchSize);
+                            s->diskPatchHash, s->diskPatchSize, !s->output.paused);
     }
     break;
   }
@@ -75,7 +87,7 @@ static void NST_CALLBACK files(void *data, User::File &f) {
     const void *p = nullptr;
     Nes::ulong n = 0;
     if (NES_SUCCEEDED(f.GetContent(p, n)) && p && n)
-      writeBytesIfChanged(s->battery, p, n, s->batteryHash, s->batterySize);
+      writeBytesIfChanged(s->battery, p, n, s->batteryHash, s->batterySize, !s->output.paused);
     break;
   }
   default:
@@ -136,7 +148,14 @@ static Session *createSession(const std::string &path,
   }
   std::ifstream file(path, std::ios::binary);
   Machine machine(s->emulator);
-  if (NES_FAILED(machine.Load(file, Machine::FAVORED_NES_NTSC)) || s->diskPatchInvalid) {
+  const bool failed = NES_FAILED(machine.Load(file, Machine::FAVORED_NES_NTSC));
+  if (s->diskPatchInvalid) {
+    // A damaged disk save must not make the game unplayable: keep it aside and start clean.
+    const bool aside = setAside(s->diskPatch, "bad");
+    delete s;
+    return aside ? createSession(path, battery, platform, audio, firmware) : 0;
+  }
+  if (failed) {
     delete s;
     return 0;
   }
@@ -164,6 +183,7 @@ static Session *createSession(const std::string &path,
     delete s;
     return 0;
   }
+  s->output.guestRate = machine.GetMode() == Machine::PAL ? 50.0069789 : 60.0988139;
   if (audio)
     s->output.initAudio(48000, 2);
   return s;
@@ -187,6 +207,10 @@ extern "C" JNIEXPORT void JNICALL JNI(nativeFlushBattery)(JNIEnv *, jobject,
   Nes::Core::Machine &machine = s->emulator;
   if (!machine.image)
     return;
+  if (Machine(s->emulator).Is(Machine::DISK)) {
+    saveDisk(*static_cast<const Nes::Core::Fds *>(machine.image));
+    return;
+  }
   const Nes::uint regions = machine.image->NumMemoryRegions();
   std::vector<uint8_t> combined;
   const void *singleData = nullptr;
@@ -209,10 +233,10 @@ extern "C" JNIEXPORT void JNICALL JNI(nativeFlushBattery)(JNIEnv *, jobject,
   }
   if (!combined.empty()) {
     writeBytesIfChanged(s->battery, combined.data(), combined.size(),
-                        s->batteryHash, s->batterySize);
+                        s->batteryHash, s->batterySize, !s->output.paused);
   } else if (singleData && singleSize > 0) {
     writeBytesIfChanged(s->battery, singleData, singleSize,
-                        s->batteryHash, s->batterySize);
+                        s->batteryHash, s->batterySize, !s->output.paused);
   }
 }
 extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
@@ -356,6 +380,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
   if (!s || !s->loaded)
     return false;
   auto k = utf(e, key), v = utf(e, value);
+  if (s->output.setOutputOption(k, v)) return true;
   if (k == "aspect_ratio") return s->output.setAspectOption(v);
   if (k == "fds_disk_side" || k == "fds_ejected") return applyDiskOption(s, k, v);
   if (k == "audio_enabled" && (v == "true" || v == "false")) {

@@ -45,7 +45,7 @@ struct Session {
         std::vector<uint8_t> data(n);
         saveFile->seek(saveFile, 0, SEEK_SET);
         if (saveFile->read(saveFile, data.data(), n) == n)
-          writeBytesIfChanged(battery, data.data(), n, saveHash, saveSize);
+          writeBytesIfChanged(battery, data.data(), n, saveHash, saveSize, !output.paused);
       }
     }
   }
@@ -88,6 +88,7 @@ static Session *createSession(const std::string &path,
     return 0;
   auto *s = new Session;
   s->battery = battery;
+  s->output.guestRate = 59.72750057;
   s->rom = hashBytes(bytes.data(), bytes.size());
   s->core = GBACoreCreate();
   if (!s->core || !s->core->init(s->core)) {
@@ -295,6 +296,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
   if (!s || !s->core)
     return false;
   auto k = utf(e, key), v = utf(e, value);
+  if (s->output.setOutputOption(k, v)) return true;
   if (k == "aspect_ratio") return s->output.setAspectOption(v);
   if (k == "audio_enabled" && (v == "true" || v == "false")) {
     s->output.muted = v == "false";

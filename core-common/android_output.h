@@ -6,15 +6,100 @@
 #include <algorithm>
 #include <android/native_window_jni.h>
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <cstdlib>
 #include <cstring>
 #include <dlfcn.h>
 #include <fstream>
 #include <jni.h>
+#include <map>
+#include <mutex>
+#include <set>
 #include <string>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 #include "display_geometry.h"
+#include "frame_rate_hint.h"
+static bool writeBytes(const std::string &path, const void *bytes, size_t size);
+// Writes battery saves off the frame thread: fsync can take 100 ms, which skips frames
+// and breaks the sound. Every AndroidOutput waits for it before it goes away.
+class SaveWriter {
+public:
+  static SaveWriter &get() {
+    static auto *writer = new SaveWriter; // never destroyed: its thread lives as long as the process
+    return *writer;
+  }
+  void submit(const std::string &path, const void *bytes, size_t size) {
+    auto *data = static_cast<const uint8_t *>(bytes);
+    std::lock_guard<std::mutex> lock(mutex);
+    pending[path].assign(data, data + size); // a newer save replaces a waiting one
+    if (!started) {
+      started = true;
+      std::thread([this] { run(); }).detach();
+    }
+    changed.notify_all();
+  }
+  void drain() {
+    std::unique_lock<std::mutex> lock(mutex);
+    changed.wait(lock, [this] { return pending.empty() && !busy; });
+  }
+  bool hasFailed(const std::string &path) {
+    std::lock_guard<std::mutex> lock(mutex);
+    return failed.count(path) != 0;
+  }
+  bool takeFailure(const std::string &path) {
+    std::lock_guard<std::mutex> lock(mutex);
+    return failed.erase(path) != 0;
+  }
+
+private:
+  void run() {
+    std::unique_lock<std::mutex> lock(mutex);
+    for (;;) {
+      changed.wait(lock, [this] { return !pending.empty(); });
+      auto next = pending.extract(pending.begin());
+      busy = true;
+      lock.unlock();
+      const bool ok = writeBytes(next.key(), next.mapped().data(), next.mapped().size());
+      lock.lock();
+      if (!ok) failed.insert(next.key());
+      busy = false;
+      changed.notify_all();
+    }
+  }
+  std::mutex mutex;
+  std::condition_variable changed;
+  std::map<std::string, std::vector<uint8_t>> pending;
+  std::set<std::string> failed;
+  bool busy = false, started = false;
+};
 struct AndroidOutput {
+  using Clock = std::chrono::steady_clock;
+  static constexpr auto retryDelay = std::chrono::seconds(1);
+  Clock::time_point nextAudioAttempt{}, nextGraphicsAttempt{}, lastPresent{};
+  double guestRate = 0, speed = 1; // frames per second of the console, and fast forward
+  bool paused = false;
+  emucored::WindowFrameRate frameRateHint;
+  /** Options of this output rather than of a core: sent by the app when the speed changes. */
+  bool setOutputOption(const std::string &key, const std::string &value) {
+    if (key != "output_speed") return false;
+    const double parsed = std::strtod(value.c_str(), nullptr);
+    if (!(parsed >= 0.1 && parsed <= 8)) return false;
+    speed = parsed;
+    return true;
+  }
+  void syncFrameRate(ANativeWindow *target) {
+    frameRateHint.sync(target, speed == 1 ? guestRate : 0);
+  }
+  /** Fast forward makes more frames than the display can show; drawing them all only wastes power. */
+  bool presentDue() {
+    const auto now = Clock::now();
+    if (speed > 1 && now - lastPresent < std::chrono::milliseconds(8)) return false;
+    lastPresent = now;
+    return true;
+  }
   ANativeWindow *window = nullptr;
   AAudioStream *audio = nullptr;
   EGLDisplay display = EGL_NO_DISPLAY;
@@ -89,6 +174,7 @@ struct AndroidOutput {
   }
 
   ~AndroidOutput() {
+    SaveWriter::get().drain();
     detach();
     if (audio)
       AAudioStream_close(audio);
@@ -130,6 +216,8 @@ struct AndroidOutput {
     if (window)
       ANativeWindow_release(window);
     window = nullptr;
+    frameRateHint.forget();
+    nextGraphicsAttempt = {};
   }
   void attach(JNIEnv *e, jobject s) {
     ANativeWindow *next = s ? ANativeWindow_fromSurface(e, s) : nullptr;
@@ -224,10 +312,11 @@ struct AndroidOutput {
   void audioWrite(const int16_t *data, int frames) {
     if (!data || frames <= 0)
       return;
-    if (!audio) {
-      if (!initAudio(audioRate, audioChannels)) return;
-    }
-    if (AAudioStream_getState(audio) == AAUDIO_STREAM_STATE_DISCONNECTED) {
+    if (!audio || AAudioStream_getState(audio) == AAUDIO_STREAM_STATE_DISCONNECTED) {
+      // Opening a stream is a call to the audio server; do not repeat it on every frame.
+      const auto now = Clock::now();
+      if (now < nextAudioAttempt) return;
+      nextAudioAttempt = now + retryDelay;
       if (!initAudio(audioRate, audioChannels)) return;
     }
     if (muted)
@@ -256,7 +345,9 @@ struct AndroidOutput {
     const double fillError =
         (static_cast<double>(queued) - targetFill) / std::max<double>(1.0, outRate * 0.1);
     const double skew = std::clamp(1.0 + fillError * 0.005, 0.995, 1.005);
-    const double step = (static_cast<double>(inRate) / static_cast<double>(outRate)) * skew;
+    // At other speeds the pitch changes with the speed. Before, the surplus was cut out of the
+    // stream in whole frames, which sounded chopped.
+    const double step = (static_cast<double>(inRate) / static_cast<double>(outRate)) * skew * speed;
     const uint32_t room = std::min(audioCapacity - queued, maxQueue - queued);
     uint32_t outCount = 0;
     while (resamplePhase < static_cast<double>(frames) && outCount < room) {
@@ -285,6 +376,7 @@ struct AndroidOutput {
       audioWritten.store(w + outCount, std::memory_order_release);
   }
   void pause(bool p) {
+    paused = p;
     if (!audio) return;
     const aaudio_stream_state_t state = AAudioStream_getState(audio);
     if (p) {
@@ -298,6 +390,17 @@ struct AndroidOutput {
     } else {
       if (state != AAUDIO_STREAM_STATE_STARTED && state != AAUDIO_STREAM_STATE_STARTING &&
           state != AAUDIO_STREAM_STATE_DISCONNECTED && state != AAUDIO_STREAM_STATE_CLOSED) {
+        // The queue was flushed on pause: start with the same short silence as a new stream,
+        // or the first frames run dry and crackle.
+        const uint32_t w = audioWritten.load(std::memory_order_relaxed);
+        const uint32_t queued = w - audioRead.load(std::memory_order_acquire);
+        const uint32_t prefill = std::min<uint32_t>(audioRate / 50, audioCapacity / 4);
+        if (queued + prefill < audioCapacity) {
+          for (uint32_t i = 0; i < prefill; i++)
+            for (int c = 0; c < audioChannels; c++)
+              audioQueue[((w + i) % audioCapacity) * audioChannels + c] = 0;
+          audioWritten.store(w + prefill, std::memory_order_release);
+        }
         AAudioStream_requestStart(audio);
       }
     }
@@ -398,8 +501,15 @@ struct AndroidOutput {
   void present(const uint32_t *pixels, int w, int h, bool bgra = false) {
     if (!window || !pixels || w <= 0 || h <= 0)
       return;
-    if (display == EGL_NO_DISPLAY && !initGL())
-      return;
+    if (!presentDue()) return;
+    if (display == EGL_NO_DISPLAY) {
+      if (lastPresent < nextGraphicsAttempt) return;
+      if (!initGL()) {
+        nextGraphicsAttempt = lastPresent + retryDelay;
+        return;
+      }
+    }
+    syncFrameRate(window);
     if (eglGetCurrentContext() != context || eglGetCurrentSurface(EGL_DRAW) != surface) {
       if (!eglMakeCurrent(display, surface, surface, context)) {
         resetGraphics();
@@ -470,20 +580,29 @@ static std::vector<uint8_t> readBytes(const std::string &path) {
     return {};
   return b;
 }
-static bool writeBytes(const std::string &path, const void *bytes,
-                       size_t size) {
+static bool writeParts(const std::string &path, const void *head, size_t headSize,
+                       const void *bytes, size_t size, bool durable) {
   std::string tmp = path + ".tmp";
   FILE *f = fopen(tmp.c_str(), "wb");
   if (!f)
     return false;
-  bool ok = fwrite(bytes, 1, size, f) == size && fflush(f) == 0 &&
-            fsync(fileno(f)) == 0;
+  bool ok = fwrite(head, 1, headSize, f) == headSize && fwrite(bytes, 1, size, f) == size &&
+            fflush(f) == 0 && (!durable || fsync(fileno(f)) == 0);
   ok = fclose(f) == 0 && ok;
   if (ok)
     ok = rename(tmp.c_str(), path.c_str()) == 0;
   if (!ok)
     remove(tmp.c_str());
   return ok;
+}
+static bool writeBytes(const std::string &path, const void *bytes, size_t size) {
+  return writeParts(path, "", 0, bytes, size, true);
+}
+/** Keeps a file that cannot be used, instead of letting the next save overwrite it. */
+static bool setAside(const std::string &path, const char *reason) {
+  const auto now = std::chrono::system_clock::now().time_since_epoch();
+  const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(now).count();
+  return rename(path.c_str(), (path + "." + reason + "-" + std::to_string(seconds)).c_str()) == 0;
 }
 static uint64_t hashBytes(const uint8_t *p, size_t n) {
   uint64_t h = 1469598103934665603ULL;
@@ -493,16 +612,26 @@ static uint64_t hashBytes(const uint8_t *p, size_t n) {
   }
   return h;
 }
+/** With background set the write happens later; a failed one is repeated by the next call. */
 static bool writeBytesIfChanged(const std::string &path, const void *bytes,
                                 size_t size, uint64_t &lastHash,
-                                size_t &lastSize) {
+                                size_t &lastSize, bool background = false) {
   if (!bytes || size == 0)
     return true;
+  if (SaveWriter::get().takeFailure(path)) {
+    lastHash = 0;
+    lastSize = 0;
+  }
   const uint64_t h = hashBytes(static_cast<const uint8_t *>(bytes), size);
   if (size == lastSize && h == lastHash)
     return true;
-  if (!writeBytes(path, bytes, size))
-    return false;
+  if (background) {
+    SaveWriter::get().submit(path, bytes, size);
+  } else {
+    SaveWriter::get().drain(); // an older copy must not land after this one
+    if (!writeBytes(path, bytes, size))
+      return false;
+  }
   lastHash = h;
   lastSize = size;
   return true;
@@ -516,10 +645,8 @@ static bool saveEnvelope(const std::string &p, uint64_t rom,
   h.rom = rom;
   h.size = b.size();
   h.checksum = hashBytes(b.data(), b.size());
-  std::vector<uint8_t> all(sizeof(h) + b.size());
-  memcpy(all.data(), &h, sizeof(h));
-  memcpy(all.data() + sizeof(h), b.data(), b.size());
-  return writeBytes(p, all.data(), all.size());
+  // The app syncs and verifies this staged file on its own thread before it replaces a slot.
+  return writeParts(p, &h, sizeof(h), b.data(), b.size(), false);
 }
 static std::vector<uint8_t> loadEnvelope(const std::string &p, uint64_t rom) {
   auto b = readBytes(p);

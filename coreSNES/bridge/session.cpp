@@ -12,6 +12,7 @@ extern "C" bool emucored_bsnes_loaded();
 extern "C" void emucored_bsnes_save_sram();
 extern "C" bool emucored_bsnes_valid_cheat(const char*);
 extern "C" bool emucored_bsnes_load_game(const char* path);
+extern "C" bool emucored_bsnes_fast_mode(const char* name);
 namespace {
 struct Session {
     AndroidOutput output;
@@ -21,6 +22,10 @@ struct Session {
     std::map<std::string, std::string> options{{"bsnes_ppu_fast","ON"}, {"bsnes_dsp_fast","ON"}, {"bsnes_entropy","Low"}};
     uint16_t buttons[4]{};
     std::vector<uint32_t> rgba;
+    // Values the loaded game needs or was started with; they win over the selected options.
+    std::map<std::string, std::string> fixed;
+    struct SavedFile { uint64_t hash = 0; size_t size = 0; };
+    std::map<std::string, SavedFile> saves;
     bool optionsChanged = true;
 };
 Session* active = nullptr;
@@ -39,6 +44,9 @@ bool environment(unsigned command, void* data) {
         std::string key = variable->key;
         if (key == "bsnes_cpu_sa1_overclock") key = "bsnes_sa1_overclock";
         if (key == "bsnes_cpu_sfx_overclock") key = "bsnes_sfx_overclock";
+        if (auto forced = active->fixed.find(key); forced != active->fixed.end()) {
+            variable->value = forced->second.c_str(); return true;
+        }
         auto found = active->options.find(key);
         if (found == active->options.end()) return false;
         variable->value = found->second.c_str(); return true;
@@ -46,7 +54,7 @@ bool environment(unsigned command, void* data) {
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
         *static_cast<bool*>(data) = active->optionsChanged; active->optionsChanged = false; return true;
     case RETRO_ENVIRONMENT_SET_GEOMETRY: return true;
-    case RETRO_ENVIRONMENT_GET_FASTFORWARDING: *static_cast<bool*>(data) = false; return true;
+    case RETRO_ENVIRONMENT_GET_FASTFORWARDING: *static_cast<bool*>(data) = active->output.speed > 1; return true;
     default: return false;
     }
 }
@@ -69,6 +77,11 @@ void poll() {}
 int16_t input(unsigned player, unsigned device, unsigned, unsigned button) {
     return active && player<4 && device==RETRO_DEVICE_JOYPAD && button<16 && (active->buttons[player]&(1u<<button)) ? 1 : 0;
 }
+}
+extern "C" void emucored_bsnes_write_save(const char* path, const void* data, size_t size) {
+    if (!active) return;
+    auto& saved = active->saves[path];
+    writeBytesIfChanged(path, data, size, saved.hash, saved.size, !active->output.paused);
 }
 #define JNI(name) extern "C" JNIEXPORT name JNICALL
 JNI(jboolean) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeCheats(JNIEnv* env,jobject,jlong handle,jobjectArray formats,jobjectArray codes) {
@@ -109,8 +122,16 @@ JNI(jlong) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeCreate(JNIE
     retro_set_input_poll(poll); retro_set_input_state(input); emucored_bsnes_init();
     const auto source=utf(env,path);
     if(!emucored_bsnes_load_game(source.c_str())) { emucored_bsnes_deinit(); active=nullptr; return 0; }
+    // The PPU type is chosen at power on, and a state is read by the type that is configured:
+    // changing the option during the game would load states into the wrong one.
+    session->fixed["bsnes_ppu_fast"]=emucored_bsnes_fast_mode("Hacks/PPU/Fast")?"ON":"OFF";
+    // bsnes turns the fast DSP off for games that hang with it; applying the options again undid that.
+    if(session->options["bsnes_dsp_fast"]=="ON" && !emucored_bsnes_fast_mode("Hacks/DSP/Fast"))
+        session->fixed["bsnes_dsp_fast"]="OFF";
+    session->optionsChanged=false;
     retro_cheat_reset();
     emucored_bsnes_sync_audio_buffer();
+    { retro_system_av_info info{}; retro_get_system_av_info(&info); session->output.guestRate=info.timing.fps; }
     session->output.initAudio(48000);
     return reinterpret_cast<jlong>(session.release());
 }
@@ -167,6 +188,7 @@ JNI(void) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeFlushBattery
 }
 namespace {
 bool applyOptionValue(Session& s, const std::string& k, const std::string& v) {
+    if(s.output.setOutputOption(k,v)) return true;
     if(k=="aspect_ratio") return s.output.setAspectOption(v);
     if(k=="audio_enabled" && (v=="true" || v=="false")) { s.output.muted=v=="false"; return true; }
     if(k=="video_filter" && (v=="nearest" || v=="linear")) { s.output.linear=v=="linear"; return true; }
