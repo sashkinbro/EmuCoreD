@@ -701,10 +701,23 @@ object EmulatorBridge {
             return
         }
         CoreOptionStore.set("resolution_factor", Math.round(normalized).toString())
+        updateRunningCore { it.copy(resolutionFactor = normalized) }
+    }
+
+    /** The 3DS core reads its options from a file: storing a choice alone waits for the next start. */
+    private suspend fun updateRunningCore(change: (CoreConfig.Values) -> CoreConfig.Values) {
+        if (!isNativeLoaded || !isVmActive || DsSession.isActive || AdditionalConsoleSession.isActive) return
+        runSerial { CoreConfig.update(change) }
     }
 
     suspend fun setAspectRatio(type: Int) {
         CoreOptionStore.set("aspect_ratio", type.toString())
+        updateRunningCore { it.copy(aspectRatio = type) }
+        if (!isNativeLoaded || !isVmActive || DsSession.isActive || AdditionalConsoleSession.isActive) return
+        runSerial {
+            runCatching { EmuCoreNative.updateFramebuffer(isPortraitDisplay()) }
+                .onFailure { Log.e(TAG, "Aspect ratio refresh failed", it) }
+        }
     }
 
     suspend fun setDisplayCrop(value: DisplayCrop) {
@@ -720,6 +733,7 @@ object EmulatorBridge {
         if (!isNativeLoaded) return
         runSerial { NativeApp.setFrameLimitEnabled(enabled) }
         CoreOptionStore.set("use_frame_limit", enabled.toString())
+        updateRunningCore { it.copy(frameLimitEnabled = enabled) }
     }
 
     suspend fun setRewindEnabled(enabled: Boolean) {
@@ -933,6 +947,7 @@ object EmulatorBridge {
                     currentDisplayRotation(),
                     isPortraitDisplay()
                 )
+                CoreConfig.remember { it.copy(layoutOption = option) }
                 EmuCoreNative.updateFramebuffer(isPortraitDisplay())
             } catch (e: Exception) {
                 Log.e(TAG, "setScreenLayout failed", e)

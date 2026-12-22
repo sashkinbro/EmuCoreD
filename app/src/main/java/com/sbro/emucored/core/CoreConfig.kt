@@ -232,6 +232,22 @@ internal object CoreConfig {
         setShaderChain(values.shaderChainEnabled, values.shaderChainPreset)
     }
 
+    /** Changes values of the running session and hands them to the core at once. */
+    @Synchronized
+    fun update(change: (Values) -> Values) {
+        val current = lastApplied ?: return
+        val next = change(current)
+        if (next == current) return
+        runCatching { apply(next) }
+            .onFailure { Log.w(TAG, "Unable to update the core config", it) }
+    }
+
+    /** Notes a choice the core already has, so that the next write does not undo it. */
+    @Synchronized
+    fun remember(change: (Values) -> Values) {
+        lastApplied = lastApplied?.let(change)
+    }
+
     /** Rewrites the core config after a runtime option change. */
     @Synchronized
     fun reapply() {
@@ -255,6 +271,7 @@ internal object CoreConfig {
     fun setShaderChain(enabled: Boolean, presetPath: String) {
         enabledFlag = enabled && presetPath.isNotBlank()
         presetPathValue = presetPath.trim()
+        remember { it.copy(shaderChainEnabled = enabledFlag, shaderChainPreset = presetPathValue) }
         runCatching {
             shaderBridge.nativeSetShaderPreset(presetPathValue, enabledFlag)
         }.onFailure { Log.w(TAG, "Unable to apply the shader chain", it) }
