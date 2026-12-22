@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -95,7 +96,7 @@ private fun animatedPressScale(
     effect: TouchControlPressEffect,
     growScale: Float,
     label: String
-): Float {
+): State<Float> {
     val target = if (!pressed) {
         1f
     } else {
@@ -117,7 +118,7 @@ private fun animatedPressScale(
             tween(durationMillis = if (effect == TouchControlPressEffect.SHRINK) 70 else 90)
         },
         label = label
-    ).value
+    )
 }
 
 enum class OverlayDpadDirection {
@@ -428,9 +429,10 @@ fun VectorOverlayButton(
     onPressChange: ((Boolean) -> Unit)? = null,
     labelOverride: String? = null
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isActivelyPressed = pressed || (interactive && isPressed)
+    // In a game the whole group takes the touches: its buttons only draw and need no source of their own.
+    val interactionSource = if (interactive) remember { MutableInteractionSource() } else null
+    val isPressed = interactionSource?.collectIsPressedAsState()?.value ?: false
+    val isActivelyPressed = pressed || isPressed
     val skin = LocalControlSkin.current
     val skinArt = skin?.artFor(drawableRes, labelOverride, wide = width > height * 1.2f)
     val skinControlId = skinArt?.id
@@ -444,16 +446,14 @@ fun VectorOverlayButton(
         growScale = pressedScale,
         label = "vector_overlay_button_scale"
     )
-    val glowProgress by animateFloatAsState(
-        targetValue = if (isActivelyPressed && effectivePressEffect == TouchControlPressEffect.GLOW &&
-            !(skinImage != null && skinPressedImage != null)
-        ) 1f else 0f,
+    val glowProgress = if (effectivePressEffect != TouchControlPressEffect.GLOW) 0f else animateFloatAsState(
+        targetValue = if (isActivelyPressed && !(skinImage != null && skinPressedImage != null)) 1f else 0f,
         animationSpec = tween(durationMillis = 110),
         label = "vector_overlay_button_glow"
-    )
+    ).value
 
-    LaunchedEffect(isPressed, onPressChange) {
-        onPressChange?.invoke(interactive && isPressed)
+    if (interactive && onPressChange != null) {
+        LaunchedEffect(isPressed, onPressChange) { onPressChange(isPressed) }
     }
 
     val clickableModifier = if (interactive && (onPressChange != null || onClick != null)) {
@@ -488,33 +488,36 @@ fun VectorOverlayButton(
         TouchControlVisualStyle.ARCADE -> if (isFaceButton || isDirectionalButton) CircleShape else RoundedCornerShape(if (isShoulderButton) 18.dp else 12.dp)
         TouchControlVisualStyle.MINIMAL -> if (isFaceButton || isDirectionalButton) CircleShape else RoundedCornerShape(if (isShoulderButton) 8.dp else 6.dp)
     }
-    val styleBrush = if (skinImage != null) null else when (visualStyle) {
-        TouchControlVisualStyle.CLASSIC -> null
-        TouchControlVisualStyle.LEGACY -> Brush.verticalGradient(
-            listOf(
-                Color(0xFF626A77).copy(alpha = if (isActivelyPressed) 0.78f else 0.88f),
-                Color(0xFF171A21).copy(alpha = 0.94f)
+    val colors = MaterialTheme.colorScheme
+    val styleBrush = if (skinImage != null) null else remember(visualStyle, isActivelyPressed, colors) {
+        when (visualStyle) {
+            TouchControlVisualStyle.CLASSIC -> null
+            TouchControlVisualStyle.LEGACY -> Brush.verticalGradient(
+                listOf(
+                    Color(0xFF626A77).copy(alpha = if (isActivelyPressed) 0.78f else 0.88f),
+                    Color(0xFF171A21).copy(alpha = 0.94f)
+                )
             )
-        )
-        TouchControlVisualStyle.MODERN -> Brush.linearGradient(
-            listOf(
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isActivelyPressed) 0.92f else 0.76f),
-                Color(0xFF090D16).copy(alpha = 0.92f)
+            TouchControlVisualStyle.MODERN -> Brush.linearGradient(
+                listOf(
+                    colors.surfaceVariant.copy(alpha = if (isActivelyPressed) 0.92f else 0.76f),
+                    Color(0xFF090D16).copy(alpha = 0.92f)
+                )
             )
-        )
-        TouchControlVisualStyle.ARCADE -> Brush.radialGradient(
-            listOf(
-                Color(0xFFFFD166).copy(alpha = if (isActivelyPressed) 0.96f else 0.84f),
-                Color(0xFFD94C78).copy(alpha = 0.92f),
-                Color(0xFF281126).copy(alpha = 0.98f)
+            TouchControlVisualStyle.ARCADE -> Brush.radialGradient(
+                listOf(
+                    Color(0xFFFFD166).copy(alpha = if (isActivelyPressed) 0.96f else 0.84f),
+                    Color(0xFFD94C78).copy(alpha = 0.92f),
+                    Color(0xFF281126).copy(alpha = 0.98f)
+                )
             )
-        )
-        TouchControlVisualStyle.MINIMAL -> Brush.verticalGradient(
-            listOf(
-                MaterialTheme.colorScheme.surface.copy(alpha = if (isActivelyPressed) 0.5f else 0.28f),
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.12f)
+            TouchControlVisualStyle.MINIMAL -> Brush.verticalGradient(
+                listOf(
+                    colors.surface.copy(alpha = if (isActivelyPressed) 0.5f else 0.28f),
+                    colors.surface.copy(alpha = 0.12f)
+                )
             )
-        )
+        }
     }
     val styleBorder = if (skinImage != null) null else when (visualStyle) {
         TouchControlVisualStyle.CLASSIC -> null
@@ -527,11 +530,12 @@ fun VectorOverlayButton(
     Box(
         modifier = modifier
             .size(width = width, height = height)
-            .graphicsLayer(
-                scaleX = scale,
-                scaleY = scale,
-                alpha = if (skinImage != null) alpha * skin.opacity else alpha
-            )
+            .graphicsLayer {
+                // Read here, a frame of the press animation only moves the layer.
+                scaleX = scale.value
+                scaleY = scale.value
+                this.alpha = if (skinImage != null) alpha * skin.opacity else alpha
+            }
             .clip(styleShape)
             .then(styleBrush?.let { Modifier.background(it, styleShape) } ?: Modifier)
             .then(
