@@ -8,6 +8,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
+import java.util.concurrent.Executors
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -36,11 +37,7 @@ object AndroidTouchHaptics {
             .coerceIn(1, 255)
         val duration = durationMs.coerceIn(80L, 260L)
         val effect = createTouchEffect(amplitude, duration)
-        val vibrator = findVibrator(context)
-        val played = vibrator != null && runCatching { vibrate(vibrator, effect) }.isSuccess
-        if (!played) {
-            performViewHaptic(view, ButtonPhase.PRESS)
-        }
+        vibrateInBackground(context, view, ButtonPhase.PRESS) { effect }
     }
 
     /** Short, distinct virtual-button feedback. Press is crisp; release is lighter and shorter. */
@@ -51,12 +48,35 @@ object AndroidTouchHaptics {
         preset: Int,
         phase: ButtonPhase
     ) {
-        val vibrator = findVibrator(context)
-        val played = vibrator != null && runCatching {
-            vibrate(vibrator, createButtonEffect(vibrator, strengthPercent, preset, phase))
-        }.isSuccess
-        if (!played) {
-            performViewHaptic(view, phase)
+        vibrateInBackground(context, view, phase) { vibrator ->
+            effects.getOrPut(EffectKey(strengthPercent, preset, phase)) {
+                createButtonEffect(vibrator, strengthPercent, preset, phase)
+            }
+        }
+    }
+
+    private data class EffectKey(val strengthPercent: Int, val preset: Int, val phase: ButtonPhase)
+
+    /** A press must not wait for the vibrator service, so all of it happens on this thread. */
+    private val worker by lazy {
+        Executors.newSingleThreadExecutor { task -> Thread(task, "TouchHaptics").apply { isDaemon = true } }
+    }
+
+    // Used on the worker only.
+    private var cachedVibrator: Vibrator? = null
+    private val effects = HashMap<EffectKey, VibrationEffect>()
+
+    private fun vibrateInBackground(
+        context: Context,
+        view: View?,
+        phase: ButtonPhase,
+        effect: (Vibrator) -> VibrationEffect
+    ) {
+        val appContext = context.applicationContext
+        worker.execute {
+            val vibrator = cachedVibrator ?: findVibrator(appContext).also { cachedVibrator = it }
+            val played = vibrator != null && runCatching { vibrate(vibrator, effect(vibrator)) }.isSuccess
+            if (!played) view?.post { performViewHaptic(view, phase) }
         }
     }
 

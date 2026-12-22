@@ -1067,7 +1067,7 @@ fun VectorAnalogStick(
     pressed: Boolean = false,
     onClick: (() -> Unit)? = null,
     onTouchStart: (() -> Unit)? = null,
-    /** Per-axis dead zone as a fraction of full tilt. */
+    /** Radius of the dead zone as a fraction of full tilt. */
     deadZone: Float = 0.12f,
     /** The stick centres itself where the finger lands inside its panel instead of at the panel centre. */
     floating: Boolean = false,
@@ -1108,7 +1108,6 @@ fun VectorAnalogStick(
         val maxDistance = minOf(size.width, size.height) * 0.5f * stickVisualScale
         if (maxDistance <= 0f) return
 
-        val deadZone = currentDeadZone
         val raw = position - center
         val distance = raw.getDistance()
         val clamped = if (distance > maxDistance) {
@@ -1117,9 +1116,8 @@ fun VectorAnalogStick(
             raw
         }
         thumbOffset = clamped
-        val nx = (clamped.x / maxDistance).coerceIn(-1f, 1f).let { if (abs(it) < deadZone) 0f else it }
-        val ny = (clamped.y / maxDistance).coerceIn(-1f, 1f).let { if (abs(it) < deadZone) 0f else it }
-        dispatchStickValue(nx, ny)
+        val value = radialDeadZone(clamped / maxDistance, currentDeadZone)
+        dispatchStickValue(value.x.coerceIn(-1f, 1f), value.y.coerceIn(-1f, 1f))
     }
 
     fun resetStick() {
@@ -1206,11 +1204,11 @@ fun VectorAnalogStick(
     )
     // The drawing below is scaled by stickVisualScale, so divide the offset back out: the thumb
     // then sits exactly under the finger while the ring is drawn tighter.
-    val displayedThumbOffset = if (activePointerId != null) {
-        thumbOffset
-    } else {
-        Offset(animatedVisualThumbX, animatedVisualThumbY)
-    } / stickVisualScale
+    // Called only while placing the thumb, so a moving finger does not recompose the whole stick.
+    fun displayedThumbOffset(): IntOffset {
+        val offset = if (activePointerId != null) thumbOffset else Offset(animatedVisualThumbX, animatedVisualThumbY)
+        return IntOffset((offset.x / stickVisualScale).roundToInt(), (offset.y / stickVisualScale).roundToInt())
+    }
     val selectionShape = if (!surfaceOnly) {
         CircleShape
     } else {
@@ -1369,7 +1367,7 @@ fun VectorAnalogStick(
                             }
                         )
                         .background(guideColor.copy(alpha = 0.78f))
-                        .offset { IntOffset(displayedThumbOffset.x.roundToInt(), displayedThumbOffset.y.roundToInt()) }
+                        .offset { displayedThumbOffset() }
                         .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
                 )
             } else if (analogSkinBase != null || analogSkinStick != null) {
@@ -1404,7 +1402,7 @@ fun VectorAnalogStick(
                         contentDescription = null,
                         modifier = Modifier
                             .size(analogSize * 0.52f)
-                            .offset { IntOffset(displayedThumbOffset.x.roundToInt(), displayedThumbOffset.y.roundToInt()) }
+                            .offset { displayedThumbOffset() }
                             .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale },
                         contentScale = rememberSkinArtworkScale(R.drawable.ic_controller_analog_stick),
                         alpha = skinAlpha,
@@ -1417,7 +1415,7 @@ fun VectorAnalogStick(
                         contentDescription = null,
                         modifier = Modifier
                             .size(analogSize * 0.52f)
-                            .offset { IntOffset(displayedThumbOffset.x.roundToInt(), displayedThumbOffset.y.roundToInt()) }
+                            .offset { displayedThumbOffset() }
                             .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale },
                         contentScale = ContentScale.Fit,
                         alpha = skinAlpha
@@ -1437,7 +1435,7 @@ fun VectorAnalogStick(
                             contentDescription = null,
                             modifier = Modifier
                                 .size(analogSize * 0.52f)
-                                .offset { IntOffset(displayedThumbOffset.x.roundToInt(), displayedThumbOffset.y.roundToInt()) }
+                                .offset { displayedThumbOffset() }
                                 .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale },
                             contentScale = ContentScale.Fit
                         )
@@ -1465,7 +1463,7 @@ fun VectorAnalogStick(
                         Box(
                             modifier = Modifier
                                 .size(analogSize * 0.52f)
-                                .offset { IntOffset(displayedThumbOffset.x.roundToInt(), displayedThumbOffset.y.roundToInt()) }
+                                .offset { displayedThumbOffset() }
                                 .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
                                 .shadow(5.dp, CircleShape, clip = false)
                                 .clip(CircleShape)
@@ -1529,7 +1527,7 @@ fun VectorAnalogStick(
                         Box(
                             modifier = Modifier
                                 .size(analogSize * 0.48f)
-                                .offset { IntOffset(displayedThumbOffset.x.roundToInt(), displayedThumbOffset.y.roundToInt()) }
+                                .offset { displayedThumbOffset() }
                                 .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
                                 .shadow(6.dp, thumbShape, clip = false)
                                 .clip(thumbShape)
@@ -1575,7 +1573,7 @@ fun VectorAnalogStick(
                         Box(
                             modifier = Modifier
                                 .size(analogSize * 0.5f)
-                                .offset { IntOffset(displayedThumbOffset.x.roundToInt(), displayedThumbOffset.y.roundToInt()) }
+                                .offset { displayedThumbOffset() }
                                 .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
                                 .shadow(7.dp, CircleShape, clip = false)
                                 .clip(CircleShape)
@@ -1610,7 +1608,7 @@ fun VectorAnalogStick(
                         Box(
                             modifier = Modifier
                                 .size(analogSize * 0.38f)
-                                .offset { IntOffset(displayedThumbOffset.x.roundToInt(), displayedThumbOffset.y.roundToInt()) }
+                                .offset { displayedThumbOffset() }
                                 .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.52f))

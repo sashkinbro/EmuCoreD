@@ -96,6 +96,7 @@ object NativeApp {
     @JvmStatic fun getPerformanceMetricsSnapshot(): String? = CoreRuntime.performanceMetricsSnapshot()
 
     @JvmStatic fun getDisplayDrawRect(): FloatArray? = CoreRuntime.displayRect()
+    val surfaceSizeState get() = CoreRuntime.surfaceSizeState
     @JvmStatic fun getSurfaceSize(): Pair<Int, Int>? = CoreRuntime.surfaceSize()
 
     @JvmStatic fun getCoreName(): String? = "Azahar"

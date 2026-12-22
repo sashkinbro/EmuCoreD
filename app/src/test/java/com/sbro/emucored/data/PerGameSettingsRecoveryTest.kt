@@ -77,6 +77,19 @@ class PerGameSettingsRecoveryTest {
         assertEquals(before, broken().single().readText())
     }
 
+    @Test fun anotherWriterIsSeenAndAnUpdateCanDecline() {
+        val first = PerGameSettingsRepository(file)
+        val second = PerGameSettingsRepository(file)
+        first.save(PerGameSettings("/a.gba", "A"))
+        assertNotNull(second.get("/a.gba"))
+        first.update("/a.gba") { it!!.copy(gameTitle = "Renamed") }
+        assertEquals("Renamed", second.get("/a.gba")!!.gameTitle)
+        first.delete("/a.gba")
+        second.update("/a.gba") { existing -> existing?.copy(gameTitle = "Back again") }
+        assertNull(first.get("/a.gba"))
+        assertTrue(first.getAll().isEmpty())
+    }
+
     @Test fun unfinishedWriteOfAnOlderBuildIsRecovered() {
         val good = JSONObject().put("profiles", JSONArray().put(PerGameSettings("/a.gba", "A").toJson())).toString()
         File(file.path + ".bak").writeText(good)

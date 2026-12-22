@@ -94,6 +94,7 @@ internal fun rememberSecondaryDisplay(): Display? {
         if (displayManager == null) {
             onDispose { }
         } else {
+            val hostDisplayId = context.findHostActivity()?.display?.displayId ?: Display.DEFAULT_DISPLAY
             val listener = object : DisplayManager.DisplayListener {
                 override fun onDisplayAdded(displayId: Int) {
                     secondaryDisplay = findSecondaryDisplay(context)
@@ -104,6 +105,8 @@ internal fun rememberSecondaryDisplay(): Display? {
                 }
 
                 override fun onDisplayChanged(displayId: Int) {
+                    // The game's own display reports brightness and refresh rate changes all the time.
+                    if (displayId == hostDisplayId) return
                     secondaryDisplay = findSecondaryDisplay(context)
                 }
             }

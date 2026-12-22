@@ -98,6 +98,7 @@ import com.sbro.emucored.data.DefaultGameMenuSectionOrder
 import com.sbro.emucored.data.PerformanceOverlayMetrics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -553,19 +554,16 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             val updated = transform(profile.resolveAgainst(globalInterfaceSettings))
                 .copy(providedKeys = profile.providedKeys)
                 .sanitized()
-            withContext(Dispatchers.IO) {
-                perGameSettingsRepository.get(gameKey)?.let { existing ->
-                    perGameSettingsRepository.save(
-                        existing.copy(
-                            interfaceSettings = updated,
-                            providedKeys = existing.providedKeys?.plus("interfaceSettings")
-                        )
+            currentInterfaceSettingsProfile = updated
+            publishInterfaceSettings()
+            withContext(NonCancellable + Dispatchers.IO) {
+                perGameSettingsRepository.update(gameKey) { existing ->
+                    existing?.copy(
+                        interfaceSettings = updated,
+                        providedKeys = existing.providedKeys?.plus("interfaceSettings")
                     )
                 }
             }
-            if (activePerGameKey() != gameKey) return
-            currentInterfaceSettingsProfile = updated
-            publishInterfaceSettings()
         } else {
             persistGlobal()
             applyGlobalInterfacePreferenceUpdate(transform)
@@ -1082,6 +1080,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun pollNativePerformanceMetrics() {
         val state = _uiState.value
+        if (state.isRunning && !isShuttingDown && DsSession.isGuestStopped()) {
+            _uiState.update { it.withRuntimeFailure(RuntimeFailure("The game switched the console off.")) }
+            return
+        }
         if (!state.isRunning || isShuttingDown || state.isPaused ||
             (!state.showFps && !companionPerformanceRequested)
         ) return
@@ -1647,6 +1649,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             } else {
                 null
             }
+            applyDsVolume()
             val started = try {
                 EmulatorBridge.startEmulation(
                     pathToLaunch,
@@ -1744,8 +1747,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         if (showMenu) {
             pausedForBackground = false
             EmulatorBridge.resetKeyStatus()
-            refreshSaveStateMetadata()
             _uiState.update { latest -> latest.copy(showMenu = true, isPaused = true) }
+            refreshSaveStateMetadataInBackground()
             DiscordIntegration.setPaused(true)
             updateCrashContext(launchState = "paused")
             applyPauseState()
@@ -2988,6 +2991,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** The 3DS core reads its volume from config.ini, so a dragged slider writes only its last position. */
     private fun applyLiveAudioGain() {
+        if (activeGamePlatform() == GamePlatform.NDS) {
+            applyDsVolume()
+            return
+        }
         if (activeGamePlatform() != GamePlatform.N3DS || !_uiState.value.isRunning) return
         audioGainJob?.cancel()
         audioGainJob = viewModelScope.launch(Dispatchers.IO) {
@@ -2995,6 +3002,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             val state = _uiState.value
             NativeApp.setAudioOutputGain(state.audioVolume, state.audioMuted)
         }
+    }
+
+    private fun applyDsVolume() {
+        _uiState.value.let { DsSession.setVolume(it.audioVolume, it.audioMuted) }
     }
 
     fun setAudioMuted(muted: Boolean) {
@@ -3187,102 +3198,26 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         persistGlobal: suspend () -> Unit = {}
     ): EmulationUiState {
         val gameKey = activePerGameKey()
-        val updatedState = transform(_uiState.value)
         return if (gameKey != null) {
-            val existingProfile = perGameSettingsRepository.get(gameKey)
-            val touchControlsLayout = existingProfile?.touchControlsLayout ?: currentTouchControlsLayoutProfile
-            val customTouchControls = existingProfile?.customTouchControls
-                ?: currentCustomTouchControlsProfile
-            val runtimeProfile = updatedState.toPerGameSettings(
-                gameKey = gameKey,
-                gameTitle = resolvePerGameTitle(updatedState),
-                gameSerial = currentGameSerial.takeIf { it.isNotBlank() }
-            )
-            val visualStyleOverride = existingProfile?.touchControlVisualStyle
-                ?: runtimeProfile.touchControlVisualStyle
-            val pressEffectOverride = existingProfile?.touchControlPressEffect
-                ?: runtimeProfile.touchControlPressEffect
-            val visualOverrideKeys = buildSet {
-                if (visualStyleOverride != null) add("touchControlVisualStyle")
-                if (pressEffectOverride != null) add("touchControlPressEffect")
-            }
-            val audioOverrideKeys = existingProfile?.let { profile ->
-                if (profile.providedKeys == null) {
-                    PER_GAME_AUDIO_KEYS
-                } else {
-                    profile.providedKeys.intersect(PER_GAME_AUDIO_KEYS)
-                }
-            }.orEmpty()
-            // Shader fields are absent from EmulationUiState, so an unrelated
-            // in-game change preserves the stored selection. A shader action
-            // passes its new override explicitly and claims the matching keys.
-            val shaderProvidedKeys = setOf("shaderChainOverrideEnabled", "shaderChainPreset")
-            val resolvedShaderOverrideEnabled = if (shaderChainUpdate != null) {
-                shaderChainUpdate.overrideEnabled
-            } else {
-                existingProfile?.shaderChainOverrideEnabled
-            }
-            val resolvedShaderPreset = if (shaderChainUpdate != null) {
-                shaderChainUpdate.preset
-            } else {
-                existingProfile?.shaderChainPreset.orEmpty()
-            }
-            val providedKeys = when {
-                runtimeProfile.providedKeys == null -> null
-                else -> buildSet<String> {
-                    addAll(runtimeProfile.providedKeys)
-                    addAll(visualOverrideKeys)
-                    addAll(audioOverrideKeys)
-                    if (existingProfile?.swapScreens != null) add("swapScreens")
-                    if (existingProfile?.keyboardMouse != null) add("keyboardMouse")
-                    if (touchControlsLayout != null) add(PER_GAME_TOUCH_CONTROLS_LAYOUT_KEY)
-                    if (customTouchControls != null) add(PER_GAME_CUSTOM_TOUCH_CONTROLS_KEY)
-                    if (existingProfile?.interfaceSettings != null) add("interfaceSettings")
-                    if (shaderChainUpdate != null) {
-                        removeAll(shaderProvidedKeys)
-                        if (shaderChainUpdate.overrideEnabled != null) addAll(shaderProvidedKeys)
+            // The switch answers at once; reading and writing the profile takes tens of milliseconds.
+            val finalState = _uiState.updateAndGet { transform(it).copy(gameSettingsProfileActive = true) }
+            syncNativePerformanceOverlayState(finalState)
+            // Everything is taken now: leaving the game right after a change must not lose it.
+            val epoch = profileResetEpoch
+            val title = resolvePerGameTitle(finalState)
+            val serial = currentGameSerial.takeIf { it.isNotBlank() }
+            val layout = currentTouchControlsLayoutProfile
+            val controls = currentCustomTouchControlsProfile
+            withContext(NonCancellable + profileWriteDispatcher) {
+                // Strictly in the order of the changes, so the newest state is written last.
+                runtimeProfileWrites.withLock {
+                    val runtimeProfile = finalState.toPerGameSettings(gameKey, title, serial)
+                    perGameSettingsRepository.update(gameKey) { existingProfile ->
+                        if (epoch != profileResetEpoch) null
+                        else keepProfileOverrides(runtimeProfile, existingProfile, layout, controls, shaderChainUpdate)
                     }
                 }
             }
-            perGameSettingsRepository.save(
-                runtimeProfile.copy(
-                    swapScreens = existingProfile?.swapScreens,
-                    keyboardMouse = existingProfile?.keyboardMouse,
-                    touchControlsLayout = touchControlsLayout,
-                    customTouchControls = customTouchControls,
-                    touchControlVisualStyle = visualStyleOverride,
-                    touchControlPressEffect = pressEffectOverride,
-                    coreOptions = existingProfile?.coreOptions ?: runtimeProfile.coreOptions,
-                    interfaceSettings = existingProfile?.interfaceSettings,
-                    mediatekAngleOpenGl = existingProfile?.mediatekAngleOpenGl ?: runtimeProfile.mediatekAngleOpenGl,
-                    shaderChainOverrideEnabled = resolvedShaderOverrideEnabled,
-                    shaderChainPreset = resolvedShaderPreset,
-                    audioVolume = if ("audioVolume" in audioOverrideKeys) {
-                        existingProfile?.audioVolume ?: runtimeProfile.audioVolume
-                    } else {
-                        runtimeProfile.audioVolume
-                    },
-                    audioMuted = if ("audioMuted" in audioOverrideKeys) {
-                        existingProfile?.audioMuted ?: runtimeProfile.audioMuted
-                    } else {
-                        runtimeProfile.audioMuted
-                    },
-                    audioOutputLatencyMs = if ("audioOutputLatencyMs" in audioOverrideKeys) {
-                        existingProfile?.audioOutputLatencyMs ?: runtimeProfile.audioOutputLatencyMs
-                    } else {
-                        runtimeProfile.audioOutputLatencyMs
-                    },
-                    audioMinimalOutputLatency = if ("audioMinimalOutputLatency" in audioOverrideKeys) {
-                        existingProfile?.audioMinimalOutputLatency ?: runtimeProfile.audioMinimalOutputLatency
-                    } else {
-                        runtimeProfile.audioMinimalOutputLatency
-                    },
-                    providedKeys = providedKeys
-                )
-            )
-            if (activePerGameKey() != gameKey) return _uiState.value
-            val finalState = _uiState.updateAndGet { transform(it).copy(gameSettingsProfileActive = true) }
-            syncNativePerformanceOverlayState(finalState)
             finalState
         } else {
             persistGlobal()
@@ -3291,6 +3226,105 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             syncNativePerformanceOverlayState(finalState)
             finalState
         }
+    }
+
+    /** Raised before a profile is dropped: a write still waiting for the disk must not bring it back. */
+    @Volatile
+    private var profileResetEpoch = 0
+
+    private val runtimeProfileWrites = Mutex()
+    private val profileWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+    /** [runtimeProfile] with everything the game's saved profile holds that the game screen does not. */
+    private fun keepProfileOverrides(
+        runtimeProfile: PerGameSettings,
+        existingProfile: PerGameSettings?,
+        currentLayout: TouchControlsLayoutProfile?,
+        currentControls: CustomTouchControlLibrary?,
+        shaderChainUpdate: ShaderChainUpdate?
+    ): PerGameSettings {
+        val touchControlsLayout = existingProfile?.touchControlsLayout ?: currentLayout
+        val customTouchControls = existingProfile?.customTouchControls ?: currentControls
+        val visualStyleOverride = existingProfile?.touchControlVisualStyle
+            ?: runtimeProfile.touchControlVisualStyle
+        val pressEffectOverride = existingProfile?.touchControlPressEffect
+            ?: runtimeProfile.touchControlPressEffect
+        val visualOverrideKeys = buildSet {
+            if (visualStyleOverride != null) add("touchControlVisualStyle")
+            if (pressEffectOverride != null) add("touchControlPressEffect")
+        }
+        val audioOverrideKeys = existingProfile?.let { profile ->
+            if (profile.providedKeys == null) {
+                PER_GAME_AUDIO_KEYS
+            } else {
+                profile.providedKeys.intersect(PER_GAME_AUDIO_KEYS)
+            }
+        }.orEmpty()
+        // Shader fields are absent from EmulationUiState, so an unrelated
+        // in-game change preserves the stored selection. A shader action
+        // passes its new override explicitly and claims the matching keys.
+        val shaderProvidedKeys = setOf("shaderChainOverrideEnabled", "shaderChainPreset")
+        val resolvedShaderOverrideEnabled = if (shaderChainUpdate != null) {
+            shaderChainUpdate.overrideEnabled
+        } else {
+            existingProfile?.shaderChainOverrideEnabled
+        }
+        val resolvedShaderPreset = if (shaderChainUpdate != null) {
+            shaderChainUpdate.preset
+        } else {
+            existingProfile?.shaderChainPreset.orEmpty()
+        }
+        val providedKeys = when {
+            runtimeProfile.providedKeys == null -> null
+            else -> buildSet<String> {
+                addAll(runtimeProfile.providedKeys)
+                addAll(visualOverrideKeys)
+                addAll(audioOverrideKeys)
+                if (existingProfile?.swapScreens != null) add("swapScreens")
+                if (existingProfile?.keyboardMouse != null) add("keyboardMouse")
+                if (touchControlsLayout != null) add(PER_GAME_TOUCH_CONTROLS_LAYOUT_KEY)
+                if (customTouchControls != null) add(PER_GAME_CUSTOM_TOUCH_CONTROLS_KEY)
+                if (existingProfile?.interfaceSettings != null) add("interfaceSettings")
+                if (shaderChainUpdate != null) {
+                    removeAll(shaderProvidedKeys)
+                    if (shaderChainUpdate.overrideEnabled != null) addAll(shaderProvidedKeys)
+                }
+            }
+        }
+        return runtimeProfile.copy(
+                swapScreens = existingProfile?.swapScreens,
+                keyboardMouse = existingProfile?.keyboardMouse,
+                touchControlsLayout = touchControlsLayout,
+                customTouchControls = customTouchControls,
+                touchControlVisualStyle = visualStyleOverride,
+                touchControlPressEffect = pressEffectOverride,
+                coreOptions = existingProfile?.coreOptions ?: runtimeProfile.coreOptions,
+                interfaceSettings = existingProfile?.interfaceSettings,
+                mediatekAngleOpenGl = existingProfile?.mediatekAngleOpenGl ?: runtimeProfile.mediatekAngleOpenGl,
+                shaderChainOverrideEnabled = resolvedShaderOverrideEnabled,
+                shaderChainPreset = resolvedShaderPreset,
+                audioVolume = if ("audioVolume" in audioOverrideKeys) {
+                    existingProfile?.audioVolume ?: runtimeProfile.audioVolume
+                } else {
+                    runtimeProfile.audioVolume
+                },
+                audioMuted = if ("audioMuted" in audioOverrideKeys) {
+                    existingProfile?.audioMuted ?: runtimeProfile.audioMuted
+                } else {
+                    runtimeProfile.audioMuted
+                },
+                audioOutputLatencyMs = if ("audioOutputLatencyMs" in audioOverrideKeys) {
+                    existingProfile?.audioOutputLatencyMs ?: runtimeProfile.audioOutputLatencyMs
+                } else {
+                    runtimeProfile.audioOutputLatencyMs
+                },
+                audioMinimalOutputLatency = if ("audioMinimalOutputLatency" in audioOverrideKeys) {
+                    existingProfile?.audioMinimalOutputLatency ?: runtimeProfile.audioMinimalOutputLatency
+                } else {
+                    runtimeProfile.audioMinimalOutputLatency
+                },
+                providedKeys = providedKeys
+            )
     }
 
     private fun syncCurrentGameProfileMetadata() {
@@ -3328,6 +3362,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 changed += definition.key
             }
             options.resetGame(platform.console, gameKey)
+            profileResetEpoch++
             perGameSettingsRepository.delete(gameKey)
             currentTouchControlsLayoutProfile = null
             currentCustomTouchControlsProfile = null
@@ -3391,6 +3426,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 swapScreens = config.swapScreens
             )
         }
+        profileResetEpoch++
         perGameSettingsRepository.delete(gameKey)
         currentTouchControlsLayoutProfile = null
         currentCustomTouchControlsProfile = null
@@ -3838,7 +3874,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setSlot(slot: Int) {
         _uiState.update { latest -> latest.copy(currentSlot = normalizeManualSaveSlot(slot)) }
-        refreshSaveStateMetadata()
+        refreshSaveStateMetadataInBackground()
     }
 
     private fun normalizeSaveSlot(slot: Int): Int = slot.coerceIn(AUTO_SAVE_SLOT, 10)
@@ -3873,7 +3909,39 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    private var saveMetadataJob: Job? = null
+
+    /** For opening the menu: finding the files of a 3DS game reads its ROM and lists the state folder. */
+    private fun refreshSaveStateMetadataInBackground() {
+        val path = currentGamePath?.takeIf { it.isNotBlank() } ?: return refreshSaveStateMetadata()
+        val slot = _uiState.value.currentSlot
+        saveMetadataJob?.cancel()
+        saveMetadataJob = viewModelScope.launch {
+            val found = withContext(Dispatchers.IO) { findSaveStateFiles(path, slot) }
+            if (currentGamePath == path && _uiState.value.currentSlot == slot) publishSaveStateFiles(found)
+        }
+    }
+
+    private class SaveStateFiles(val current: File?, val auto: File?) {
+        val currentModified = current?.lastModified() ?: 0L
+        val autoModified = auto?.lastModified() ?: 0L
+    }
+
+    private fun findSaveStateFiles(path: String, slot: Int) = SaveStateFiles(
+        current = resolveSaveStateFile(path, slot)?.takeIf { it.exists() },
+        auto = resolveSaveStateFile(path, AUTO_SAVE_SLOT)?.takeIf { it.exists() }
+    )
+
+    private fun publishSaveStateFiles(files: SaveStateFiles) {
+        _uiState.update { latest -> latest.copy(
+            currentSlotLastModified = files.currentModified,
+            autoSaveLastModified = files.autoModified
+        ) }
+        refreshSaveStatePreviews(files.current, files.auto)
+    }
+
     private fun refreshSaveStateMetadata() {
+        saveMetadataJob?.cancel()
         val path = currentGamePath
         if (path.isNullOrBlank()) {
             savePreviewJob?.cancel()
@@ -3886,23 +3954,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             return
         }
 
-        val currentSlotFile = resolveSaveStateFile(path, _uiState.value.currentSlot)
-            ?.takeIf { it.exists() }
-        val autoSaveFile = resolveSaveStateFile(path, AUTO_SAVE_SLOT)
-            ?.takeIf { it.exists() }
-        if (DsSession.isActive) {
-            _uiState.update { latest -> latest.copy(
-                currentSlotLastModified = currentSlotFile?.lastModified() ?: 0L,
-                autoSaveLastModified = autoSaveFile?.lastModified() ?: 0L
-            ) }
-            refreshSaveStatePreviews(currentSlotFile, autoSaveFile)
-            return
-        }
-        _uiState.update { latest -> latest.copy(
-            currentSlotLastModified = currentSlotFile?.lastModified() ?: 0L,
-            autoSaveLastModified = autoSaveFile?.lastModified() ?: 0L
-        ) }
-        refreshSaveStatePreviews(currentSlotFile, autoSaveFile)
+        publishSaveStateFiles(findSaveStateFiles(path, _uiState.value.currentSlot))
     }
 
     private fun refreshSaveStatePreviews(currentSlotFile: File?, autoSaveFile: File?) {
@@ -4153,7 +4205,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         app.applicationScope.launch(Dispatchers.IO) {
             var shouldAutoSave = _uiState.value.shouldAutoSaveOnExit(
                 currentGamePath,
-                EmulatorBridge.runtimeFailure.value
+                EmulatorBridge.runtimeFailure.value ?: _uiState.value.runtimeFailure
             )
 
             val shouldStop = lifecycleMutex.withLock {

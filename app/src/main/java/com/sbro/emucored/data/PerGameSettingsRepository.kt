@@ -126,17 +126,27 @@ class PerGameSettingsRepository internal constructor(
      */
     private class Contents(val profiles: List<PerGameSettings>, val unreadable: List<Any>)
 
+    /** The last content read and the time and size of the file it came from; guarded by [fileLock]. */
+    private var loaded: Pair<Pair<Long, Long>, Contents>? = null
+
     private val fileLock = locks.computeIfAbsent(file.canonicalPath) { Any() }
 
     fun get(gameKey: String): PerGameSettings? = getAll().firstOrNull { it.gameKey == gameKey }
     fun getAll(): List<PerGameSettings> = synchronized(fileLock) { load()?.profiles.orEmpty() }
 
-    fun save(settings: PerGameSettings) = edit { contents ->
+    fun save(settings: PerGameSettings) = edit { contents -> contents.with(settings) }
+
+    /** Reads and writes [gameKey]'s profile as one step; null from [change] writes nothing. */
+    fun update(gameKey: String, change: (PerGameSettings?) -> PerGameSettings?) = edit { contents ->
+        change(contents.profiles.firstOrNull { it.gameKey == gameKey })?.let { contents.with(it) }
+    }
+
+    private fun Contents.with(settings: PerGameSettings): Contents? {
         // The game's own record may be one of the unreadable ones: this save replaces it.
-        val (replaced, kept) = contents.unreadable.partition { it.gameKeyOrNull() == settings.gameKey }
-        if (replaced.isNotEmpty() && !setAside()) return@edit null
-        Contents(
-            contents.profiles.filterNot { it.gameKey == settings.gameKey } +
+        val (replaced, kept) = unreadable.partition { it.gameKeyOrNull() == settings.gameKey }
+        if (replaced.isNotEmpty() && !setAside()) return null
+        return Contents(
+            profiles.filterNot { it.gameKey == settings.gameKey } +
                 settings.copy(updatedAt = System.currentTimeMillis()),
             kept
         )
@@ -192,6 +202,12 @@ class PerGameSettingsRepository internal constructor(
     private fun load(): Contents? {
         restoreLegacyBackup()
         if (!file.exists()) return Contents(emptyList(), emptyList())
+        val stamp = file.lastModified() to file.length()
+        loaded?.takeIf { it.first == stamp }?.let { return it.second }
+        return parseFile()?.also { loaded = stamp to it }
+    }
+
+    private fun parseFile(): Contents? {
         val profiles = runCatching {
             JSONObject(file.readText(Charsets.UTF_8)).let { root ->
                 if (root.has("profiles")) root.getJSONArray("profiles") else JSONArray()

@@ -10,8 +10,10 @@ import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.graphics.Bitmap
 import android.os.Handler
+import android.os.Build
 import android.os.Looper
 import android.view.Display
+import android.view.InputDevice
 import android.view.PixelCopy
 import android.view.SurfaceView
 import android.widget.Toast
@@ -120,7 +122,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -145,6 +146,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInteropFilter
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -1123,6 +1125,19 @@ fun EmulationScreen(
         }
     }
 
+    DisposableEffect(view, uiState.isRunning) {
+        if (!uiState.isRunning || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return@DisposableEffect onDispose {}
+        // Stick moves arrive as they happen, not once per display frame.
+        view.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_JOYSTICK)
+        // Televisions switch to their game mode, without the usual picture processing delay.
+        val window = context.findHostActivity()?.window
+        window?.setPreferMinimalPostProcessing(true)
+        onDispose {
+            view.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_NONE)
+            window?.setPreferMinimalPostProcessing(false)
+        }
+    }
+
     DisposableEffect(uiState.keepScreenOn) {
         val previousValue = view.keepScreenOn
         view.keepScreenOn = uiState.keepScreenOn
@@ -1158,26 +1173,9 @@ fun EmulationScreen(
         }
     }
 
-    val nativeDisplayDrawRect by produceState<FloatArray?>(
-        initialValue = null,
-        key1 = uiState.isRunning
-    ) {
-        if (!uiState.isRunning) return@produceState
-        while (true) {
-            val next = runCatching { NativeApp.getDisplayDrawRect() }
-                .getOrNull()
-                ?.takeIf { it.size >= 4 && it[2] > it[0] && it[3] > it[1] }
-            val current = value
-            // Only publish actual changes: a fresh array every poll would
-            // recompose the whole screen several times per second, which makes
-            // the side artwork visibly jitter over the emulated image.
-            if (next == null) {
-                if (current != null) value = null
-            } else if (current == null || !current.contentEquals(next)) {
-                value = next
-            }
-            delay(100.milliseconds)
-        }
+    val surfaceSize by NativeApp.surfaceSizeState.collectAsState()
+    val nativeDisplayDrawRect = remember(uiState.isRunning, surfaceSize) {
+        if (uiState.isRunning) NativeApp.getDisplayDrawRect() else null
     }
 
     var rootPositionInWindow by remember { mutableStateOf(Offset.Zero) }
@@ -1825,15 +1823,16 @@ fun EmulationScreen(
         val globalDimOpacity by preferences.overlayDimOpacity.collectAsState(initial = AppPreferences.DEFAULT_OVERLAY_DIM_OPACITY)
         val autoDimSeconds = gameControlFeel?.autoDimSeconds ?: globalAutoDimSeconds
         val dimOpacity = gameControlFeel?.dimOpacity ?: globalDimOpacity
-        // Every pointer event on the overlay stamps this. It is read only inside the effect below (through a
-        // snapshot flow), never in composition: a keyed LaunchedEffect read it here and recomposed the whole
-        // game screen on every touch move while playing.
+        // Both are read only inside the effect below (through a snapshot flow), never in composition.
+        // A finger on the controls keeps them bright however long it rests; the countdown starts when
+        // the last one lifts, not on every move.
+        val overlayTouched = remember { mutableStateOf(false) }
         val lastOverlayTouchNanos = remember { mutableLongStateOf(0L) }
         var overlayIdle by remember { mutableStateOf(false) }
         LaunchedEffect(autoDimSeconds) {
-            snapshotFlow { lastOverlayTouchNanos.longValue }.collectLatest {
+            snapshotFlow { overlayTouched.value to lastOverlayTouchNanos.longValue }.collectLatest { (touched, _) ->
                 overlayIdle = false
-                if (autoDimSeconds > 0) {
+                if (autoDimSeconds > 0 && !touched) {
                     kotlinx.coroutines.delay(autoDimSeconds * 1000L)
                     overlayIdle = true
                 }
@@ -1976,13 +1975,20 @@ fun EmulationScreen(
             val overlayOpacity = uiState.overlayOpacity / 100f
             val dimmed = Modifier.graphicsLayer { alpha = overlayOpacity * dimFactor.value }
             // Observes touches on the overlay without consuming them, to wake it from idle dimming.
-            val overlayActivity = Modifier.pointerInput(autoDimSeconds) {
-                if (autoDimSeconds <= 0) return@pointerInput
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                        lastOverlayTouchNanos.longValue = System.nanoTime()
+            val overlayActivity = Modifier.pointerInput(view) {
+                try {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            val touched = event.changes.any { it.pressed }
+                            if (touched == overlayTouched.value) continue
+                            overlayTouched.value = touched
+                            // Android otherwise holds finger moves back until the next display frame.
+                            if (touched) event.motionEvent?.let(view::requestUnbufferedDispatch)
+                        }
                     }
+                } finally {
+                    overlayTouched.value = false
                 }
             }
             onScreenControlsContent(
@@ -3367,17 +3373,19 @@ internal fun TouchButtonGroup(
     }
 
     fun hitTargets(x: Float, y: Float): List<String> {
-        val direct = selectTouchButtonHitTargets(
-            specs.asSequence()
-                .filter { spec -> rects.getValue(spec.id).contains(Offset(x, y)) }
-                .map { spec ->
-                    TouchButtonHitCandidate(
-                        id = spec.id,
-                        clickOnlyUtility = spec.onClick != null && spec.pressActions.isEmpty()
-                    )
-                }
-                .toList()
-        )
+        // Runs on every finger move, so nothing is allocated for the buttons that were missed.
+        val point = Offset(x, y)
+        var candidates: ArrayList<TouchButtonHitCandidate>? = null
+        for (index in specs.indices) {
+            val spec = specs[index]
+            if (!rects.getValue(spec.id).contains(point)) continue
+            val hits = candidates ?: ArrayList<TouchButtonHitCandidate>(2).also { candidates = it }
+            hits += TouchButtonHitCandidate(
+                id = spec.id,
+                clickOnlyUtility = spec.onClick != null && spec.pressActions.isEmpty()
+            )
+        }
+        val direct = candidates?.let(::selectTouchButtonHitTargets).orEmpty()
         // A button placed over the D-pad keeps its own touches.
         if (direct.any { !it.startsWith("dpad_") }) return direct
         return dpadCross?.directionsAt(x, y)?.map { direction ->
@@ -3578,6 +3586,7 @@ internal fun TouchButtonGroup(
             //   which caused stuck keys and completely dead overlay on some devices (e.g., Samsung S26)
             .pointerInput(routingKey, touchscreenRightStick, touchscreenLeftStick, guestTouchEnabled) {
                 awaitPointerEventScope {
+                    var lastPointerCount = 0
                     while (true) {
                         val event = awaitPointerEvent()
                         val isNativeCancel = event.motionEvent?.actionMasked == MotionEvent.ACTION_CANCEL
@@ -3685,7 +3694,10 @@ internal fun TouchButtonGroup(
                             } else if (change.pressed) {
                                 if (downTargets.containsKey(pointerId)) {
                                     val newTargets = hitTargets(change.position.x, change.position.y)
-                                    updatePointerTargets(pointerId, newTargets)
+                                    val current = activeTargets[pointerId].orEmpty()
+                                    if (newTargets.size != current.size || !current.containsAll(newTargets)) {
+                                        updatePointerTargets(pointerId, newTargets)
+                                    }
                                     change.consume()
                                 } else if (pointerId == leftGesturePointerId) {
                                     val value = calculateRightStickGestureValue(
@@ -3723,6 +3735,9 @@ internal fun TouchButtonGroup(
                                 }
                             }
                         }
+                        // A pointer cannot disappear during a plain move of the same fingers.
+                        if (event.type == PointerEventType.Move && event.changes.size == lastPointerCount) continue
+                        lastPointerCount = event.changes.size
                         // Stuck-key guard: clean up pointers that disappeared without explicit up (missed cancel)
                         val presentIds = event.changes.map { it.id.value }.toSet()
                         val staleActive = (activeTargets.keys + downTargets.keys).toSet().filter { it !in presentIds }

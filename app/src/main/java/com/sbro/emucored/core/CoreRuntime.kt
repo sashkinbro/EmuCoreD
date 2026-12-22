@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.channels.Channel
 
@@ -66,6 +67,10 @@ internal object CoreRuntime {
 
     @Volatile private var surface: Surface? = null
     @Volatile private var surfaceWidth = 0
+    private val _surfaceSizeState = MutableStateFlow<Pair<Int, Int>?>(null)
+
+    /** Follows [surfaceSize], so the screen does not have to ask for it all the time. */
+    val surfaceSizeState: StateFlow<Pair<Int, Int>?> = _surfaceSizeState
     @Volatile private var surfaceHeight = 0
     @Volatile private var secondarySurface: Surface? = null
 
@@ -416,6 +421,7 @@ internal object CoreRuntime {
         surface = value
         surfaceWidth = width
         surfaceHeight = height
+        _surfaceSizeState.value = surfaceSize()
     }
 
     fun attachSurface(value: Surface?, width: Int, height: Int) {
@@ -451,6 +457,7 @@ internal object CoreRuntime {
         surface = null
         surfaceWidth = 0
         surfaceHeight = 0
+        _surfaceSizeState.value = null
     }
 
     fun displayRect(): FloatArray? {
