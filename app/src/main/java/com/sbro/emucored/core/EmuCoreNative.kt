@@ -59,7 +59,8 @@ object EmuCoreNative {
     external fun isRunning(): Boolean
     external fun getRunningTitleId(): Long
     external fun getPerfStats(): DoubleArray
-    external fun doFrame()
+    /** False when the renderer presents by itself and needs no more calls. */
+    external fun doFrame(): Boolean
     external fun setUserDirectory(directory: String)
     external fun createConfigFile()
     external fun createLogFile()

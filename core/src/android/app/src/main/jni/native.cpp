@@ -737,12 +737,18 @@ void Java_com_sbro_emucored_core_EmuCoreNative_surfaceDestroyed([[maybe_unused]]
     }
 }
 
-void Java_com_sbro_emucored_core_EmuCoreNative_doFrame([[maybe_unused]] JNIEnv* env,
-                                                     [[maybe_unused]] jobject obj) {
+// Returns false when the renderer presents by itself and needs no more calls.
+jboolean Java_com_sbro_emucored_core_EmuCoreNative_doFrame([[maybe_unused]] JNIEnv* env,
+                                                         [[maybe_unused]] jobject obj) {
     std::unique_lock<std::recursive_mutex> surface_lock(surface_mutex, std::try_to_lock);
-    if (!surface_lock.owns_lock() || stop_run || pause_emulation || !window ||
-        !window->NeedsFrameCallbacks() || !s_surface) {
-        return;
+    if (!surface_lock.owns_lock() || !window) {
+        return JNI_TRUE;
+    }
+    if (!window->NeedsFrameCallbacks()) {
+        return JNI_FALSE;
+    }
+    if (stop_run || pause_emulation || !s_surface) {
+        return JNI_TRUE;
     }
     if (window) {
         window->TryPresenting();
@@ -750,6 +756,7 @@ void Java_com_sbro_emucored_core_EmuCoreNative_doFrame([[maybe_unused]] JNIEnv* 
     if (secondary_window && secondary_window->GetWindowInfo().render_surface) {
         secondary_window->TryPresenting();
     }
+    return JNI_TRUE;
 }
 
 void JNICALL Java_com_sbro_emucored_core_EmuCoreNative_initializeGpuDriver(

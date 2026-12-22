@@ -67,6 +67,13 @@ public:
      * returns nullptr
      */
     virtual Frontend::Frame* TryGetPresentFrame(int timeout_ms) = 0;
+
+    /**
+     * Whether TryGetPresentFrame would return a frame that has not been presented yet
+     */
+    virtual bool HasNewFrame() {
+        return true;
+    }
 };
 
 /**

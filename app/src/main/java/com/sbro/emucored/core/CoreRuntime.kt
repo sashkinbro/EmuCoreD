@@ -7,7 +7,9 @@ import com.sbro.emucored.core.platform.session.AdditionalConsoleSession
 import com.sbro.emucored.core.platform.session.ConsoleStickState
 import android.os.SystemClock
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
+import android.os.Process
 import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
@@ -76,15 +78,19 @@ internal object CoreRuntime {
     @Volatile private var surfaceHeight = 0
     @Volatile private var secondarySurface: Surface? = null
 
-    private val presentationHandler by lazy { Handler(Looper.getMainLooper()) }
+    /** A busy interface must not hold back the game's frames, nor a slow frame the interface. */
+    private val presentationHandler by lazy {
+        Handler(HandlerThread("EmuCore-present", Process.THREAD_PRIORITY_DISPLAY).apply { start() }.looper)
+    }
     private val presentationFrameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             if (!running || paused || stopping) return
             // OpenGL publishes into a mailbox; this display callback presents
-            // it to the Android window. Vulkan's native doFrame guard is a no-op.
-            runCatching { EmuCoreNative.doFrame() }
+            // it to the Android window. Vulkan needs none and ends them here.
+            val wanted = runCatching { EmuCoreNative.doFrame() }
                 .onFailure { Log.e(TAG, "Unable to present the core frame", it) }
-            if (running && !paused && !stopping) {
+                .getOrDefault(true)
+            if (wanted && running && !paused && !stopping) {
                 Choreographer.getInstance().postFrameCallback(this)
             }
         }
@@ -107,7 +113,7 @@ internal object CoreRuntime {
     }
 
     private fun releasePresentationContext(): Boolean {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
+        if (Looper.myLooper() == presentationHandler.looper) {
             EmuCoreNative.releasePresentationContext()
             return true
         }
@@ -317,7 +323,7 @@ internal object CoreRuntime {
         if (!running && !starting && !EmuCoreNative.isRunning()) return true
         stopPresentationFrames()
         if (!releasePresentationContext()) {
-            Log.e(TAG, "UI thread did not release its presentation context")
+            Log.e(TAG, "The presentation thread did not release its context")
             return false
         }
         stopping = true

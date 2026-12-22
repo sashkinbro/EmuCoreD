@@ -52,4 +52,7 @@ private:
         Stopped,
     };
     PresentingState presenting_state{};
+    /// What the current surface was given: it starts with neither a frame nor an interval.
+    bool frame_presented = false;
+    int swap_interval = -1;
 };

@@ -209,6 +209,8 @@ void EmuWindow_Android_OpenGL::PollEvents() {
         eglSurfaceAttrib(egl_display, egl_surface, EGL_SWAP_BEHAVIOR, EGL_BUFFER_DESTROYED);
     }
     OnFramebufferSizeChanged();
+    frame_presented = false;
+    swap_interval = -1;
     presenting_state = PresentingState::Initial;
 }
 
@@ -231,11 +233,21 @@ void EmuWindow_Android_OpenGL::TryPresenting() {
     if (presenting_state != PresentingState::Running) [[unlikely]] {
         return;
     }
+    // A display faster than the game asks more often than there is something new to show.
+    if (frame_presented && mailbox && !mailbox->HasNewFrame()) {
+        return;
+    }
     if (!eglMakeCurrent(egl_display, egl_surface, egl_surface, egl_context)) {
         return;
     }
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-    eglSwapInterval(egl_display, Settings::values.use_vsync ? 1 : 0);
+    if (const int interval = Settings::values.use_vsync ? 1 : 0; interval != swap_interval) {
+        eglSwapInterval(egl_display, interval);
+        swap_interval = interval;
+    }
     system.GPU().Renderer().TryPresent(0, is_secondary);
-    eglSwapBuffers(egl_display, egl_surface);
+    frame_presented = eglSwapBuffers(egl_display, egl_surface) == EGL_TRUE;
+    // Presenting has a thread of its own, and a context left current there would keep the surface
+    // alive when Android takes it away.
+    eglMakeCurrent(egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
