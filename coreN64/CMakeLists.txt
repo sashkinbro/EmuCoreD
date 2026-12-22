@@ -24,9 +24,14 @@ set(n64_features "HAVE_PARALLEL_RDP=0" "HAVE_THR_AL=0")
 # ndk-build does not rebuild objects when only the flags change, so they are part of the folder name.
 # The same goes for the object that is linked in from the bridge.
 set(n64_shader_source "${CMAKE_CURRENT_SOURCE_DIR}/bridge/shader_storage.cpp")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${n64_shader_source}")
-file(SHA256 "${n64_shader_source}" n64_shader_revision)
-string(SHA256 core_revision "${core_revision} ${n64_features} ${n64_shader_revision}")
+set(n64_revisions)
+foreach(input "${n64_shader_source}" "${CMAKE_CURRENT_SOURCE_DIR}/sources.cmake" "${CMAKE_CURRENT_SOURCE_DIR}/patched_sources.mk"
+        "${CMAKE_CURRENT_SOURCE_DIR}/patches/gliden64-upstream.patch" "${CMAKE_CURRENT_SOURCE_DIR}/patches/gliden64-emucored.patch")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${input}")
+    file(SHA256 "${input}" revision)
+    string(APPEND n64_revisions " ${revision}")
+endforeach()
+string(SHA256 core_revision "${core_revision} ${n64_features}${n64_revisions}")
 string(SUBSTRING "${core_revision}" 0 8 core_revision)
 # NDK's Windows make can crash while traversing the much longer AGP paths.
 # Keep each build type isolated while using short output paths on all hosts.
@@ -41,6 +46,8 @@ else()
     string(SUBSTRING "${n64_configuration}" 0 8 n64_configuration)
 endif()
 get_filename_component(n64_build "${CMAKE_CURRENT_SOURCE_DIR}/../build/n64/${n64_configuration}/${core_revision}" ABSOLUTE)
+include(sources.cmake)
+emucored_n64_sources("${CMAKE_CURRENT_SOURCE_DIR}/mupen64plus" "${n64_build}/src")
 set(core_output "${n64_build}/libs/${ANDROID_ABI}/libretro.so")
 add_library(n64_shader_storage OBJECT bridge/shader_storage.cpp)
 target_compile_options(n64_shader_storage PRIVATE -fno-lto)
@@ -74,6 +81,8 @@ add_custom_command(OUTPUT "${core_output}"
         "NDK_OUT=${n64_build}/obj"
         "NDK_LIBS_OUT=${n64_build}/libs"
         "EMUCORED_CMAKE=${CMAKE_COMMAND}"
+        "EMUCORED_SOURCES=${n64_build}/src"
+        "VIDEODIR_GLIDEN64=${n64_build}/src/GLideN64"
         "${n64_cflags}"
         "${n64_cppflags}"
         ${n64_diagnostics_args}

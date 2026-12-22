@@ -1,4 +1,6 @@
 EMUCORED_N64_DIR := $(call my-dir)
+EMUCORED_BUILD_SHARED_LIBRARY := $(BUILD_SHARED_LIBRARY)
+BUILD_SHARED_LIBRARY := $(EMUCORED_N64_DIR)/patched_sources.mk
 include $(EMUCORED_N64_DIR)/mupen64plus/libretro/jni/Android.mk
 
 # The upstream offset recipe uses POSIX shell syntax, which NDK make cannot

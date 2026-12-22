@@ -1,0 +1,2349 @@
+SPDX-License-Identifier: GPL-2.0-or-later
+Commits of https://github.com/gonetz/GLideN64 the pinned core does not have yet:
+b71e4b7 combiner shaders compiled in the background, 6d0ed40 data races with the GL thread,
+3014b3c + 7bc95e8 checks in the shader storage, 09dad6c + 068a5ff + 0f61a13 + 7f2a9c7 limits of the
+buffer copies, 7462429 + dea9fea + 47473c2 + e410f16 + a45c625 + a6d11fc + ecb5775 + fa9a947 reads
+outside RDRAM and other undefined behaviour in the microcodes.
+Applied to a copy in the build folder; drop it when the core brings them.
+
+diff --git a/GLideN64/src/BufferCopy/RDRAMtoColorBuffer.cpp b/GLideN64/src/BufferCopy/RDRAMtoColorBuffer.cpp
+index bb4fe0e..5605112 100644
+--- a/GLideN64/src/BufferCopy/RDRAMtoColorBuffer.cpp
++++ b/GLideN64/src/BufferCopy/RDRAMtoColorBuffer.cpp
+@@ -5,6 +5,7 @@
+ #include <Combiner.h>
+ #include <Textures.h>
+ #include <Config.h>
++#include <Log.h>
+ #include <N64.h>
+ #include <VI.h>
+ 
+@@ -66,6 +67,9 @@ void RDRAMtoColorBuffer::init()
+ 	gfxContext.setTextureParameters(setParams);
+ 
+ 	m_pbuf = (u8*)malloc(m_pTexture->textureBytes);
++	if (m_pbuf == nullptr)
++		LOG(LOG_ERROR, "RDRAMtoColorBuffer::init: failed to allocate %u bytes; "
++			"copying from RDRAM will be disabled", m_pTexture->textureBytes);
+ }
+ 
+ void RDRAMtoColorBuffer::destroy()
+@@ -86,8 +90,13 @@ void RDRAMtoColorBuffer::addAddress(u32 _address, u32 _size)
+ 			return;
+ 	}
+ 
++	// pixelSize is bytes per pixel, and it is zero for a 4bpp buffer, where a
++	// pixel is half a byte. Only the modulo is undefined in that case; the
++	// size comparison before it still short circuits correctly. Such a buffer
++	// never reaches _copyFromRDRAM anyway, since copyFromRDRAM rejects
++	// anything below G_IM_SIZ_16b, so ignoring the write is the right answer.
+ 	const u32 pixelSize = 1 << m_pCurBuffer->m_size >> 1;
+-	if (_size != pixelSize && (_address%pixelSize) > 0)
++	if (_size != pixelSize && (pixelSize == 0 || (_address%pixelSize) > 0))
+ 		return;
+ 	m_vecAddress.push_back(_address);
+ 	gDP.colorImage.changed = TRUE;
+@@ -179,6 +188,13 @@ u32 RGBA32ToABGR32(u32 col, bool _fullAlpha)
+ void RDRAMtoColorBuffer::_copyFromRDRAM(u32 _height, bool _fullAlpha)
+ {
+ 	Cleaner cleaner(this);
++
++	// init() may have failed to allocate the staging buffer. Everything below
++	// writes through it, either directly or as the source of the texture
++	// upload, so there is nothing sensible to do without it.
++	if (m_pbuf == nullptr)
++		return;
++
+ 	const u32 address = m_pCurBuffer->m_startAddress;
+ 	const u32 width = m_pCurBuffer->m_width;
+ 	const u32 height = _height;
+diff --git a/GLideN64/src/CRC_OPT.cpp b/GLideN64/src/CRC_OPT.cpp
+index 05a62e5..3b87354 100644
+--- a/GLideN64/src/CRC_OPT.cpp
++++ b/GLideN64/src/CRC_OPT.cpp
+@@ -13,9 +13,9 @@ u32 Reflect( u32 ref, char ch )
+ 
+ 	 // Swap bit 0 for bit 7
+ 	 // bit 1 for bit 6, etc.
+-	 for (int i = 1; i < (ch + 1); ++i) {
++	 for (u32 i = 1; i < (ch + 1); ++i) {
+ 		  if(ref & 1)
+-			value |= 1 << (ch - i);
++			value |= 1U << (ch - i);
+ 		  ref >>= 1;
+ 	 }
+ 	 return value;
+@@ -25,9 +25,9 @@ void CRC_Init()
+ {
+ 	u32 crc;
+ 
+-	for (int i = 0; i < 256; ++i) {
++	for (u32 i = 0; i < 256; ++i) {
+ 		crc = Reflect( i, 8 ) << 24;
+-		for (int j = 0; j < 8; ++j)
++		for (u32 j = 0; j < 8; ++j)
+ 			crc = (crc << 1) ^ (crc & (1 << 31) ? CRC32_POLYNOMIAL : 0);
+ 
+ 		CRCTable[i] = Reflect( crc, 32 );
+diff --git a/GLideN64/src/Combiner.cpp b/GLideN64/src/Combiner.cpp
+index 7cadc5e..c785837 100644
+--- a/GLideN64/src/Combiner.cpp
++++ b/GLideN64/src/Combiner.cpp
+@@ -95,6 +95,10 @@ void CombinerInfo::init()
+ 	gfxContext.resetCombinerProgramBuilder();
+ 	m_pCurrent = nullptr;
+ 
++	// Base combiners below must be compiled synchronously.
++	m_bAsyncCompilation = false;
++	m_pendingCombiners.clear();
++
+ 	m_shadersLoaded = 0;
+ 	if (config.generalEmulation.enableShadersStorage != 0 && !_loadShadersStorage()) {
+ 		for (auto cur = m_combiners.begin(); cur != m_combiners.end(); ++cur)
+@@ -115,10 +119,23 @@ void CombinerInfo::init()
+ 	m_texrectColorAndDepthUpscaleCopyProgram.reset(gfxContext.createTexrectColorAndDepthUpscaleCopyShader());
+ 	m_texrectDownscaleCopyProgram.reset(gfxContext.createTexrectDownscaleCopyShader());
+ 	m_texrectColorAndDepthDownscaleCopyProgram.reset(gfxContext.createTexrectColorAndDepthDownscaleCopyShader());
++
++	m_bAsyncCompilation = config.video.asyncShaderCompilation != 0 &&
++		Context::AsyncShaderCompilation;
+ }
+ 
+ void CombinerInfo::destroy()
+ {
++	m_bAsyncCompilation = false;
++	if (!m_pendingCombiners.empty()) {
++		if (config.generalEmulation.enableShadersStorage != 0) {
++			// Finalize pending programs, so they can be saved to the shaders storage.
++			processPendingCombiners(true);
++		} else
++			gfxContext.dropPendingCombinerPrograms();
++		m_pendingCombiners.clear();
++	}
++
+ 	m_shadowmapProgram.reset();
+ 	m_texrectUpscaleCopyProgram.reset();
+ 	m_texrectColorAndDepthUpscaleCopyProgram.reset();
+@@ -194,14 +211,13 @@ void SimplifyCycle( CombineCycle *cc, CombinerStage *stage )
+ 	}
+ }
+ 
+-graphics::CombinerProgram * Combiner_Compile(CombinerKey key)
++static
++void Combiner_GetStages(const CombinerKey & key, Combiner & color, Combiner & alpha)
+ {
+ 	gDPCombine combine;
+ 
+ 	combine.mux = key.getMux();
+ 
+-	Combiner color, alpha;
+-
+ 	const u32 cycleType = key.getCycleType();
+ 	const u32 numCycles = cycleType + 1;
+ 	color.numStages = numCycles;
+@@ -270,10 +286,22 @@ graphics::CombinerProgram * Combiner_Compile(CombinerKey key)
+ 			alpha.numStages = 1;
+ 		}
+ 	}
++}
+ 
++graphics::CombinerProgram * Combiner_Compile(CombinerKey key)
++{
++	Combiner color, alpha;
++	Combiner_GetStages(key, color, alpha);
+ 	return gfxContext.createCombinerProgram(color, alpha, key);
+ }
+ 
++void Combiner_Compile_Async(CombinerKey key)
++{
++	Combiner color, alpha;
++	Combiner_GetStages(key, color, alpha);
++	gfxContext.createCombinerProgramAsync(color, alpha, key);
++}
++
+ void CombinerInfo::update()
+ {
+ 	// TODO: find, why gDP.changed & CHANGED_COMBINE not always works (e.g. Mario Tennis).
+@@ -295,17 +323,45 @@ void CombinerInfo::setCombine(u64 _mux )
+ 		m_bChanged = false;
+ 		return;
+ 	}
+-	auto iter = m_combiners.find(key);
++	const auto iter = m_combiners.find(key);
+ 	if (iter != m_combiners.end()) {
+ 		m_pCurrent = iter->second;
+-	} else {
+-		m_pCurrent = Combiner_Compile(key);
+-		m_pCurrent->update(true);
+-		m_combiners[m_pCurrent->getKey()] = m_pCurrent;
++		m_bChanged = true;
++		return;
++	}
++
++	if (m_bAsyncCompilation && m_pCurrent != nullptr) {
++		// Program for this mux is not compiled yet.
++		// Schedule asynchronous compilation to avoid stall of the current thread
++		// and keep the current program as a dummy substitute.
++		// The compiled program will be added to m_combiners in processPendingCombiners(),
++		// called when the plugin passes control back to the emulator, see gDPFullSync().
++		if (m_pendingCombiners.insert(key).second) {
++			Combiner_Compile_Async(key);
++		}
++		m_bChanged = false;
++		return;
+ 	}
++
++	m_pCurrent = Combiner_Compile(key);
++	m_pCurrent->update(true);
++	m_combiners[m_pCurrent->getKey()] = m_pCurrent;
+ 	m_bChanged = true;
+ }
+ 
++void CombinerInfo::processPendingCombiners(bool _wait)
++{
++	if (m_pendingCombiners.empty())
++		return;
++
++	graphics::Combiners compiled;
++	gfxContext.getCompiledCombinerPrograms(compiled, _wait);
++	for (auto & item : compiled) {
++		m_combiners[item.first] = item.second;
++		m_pendingCombiners.erase(item.first);
++	}
++}
++
+ void CombinerInfo::updateParameters()
+ {
+ 	m_pCurrent->update(false);
+diff --git a/GLideN64/src/Combiner.h b/GLideN64/src/Combiner.h
+index a33cf27..bc69b8e 100644
+--- a/GLideN64/src/Combiner.h
++++ b/GLideN64/src/Combiner.h
+@@ -3,6 +3,7 @@
+ 
+ #include <map>
+ #include <memory>
++#include <set>
+ 
+ #include "GLideN64.h"
+ #include "GraphicsDrawer.h"
+@@ -128,6 +129,11 @@ public:
+ 	void setCombine(u64 _mux);
+ 	void updateParameters();
+ 
++	// Collect combiner programs, which were scheduled for asynchronous compilation,
++	// and add ready ones to the combiners map. If _wait is true, wait for compilation
++	// of all pending programs to complete.
++	void processPendingCombiners(bool _wait = false);
++
+ 	void setDepthFogCombiner();
+ 	graphics::ShaderProgram * getTexrectUpscaleCopyProgram();
+ 	graphics::ShaderProgram * getTexrectColorAndDepthUpscaleCopyProgram();
+@@ -147,6 +153,7 @@ private:
+ 	CombinerInfo()
+ 		: m_bChanged(false)
+ 		, m_rectMode(true)
++		, m_bAsyncCompilation(false)
+ 		, m_shadersLoaded(0)
+ 		, m_configOptionsBitSet(0)
+ 		, m_pCurrent(nullptr) {}
+@@ -157,11 +164,13 @@ private:
+ 
+ 	bool m_bChanged;
+ 	bool m_rectMode;
++	bool m_bAsyncCompilation;
+ 	u32 m_shadersLoaded;
+ 	u32 m_configOptionsBitSet;
+ 
+ 	graphics::CombinerProgram * m_pCurrent;
+ 	graphics::Combiners m_combiners;
++	std::set<CombinerKey> m_pendingCombiners;
+ 
+ 	std::unique_ptr<graphics::ShaderProgram> m_shadowmapProgram;
+ 	std::unique_ptr<graphics::ShaderProgram> m_texrectUpscaleCopyProgram;
+@@ -178,6 +187,7 @@ graphics::CombinerProgram * currentCombiner() {
+ void Combiner_Init();
+ void Combiner_Destroy();
+ graphics::CombinerProgram * Combiner_Compile(CombinerKey key);
++void Combiner_Compile_Async(CombinerKey key);
+ 
+ #endif
+ 
+diff --git a/GLideN64/src/Config.cpp b/GLideN64/src/Config.cpp
+index 819743d..6665c27 100644
+--- a/GLideN64/src/Config.cpp
++++ b/GLideN64/src/Config.cpp
+@@ -31,6 +31,7 @@ void Config::resetToDefaults()
+ 	video.deviceName[0] = L'\0';
+ 
+ 	video.threadedVideo = 0;
++	video.asyncShaderCompilation = 1;
+ 
+ 	texture.anisotropy = 0;
+ 	texture.maxAnisotropy = 0;
+diff --git a/GLideN64/src/Config.h b/GLideN64/src/Config.h
+index 81508d7..52d2eab 100644
+--- a/GLideN64/src/Config.h
++++ b/GLideN64/src/Config.h
+@@ -30,6 +30,7 @@ struct Config
+ 		u32 multisampling, maxMultiSampling;
+ 		u32 verticalSync;
+ 		u32 threadedVideo;
++		u32 asyncShaderCompilation;
+ 		wchar_t deviceName[32];
+ 	} video;
+ 
+diff --git a/GLideN64/src/FrameBufferInfo.cpp b/GLideN64/src/FrameBufferInfo.cpp
+index c12a941..3ac8fe7 100644
+--- a/GLideN64/src/FrameBufferInfo.cpp
++++ b/GLideN64/src/FrameBufferInfo.cpp
+@@ -1,4 +1,3 @@
+-#include <assert.h>
+ #include "FrameBufferInfoAPI.h"
+ #include "FrameBufferInfo.h"
+ #include "Config.h"
+@@ -24,15 +23,23 @@ namespace FBInfo {
+ 		m_readBuffers.fill(nullptr);
+ 	}
+ 
++	// Searches _buffers (a densely packed, nullptr-terminated prefix) for _buf.
++	//
++	// Returns (true, index of the entry) when _buf is present.
++	// Returns (false, index of the first free slot) when it is not.
++	// Returns (false, _buffers.size()) when it is not present and the array is
++	// full - a legitimate runtime condition, not a programming error. Callers
++	// must check the index against _buffers.size() before using it for a write.
+ 	FBInfo::BufferSearchResult FBInfo::_findBuffer(const BuffersArray& _buffers, const FrameBuffer* _buf) const
+ 	{
+-		u32 i = 0;
+-		while (_buffers[i] != nullptr) {
+-			if (_buffers[i++] == _buf)
++		const u32 size = static_cast<u32>(_buffers.size());
++		for (u32 i = 0; i < size; ++i) {
++			if (_buffers[i] == nullptr)
++				return BufferSearchResult(false, i);
++			if (_buffers[i] == _buf)
+ 				return BufferSearchResult(true, i);
+ 		}
+-		assert(i < _buffers.size());
+-		return BufferSearchResult(false, i);
++		return BufferSearchResult(false, size);
+ 	}
+ 
+ 
+@@ -43,7 +50,7 @@ namespace FBInfo {
+ 		if (writeBuffer == nullptr)
+ 			return;
+ 		const auto findRes = _findBuffer(m_writeBuffers, writeBuffer);
+-		if (!findRes.first)
++		if (!findRes.first && findRes.second < m_writeBuffers.size())
+ 			m_writeBuffers[findRes.second] = writeBuffer;
+ 		FrameBuffer_AddAddress(address, size);
+ 	}
+@@ -74,7 +81,7 @@ namespace FBInfo {
+ 				FrameBuffer_CopyToRDRAM(address, true);
+ 		}
+ 
+-		if (!findRes.first)
++		if (!findRes.first && findRes.second < m_readBuffers.size())
+ 			m_readBuffers[findRes.second] = pBuffer;
+ 	}
+ 
+diff --git a/GLideN64/src/GLideNHQ/TxUtil.cpp b/GLideN64/src/GLideNHQ/TxUtil.cpp
+index 4e8cfb1..93f6578 100644
+--- a/GLideN64/src/GLideNHQ/TxUtil.cpp
++++ b/GLideN64/src/GLideNHQ/TxUtil.cpp
+@@ -517,7 +517,7 @@ TxUtil::StrongCRC32(const uint8* src, int width, int height, int size, int rowSt
+ 	const uint32 bytesPerLine = width << size >> 1;
+ 
+ 	u64 crc = UINT64_MAX;
+-	std::vector<uint8> buf(static_cast<uint32>(height) * std::max(bytesPerLine, static_cast<uint32>(rowStride)));
++	std::vector<uint8> buf(static_cast<uint32>(height) * std::max(std::max(4U, bytesPerLine), static_cast<uint32>(rowStride)));
+ 	uint8* pData = buf.data();
+ 	try {
+ 		for (int y = 0; y < height; ++y) {
+diff --git a/GLideN64/src/Graphics/ColorBufferReader.cpp b/GLideN64/src/Graphics/ColorBufferReader.cpp
+index 372b242..d55cc6e 100644
+--- a/GLideN64/src/Graphics/ColorBufferReader.cpp
++++ b/GLideN64/src/Graphics/ColorBufferReader.cpp
+@@ -15,24 +15,50 @@ namespace graphics {
+ 		m_tempPixelData.resize(m_pTexture->textureBytes);
+ 	}
+ 
+-	const u8* ColorBufferReader::_convertFloatTextureBuffer(const u8* _gpuData, u32 _width, u32 _height,
+-		u32 _heightOffset, u32 _stride)
++	const u8* ColorBufferReader::_convertFloatTextureBuffer(const u8* _gpuData, size_t _gpuDataSize, u32 _width,
++		u32 _height, u32 _heightOffset, u32 _stride)
+ 	{
+-		int bytesToCopy = m_pTexture->width * _height * 16;
+-		std::copy_n(_gpuData, bytesToCopy, m_tempPixelData.data());
+-		u8* pixelDataAlloc = m_pixelData.data();
+-		float* pixelData = reinterpret_cast<float*>(m_tempPixelData.data());
+ 		const u32 colorsPerPixel = 4;
+ 		const u32 widthPixels = _width * colorsPerPixel;
+ 		const u32 stridePixels = _stride * colorsPerPixel;
+ 
+-		if (_height * widthPixels  > m_pixelData.size())
++		// _height is supplied by the caller and is not bounded by the texture,
++		// while m_tempPixelData is sized for the texture. An oversized _height
++		// therefore made this copy run past the end of the staging buffer.
++		// Computed in size_t: the old int could overflow before being used.
++		// Also bounded by what is actually readable through _gpuData.
++		const size_t bytesRequested =
++			static_cast<size_t>(m_pTexture->width) * _height * colorsPerPixel * sizeof(float);
++		const size_t bytesToCopy =
++			std::min(std::min(bytesRequested, m_tempPixelData.size()), _gpuDataSize);
++		std::copy_n(_gpuData, bytesToCopy, m_tempPixelData.data());
++
++		u8* pixelDataAlloc = m_pixelData.data();
++		const float* pixelData = reinterpret_cast<const float*>(m_tempPixelData.data());
++
++		// Rows must fit the destination...
++		if (widthPixels != 0 && _height * widthPixels > m_pixelData.size())
+ 			_height = static_cast<u32>(m_pixelData.size()) / widthPixels;
+ 
++		// ...and must stay inside the part of the staging buffer that was
++		// actually filled above. The last element the loop reads is
++		// (_height - 1 + _heightOffset) * stridePixels + widthPixels - 1, and
++		// _heightOffset and _stride are non-zero for the EGL image reader.
++		const size_t floatsCopied = bytesToCopy / sizeof(float);
++		size_t rowsReadable = 0;
++		if (floatsCopied >= widthPixels) {
++			const size_t rowsSpanned = stridePixels != 0 ?
++				(floatsCopied - widthPixels) / stridePixels + 1 : 1;
++			if (rowsSpanned > _heightOffset)
++				rowsReadable = rowsSpanned - _heightOffset;
++		}
++		if (_height > rowsReadable)
++			_height = static_cast<u32>(rowsReadable);
++
+ 		for (u32 heightIndex = 0; heightIndex < _height; ++heightIndex) {
+ 			for (u32 widthIndex = 0; widthIndex < widthPixels; ++widthIndex) {
+ 				u8& dest = *(pixelDataAlloc + heightIndex*widthPixels + widthIndex);
+-				float& src = *(pixelData + (heightIndex+_heightOffset)*stridePixels + widthIndex);
++				const float& src = *(pixelData + (heightIndex+_heightOffset)*stridePixels + widthIndex);
+ 				dest = static_cast<u8>(src*255.0);
+ 			}
+ 		}
+@@ -40,17 +66,32 @@ namespace graphics {
+ 		return pixelDataAlloc;
+ 	}
+ 
+-	const u8* ColorBufferReader::_convertIntegerTextureBuffer(const u8* _gpuData, u32 _width, u32 _height,
+-		u32 _heightOffset, u32 _stride, u32 _colorsPerPixel)
++	const u8* ColorBufferReader::_convertIntegerTextureBuffer(const u8* _gpuData, size_t _gpuDataSize, u32 _width,
++		u32 _height, u32 _heightOffset, u32 _stride, u32 _colorsPerPixel)
+ 	{
+ 		const u32 widthBytes = _width * _colorsPerPixel;
+ 		const u32 strideBytes = _stride * _colorsPerPixel;
+ 
+ 		u8* pixelDataAlloc = m_pixelData.data();
+ 
+-		if (_height * widthBytes  > m_pixelData.size())
++		// Rows must fit the destination...
++		if (widthBytes != 0 && _height * widthBytes > m_pixelData.size())
+ 			_height = static_cast<u32>(m_pixelData.size()) / widthBytes;
+ 
++		// ...and must stay inside the source. Unlike the float path there is
++		// no staging copy here, so the memcpy below reads straight out of the
++		// GPU buffer: the last byte touched is
++		// (_height - 1 + _heightOffset) * strideBytes + widthBytes - 1.
++		size_t rowsReadable = 0;
++		if (_gpuDataSize >= widthBytes) {
++			const size_t rowsSpanned = strideBytes != 0 ?
++				(_gpuDataSize - widthBytes) / strideBytes + 1 : 1;
++			if (rowsSpanned > _heightOffset)
++				rowsReadable = rowsSpanned - _heightOffset;
++		}
++		if (_height > rowsReadable)
++			_height = static_cast<u32>(rowsReadable);
++
+ 		for (u32 index = 0; index < _height; ++index) {
+ 			memcpy(pixelDataAlloc + index * widthBytes, _gpuData + ((index + _heightOffset) * strideBytes), widthBytes);
+ 		}
+@@ -82,16 +123,18 @@ namespace graphics {
+ 
+ 		u32 heightOffset = 0;
+ 		u32 stride = 0;
+-		const u8* pixelData = _readPixels(params, heightOffset, stride);
++		size_t gpuDataSize = 0;
++		const u8* pixelData = _readPixels(params, heightOffset, stride, gpuDataSize);
+ 
+ 		if (pixelData == nullptr)
+ 			return nullptr;
+ 
+-		if(params.colorType == datatype::FLOAT && _size > G_IM_SIZ_8b) {
+-			return _convertFloatTextureBuffer(pixelData, params.width, params.height, heightOffset, stride);
++		if (params.colorType == datatype::FLOAT && _size > G_IM_SIZ_8b) {
++			return _convertFloatTextureBuffer(pixelData, gpuDataSize, params.width, params.height, heightOffset,
++											  stride);
+ 		} else {
+-			return _convertIntegerTextureBuffer(pixelData, params.width, params.height, heightOffset, stride,
+-												params.colorFormatBytes);
++			return _convertIntegerTextureBuffer(pixelData, gpuDataSize, params.width, params.height, heightOffset,
++												stride, params.colorFormatBytes);
+ 		}
+ 	}
+ }
+\ No newline at end of file
+diff --git a/GLideN64/src/Graphics/ColorBufferReader.h b/GLideN64/src/Graphics/ColorBufferReader.h
+index c119ae9..29f00e7 100644
+--- a/GLideN64/src/Graphics/ColorBufferReader.h
++++ b/GLideN64/src/Graphics/ColorBufferReader.h
+@@ -31,9 +31,13 @@ protected:
+ 	std::vector<u8> m_tempPixelData;
+ 
+ private:
+-	const u8* _convertFloatTextureBuffer(const u8* _gpuData, u32 _width, u32 _height, u32 _heightOffset, u32 _stride);
+-	const u8* _convertIntegerTextureBuffer(const u8* _gpuData, u32 _width, u32 _height,u32 _heightOffset, u32 _stride, u32 _colorsPerPixel);
+-	virtual const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride) = 0;
++	const u8* _convertFloatTextureBuffer(const u8* _gpuData, size_t _gpuDataSize, u32 _width, u32 _height, u32 _heightOffset, u32 _stride);
++	const u8* _convertIntegerTextureBuffer(const u8* _gpuData, size_t _gpuDataSize, u32 _width, u32 _height,u32 _heightOffset, u32 _stride, u32 _colorsPerPixel);
++
++	// _gpuDataSize must be set to the number of bytes readable through the
++	// returned pointer. The conversion helpers clamp against it, because
++	// _params.height comes from the caller and is not bounded by the texture.
++	virtual const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride, size_t& _gpuDataSize) = 0;
+ };
+ 
+ }
+diff --git a/GLideN64/src/Graphics/Context.cpp b/GLideN64/src/Graphics/Context.cpp
+index 9d268e9..a8c508f 100644
+--- a/GLideN64/src/Graphics/Context.cpp
++++ b/GLideN64/src/Graphics/Context.cpp
+@@ -18,6 +18,7 @@ bool Context::TextureBarrier = false;
+ bool Context::EglImage = false;
+ bool Context::EglImageFramebuffer = false;
+ bool Context::DualSourceBlending = false;
++bool Context::AsyncShaderCompilation = false;
+ 
+ Context::Context() {}
+ 
+@@ -44,6 +45,7 @@ void Context::init()
+ 	EglImage = m_impl->isSupported(SpecialFeatures::EglImage);
+ 	EglImageFramebuffer = m_impl->isSupported(SpecialFeatures::EglImageFramebuffer);
+ 	DualSourceBlending = m_impl->isSupported(SpecialFeatures::DualSourceBlending);
++	AsyncShaderCompilation = m_impl->isSupported(SpecialFeatures::AsyncShaderCompilation);
+ }
+ 
+ void Context::destroy()
+@@ -267,6 +269,21 @@ CombinerProgram * Context::createCombinerProgram(Combiner & _color, Combiner & _
+ 	return m_impl->createCombinerProgram(_color, _alpha, _key);
+ }
+ 
++void Context::createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key)
++{
++	m_impl->createCombinerProgramAsync(_color, _alpha, _key);
++}
++
++void Context::getCompiledCombinerPrograms(Combiners & _compiled, bool _wait)
++{
++	m_impl->getCompiledCombinerPrograms(_compiled, _wait);
++}
++
++void Context::dropPendingCombinerPrograms()
++{
++	m_impl->dropPendingCombinerPrograms();
++}
++
+ bool Context::saveShadersStorage(const Combiners & _combiners)
+ {
+ 	return m_impl->saveShadersStorage(_combiners);
+diff --git a/GLideN64/src/Graphics/Context.h b/GLideN64/src/Graphics/Context.h
+index 2041bac..5fca88f 100644
+--- a/GLideN64/src/Graphics/Context.h
++++ b/GLideN64/src/Graphics/Context.h
+@@ -34,7 +34,8 @@ namespace graphics {
+ 		TextureBarrier,
+ 		EglImage,
+ 		EglImageFramebuffer,
+-		DualSourceBlending
++		DualSourceBlending,
++		AsyncShaderCompilation
+ 	};
+ 
+ 	enum class ClampMode {
+@@ -234,6 +235,16 @@ namespace graphics {
+ 
+ 		CombinerProgram * createCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
+ 
++		// Issue compilation of a combiner program without waiting for the result.
++		void createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
++
++		// Collect asynchronously compiled combiner programs, which are ready
++		// (or all pending ones if _wait is true).
++		void getCompiledCombinerPrograms(Combiners & _compiled, bool _wait);
++
++		// Delete pending combiner programs without finalizing them.
++		void dropPendingCombinerPrograms();
++
+ 		bool saveShadersStorage(const Combiners & _combiners);
+ 
+ 		bool loadShadersStorage(Combiners & _combiners);
+@@ -311,6 +322,7 @@ namespace graphics {
+ 		static bool EglImage;
+ 		static bool EglImageFramebuffer;
+ 		static bool DualSourceBlending;
++		static bool AsyncShaderCompilation;
+ 
+ 	private:
+ 		std::unique_ptr<ContextImpl> m_impl;
+diff --git a/GLideN64/src/Graphics/ContextImpl.h b/GLideN64/src/Graphics/ContextImpl.h
+index fa60608..e026586 100644
+--- a/GLideN64/src/Graphics/ContextImpl.h
++++ b/GLideN64/src/Graphics/ContextImpl.h
+@@ -54,6 +54,9 @@ namespace graphics {
+ 		virtual bool isCombinerProgramBuilderObsolete() = 0;
+ 		virtual void resetCombinerProgramBuilder() = 0;
+ 		virtual CombinerProgram * createCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key) = 0;
++		virtual void createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key) = 0;
++		virtual void getCompiledCombinerPrograms(Combiners & _compiled, bool _wait) = 0;
++		virtual void dropPendingCombinerPrograms() = 0;
+ 		virtual bool saveShadersStorage(const Combiners & _combiners) = 0;
+ 		virtual bool loadShadersStorage(Combiners & _combiners) = 0;
+ 		virtual ShaderProgram * createDepthFogShader() = 0;
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLFunctions.cpp b/GLideN64/src/Graphics/OpenGLContext/GLFunctions.cpp
+index 7102eea..057d6b0 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLFunctions.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLFunctions.cpp
+@@ -196,6 +196,8 @@ PFNGLBUFFERSUBDATAPROC ptrBufferSubData;
+ PFNGLGETPROGRAMBINARYPROC ptrGetProgramBinary;
+ PFNGLPROGRAMBINARYPROC ptrProgramBinary;
+ PFNGLPROGRAMPARAMETERIPROC ptrProgramParameteri;
++PFNGLMAXSHADERCOMPILERTHREADSARBPROC ptrMaxShaderCompilerThreadsARB;
++PFNGLMAXSHADERCOMPILERTHREADSARBPROC ptrMaxShaderCompilerThreadsKHR;
+ 
+ PFNGLTEXSTORAGE2DPROC ptrTexStorage2D;
+ PFNGLTEXTURESTORAGE2DPROC ptrTextureStorage2D;
+@@ -383,6 +385,8 @@ extern "C" void initGLFunctions()
+ 	ASSIGN_PROC_ADR(PFNGLGETPROGRAMBINARYPROC, GetProgramBinary);
+ 	ASSIGN_PROC_ADR(PFNGLPROGRAMBINARYPROC, ProgramBinary);
+ 	ASSIGN_PROC_ADR(PFNGLPROGRAMPARAMETERIPROC, ProgramParameteri);
++	GL_GET_PROC_ADR(PFNGLMAXSHADERCOMPILERTHREADSARBPROC, MaxShaderCompilerThreadsARB);
++	GL_GET_PROC_ADR(PFNGLMAXSHADERCOMPILERTHREADSARBPROC, MaxShaderCompilerThreadsKHR);
+ 
+ 	ASSIGN_PROC_ADR(PFNGLTEXSTORAGE2DPROC, TexStorage2D);
+ 	GL_GET_PROC_ADR(PFNGLTEXTURESTORAGE2DPROC, TextureStorage2D);
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLFunctions.h b/GLideN64/src/Graphics/OpenGLContext/GLFunctions.h
+index 1d4dec3..2e847b4 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLFunctions.h
++++ b/GLideN64/src/Graphics/OpenGLContext/GLFunctions.h
+@@ -184,6 +184,8 @@ extern PFNGLBUFFERSUBDATAPROC ptrBufferSubData;
+ extern PFNGLGETPROGRAMBINARYPROC ptrGetProgramBinary;
+ extern PFNGLPROGRAMBINARYPROC ptrProgramBinary;
+ extern PFNGLPROGRAMPARAMETERIPROC ptrProgramParameteri;
++extern PFNGLMAXSHADERCOMPILERTHREADSARBPROC ptrMaxShaderCompilerThreadsARB;
++extern PFNGLMAXSHADERCOMPILERTHREADSARBPROC ptrMaxShaderCompilerThreadsKHR;
+ 
+ extern PFNGLTEXSTORAGE2DPROC ptrTexStorage2D;
+ extern PFNGLTEXTURESTORAGE2DPROC ptrTextureStorage2D;
+@@ -334,6 +336,7 @@ extern "C" void initGLFunctions();
+ #define glGetProgramBinary(...) opengl::FunctionWrapper::wrGetProgramBinary(__VA_ARGS__)
+ #define glProgramBinary(...) opengl::FunctionWrapper::wrProgramBinary(__VA_ARGS__)
+ #define glProgramParameteri(...) opengl::FunctionWrapper::wrProgramParameteri(__VA_ARGS__)
++#define glMaxShaderCompilerThreadsARB(...) opengl::FunctionWrapper::wrMaxShaderCompilerThreads(__VA_ARGS__)
+ 
+ #define glTexStorage2D(...) opengl::FunctionWrapper::wrTexStorage2D(__VA_ARGS__)
+ #define glTextureStorage2D(...) opengl::FunctionWrapper::wrTextureStorage2D(__VA_ARGS__)
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp
+index f0552f9..edca177 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.cpp
+@@ -9,10 +9,14 @@
+ #include "glsl_CombinerProgramUniformFactoryAccurate.h"
+ #include "GraphicsDrawer.h"
+ 
++#ifndef GL_COMPLETION_STATUS_ARB
++#define GL_COMPLETION_STATUS_ARB 0x91B1
++#endif
++
+ namespace glsl {
+ 
+-u32 CombinerProgramBuilder::s_cycleType = G_CYC_1CYCLE;
+-TextureConvert CombinerProgramBuilder::s_textureConvert;
++thread_local u32 CombinerProgramBuilder::s_cycleType = G_CYC_1CYCLE;
++thread_local TextureConvert CombinerProgramBuilder::s_textureConvert;
+ 
+ /*---------------_compileCombiner-------------*/
+ 
+@@ -342,9 +346,10 @@ CombinerInputs CombinerProgramBuilder::compileCombiner(const CombinerKey & _key,
+ 	return inputs;
+ }
+ 
+-graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combiner & _color,
+-																		Combiner & _alpha,
+-																		const CombinerKey & _key)
++GLuint CombinerProgramBuilder::_createProgram(Combiner & _color,
++											Combiner & _alpha,
++											const CombinerKey & _key,
++											CombinerInputs & _inputs)
+ {
+ 	CombinerProgramBuilder::s_cycleType = _key.getCycleType();
+ 	CombinerProgramBuilder::s_textureConvert.setMode(_key.getBilerp());
+@@ -511,13 +516,63 @@ graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combine
+ 			glProgramParameteri(program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE);
+ 	}
+ 	glLinkProgram(program);
+-	assert(Utils::checkProgramLinkStatus(program));
+ 	glDeleteShader(fragmentShader);
+ 
++	_inputs = combinerInputs;
++	return program;
++}
++
++graphics::CombinerProgram * CombinerProgramBuilder::_finishProgram(GLuint _program,
++																const CombinerKey & _key,
++																const CombinerInputs & _inputs)
++{
++	assert(Utils::checkProgramLinkStatus(_program));
++
+ 	UniformGroups uniforms;
+-	m_uniformFactory->buildUniforms(program, combinerInputs, _key, uniforms);
++	m_uniformFactory->buildUniforms(_program, _inputs, _key, uniforms);
++
++	return new CombinerProgramImpl(_key, _program, m_useProgram, _inputs, std::move(uniforms));
++}
+ 
+-	return new CombinerProgramImpl(_key, program, m_useProgram, combinerInputs, std::move(uniforms));
++graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combiner & _color,
++																		Combiner & _alpha,
++																		const CombinerKey & _key)
++{
++	CombinerInputs inputs;
++	const GLuint program = _createProgram(_color, _alpha, _key, inputs);
++	return _finishProgram(program, _key, inputs);
++}
++
++void CombinerProgramBuilder::beginCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key)
++{
++	m_pendingPrograms.emplace_back(_key);
++	PendingCombinerProgram & pending = m_pendingPrograms.back();
++	pending.program = _createProgram(_color, _alpha, _key, pending.inputs);
++}
++
++void CombinerProgramBuilder::getCompiledCombinerPrograms(graphics::Combiners & _compiled, bool _wait)
++{
++	auto it = m_pendingPrograms.begin();
++	while (it != m_pendingPrograms.end()) {
++		bool ready = true;
++		if (!_wait && m_parallelShaderCompile) {
++			GLint status = GL_FALSE;
++			glGetProgramiv(it->program, GL_COMPLETION_STATUS_ARB, &status);
++			ready = status == GL_TRUE;
++		}
++		if (ready) {
++			_compiled[it->key] = _finishProgram(it->program, it->key, it->inputs);
++			it = m_pendingPrograms.erase(it);
++		} else
++			++it;
++	}
++}
++
++void CombinerProgramBuilder::dropPendingCombinerPrograms()
++{
++	for (const PendingCombinerProgram & pending : m_pendingPrograms)
++		glDeleteProgram(pending.program);
++	m_pendingPrograms.clear();
+ }
+ 
+ CombinerProgramBuilder::CombinerProgramBuilder(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram,
+@@ -525,11 +580,13 @@ CombinerProgramBuilder::CombinerProgramBuilder(const opengl::GLInfo & _glinfo, o
+ : m_uniformFactory(std::move(_uniformFactory))
+ , m_useProgram(_useProgram)
+ , m_useCoverage(_glinfo.coverage && config.generalEmulation.enableCoverage != 0)
++, m_parallelShaderCompile(_glinfo.parallelShaderCompile)
+ {
+ }
+ 
+ CombinerProgramBuilder::~CombinerProgramBuilder()
+ {
++	dropPendingCombinerPrograms();
+ }
+ 
+ }
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h
+index a981f68..a307dab 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_CombinerProgramBuilder.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ #include <memory>
++#include <vector>
+ #include <Combiner.h>
+ #include <Graphics/OpenGLContext/opengl_GLInfo.h>
+ #include "glsl_CombinerProgramUniformFactory.h"
+@@ -56,6 +57,17 @@ public:
+ 
+ 	graphics::CombinerProgram * buildCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
+ 
++	// Asynchronous compilation:
++	// beginCombinerProgram issues shader compilation and program linking without waiting
++	// for the result. With GL_ARB/KHR_parallel_shader_compile the driver performs
++	// compilation in background threads.
++	void beginCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
++	// Finalizes pending programs whose compilation is complete (or all of them if _wait is true)
++	// and moves them into _compiled.
++	void getCompiledCombinerPrograms(graphics::Combiners & _compiled, bool _wait);
++	// Deletes pending programs without finalizing them.
++	void dropPendingCombinerPrograms();
++
+ 	virtual const ShaderPart * getVertexShaderHeader() const = 0;
+ 
+ 	virtual const ShaderPart * getFragmentShaderHeader() const = 0;
+@@ -64,14 +76,25 @@ public:
+ 
+ 	virtual bool isObsolete() const = 0;
+ 
+-	static u32 s_cycleType;
+-	static TextureConvert s_textureConvert;
++	static thread_local u32 s_cycleType;
++	static thread_local TextureConvert s_textureConvert;
+ 
+ protected:
+ 	virtual const ShaderPart * getVertexShaderTexturedRect() const = 0;
+ 	virtual const ShaderPart * getVertexShaderTexturedTriangle() const = 0;
+ 
+ private:
++	struct PendingCombinerProgram
++	{
++		PendingCombinerProgram(const CombinerKey & _key) : key(_key) {}
++		CombinerKey key;
++		GLuint program = 0;
++		CombinerInputs inputs;
++	};
++
++	GLuint _createProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key, CombinerInputs & _inputs);
++	graphics::CombinerProgram * _finishProgram(GLuint _program, const CombinerKey & _key, const CombinerInputs & _inputs);
++
+ 	CombinerInputs compileCombiner(const CombinerKey & _key, Combiner & _color, Combiner & _alpha, std::string & _strShader);
+ 
+ 	virtual void _writeSignExtendAlphaC(std::stringstream& ssShader) const = 0;
+@@ -130,7 +153,9 @@ private:
+ 
+ 	std::unique_ptr<CombinerProgramUniformFactory> m_uniformFactory;
+ 	opengl::CachedUseProgram * m_useProgram;
++	std::vector<PendingCombinerProgram> m_pendingPrograms;
+ 	bool m_useCoverage = false;
++	bool m_parallelShaderCompile = false;
+ };
+ 
+ }
+diff --git a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
+index d60050d..dadab79 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/GLSL/glsl_ShaderStorage.cpp
+@@ -1,6 +1,7 @@
+ #include <fstream>
+ #include <assert.h>
+ #include <cstdlib>
++#include <cstring>
+ #include <algorithm>
+ #include <iomanip>
+ 
+@@ -135,6 +136,16 @@ bool ShaderStorage::saveShadersStorage(const graphics::Combiners & _combiners) c
+ 		// Shaders storage is not supported, but we saved combiners keys.
+ 		return true;
+ 
++	// glGetString returns null if the context is invalid or the enum is not
++	// accepted. Check before opening the output file, which is opened with
++	// trunc: bailing out later would leave a truncated cache behind.
++	const char * strRenderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
++	const char * strGLVersion = reinterpret_cast<const char *>(glGetString(GL_VERSION));
++	if (strRenderer == nullptr || strGLVersion == nullptr) {
++		LOG(LOG_ERROR, "Can't save shaders storage: glGetString returned null");
++		return false;
++	}
++
+ 	std::string shadersFileName = getStorageFileName(m_glinfo, "shaders");
+ 
+ #if defined(OS_WINDOWS) && !defined(MINGW)
+@@ -152,12 +163,10 @@ bool ShaderStorage::saveShadersStorage(const graphics::Combiners & _combiners) c
+ 	const u32 configOptionsBitSet = graphics::CombinerProgram::getShaderCombinerOptionsBits();
+ 	shadersOut.write((char*)&configOptionsBitSet, sizeof(configOptionsBitSet));
+ 
+-	const char * strRenderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
+ 	u32 len = static_cast<u32>(strlen(strRenderer));
+ 	shadersOut.write((char*)&len, sizeof(len));
+ 	shadersOut.write(strRenderer, len);
+ 
+-	const char * strGLVersion = reinterpret_cast<const char *>(glGetString(GL_VERSION));
+ 	len = static_cast<u32>(strlen(strGLVersion));
+ 	shadersOut.write((char*)&len, sizeof(len));
+ 	shadersOut.write(strGLVersion, len);
+@@ -272,6 +281,14 @@ bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
+ 		if (!useGlobalHWLSuport)
+ 			GBI.setHWLSupported(key.isHWLSupported());
+ 		graphics::CombinerProgram * pCombiner = Combiner_Compile(key);
++		if (pCombiner == nullptr) {
++			// Returning false makes the caller discard and delete whatever was
++			// loaded so far and build combiners on demand instead.
++			LOG(LOG_ERROR, "Failed to compile combiner 0x%016llx from stored keys",
++				static_cast<unsigned long long>(mux));
++			displayLoadProgress(L"");
++			return false;
++		}
+ 		pCombiner->update(true);
+ 		_combiners[pCombiner->getKey()] = pCombiner;
+ 		progress += step;
+@@ -282,8 +299,10 @@ bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
+ 	}
+ 	fin.close();
+ 
+-	if (opengl::Utils::isGLError())
++	if (opengl::Utils::isGLError()) {
++		displayLoadProgress(L"");
+ 		return false;
++	}
+ 
+ 	if (graphics::Context::ShaderProgramBinary)
+ 		// Restore shaders storage
+@@ -322,19 +341,35 @@ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
+ 		if (optionsSet != configOptionsBitSet)
+ 			return _loadFromCombinerKeys(_combiners);
+ 
++		// Null here would be passed straight to strncmp below. Treat it the
++		// same as a mismatch and rebuild from the combiner keys.
+ 		const char * strRenderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
++		const char * strGLVersion = reinterpret_cast<const char *>(glGetString(GL_VERSION));
++		if (strRenderer == nullptr || strGLVersion == nullptr) {
++			LOG(LOG_ERROR, "Can't validate shaders storage: glGetString returned null");
++			return _loadFromCombinerKeys(_combiners);
++		}
++
++		// The stored strings have no terminator and strncmp stops after len
++		// characters, so a stored string that is a prefix of the current one
++		// compared equal: a cache written for "ABC" was accepted on a renderer
++		// reporting "ABCDEF". Compare the lengths as well, and do it before
++		// allocating, so a corrupt len cannot request an absurd buffer either.
+ 		u32 len;
+ 		fin.read((char*)&len, sizeof(len));
++		if (len != strlen(strRenderer))
++			return _loadFromCombinerKeys(_combiners);
+ 		std::vector<char> strBuf(len);
+ 		fin.read(strBuf.data(), len);
+-		if (strncmp(strRenderer, strBuf.data(), len) != 0)
++		if (memcmp(strRenderer, strBuf.data(), len) != 0)
+ 			return _loadFromCombinerKeys(_combiners);
+ 
+-		const char * strGLVersion = reinterpret_cast<const char *>(glGetString(GL_VERSION));
+ 		fin.read((char*)&len, sizeof(len));
++		if (len != strlen(strGLVersion))
++			return _loadFromCombinerKeys(_combiners);
+ 		strBuf.resize(len);
+ 		fin.read(strBuf.data(), len);
+-		if (strncmp(strGLVersion, strBuf.data(), len) != 0)
++		if (memcmp(strGLVersion, strBuf.data(), len) != 0)
+ 			return _loadFromCombinerKeys(_combiners);
+ 
+ 		displayLoadProgress(L"LOAD COMBINER SHADERS %.1f%%", 0.0f);
+@@ -364,6 +399,11 @@ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
+ 			} else {
+ 				LOG(LOG_ERROR, "Shader is not a valid binary compiling from key instead");
+ 				graphics::CombinerProgram *pCombinerFromKey = Combiner_Compile(cmbKey);
++				if (pCombinerFromKey == nullptr) {
++					LOG(LOG_ERROR, "Failed to compile combiner from key, abandoning the shader cache");
++					displayLoadProgress(L"");
++					return false;
++				}
+ 				pCombinerFromKey->update(true);
+ 				_combiners[cmbKey] = pCombinerFromKey;
+ 			}
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_WrappedFunctions.h b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_WrappedFunctions.h
+index 58cf319..71ec4d6 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_WrappedFunctions.h
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_WrappedFunctions.h
+@@ -1670,6 +1670,39 @@ private:
+ 	GLuint m_program;
+ };
+ 
++class GlMaxShaderCompilerThreadsCommand : public OpenGlCommand
++{
++public:
++	GlMaxShaderCompilerThreadsCommand() :
++		OpenGlCommand(false, false, "glMaxShaderCompilerThreads")
++	{
++	}
++
++	static std::shared_ptr<OpenGlCommand> get(GLuint count)
++	{
++		static int poolId = OpenGlCommandPool::get().getNextAvailablePool();
++		auto ptr = getFromPool<GlMaxShaderCompilerThreadsCommand>(poolId);
++		ptr->set(count);
++		return ptr;
++	}
++
++	void commandToExecute() override
++	{
++		if (ptrMaxShaderCompilerThreadsARB != nullptr)
++			ptrMaxShaderCompilerThreadsARB(m_count);
++		else if (ptrMaxShaderCompilerThreadsKHR != nullptr)
++			ptrMaxShaderCompilerThreadsKHR(m_count);
++	}
++
++private:
++	void set(GLuint count)
++	{
++		m_count = count;
++	}
++
++	GLuint m_count;
++};
++
+ class GlUseProgramCommand : public OpenGlCommand
+ {
+ public:
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.cpp b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.cpp
+index ab7bca3..8dcca8f 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.cpp
+@@ -18,7 +18,7 @@ namespace opengl {
+ 
+ 	bool FunctionWrapper::m_threaded_wrapper = false;
+ 	bool FunctionWrapper::m_shutdown = false;
+-	int FunctionWrapper::m_swapBuffersQueued = 0;
++	std::atomic<int> FunctionWrapper::m_swapBuffersQueued{0};
+ 	bool FunctionWrapper::m_fastVertexAttributes = false;
+ 	std::thread FunctionWrapper::m_commandExecutionThread;
+ 	std::mutex FunctionWrapper::m_condvarMutex;
+@@ -609,6 +609,16 @@ namespace opengl {
+ 			ptrLinkProgram(program);
+ 	}
+ 
++	void FunctionWrapper::wrMaxShaderCompilerThreads(GLuint count)
++	{
++		if (m_threaded_wrapper)
++			executeCommand(GlMaxShaderCompilerThreadsCommand::get(count));
++		else if (ptrMaxShaderCompilerThreadsARB != nullptr)
++			ptrMaxShaderCompilerThreadsARB(count);
++		else if (ptrMaxShaderCompilerThreadsKHR != nullptr)
++			ptrMaxShaderCompilerThreadsKHR(count);
++	}
++
+ 	void FunctionWrapper::wrUseProgram(GLuint program)
+ 	{
+ 		if (m_threaded_wrapper)
+diff --git a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.h b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.h
+index f433259..23a3db1 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.h
++++ b/GLideN64/src/Graphics/OpenGLContext/ThreadedOpenGl/opengl_Wrapper.h
+@@ -4,6 +4,7 @@
+ #include "readerwriterqueue.h"
+ #include "opengl_WrappedFunctions.h"
+ #include "opengl_Command.h"
++#include <atomic>
+ #include <thread>
+ #include <map>
+ 
+@@ -30,7 +31,7 @@ namespace opengl {
+ 
+ 		static bool m_threaded_wrapper;
+ 		static bool m_shutdown;
+-		static int m_swapBuffersQueued;
++		static std::atomic<int> m_swapBuffersQueued;
+ 		static bool m_fastVertexAttributes;
+ 		static std::thread m_commandExecutionThread;
+ 		static std::mutex m_condvarMutex;
+@@ -102,6 +103,7 @@ namespace opengl {
+ 		static GLuint wrCreateProgram();
+ 		static void wrAttachShader(GLuint program, GLuint shader);
+ 		static void wrLinkProgram(GLuint program);
++		static void wrMaxShaderCompilerThreads(GLuint count);
+ 		static void wrUseProgram(GLuint program);
+ 		static GLint wrGetUniformLocation(GLuint program, const GLchar *name);
+ 		static void wrUniform1i(GLint location, GLint v0);
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_BufferedDrawer.cpp b/GLideN64/src/Graphics/OpenGLContext/opengl_BufferedDrawer.cpp
+index bf781a2..ad9611e 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_BufferedDrawer.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_BufferedDrawer.cpp
+@@ -64,6 +64,9 @@ void BufferedDrawer::_initBuffer(Buffer & _buffer, GLuint _bufSize)
+ 	if (m_glInfo.bufferStorage) {
+ 		glBufferStorage(_buffer.type, _bufSize, nullptr, m_bufAccessBits);
+ 		_buffer.data = (GLubyte*)glMapBufferRange(_buffer.type, 0, _bufSize, m_bufMapBits);
++		if (_buffer.data == nullptr)
++			LOG(LOG_ERROR, "Failed to persistently map %u bytes of buffer 0x%x; "
++				"draws using it will be skipped", _bufSize, _buffer.type);
+ 	} else {
+ 		glBufferData(_buffer.type, _bufSize, nullptr, GL_DYNAMIC_DRAW);
+ 	}
+@@ -80,7 +83,10 @@ BufferedDrawer::~BufferedDrawer()
+ 	glDeleteVertexArrays(2, arrays);
+ }
+ 
+-void BufferedDrawer::_updateBuffer(Buffer & _buffer, u32 _count, u32 _dataSize, const void * _data)
++// Returns false if the buffer could not be written, in which case offset and
++// pos are left alone and the caller must skip the draw: the data the draw
++// would read was never uploaded.
++bool BufferedDrawer::_updateBuffer(Buffer & _buffer, u32 _count, u32 _dataSize, const void * _data)
+ {
+ 	if (_buffer.offset + _dataSize >= _buffer.size) {
+ 		_buffer.offset = 0;
+@@ -88,19 +94,30 @@ void BufferedDrawer::_updateBuffer(Buffer & _buffer, u32 _count, u32 _dataSize,
+ 	}
+ 
+ 	if (m_glInfo.bufferStorage) {
++		// The persistent mapping is made once in _initBuffer and may have
++		// failed there.
++		if (_buffer.data == nullptr)
++			return false;
+ 		memcpy(&_buffer.data[_buffer.offset], _data, _dataSize);
+ 	} else {
+ 		m_bindBuffer->bind(Parameter(_buffer.type), ObjectHandle(_buffer.handle));
+ 		void* buffer_pointer = glMapBufferRange(_buffer.type, _buffer.offset, _dataSize, GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
++		if (buffer_pointer == nullptr) {
++			// Nothing to unmap: the mapping is what failed.
++			LOG(LOG_ERROR, "glMapBufferRange failed for %u bytes at offset %lld of buffer 0x%x",
++				_dataSize, static_cast<long long>(_buffer.offset), _buffer.type);
++			return false;
++		}
+ 		memcpy(buffer_pointer, _data, _dataSize);
+ 		glUnmapBuffer(_buffer.type);
+ 	}
+ 
+ 	_buffer.offset += _dataSize;
+ 	_buffer.pos += _count;
++	return true;
+ }
+ 
+-void BufferedDrawer::_updateRectBuffer(const graphics::Context::DrawRectParameters & _params)
++bool BufferedDrawer::_updateRectBuffer(const graphics::Context::DrawRectParameters & _params)
+ {
+ 	const BuffersType type = BuffersType::rects;
+ 	if (m_type != type) {
+@@ -111,31 +128,32 @@ void BufferedDrawer::_updateRectBuffer(const graphics::Context::DrawRectParamete
+ 	Buffer & buffer = m_rectsBuffers.vbo;
+ 	const u32 dataSize = _params.verticesCount * static_cast<u32>(sizeof(RectVertex));
+ 
+-	if (m_glInfo.bufferStorage) {
+-		_updateBuffer(buffer, _params.verticesCount, dataSize, _params.vertices);
+-		return;
+-	}
++	if (m_glInfo.bufferStorage)
++		return _updateBuffer(buffer, _params.verticesCount, dataSize, _params.vertices);
+ 
+ 	const u64 crc = CRC_Calculate(UINT64_MAX, _params.vertices, dataSize);
+ 	auto iter = m_rectBufferOffsets.find(crc);
+ 	if (iter != m_rectBufferOffsets.end()) {
+ 		buffer.pos = iter->second;
+-		return;
++		return true;
+ 	}
+ 
+ 	const GLintptr prevOffset = buffer.offset;
+-	_updateBuffer(buffer, _params.verticesCount, dataSize, _params.vertices);
++	if (!_updateBuffer(buffer, _params.verticesCount, dataSize, _params.vertices))
++		return false;
+ 	if (buffer.offset < prevOffset)
+ 		m_rectBufferOffsets.clear();
+ 
+ 	buffer.pos = static_cast<GLint>(buffer.offset / sizeof(RectVertex));
+ 	m_rectBufferOffsets[crc] = buffer.pos;
++	return true;
+ }
+ 
+ 
+ void BufferedDrawer::drawRects(const graphics::Context::DrawRectParameters & _params)
+ {
+-	_updateRectBuffer(_params);
++	if (!_updateRectBuffer(_params))
++		return;
+ 
+ 	m_cachedAttribArray->enableVertexAttribArray(rectAttrib::texcoord0, _params.texrect);
+ 	m_cachedAttribArray->enableVertexAttribArray(rectAttrib::texcoord1, _params.texrect);
+@@ -174,7 +192,7 @@ void BufferedDrawer::_convertFromSPVertex(bool _flatColors, u32 _count, const SP
+ 	}
+ }
+ 
+-void BufferedDrawer::_updateTrianglesBuffers(const graphics::Context::DrawTriangleParameters & _params)
++bool BufferedDrawer::_updateTrianglesBuffers(const graphics::Context::DrawTriangleParameters & _params)
+ {
+ 	const BuffersType type = BuffersType::triangles;
+ 
+@@ -186,19 +204,21 @@ void BufferedDrawer::_updateTrianglesBuffers(const graphics::Context::DrawTriang
+ 	_convertFromSPVertex(_params.flatColors, _params.verticesCount, _params.vertices);
+ 	const u32 vboDataSize = _params.verticesCount * static_cast<u32>(sizeof(Vertex));
+ 	Buffer & vboBuffer = m_trisBuffers.vbo;
+-	_updateBuffer(vboBuffer, _params.verticesCount, vboDataSize, m_vertices.data());
++	if (!_updateBuffer(vboBuffer, _params.verticesCount, vboDataSize, m_vertices.data()))
++		return false;
+ 
+ 	if (_params.elements == nullptr)
+-		return;
++		return true;
+ 
+ 	const u32 eboDataSize = static_cast<u32>(sizeof(GLushort)) * _params.elementsCount;
+ 	Buffer & eboBuffer = m_trisBuffers.ebo;
+-	_updateBuffer(eboBuffer, _params.elementsCount, eboDataSize, _params.elements);
++	return _updateBuffer(eboBuffer, _params.elementsCount, eboDataSize, _params.elements);
+ }
+ 
+ void BufferedDrawer::drawTriangles(const graphics::Context::DrawTriangleParameters & _params)
+ {
+-	_updateTrianglesBuffers(_params);
++	if (!_updateTrianglesBuffers(_params))
++		return;
+ 
+ 	if (isHWLightingAllowed())
+ 		glVertexAttrib1f(triangleAttrib::numlights, GLfloat(_params.vertices[0].HWLight));
+@@ -252,7 +272,8 @@ void BufferedDrawer::drawLine(f32 _width, SPVertex * _vertices)
+ 	_convertFromSPVertex(false, 2, _vertices);
+ 	const GLsizeiptr vboDataSize = 2 * sizeof(Vertex);
+ 	Buffer & vboBuffer = m_trisBuffers.vbo;
+-	_updateBuffer(vboBuffer, 2, vboDataSize, m_vertices.data());
++	if (!_updateBuffer(vboBuffer, 2, vboDataSize, m_vertices.data()))
++		return;
+ 
+ 	glLineWidth(_width);
+ 	glDrawArrays(GL_LINES, m_trisBuffers.vbo.pos - 2, 2);
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_BufferedDrawer.h b/GLideN64/src/Graphics/OpenGLContext/opengl_BufferedDrawer.h
+index 0255325..6bbf578 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_BufferedDrawer.h
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_BufferedDrawer.h
+@@ -21,8 +21,10 @@ namespace opengl {
+ 		void drawLine(f32 _width, SPVertex * _vertices) override;
+ 
+ 	private:
+-		void _updateRectBuffer(const graphics::Context::DrawRectParameters & _params);
+-		void _updateTrianglesBuffers(const graphics::Context::DrawTriangleParameters & _params);
++		// These return false when the vertex data could not be uploaded, in
++		// which case the caller must skip the draw.
++		bool _updateRectBuffer(const graphics::Context::DrawRectParameters & _params);
++		bool _updateTrianglesBuffers(const graphics::Context::DrawTriangleParameters & _params);
+ 
+ 		enum class BuffersType {
+ 			none,
+@@ -62,7 +64,7 @@ namespace opengl {
+ 		};
+ 
+ 		void _initBuffer(Buffer & _buffer, GLuint _bufSize);
+-		void _updateBuffer(Buffer & _buffer, u32 _count, u32 _dataSize, const void * _data);
++		bool _updateBuffer(Buffer & _buffer, u32 _count, u32 _dataSize, const void * _data);
+ 		void _convertFromSPVertex(bool _flatColors, u32 _count, const SPVertex * _data);
+ 
+ 		const GLInfo & m_glInfo;
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithBufferStorage.cpp b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithBufferStorage.cpp
+index a09a330..5061b12 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithBufferStorage.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithBufferStorage.cpp
+@@ -47,7 +47,7 @@ void ColorBufferReaderWithBufferStorage::_destroyBuffers()
+ }
+ 
+ const u8 * ColorBufferReaderWithBufferStorage::_readPixels(const ReadColorBufferParams& _params, u32& _heightOffset,
+-	u32& _stride)
++	u32& _stride, size_t& _gpuDataSize)
+ {
+ 	GLenum format = GLenum(_params.colorFormat);
+ 	GLenum type = GLenum(_params.colorType);
+@@ -64,6 +64,8 @@ const u8 * ColorBufferReaderWithBufferStorage::_readPixels(const ReadColorBuffer
+ 
+ 	_heightOffset = 0;
+ 	_stride = m_pTexture->width;
++	// The PBOs are allocated and persistently mapped at textureBytes.
++	_gpuDataSize = m_pTexture->textureBytes;
+ 
+ 	return reinterpret_cast<u8*>(m_PBOData[m_curIndex]);
+ }
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithBufferStorage.h b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithBufferStorage.h
+index e871fea..09183ec 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithBufferStorage.h
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithBufferStorage.h
+@@ -14,7 +14,8 @@ namespace opengl {
+ 			CachedBindBuffer * _bindBuffer);
+ 		virtual ~ColorBufferReaderWithBufferStorage();
+ 
+-		const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride) override;
++		const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride,
++			size_t& _gpuDataSize) override;
+ 
+ 		void cleanUp() override;
+ 
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithEGLImage.cpp b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithEGLImage.cpp
+index 8434262..c065058 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithEGLImage.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithEGLImage.cpp
+@@ -50,7 +50,7 @@ void ColorBufferReaderWithEGLImage::_initBuffers()
+ 
+ 
+ const u8 * ColorBufferReaderWithEGLImage::_readPixels(const ReadColorBufferParams& _params, u32& _heightOffset,
+-	u32& _stride)
++	u32& _stride, size_t& _gpuDataSize)
+ {
+ 	GLenum format = GLenum(_params.colorFormat);
+ 	GLenum type = GLenum(_params.colorType);
+@@ -62,11 +62,16 @@ const u8 * ColorBufferReaderWithEGLImage::_readPixels(const ReadColorBufferParam
+ 		m_bufferLocked = true;
+ 		_heightOffset = static_cast<u32>(_params.y0);
+ 		_stride = m_hardwareBuffer.getStride();
++		// The buffer was allocated in _initBuffers as
++		// texture width x texture height, AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM,
++		// and the driver reports its row length as the stride.
++		_gpuDataSize = static_cast<size_t>(_stride) * m_pTexture->height * 4;
+ 	} else {
+ 		gpuData = m_pixelData.data();
+ 		glReadPixels(_params.x0, _params.y0,  m_pTexture->width, _params.height, format, type, gpuData);
+ 		_heightOffset = 0;
+ 		_stride = m_pTexture->width;
++		_gpuDataSize = m_pixelData.size();
+ 	}
+ 
+ 	return reinterpret_cast<u8*>(gpuData);
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithEGLImage.h b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithEGLImage.h
+index 0b9118d..381cc8e 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithEGLImage.h
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithEGLImage.h
+@@ -14,7 +14,8 @@ public:
+ 	ColorBufferReaderWithEGLImage(CachedTexture * _pTexture, CachedBindTexture * _bindTexture);
+ 	~ColorBufferReaderWithEGLImage() override;
+ 
+-	const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride) override;
++	const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride,
++		size_t& _gpuDataSize) override;
+ 
+ 	void cleanUp() override;
+ 
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithPixelBuffer.cpp b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithPixelBuffer.cpp
+index ac825de..abd9815 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithPixelBuffer.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithPixelBuffer.cpp
+@@ -45,7 +45,7 @@ void ColorBufferReaderWithPixelBuffer::_initBuffers()
+ }
+ 
+ const u8 * ColorBufferReaderWithPixelBuffer::_readPixels(const ReadColorBufferParams& _params, u32& _heightOffset,
+-	u32& _stride)
++	u32& _stride, size_t& _gpuDataSize)
+ {
+ 	GLenum format = GLenum(_params.colorFormat);
+ 	GLenum type = GLenum(_params.colorType);
+@@ -62,8 +62,15 @@ const u8 * ColorBufferReaderWithPixelBuffer::_readPixels(const ReadColorBufferPa
+ 	_heightOffset = 0;
+ 	_stride = m_pTexture->width;
+ 
++	// Only the mapped range is readable, so that is the extent to report.
++	// A request larger than the PBO makes the map fail, and readPixels
++	// already bails out on a null return.
++	const size_t mappedSize =
++		static_cast<size_t>(m_pTexture->width) * _params.height * _params.colorFormatBytes;
++	_gpuDataSize = mappedSize;
++
+ 	return reinterpret_cast<u8*>(glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0,
+-		m_pTexture->width * _params.height * _params.colorFormatBytes, GL_MAP_READ_BIT));
++		mappedSize, GL_MAP_READ_BIT));
+ }
+ 
+ void ColorBufferReaderWithPixelBuffer::cleanUp()
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithPixelBuffer.h b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithPixelBuffer.h
+index f2508cd..f06efaf 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithPixelBuffer.h
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithPixelBuffer.h
+@@ -12,7 +12,8 @@ public:
+ 			CachedBindBuffer * _bindBuffer);
+ 	~ColorBufferReaderWithPixelBuffer();
+ 
+-	const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride) override;
++	const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride,
++		size_t& _gpuDataSize) override;
+ 	void cleanUp() override;
+ 
+ private:
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithReadPixels.cpp b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithReadPixels.cpp
+index aedda5d..0dc0fe5 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithReadPixels.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithReadPixels.cpp
+@@ -12,7 +12,7 @@ ColorBufferReaderWithReadPixels::ColorBufferReaderWithReadPixels(CachedTexture *
+ }
+ 
+ const u8 * ColorBufferReaderWithReadPixels::_readPixels(const ReadColorBufferParams& _params, u32& _heightOffset,
+-	u32& _stride)
++	u32& _stride, size_t& _gpuDataSize)
+ {
+ 	GLenum format = GLenum(_params.colorFormat);
+ 	GLenum type = GLenum(_params.colorType);
+@@ -23,6 +23,7 @@ const u8 * ColorBufferReaderWithReadPixels::_readPixels(const ReadColorBufferPar
+ 
+ 	_heightOffset = 0;
+ 	_stride = m_pTexture->width;
++	_gpuDataSize = m_pixelData.size();
+ 
+ 	return gpuData;
+ }
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithReadPixels.h b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithReadPixels.h
+index 9e5fcc8..f063cee 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithReadPixels.h
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ColorBufferReaderWithReadPixels.h
+@@ -11,7 +11,8 @@ public:
+ 	ColorBufferReaderWithReadPixels(CachedTexture * _pTexture);
+ 	~ColorBufferReaderWithReadPixels() = default;
+ 
+-	const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride) override;
++	const u8 * _readPixels(const ReadColorBufferParams& _params, u32& _heightOffset, u32& _stride,
++		size_t& _gpuDataSize) override;
+ 	void cleanUp() override;
+ };
+ 
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.cpp b/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.cpp
+index 0d80351..c8ef61f 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.cpp
+@@ -425,6 +425,23 @@ graphics::CombinerProgram * ContextImpl::createCombinerProgram(Combiner & _color
+ 	return m_combinerProgramBuilder->buildCombinerProgram(_color, _alpha, _key);
+ }
+ 
++void ContextImpl::createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key)
++{
++	m_combinerProgramBuilder->beginCombinerProgram(_color, _alpha, _key);
++}
++
++void ContextImpl::getCompiledCombinerPrograms(graphics::Combiners & _compiled, bool _wait)
++{
++	if (m_combinerProgramBuilder)
++		m_combinerProgramBuilder->getCompiledCombinerPrograms(_compiled, _wait);
++}
++
++void ContextImpl::dropPendingCombinerPrograms()
++{
++	if (m_combinerProgramBuilder)
++		m_combinerProgramBuilder->dropPendingCombinerPrograms();
++}
++
+ bool ContextImpl::saveShadersStorage(const graphics::Combiners & _combiners)
+ {
+ 	glsl::ShaderStorage storage(m_glInfo, m_cachedFunctions->getCachedUseProgram());
+@@ -543,6 +560,8 @@ bool ContextImpl::isSupported(graphics::SpecialFeatures _feature) const
+ 		return m_glInfo.eglImageFramebuffer;
+ 	case graphics::SpecialFeatures::DualSourceBlending:
+ 		return m_glInfo.dual_source_blending;
++	case graphics::SpecialFeatures::AsyncShaderCompilation:
++		return m_glInfo.parallelShaderCompile;
+ 	}
+ 	return false;
+ }
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.h b/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.h
+index b4be891..0888a08 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.h
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_ContextImpl.h
+@@ -116,6 +116,12 @@ namespace opengl {
+ 
+ 		graphics::CombinerProgram * createCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key) override;
+ 
++		void createCombinerProgramAsync(Combiner & _color, Combiner & _alpha, const CombinerKey & _key) override;
++
++		void getCompiledCombinerPrograms(graphics::Combiners & _compiled, bool _wait) override;
++
++		void dropPendingCombinerPrograms() override;
++
+ 		bool saveShadersStorage(const graphics::Combiners & _combiners) override;
+ 
+ 		bool loadShadersStorage(graphics::Combiners & _combiners) override;
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.cpp b/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.cpp
+index c1e51b5..a4bed31 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.cpp
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.cpp
+@@ -152,6 +152,14 @@ void GLInfo::init() {
+ 		}
+ 	}
+ 
++	parallelShaderCompile = Utils::isExtensionSupported(*this, "GL_ARB_parallel_shader_compile") ||
++		Utils::isExtensionSupported(*this, "GL_KHR_parallel_shader_compile");
++	if (parallelShaderCompile &&
++		(IS_GL_FUNCTION_VALID(MaxShaderCompilerThreadsARB) || IS_GL_FUNCTION_VALID(MaxShaderCompilerThreadsKHR))) {
++		// Request an implementation-specific maximum number of background shader compilation threads.
++		glMaxShaderCompilerThreadsARB(0xFFFFFFFFu);
++	}
++
+ 	bool ext_draw_buffers_indexed = isGLESX && (Utils::isExtensionSupported(*this, "GL_EXT_draw_buffers_indexed") || numericVersion >= 32);
+ #ifdef EGL
+ 	if (isGLESX && bufferStorage)
+diff --git a/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.h b/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.h
+index 346853b..30136ab 100644
+--- a/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.h
++++ b/GLideN64/src/Graphics/OpenGLContext/opengl_GLInfo.h
+@@ -42,6 +42,7 @@ struct GLInfo {
+ 	bool dual_source_blending = false;
+ 	bool anisotropic_filtering = false;
+ 	bool coverage = false;
++	bool parallelShaderCompile = false;
+ 	Renderer renderer = Renderer::Other;
+ 
+ 	void init();
+diff --git a/GLideN64/src/N64.h b/GLideN64/src/N64.h
+index 4fdd01f..a2f4b6c 100644
+--- a/GLideN64/src/N64.h
++++ b/GLideN64/src/N64.h
+@@ -50,5 +50,14 @@ extern u64 TMEM[512];
+ extern u32 RDRAMSize;
+ extern bool ConfigOpen;
+ 
++// RDRAMSize is the index of the last valid byte, so RDRAM holds RDRAMSize + 1
++// bytes. Returns true when the whole range [_address, _address + _size) fits
++// inside it. Written so that neither the addition nor the subtraction can
++// wrap, because _address usually comes from an untrusted display list.
++inline bool isRDRAMRangeValid(u32 _address, u32 _size)
++{
++	return _address <= RDRAMSize && (RDRAMSize + 1 - _address) >= _size;
++}
++
+ #endif
+ 
+diff --git a/GLideN64/src/Neon/RSP_LoadMatrixNeon.cpp b/GLideN64/src/Neon/RSP_LoadMatrixNeon.cpp
+index 167e39a..85fd0d6 100644
+--- a/GLideN64/src/Neon/RSP_LoadMatrixNeon.cpp
++++ b/GLideN64/src/Neon/RSP_LoadMatrixNeon.cpp
+@@ -1,34 +1,50 @@
++#include <string.h>
+ #include "RSP.h"
+ #include "N64.h"
+ #include "arm_neon.h"
+ #include "GBI.h"
+ 
+-void RSP_LoadMatrix( f32 mtx[4][4], u32 address )
++struct _N64Matrix
+ {
++    s16 integer[4][4];
++    u16 fraction[4][4];
++};
++
++// 16 s16 integer parts followed by 16 u16 fraction parts, no padding.
++static_assert(sizeof(_N64Matrix) == 64, "unexpected _N64Matrix layout");
++
++bool RSP_LoadMatrix( f32 mtx[4][4], u32 address )
++{
++    // Written to avoid overflowing the addition; address comes from a display
++    // list and is not trustworthy.
++    if (address > RDRAMSize || RDRAMSize - address < sizeof(_N64Matrix))
++        return false;
++
+     f32 recip = FIXED2FLOATRECIP16;
+ 
+-    struct _N64Matrix
+-    {
+-        s16 integer[4][4];
+-        u16 fraction[4][4];
+-    } *n64Mat = (struct _N64Matrix *)&RDRAM[address];
++    // Copy into a local rather than overlaying the struct on RDRAM. Casting
++    // u8* to a struct pointer violates strict aliasing, and vld1 on such a
++    // pointer would also assume an alignment that an arbitrary display list
++    // address does not guarantee. The local is naturally aligned.
++    struct _N64Matrix n64Mat;
++    memcpy(&n64Mat, RDRAM + address, sizeof(n64Mat));
+ 
+     // Load recip
+     float32_t _recip = recip;
+ 
+     // Load integer
+     int16x4x4_t _integer_s16;
+-    _integer_s16.val[0] = vld1_s16(n64Mat->integer[0]);
+-    _integer_s16.val[1] = vld1_s16(n64Mat->integer[1]);
+-    _integer_s16.val[2] = vld1_s16(n64Mat->integer[2]);
+-    _integer_s16.val[3] = vld1_s16(n64Mat->integer[3]);
++    _integer_s16.val[0] = vld1_s16(n64Mat.integer[0]);
++    _integer_s16.val[1] = vld1_s16(n64Mat.integer[1]);
++    _integer_s16.val[2] = vld1_s16(n64Mat.integer[2]);
++    _integer_s16.val[3] = vld1_s16(n64Mat.integer[3]);
+ 
+     // Load fraction
+     uint16x4x4_t _fraction_u16;
+-    _fraction_u16.val[0] = vld1_u16(n64Mat->fraction[0]);
+-    _fraction_u16.val[1] = vld1_u16(n64Mat->fraction[1]);
+-    _fraction_u16.val[2] = vld1_u16(n64Mat->fraction[2]);
+-    _fraction_u16.val[3] = vld1_u16(n64Mat->fraction[3]);
++    _fraction_u16.val[0] = vld1_u16(n64Mat.fraction[0]);
++    _fraction_u16.val[1] = vld1_u16(n64Mat.fraction[1]);
++    _fraction_u16.val[2] = vld1_u16(n64Mat.fraction[2]);
++    _fraction_u16.val[3] = vld1_u16(n64Mat.fraction[3]);
+ 
+     // Reverse 16bit values --> j^1
+     _integer_s16.val[0] = vrev32_s16 (_integer_s16.val[0]);                 // 0 1 2 3 --> 1 0 3 2
+@@ -75,5 +91,7 @@ void RSP_LoadMatrix( f32 mtx[4][4], u32 address )
+     vst1q_f32(mtx[1], _integer_f32.val[1]);
+     vst1q_f32(mtx[2], _integer_f32.val[2]);
+     vst1q_f32(mtx[3], _integer_f32.val[3]);
++
++    return true;
+ }
+ 
+diff --git a/GLideN64/src/RSP.h b/GLideN64/src/RSP.h
+index d9c5801..bf3ba27 100644
+--- a/GLideN64/src/RSP.h
++++ b/GLideN64/src/RSP.h
+@@ -26,7 +26,9 @@ extern u32 rectDepthBufferCopyFrame;
+ 
+ void RSP_Init();
+ void RSP_ProcessDList();
+-void RSP_LoadMatrix( f32 mtx[4][4], u32 address );
++// Loads a 64 byte N64 matrix from RDRAM. Returns false and leaves mtx
++// untouched if address does not hold a whole matrix within RDRAM.
++bool RSP_LoadMatrix( f32 mtx[4][4], u32 address );
+ void RSP_CheckDLCounter();
+ 
+ #endif
+diff --git a/GLideN64/src/RSP_LoadMatrix.cpp b/GLideN64/src/RSP_LoadMatrix.cpp
+index 90189c0..3463bdc 100644
+--- a/GLideN64/src/RSP_LoadMatrix.cpp
++++ b/GLideN64/src/RSP_LoadMatrix.cpp
+@@ -1,15 +1,34 @@
++#include <string.h>
+ #include "RSP.h"
+ #include "3DMath.h"
+ 
+-void RSP_LoadMatrix( f32 mtx[4][4], u32 address )
++// An N64 matrix is 16 s16 integer parts followed by 16 u16 fraction parts.
++static const u32 N64_MATRIX_SIZE = 64;
++static const u32 N64_MATRIX_FRACTION_OFFSET = 32;
++
++bool RSP_LoadMatrix( f32 mtx[4][4], u32 address )
+ {
+-    struct _N64Matrix
+-    {
+-        s16 integer[4][4];
+-        u16 fraction[4][4];
+-    } *n64Mat = (struct _N64Matrix *)&RDRAM[address];
+-
+-    for (u32 i = 0; i < 4; i++)
+-        for (u32 j = 0; j < 4; j++)
+-			mtx[i][j] = GetFloatMatrixElement(n64Mat->integer[i][j ^ 1], n64Mat->fraction[i][j ^ 1]);
++	// Written to avoid overflowing the addition; address comes from a display
++	// list and is not trustworthy.
++	if (address > RDRAMSize || RDRAMSize - address < N64_MATRIX_SIZE)
++		return false;
++
++	// Read each element with memcpy instead of overlaying a struct on RDRAM.
++	// Casting u8* to a struct pointer violates strict aliasing, and it assumes
++	// an alignment that an arbitrary display list address does not guarantee.
++	// A 2-byte memcpy compiles to a single load.
++	const u8* src = RDRAM + address;
++	for (u32 i = 0; i < 4; i++) {
++		for (u32 j = 0; j < 4; j++) {
++			// Halfwords are swapped within each 32-bit word of RDRAM, hence j ^ 1.
++			const u32 element = (i * 4 + (j ^ 1)) * 2;
++			s16 integer;
++			u16 fraction;
++			memcpy(&integer, src + element, sizeof(integer));
++			memcpy(&fraction, src + N64_MATRIX_FRACTION_OFFSET + element, sizeof(fraction));
++			mtx[i][j] = GetFloatMatrixElement(integer, fraction);
++		}
++	}
++
++	return true;
+ }
+diff --git a/GLideN64/src/RSP_LoadMatrixX86.cpp b/GLideN64/src/RSP_LoadMatrixX86.cpp
+index 2ee25ec..d0a8a56 100644
+--- a/GLideN64/src/RSP_LoadMatrixX86.cpp
++++ b/GLideN64/src/RSP_LoadMatrixX86.cpp
+@@ -2,8 +2,17 @@
+ #include "RSP.h"
+ #include "GBI.h"
+ 
+-void RSP_LoadMatrix( f32 mtx[4][4], u32 address )
++// An N64 matrix is 16 s16 integer parts followed by 16 u16 fraction parts.
++static const u32 N64_MATRIX_SIZE = 64;
++
++bool RSP_LoadMatrix( f32 mtx[4][4], u32 address )
+ {
++    // The loop below reads 64 bytes starting at address with no further
++    // checking. Written to avoid overflowing the addition; address comes from
++    // a display list and is not trustworthy.
++    if (address > RDRAMSize || RDRAMSize - address < N64_MATRIX_SIZE)
++        return false;
++
+     f32 recip = FIXED2FLOATRECIP16;
+ #if defined (WIN32_ASM)
+     __asm {
+@@ -93,4 +102,6 @@ LoadLoop:
+     : "f"(recip), "S"((intptr_t)RDRAM+address), "D"(mtx), "c"(4)
+     : "memory" );
+ #endif // WIN32_ASM
++
++    return true;
+ }
+diff --git a/GLideN64/src/gDP.cpp b/GLideN64/src/gDP.cpp
+index adf9d4a..b55c592 100644
+--- a/GLideN64/src/gDP.cpp
++++ b/GLideN64/src/gDP.cpp
+@@ -994,6 +994,11 @@ void gDPFullSync()
+ 			FrameBuffer_CopyDepthBuffer(gDP.colorImage.address);
+ 	}
+ 
++	// Display list is finished. Check for combiner programs scheduled
++	// for asynchronous compilation and add ready ones to the combiners map,
++	// so they can be used in next display lists.
++	CombinerInfo::get().processPendingCombiners();
++
+ 	*REG.MI_INTR |= MI_INTR_DP;
+ 	*REG.DPC_STATUS &= ~(DPC_STATUS_PIPE_BUSY | DPC_STATUS_CMD_BUSY | DPC_STATUS_START_GCLK);
+ 	CheckInterrupts();
+diff --git a/GLideN64/src/gSP.cpp b/GLideN64/src/gSP.cpp
+index d6662d9..89fd2f8 100644
+--- a/GLideN64/src/gSP.cpp
++++ b/GLideN64/src/gSP.cpp
+@@ -160,7 +160,7 @@ void gSPMatrix( u32 matrix, u8 param )
+ 	f32 mtx[4][4];
+ 	u32 address = RSP_SegmentToPhysical( matrix );
+ 
+-	if (address + 64 > RDRAMSize) {
++	if (!RSP_LoadMatrix( mtx, address )) {
+ 		DebugMsg(DEBUG_NORMAL | DEBUG_ERROR, "// Attempting to load matrix from invalid address\n");
+ 		DebugMsg(DEBUG_NORMAL, "gSPMatrix( 0x%08X, %s | %s | %s );\n",
+ 			matrix,
+@@ -170,8 +170,6 @@ void gSPMatrix( u32 matrix, u8 param )
+ 		return;
+ 	}
+ 
+-	RSP_LoadMatrix( mtx, address );
+-
+ 	if (param & G_MTX_PROJECTION) {
+ 		if (param & G_MTX_LOAD)
+ 			CopyMatrix( gSP.matrix.projection, mtx );
+@@ -215,15 +213,13 @@ void gSPDMAMatrix( u32 matrix, u8 index, u8 multiply )
+ 	f32 mtx[4][4];
+ 	u32 address = gSP.DMAOffsets.mtx + RSP_SegmentToPhysical( matrix );
+ 
+-	if (address + 64 > RDRAMSize) {
++	if (!RSP_LoadMatrix(mtx, address)) {
+ 		DebugMsg(DEBUG_NORMAL | DEBUG_ERROR, "// Attempting to load matrix from invalid address\n");
+ 		DebugMsg(DEBUG_NORMAL, "gSPDMAMatrix( 0x%08X, %i, %s );\n",
+ 			matrix, index, multiply ? "TRUE" : "FALSE");
+ 		return;
+ 	}
+ 
+-	RSP_LoadMatrix(mtx, address);
+-
+ 	gSP.matrix.modelViewi = index;
+ 
+ 	if (multiply)
+@@ -297,14 +293,12 @@ void gSPForceMatrix( u32 mptr )
+ {
+ 	u32 address = RSP_SegmentToPhysical( mptr );
+ 
+-	if (address + 64 > RDRAMSize) {
++	if (!RSP_LoadMatrix(gSP.matrix.combined, address)) {
+ 		DebugMsg(DEBUG_NORMAL | DEBUG_ERROR, "// Attempting to load from invalid address");
+ 		DebugMsg(DEBUG_NORMAL, "gSPForceMatrix( 0x%08X );\n", mptr);
+ 		return;
+ 	}
+ 
+-	RSP_LoadMatrix(gSP.matrix.combined, address);
+-
+ 	gSP.changed &= ~CHANGED_MATRIX;
+ 
+ 	DebugMsg(DEBUG_NORMAL, "gSPForceMatrix( 0x%08X );\n", mptr);
+@@ -1744,7 +1738,7 @@ void gSPModifyVertex( u32 _vtx, u32 _where, u32 _val )
+ 
+ void gSPNumLights( s32 n )
+ {
+-	if (n < 12) {
++	if (n >= 0 && n < 12) {
+ 		gSP.numLights = n;
+ 		gSP.changed |= CHANGED_LIGHT;
+ 	} else {
+diff --git a/GLideN64/src/uCodes/F3D.cpp b/GLideN64/src/uCodes/F3D.cpp
+index aaad542..bc6bbff 100644
+--- a/GLideN64/src/uCodes/F3D.cpp
++++ b/GLideN64/src/uCodes/F3D.cpp
+@@ -132,7 +132,19 @@ void F3D_MoveWord( u32 w0, u32 w1 )
+ 			gSPInsertMatrix( _SHIFTR( w0, 8, 16 ), w1 );
+ 			break;
+ 		case G_MW_NUMLIGHT:
+-			gSPNumLights( ((w1 - 0x80000000) >> 5) - 1 );
++			// w1 is a DMEM address just past the last light, so the count is
++			// (w1 - 0x80000000) / 32 - 1. Both steps misbehave on a malformed
++			// display list: the subtraction wraps when w1 is below the base,
++			// and the shift yields zero for the 32 values at the base, after
++			// which the -1 underflows to 0xFFFFFFFF.
++			if (w1 >= 0x80000020u) {
++				gSPNumLights(static_cast<s32>((w1 - 0x80000000u) >> 5) - 1);
++			} else {
++				// Braces matter: DebugMsg is an empty macro without
++				// DEBUG_DUMP, so an unbraced else would be an empty body.
++				DebugMsg(DEBUG_NORMAL | DEBUG_ERROR,
++					"// G_MW_NUMLIGHT: invalid light address 0x%08x\n", w1);
++			}
+ 			break;
+ 		case G_MW_CLIP:
+ 			gSPClipRatio( w1 );
+diff --git a/GLideN64/src/uCodes/F3DSETA.cpp b/GLideN64/src/uCodes/F3DSETA.cpp
+index aec37e2..d97654c 100644
+--- a/GLideN64/src/uCodes/F3DSETA.cpp
++++ b/GLideN64/src/uCodes/F3DSETA.cpp
+@@ -25,7 +25,13 @@ void F3DSETA_MoveWord(u32 w0, u32 w1)
+ {
+ 	switch (_SHIFTR( w0, 8, 8 )) {
+ 		case F3DSETA_MW_NUMLIGHT:
+-			gSPNumLights( ((w1 - 0x80000000) >> 5) - 1 );
++			// Same wrap as F3D_MoveWord; see the comment there.
++			if (w1 >= 0x80000020u) {
++				gSPNumLights(static_cast<s32>((w1 - 0x80000000u) >> 5) - 1);
++			} else {
++				DebugMsg(DEBUG_NORMAL | DEBUG_ERROR,
++					"// F3DSETA_MW_NUMLIGHT: invalid light address 0x%08x\n", w1);
++			}
+ 			break;
+ 		case F3DSETA_MW_CLIP:
+ 			gSPClipRatio( w1 );
+diff --git a/GLideN64/src/uCodes/F5Indi_Naboo.cpp b/GLideN64/src/uCodes/F5Indi_Naboo.cpp
+index b661ea9..dd78bed 100644
+--- a/GLideN64/src/uCodes/F5Indi_Naboo.cpp
++++ b/GLideN64/src/uCodes/F5Indi_Naboo.cpp
+@@ -543,7 +543,10 @@ void F5INDI_MoveMem(u32 _w0, u32 _w1)
+ 			gSPForceMatrix(_w1);
+ 			break;
+ 		case 0x010E403F:
+-			RSP_LoadMatrix(getIndiData().mtx_vtx_gen, _SHIFTR(_w1, 0, 24));
++			// F5INDI_LoadSTMatrix reads DMEM and does not depend on
++			// mtx_vtx_gen, so it still runs if the matrix load fails.
++			if (!RSP_LoadMatrix(getIndiData().mtx_vtx_gen, _SHIFTR(_w1, 0, 24)))
++				LOG(LOG_ERROR, "F5INDI: invalid vertex gen matrix address 0x%08x", _SHIFTR(_w1, 0, 24));
+ 			F5INDI_LoadSTMatrix();
+ 			break;
+ 		}
+diff --git a/GLideN64/src/uCodes/F5Rogue.cpp b/GLideN64/src/uCodes/F5Rogue.cpp
+index 3648c05..5121b8f 100644
+--- a/GLideN64/src/uCodes/F5Rogue.cpp
++++ b/GLideN64/src/uCodes/F5Rogue.cpp
+@@ -4,6 +4,7 @@
+  */
+ 
+ #include <assert.h>
++#include <string.h>
+ #include <array>
+ #include <algorithm>
+ #include <cmath>
+@@ -235,25 +236,61 @@ static
+ void TriGen0000_PrepareColorData(const u32 * _params, std::vector<u32> & _data)
+ {
+ 	assert((_params[3] & 0x07) % 4 == 0);
+-	const u32* data32 = (const u32*)&RDRAM[_SHIFTR(_params[3], 0, 24)];
+-	std::copy_n(data32, 25, _data.begin());
++	assert(_data.size() >= 25);
++	const u32 dataAddr = _SHIFTR(_params[3], 0, 24);
++	if (!isRDRAMRangeValid(dataAddr, 25 * sizeof(u32))) {
++		DebugMsg(DEBUG_NORMAL | DEBUG_ERROR,
++			"// TriGen0000_PrepareColorData: colour data at 0x%08x lies outside RDRAM\n", dataAddr);
++		return;
++	}
++	// memcpy rather than casting RDRAM to u32*: the cast violates strict
++	// aliasing and assumes an alignment the address does not guarantee.
++	memcpy(_data.data(), RDRAM + dataAddr, 25 * sizeof(u32));
+ }
+ 
+ static
+ void TriGen0001_PrepareColorData(const u32 * _params, std::vector<u32> & _data)
+ {
+ 	assert((_params[3] & 0x07) % 4 == 0);
+-	const u32 dataSize = (((_SHIFTR(_params[4], 0, 16) + 0x13) & 0xFF0) - (_params[3] & 0x07)) / 4;
+-	const u32 dataAddr = (_SHIFTR(_params[3], 0, 24) & 0x00FFFFF8) +(_params[3] & 0x07);
+-	const u32* data32 = (const u32*)&RDRAM[dataAddr];
++	// The subtraction is unsigned and the two terms are independent, so a
++	// malformed command can make it wrap: the masked end is at most 0xFF0
++	// but the offset is taken straight from the low bits of _params[3].
++	// A wrapped dataSize is around 0x3FFFFFFF words, which both runs the
++	// loop below off the end of RDRAM and overflows the size computation
++	// used to guard it.
++	const u32 dataEnd = (_SHIFTR(_params[4], 0, 16) + 0x13) & 0xFF0;
++	const u32 dataOffset = _params[3] & 0x07;
++	if (dataEnd < dataOffset) {
++		DebugMsg(DEBUG_NORMAL | DEBUG_ERROR,
++			"// TriGen0001_PrepareColorData: bad data size, end 0x%x < offset 0x%x\n", dataEnd, dataOffset);
++		return;
++	}
++	const u32 dataSize = (dataEnd - dataOffset) / 4;
++	const u32 dataAddr = (_SHIFTR(_params[3], 0, 24) & 0x00FFFFF8) + dataOffset;
++
++	// The loop below runs at least once and reads up to index idx32 + 4 while
++	// idx32 < dataSize, so it can touch dataSize + 5 words. dataSize is now
++	// capped at 0xFF0 / 4, so the product cannot overflow.
++	if (!isRDRAMRangeValid(dataAddr, (dataSize + 5) * sizeof(u32))) {
++		DebugMsg(DEBUG_NORMAL | DEBUG_ERROR,
++			"// TriGen0001_PrepareColorData: colour data at 0x%08x lies outside RDRAM\n", dataAddr);
++		return;
++	}
++
++	const u8 * const data8 = RDRAM + dataAddr;
++	auto readWord = [data8](u32 _idx) -> u32 {
++		u32 word;
++		memcpy(&word, data8 + _idx * sizeof(u32), sizeof(word));
++		return word;
++	};
+ 
+ 	u32 idx32 = 0;
+ 	do {
+-		_data.push_back(data32[idx32++]);
++		_data.push_back(readWord(idx32++));
+ 		idx32++;
+-		_data.push_back(data32[idx32++]);
++		_data.push_back(readWord(idx32++));
+ 		idx32++;
+-		_data.push_back(data32[idx32]);
++		_data.push_back(readWord(idx32));
+ 		idx32 += 6;
+ 	} while(dataSize > idx32);
+ 
+@@ -1188,6 +1225,17 @@ void F3DSWRS_TexrectGen(u32 _w0, u32 _w1)
+ 	if (flip)
+ 		std::swap(offset_x_i, offset_y_i);
+ 
++	// Both offsets are the result of an integer division and can round down
++	// to zero. The lrx - ulx and lry - uly tests above happen to catch that
++	// for finite coordinates, but v.w may be zero, in which case screenX and
++	// screenY are infinite or NaN, both comparisons are false, and execution
++	// reaches the divisions below with a zero divisor.
++	if (offset_x_i == 0 || offset_y_i == 0) {
++		DebugMsg(DEBUG_NORMAL | DEBUG_ERROR,
++			"// F3DSWRS_TexrectGen: zero texrect extent, skipping\n");
++		return;
++	}
++
+ 	u16 dsdx_i = (u16)((param4X / offset_x_i) >> 10);
+ 	u16 dtdy_i = (u16)((param4Y / offset_y_i) >> 10);
+ 	u16 E = 0, F = 0;
+diff --git a/GLideN64/src/uCodes/T3DUX.cpp b/GLideN64/src/uCodes/T3DUX.cpp
+index 0241efb..bc08a72 100644
+--- a/GLideN64/src/uCodes/T3DUX.cpp
++++ b/GLideN64/src/uCodes/T3DUX.cpp
+@@ -1,3 +1,4 @@
++#include <string.h>
+ #include "T3DUX.h"
+ #include "N64.h"
+ #include "RSP.h"
+@@ -5,6 +6,7 @@
+ #include "gSP.h"
+ #include "gDP.h"
+ #include "DisplayWindow.h"
++#include "Log.h"
+ 
+ /******************T3DUX microcode*************************/
+ 
+@@ -60,20 +62,38 @@ static u32 t32uxSetTileW1 = 0;
+ static
+ void T3DUX_ProcessRDP(u32 _cmds)
+ {
++	// addr indexes RDRAM as 32-bit words. RDRAMSize is the index of the last
++	// valid byte, so RDRAM holds (RDRAMSize + 1) / 4 whole words.
++	const u32 rdramWords = (RDRAMSize + 1) >> 2;
+ 	u32 addr = RSP_SegmentToPhysical(_cmds) >> 2;
+ 	if (addr != 0) {
++		if (addr + 2 > rdramWords) {
++			LOG(LOG_ERROR, "T3DUX_ProcessRDP: command list at 0x%08x lies outside RDRAM", _cmds);
++			return;
++		}
++		bool truncated = false;
+ 		RSP.LLE = true;
+ 		u32 w0 = ((u32*)RDRAM)[addr++];
+ 		u32 w1 = ((u32*)RDRAM)[addr++];
+ 		RSP.cmd = _SHIFTR( w0, 24, 8 );
+ 		while (w0 + w1 != 0) {
+ 			GBI.cmd[RSP.cmd]( w0, w1 );
++			// A malformed list has no terminator, so every read has to be
++			// checked against the end of RDRAM.
++			if (addr + 2 > rdramWords) {
++				truncated = true;
++				break;
++			}
+ 			w0 = ((u32*)RDRAM)[addr++];
+ 			w1 = ((u32*)RDRAM)[addr++];
+ 			RSP.cmd = _SHIFTR( w0, 24, 8 );
+ 			switch (RSP.cmd) {
+ 			case G_TEXRECT:
+ 			case G_TEXRECTFLIP:
++				if (addr + 2 > rdramWords) {
++					truncated = true;
++					break;
++				}
+ 				RDP.w2 = ((u32*)RDRAM)[addr++];
+ 				RDP.w3 = ((u32*)RDRAM)[addr++];
+ 				break;
+@@ -82,8 +102,12 @@ void T3DUX_ProcessRDP(u32 _cmds)
+ 				t32uxSetTileW1 = w1;
+ 				break;
+ 			}
++			if (truncated)
++				break;
+ 		}
+ 		RSP.LLE = false;
++		if (truncated)
++			LOG(LOG_ERROR, "T3DUX_ProcessRDP: command list at 0x%08x ran past the end of RDRAM", _cmds);
+ 	}
+ }
+ 
+@@ -91,24 +115,39 @@ static
+ void T3DUX_LoadGlobState(u32 pgstate)
+ {
+ 	const u32 addr = RSP_SegmentToPhysical(pgstate);
+-	T3DUXGlobState *gstate = (T3DUXGlobState*)&RDRAM[addr];
+-	const u32 w0 = gstate->othermode0;
+-	const u32 w1 = gstate->othermode1;
++	if (!isRDRAMRangeValid(addr, sizeof(T3DUXGlobState))) {
++		LOG(LOG_ERROR, "T3DUX_LoadGlobState: state at 0x%08x lies outside RDRAM", pgstate);
++		return;
++	}
++	// Copy out rather than casting RDRAM to the struct type: the cast
++	// violates strict aliasing and assumes an alignment a display list
++	// address does not guarantee.
++	T3DUXGlobState gstate;
++	memcpy(&gstate, RDRAM + addr, sizeof(gstate));
++	const u32 w0 = gstate.othermode0;
++	const u32 w1 = gstate.othermode1;
+ 	gDPSetOtherMode( _SHIFTR( w0, 0, 24 ),	// mode0
+ 					 w1 );					// mode1
+ 
+ 	for (int s = 0; s < 16; ++s)
+-		gSPSegment(s, gstate->segBases[s] & 0x00FFFFFF);
++		gSPSegment(s, gstate.segBases[s] & 0x00FFFFFF);
+ 
+ 	gSPViewport(pgstate + 80);
+ 
+-	T3DUX_ProcessRDP(gstate->rdpCmds);
++	T3DUX_ProcessRDP(gstate.rdpCmds);
+ }
+ 
+ static
+ void T3DUX_LoadObject(u32 pstate, u32 pvtx, u32 ptri, u32 pcol)
+ {
+-	T3DUXState *ostate = (T3DUXState*)&RDRAM[RSP_SegmentToPhysical(pstate)];
++	const u32 stateAddr = RSP_SegmentToPhysical(pstate);
++	if (!isRDRAMRangeValid(stateAddr, sizeof(T3DUXState))) {
++		LOG(LOG_ERROR, "T3DUX_LoadObject: state at 0x%08x lies outside RDRAM", pstate);
++		return;
++	}
++	T3DUXState ostateStorage;
++	memcpy(&ostateStorage, RDRAM + stateAddr, sizeof(ostateStorage));
++	const T3DUXState * ostate = &ostateStorage;
+ 	// TODO: fix me
+ 	const u32 tile = 0;
+ 	gSP.texture.tile = tile;
+@@ -141,16 +180,35 @@ void T3DUX_LoadObject(u32 pstate, u32 pvtx, u32 ptri, u32 pcol)
+ 
+ 	GraphicsDrawer & drawer = dwnd().getDrawer();
+ 	const u32 coladdr = RSP_SegmentToPhysical(pcol);
+-	const T3DUXTriN * tri = (const T3DUXTriN*)&RDRAM[RSP_SegmentToPhysical(ptri)];
++	const u32 triaddr = RSP_SegmentToPhysical(ptri);
+ 	u8 pal = _SHIFTR(t32uxSetTileW1, 20, 4);
+ 	t32uxSetTileW1 &= 0xFF0FFFFF;
+ 	const bool flatShading = (ostate->geommode & 0x0F) == 0;
+ 	const bool texturing = ostate->texmode != 1;
+ 	f32 flatr, flatg, flatb, flata;
+ 
++	// triCount is a u8, so the triangle list is at most 255 * 8 bytes.
++	if (!isRDRAMRangeValid(triaddr, ostate->triCount * sizeof(T3DUXTriN))) {
++		LOG(LOG_ERROR, "T3DUX_LoadObject: triangle list at 0x%08x lies outside RDRAM", ptri);
++		return;
++	}
++
++	// The colour and texture coordinate lookups below index from coladdr with
++	// a u8 scaled by 4 and masked to 0x03FC, so at most the 0x400 bytes at
++	// coladdr can be touched.
++	static const u32 COLOR_TABLE_SIZE = 0x400;
++	if ((flatShading || texturing) && !isRDRAMRangeValid(coladdr, COLOR_TABLE_SIZE)) {
++		LOG(LOG_ERROR, "T3DUX_LoadObject: colour table at 0x%08x lies outside RDRAM", pcol);
++		return;
++	}
++
+ 	drawer.setDMAVerticesSize(ostate->triCount * 3);
+ 	SPVertex * pVtx = drawer.getDMAVerticesData();
+-	for (int t = 0; t < ostate->triCount; ++t, ++tri) {
++	for (int t = 0; t < ostate->triCount; ++t) {
++		T3DUXTriN triStorage;
++		memcpy(&triStorage, RDRAM + triaddr + t * sizeof(T3DUXTriN), sizeof(triStorage));
++		const T3DUXTriN * tri = &triStorage;
++
+ 		if (texturing && tri->pal != 0) {
+ 			const u32 w1 = t32uxSetTileW1 | (tri->pal << 20);
+ 			const u32 newPal = _SHIFTR(w1, 20, 4);
+@@ -175,7 +233,8 @@ void T3DUX_LoadObject(u32 pstate, u32 pvtx, u32 ptri, u32 pcol)
+ 				u8 b;
+ 				u8 g;
+ 				u8 r;
+-			} color = *(T3DUXColor*)&RDRAM[coladdr + ((tri->flag << 2) & 0x03FC)];
++			} color;
++			memcpy(&color, RDRAM + coladdr + ((tri->flag << 2) & 0x03FC), sizeof(color));
+ 			flata = _FIXED2FLOAT(color.a, 8);
+ 			flatb = _FIXED2FLOAT(color.b, 8);
+ 			flatg = _FIXED2FLOAT(color.g, 8);
+@@ -188,7 +247,8 @@ void T3DUX_LoadObject(u32 pstate, u32 pvtx, u32 ptri, u32 pcol)
+ 			*pVtx = drawer.getVertex(vtxIdx[v]);
+ 
+ 			if (texturing) {
+-				u32 texcoords = *(const u32*)&RDRAM[coladdr + (texIdx[v] << 2)];
++				u32 texcoords;
++				memcpy(&texcoords, RDRAM + coladdr + (texIdx[v] << 2), sizeof(texcoords));
+ 				pVtx->s = _FIXED2FLOAT(_SHIFTR(texcoords, 16, 16), 5);
+ 				pVtx->t = _FIXED2FLOAT(_SHIFTR(texcoords, 0, 16), 5);
+ 			} else {
+@@ -212,7 +272,17 @@ void T3DUX_LoadObject(u32 pstate, u32 pvtx, u32 ptri, u32 pcol)
+ 
+ void RunT3DUX()
+ {
++	// Five words are read per command; the PC advances by 24 with nothing
++	// else bounding it, so it has to be checked every iteration the way
++	// _ProcessDList does for the normal microcodes.
++	static const u32 T3DUX_COMMAND_READ_SIZE = 20;
++
+ 	while (true) {
++		if (!isRDRAMRangeValid(RSP.PC[RSP.PCi], T3DUX_COMMAND_READ_SIZE)) {
++			LOG(LOG_ERROR, "RunT3DUX: display list ran past the end of RDRAM at 0x%08x", RSP.PC[RSP.PCi]);
++			RSP.halt = true;
++			break;
++		}
+ 		u32 addr = RSP.PC[RSP.PCi] >> 2;
+ 		const u32 pgstate = ((u32*)RDRAM)[addr++];
+ 		const u32 pstate = ((u32*)RDRAM)[addr++];
+diff --git a/GLideN64/src/uCodes/Turbo3D.cpp b/GLideN64/src/uCodes/Turbo3D.cpp
+index 2b33637..35a2b3a 100644
+--- a/GLideN64/src/uCodes/Turbo3D.cpp
++++ b/GLideN64/src/uCodes/Turbo3D.cpp
+@@ -1,3 +1,4 @@
++#include <string.h>
+ #include "Turbo3D.h"
+ #include "N64.h"
+ #include "RSP.h"
+@@ -5,6 +6,7 @@
+ #include "gSP.h"
+ #include "gDP.h"
+ #include "DisplayWindow.h"
++#include "Log.h"
+ 
+ /******************Turbo3D microcode*************************/
+ 
+@@ -79,23 +81,43 @@ struct VtxOut {
+ static
+ void Turbo3D_ProcessRDP(u32 _cmds)
+ {
++	// addr indexes RDRAM as 32-bit words. RDRAMSize is the index of the last
++	// valid byte, so RDRAM holds (RDRAMSize + 1) / 4 whole words.
++	const u32 rdramWords = (RDRAMSize + 1) >> 2;
+ 	u32 addr = RSP_SegmentToPhysical(_cmds) >> 2;
+ 	if (addr != 0) {
++		if (addr + 2 > rdramWords) {
++			LOG(LOG_ERROR, "Turbo3D_ProcessRDP: command list at 0x%08x lies outside RDRAM", _cmds);
++			return;
++		}
++		bool truncated = false;
+ 		RSP.LLE = true;
+ 		u32 w0 = ((u32*)RDRAM)[addr++];
+ 		u32 w1 = ((u32*)RDRAM)[addr++];
+ 		RSP.cmd = _SHIFTR( w0, 24, 8 );
+ 		while (w0 + w1 != 0) {
+ 			GBI.cmd[RSP.cmd]( w0, w1 );
++			// A malformed list has no terminator, so every read has to be
++			// checked against the end of RDRAM.
++			if (addr + 2 > rdramWords) {
++				truncated = true;
++				break;
++			}
+ 			w0 = ((u32*)RDRAM)[addr++];
+ 			w1 = ((u32*)RDRAM)[addr++];
+ 			RSP.cmd = _SHIFTR( w0, 24, 8 );
+ 			if (RSP.cmd == G_TEXRECT || RSP.cmd == G_TEXRECTFLIP) {
++				if (addr + 2 > rdramWords) {
++					truncated = true;
++					break;
++				}
+ 				RDP.w2 = ((u32*)RDRAM)[addr++];
+ 				RDP.w3 = ((u32*)RDRAM)[addr++];
+ 			}
+ 		}
+ 		RSP.LLE = false;
++		if (truncated)
++			LOG(LOG_ERROR, "Turbo3D_ProcessRDP: command list at 0x%08x ran past the end of RDRAM", _cmds);
+ 	}
+ }
+ 
+@@ -103,25 +125,39 @@ static
+ void Turbo3D_LoadGlobState(u32 pgstate)
+ {
+ 	const u32 addr = RSP_SegmentToPhysical(pgstate);
+-	T3DGlobState *gstate = (T3DGlobState*)&RDRAM[addr];
+-	const u32 w0 = gstate->othermode0;
+-	const u32 w1 = gstate->othermode1;
++	if (!isRDRAMRangeValid(addr, sizeof(T3DGlobState))) {
++		LOG(LOG_ERROR, "Turbo3D_LoadGlobState: state at 0x%08x lies outside RDRAM", pgstate);
++		return;
++	}
++	// Copy out rather than casting RDRAM to the struct type: the cast
++	// violates strict aliasing and assumes an alignment a display list
++	// address does not guarantee.
++	T3DGlobState gstate;
++	memcpy(&gstate, RDRAM + addr, sizeof(gstate));
++	const u32 w0 = gstate.othermode0;
++	const u32 w1 = gstate.othermode1;
+ 	gDPSetOtherMode( _SHIFTR( w0, 0, 24 ),	// mode0
+ 					 w1 );					// mode1
+ 
+ 	for (int s = 0; s < 16; ++s)
+-		gSPSegment(s, gstate->segBases[s] & 0x00FFFFFF);
++		gSPSegment(s, gstate.segBases[s] & 0x00FFFFFF);
+ 
+ 	gSPViewport(pgstate + 80);
+ 
+-	Turbo3D_ProcessRDP(gstate->rdpCmds);
++	Turbo3D_ProcessRDP(gstate.rdpCmds);
+ }
+ 
+ static
+ void Turbo3D_LoadObject(u32 pstate, u32 pvtx, u32 ptri)
+ {
+ 	u32 addr = RSP_SegmentToPhysical(pstate);
+-	T3DState *ostate = (T3DState*)&RDRAM[addr];
++	if (!isRDRAMRangeValid(addr, sizeof(T3DState))) {
++		LOG(LOG_ERROR, "Turbo3D_LoadObject: state at 0x%08x lies outside RDRAM", pstate);
++		return;
++	}
++	T3DState ostateStorage;
++	memcpy(&ostateStorage, RDRAM + addr, sizeof(ostateStorage));
++	const T3DState * ostate = &ostateStorage;
+ 	const u32 tile = (ostate->textureState)&7;
+ 	gSP.texture.tile = tile;
+ 	gSP.textureTile[0] = &gDP.tiles[tile];
+@@ -148,27 +184,52 @@ void Turbo3D_LoadObject(u32 pstate, u32 pvtx, u32 ptri)
+ 	GraphicsDrawer & drawer = dwnd().getDrawer();
+ 	if (ptri != 0) {
+ 		addr = RSP_SegmentToPhysical(ptri);
++		// triCount is a u8, so the whole triangle list is at most 255 * 4
++		// bytes. Validate it once instead of per iteration.
++		if (!isRDRAMRangeValid(addr, ostate->triCount * sizeof(T3DTriN))) {
++			LOG(LOG_ERROR, "Turbo3D_LoadObject: triangle list at 0x%08x lies outside RDRAM", ptri);
++			return;
++		}
+ 		if (ostate->flag != GT_FLAG_NO_XFM) {
+ 			for (int t = 0; t < ostate->triCount; ++t) {
+-				T3DTriN * tri = (T3DTriN*)&RDRAM[addr];
++				T3DTriN tri;
++				memcpy(&tri, RDRAM + addr, sizeof(tri));
+ 				addr += 4;
+-				gSPTriangle(tri->v0, tri->v1, tri->v2);
++				gSPTriangle(tri.v0, tri.v1, tri.v2);
+ 			}
+ 			drawer.drawTriangles();
+ 		} else {
+ 			const u32 vtxAddr = RSP_SegmentToPhysical(pvtx);
+-			const VtxOut *pVertices = (VtxOut*)&RDRAM[vtxAddr];
++			if (!isRDRAMRangeValid(vtxAddr, ostate->vtxCount * sizeof(VtxOut))) {
++				LOG(LOG_ERROR, "Turbo3D_LoadObject: vertex list at 0x%08x lies outside RDRAM", pvtx);
++				return;
++			}
+ 			for (u32 i = 0; i < ostate->vtxCount; ++i) {
++				VtxOut vertex;
++				memcpy(&vertex, RDRAM + vtxAddr + i * sizeof(VtxOut), sizeof(vertex));
+ 				SPVertex & vtx = drawer.getVertex(i);
+-				vtx.x = _FIXED2FLOAT(pVertices[i].xscrn, 2);
+-				vtx.y = _FIXED2FLOAT(pVertices[i].yscrn, 2);
+-				vtx.z = _FIXED2FLOAT(pVertices[i].zscrn, 16);
++				vtx.x = _FIXED2FLOAT(vertex.xscrn, 2);
++				vtx.y = _FIXED2FLOAT(vertex.yscrn, 2);
++				vtx.z = _FIXED2FLOAT(vertex.zscrn, 16);
+ 				vtx.w = 1.0f;
+ 			}
+ 			for (int t = 0; t < ostate->triCount; ++t) {
+-				T3DTriN * tri = (T3DTriN*)&RDRAM[addr];
++				T3DTriN tri;
++				memcpy(&tri, RDRAM + addr, sizeof(tri));
+ 				addr += 4;
+-				u32 vtxIdx[3] = { tri->v0, tri->v1, tri->v2 };
++
++				// Only vertices [0, vtxCount) were written by the loop above.
++				// getVertex masks its argument into the shared 256 entry
++				// buffer, so a larger index is not an out of bounds access,
++				// but it returns whatever a previous object left in that slot.
++				// T3DUX_LoadObject skips such triangles; do the same here.
++				// All three vertices are skipped together, which keeps the
++				// vertex count a multiple of three for the TRIANGLES draw.
++				if (tri.v0 >= ostate->vtxCount || tri.v1 >= ostate->vtxCount ||
++					tri.v2 >= ostate->vtxCount)
++					continue;
++
++				u32 vtxIdx[3] = { tri.v0, tri.v1, tri.v2 };
+ 				for (u32 i = 0; i < 3; ++i) {
+ 					SPVertex & vtx = drawer.getCurrentDMAVertex();
+ 					vtx = drawer.getVertex(vtxIdx[i]);
+@@ -181,7 +242,17 @@ void Turbo3D_LoadObject(u32 pstate, u32 pvtx, u32 ptri)
+ 
+ void RunTurbo3D()
+ {
++	// Four words are read per command; the PC advances by 16 with nothing
++	// else bounding it, so it has to be checked every iteration the way
++	// _ProcessDList does for the normal microcodes.
++	static const u32 T3D_COMMAND_SIZE = 16;
++
+ 	while (true) {
++		if (!isRDRAMRangeValid(RSP.PC[RSP.PCi], T3D_COMMAND_SIZE)) {
++			LOG(LOG_ERROR, "RunTurbo3D: display list ran past the end of RDRAM at 0x%08x", RSP.PC[RSP.PCi]);
++			RSP.halt = true;
++			break;
++		}
+ 		u32 addr = RSP.PC[RSP.PCi] >> 2;
+ 		const u32 pgstate = ((u32*)RDRAM)[addr++];
+ 		const u32 pstate = ((u32*)RDRAM)[addr++];
+diff --git a/GLideN64/src/uCodes/ZSort.cpp b/GLideN64/src/uCodes/ZSort.cpp
+index d7d667c..ed172a8 100644
+--- a/GLideN64/src/uCodes/ZSort.cpp
++++ b/GLideN64/src/uCodes/ZSort.cpp
+@@ -442,18 +442,24 @@ void ZSort_MoveMem( u32 _w0, u32 _w1 )
+ 	break;
+ 
+ 	case GZM_MMTX:  // model matrix
+-		RSP_LoadMatrix(gSP.matrix.modelView[gSP.matrix.modelViewi], addr);
+-		gSP.changed |= CHANGED_MATRIX;
++		if (RSP_LoadMatrix(gSP.matrix.modelView[gSP.matrix.modelViewi], addr))
++			gSP.changed |= CHANGED_MATRIX;
++		else
++			LOG(LOG_ERROR, "ZSort MoveMem: invalid model matrix address 0x%08x", addr);
+ 	break;
+ 
+ 	case GZM_PMTX:  // projection matrix
+-		RSP_LoadMatrix(gSP.matrix.projection, addr);
+-		gSP.changed |= CHANGED_MATRIX;
++		if (RSP_LoadMatrix(gSP.matrix.projection, addr))
++			gSP.changed |= CHANGED_MATRIX;
++		else
++			LOG(LOG_ERROR, "ZSort MoveMem: invalid projection matrix address 0x%08x", addr);
+ 	break;
+ 
+ 	case GZM_MPMTX:  // combined matrix
+-		RSP_LoadMatrix(gSP.matrix.combined, addr);
+-		gSP.changed &= ~CHANGED_MATRIX;
++		if (RSP_LoadMatrix(gSP.matrix.combined, addr))
++			gSP.changed &= ~CHANGED_MATRIX;
++		else
++			LOG(LOG_ERROR, "ZSort MoveMem: invalid combined matrix address 0x%08x", addr);
+ 	break;
+ 
+ 	case GZM_OTHERMODE:
+diff --git a/GLideN64/src/uCodes/ZSortBOSS.cpp b/GLideN64/src/uCodes/ZSortBOSS.cpp
+index 8b0d561..8f979de 100644
+--- a/GLideN64/src/uCodes/ZSortBOSS.cpp
++++ b/GLideN64/src/uCodes/ZSortBOSS.cpp
+@@ -150,24 +150,30 @@ void ZSortBOSS_MoveMem( u32 _w0, u32 _w1 )
+ 	// model matrix
+ 	if((_w0 & 0xfff) == 0x830) {
+ 		assert(flag == 0);
+-		RSP_LoadMatrix(gSP.matrix.modelView[gSP.matrix.modelViewi], addr);
+-		gSP.changed |= CHANGED_MATRIX;
++		if (RSP_LoadMatrix(gSP.matrix.modelView[gSP.matrix.modelViewi], addr))
++			gSP.changed |= CHANGED_MATRIX;
++		else
++			LOG(LOG_ERROR, "ZSortBOSS MoveMem: invalid model matrix address 0x%08x", addr);
+ 		return;
+ 	}
+ 
+ 	// projection matrix
+ 	if((_w0 & 0xfff) == 0x870) {
+ 		assert(flag == 0);
+-		RSP_LoadMatrix(gSP.matrix.projection, addr);
+-		gSP.changed |= CHANGED_MATRIX;
++		if (RSP_LoadMatrix(gSP.matrix.projection, addr))
++			gSP.changed |= CHANGED_MATRIX;
++		else
++			LOG(LOG_ERROR, "ZSortBOSS MoveMem: invalid projection matrix address 0x%08x", addr);
+ 		return;
+ 	}
+ 
+ 	// combined matrix
+ 	if((_w0 & 0xfff) == 0x8b0) {
+ 		if(flag == 0) {
+-			RSP_LoadMatrix(gSP.matrix.combined, addr);
+-			gSP.changed &= ~CHANGED_MATRIX;
++			if (RSP_LoadMatrix(gSP.matrix.combined, addr))
++				gSP.changed &= ~CHANGED_MATRIX;
++			else
++				LOG(LOG_ERROR, "ZSortBOSS MoveMem: invalid combined matrix address 0x%08x", addr);
+ 		} else {
+ 			StoreMatrix(gSP.matrix.combined, addr);
+ 		}
