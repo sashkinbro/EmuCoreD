@@ -79,7 +79,7 @@ struct Session {
         if (display == EGL_NO_DISPLAY || !eglInitialize(display, nullptr, nullptr)) return false;
         const EGLint attributes[] = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT | EGL_WINDOW_BIT,
             EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8,
-            EGL_BLUE_SIZE, 8, EGL_DEPTH_SIZE, 24, EGL_NONE};
+            EGL_BLUE_SIZE, 8, EGL_NONE};  // the frame is drawn, depth included, in our own framebuffer
         EGLint count = 0;
         if (!eglChooseConfig(display, attributes, &config, 1, &count) || !count) return false;
         const EGLint surface_attributes[] = {EGL_WIDTH, 640, EGL_HEIGHT, 480, EGL_NONE};
@@ -305,6 +305,7 @@ bool environment(unsigned command, void* data) {
     }
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
         *static_cast<bool*>(data) = active->options_changed; active->options_changed = false; return true;
+    case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS: return true;
     case RETRO_ENVIRONMENT_GET_CAN_DUPE: *static_cast<bool*>(data) = true; return true;
     case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: return true;
     case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
@@ -342,6 +343,8 @@ size_t audio(const int16_t* samples, size_t frames) {
 void poll() {}
 int16_t input(unsigned player, unsigned device, unsigned index, unsigned id) {
     if (!active || player >= 4) return 0;
+    if (device == RETRO_DEVICE_JOYPAD && id == RETRO_DEVICE_ID_JOYPAD_MASK)
+        return static_cast<int16_t>(active->buttons[player]);
     if (device == RETRO_DEVICE_JOYPAD && id < 16) return (active->buttons[player] & (1u << id)) ? 1 : 0;
     if (device == RETRO_DEVICE_ANALOG && index < 2 && id < 2) return active->axes[player][index][id];
     return 0;
