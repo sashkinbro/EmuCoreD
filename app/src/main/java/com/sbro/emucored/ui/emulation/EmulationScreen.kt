@@ -173,6 +173,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -194,6 +195,7 @@ import com.sbro.emucored.core.AndroidTouchHaptics.ButtonPhase
 import com.sbro.emucored.core.CoreOptionStore
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.NativeApp
+import com.sbro.emucored.core.RetroAchievementsBridge
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.ds.DsSession
 import com.sbro.emucored.core.GamepadManager
@@ -225,6 +227,7 @@ import com.sbro.emucored.data.GameMenuLayoutStyle
 import com.sbro.emucored.data.GameMenuMotionSpec
 import com.sbro.emucored.data.gameMenuSectionsForTab
 import com.sbro.emucored.ui.common.CustomControlVisual
+import com.sbro.emucored.ui.common.DpadButtonCross
 import com.sbro.emucored.ui.common.gameCoverAspectRatio
 import com.sbro.emucored.ui.common.gameCoverContentScale
 import com.sbro.emucored.ui.common.isGenerated3dCover
@@ -271,6 +274,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.launch
@@ -581,6 +585,7 @@ fun EmulationScreen(
         3 -> DsSession.LAYOUT_SIDE_BY_SIDE
         else -> DsSession.LAYOUT_STACKED
     }
+    val dsFramebufferHeight = if (uiState.renderer == 13) 384 else 386
     val activeDsLayout = if (externalDisplayActive) DsSession.LAYOUT_SEPARATE else storedDsLayout
     val effectiveGamepadBindingsByPad = if (uiState.gameSettingsProfileActive && uiState.gamepadBindingsByPad.isNotEmpty()) {
         uiState.gamepadBindingsByPad
@@ -596,7 +601,8 @@ fun EmulationScreen(
     var achievementUnlockBanner by remember { mutableStateOf<RetroAchievementsEvent?>(null) }
     LaunchedEffect(Unit) {
         achievementsRepository.ensureInitialized()
-        while (true) {
+        // There is nothing to poll until a native achievement client reports events.
+        while (RetroAchievementsBridge.reportsEvents) {
             runCatching {
                 withContext(Dispatchers.IO) { achievementsRepository.pollEvents() }
             }.getOrDefault(emptyList())
@@ -667,7 +673,6 @@ fun EmulationScreen(
     val touchPadIndex = GamepadManager.resolveTouchPadIndex()
     val overlayPadIndex = touchPadIndex ?: 0
     val currentOverlayPadIndex by rememberUpdatedState(overlayPadIndex)
-    val currentActivePlayTimeMs by rememberUpdatedState(uiState.activePlayTimeMs)
     val gyroController = remember(context) {
         AndroidGyroscopeInput(context) { emittedMode, x, y ->
             val targetRightStick = emittedMode == AppPreferences.GYRO_MODE_AIM
@@ -796,7 +801,7 @@ fun EmulationScreen(
         if (exitDispatched) return@rememberDebouncedClick
         exitDispatched = true
         showExitDialog = false
-        val completedActivePlayTimeMs = currentActivePlayTimeMs
+        val completedActivePlayTimeMs = viewModel.activePlayTimeMs.value
         viewModel.stopEmulation(onExit = {
             completeEmulationExit(
                 activePlayTimeMs = completedActivePlayTimeMs,
@@ -918,12 +923,14 @@ fun EmulationScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner, context, showControlsEditor, uiState.showMenu) {
+    val hostEditorOpen by rememberUpdatedState(showControlsEditor)
+    val hostMenuOpen by rememberUpdatedState(uiState.showMenu)
+    DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START,
                 Lifecycle.Event.ON_RESUME -> {
-                    if (!showControlsEditor && !uiState.showMenu) {
+                    if (!hostEditorOpen && !hostMenuOpen) {
                         viewModel.onHostForegrounded()
                     }
                 }
@@ -931,7 +938,7 @@ fun EmulationScreen(
                 Lifecycle.Event.ON_PAUSE,
                 Lifecycle.Event.ON_STOP -> {
                     val activity = context as? android.app.Activity
-                    if (showControlsEditor || activity?.isChangingConfigurations == true) {
+                    if (hostEditorOpen || activity?.isChangingConfigurations == true) {
                         return@LifecycleEventObserver
                     }
                     viewModel.onHostBackgrounded()
@@ -1082,8 +1089,10 @@ fun EmulationScreen(
         }
     }
 
-    LaunchedEffect(gamepadUiActive) {
+    // Applied with the frame that shows the menu; a coroutine would run one frame later.
+    DisposableEffect(gamepadUiActive) {
         GamepadManager.setEmulationInputEnabled(!gamepadUiActive)
+        onDispose { }
     }
 
     val softwareKeyboardController = LocalSoftwareKeyboardController.current
@@ -1193,6 +1202,10 @@ fun EmulationScreen(
     }
 
     val quickDockTapGuard = remember { QuickDockTapGuard() }
+    // A new list on every recomposition would rebuild all on-screen controls with it.
+    val overlayCustomControls = remember(overlayPolicy, uiState.customTouchControls) {
+        overlayPolicy.customControls(uiState.customTouchControls.controls)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1340,7 +1353,7 @@ fun EmulationScreen(
                     DsTouchscreenLayer(
                         modifier = Modifier.fillMaxSize(),
                         swapped = uiState.swapScreens,
-                        framebufferHeight = if (uiState.renderer == 13) 384 else 386,
+                        framebufferHeight = dsFramebufferHeight,
                         layoutMode = activeDsLayout,
                         enabled = !showControlsEditor && !uiState.showMenu,
                         onTouch = { x, y, pressed -> DsSession.touch(x, y, pressed) }
@@ -1400,7 +1413,7 @@ fun EmulationScreen(
                     touchHapticsStrength = uiState.touchHapticsStrength,
                     visualStyle = uiState.touchControlVisualStyle,
                     pressEffect = uiState.touchControlPressEffect,
-                    customControls = overlayPolicy.customControls(uiState.customTouchControls.controls),
+                    customControls = overlayCustomControls,
                     dpadOffset = uiState.dpadOffset,
                     lstickOffset = uiState.lstickOffset,
                     rstickOffset = uiState.rstickOffset,
@@ -1428,6 +1441,9 @@ fun EmulationScreen(
                     onScreenDoubleTap = { if (!onSecondDisplay && !isNds && !singleScreenConsole) secondScreenTabRevealSignal++ },
                     surfaceBoundsInContainer = if (onSecondDisplay) Rect.Zero else surfaceBoundsInContainer,
                     dsMode = isNds,
+                    dsTouchTarget = if (isNds && dsLandscape && !onSecondDisplay && surfaceBoundsInContainer != Rect.Zero) {
+                        DsOverlayTouchTarget(surfaceBoundsInContainer, activeDsLayout, uiState.swapScreens, dsFramebufferHeight)
+                    } else null,
                     consolePolicy = overlayPolicy
                 )
             }
@@ -1821,7 +1837,8 @@ fun EmulationScreen(
                 }
             }
         }
-        val dimFactor by animateFloatAsState(
+        // Read only while drawing, so the fade does not recompose the screen on every frame.
+        val dimFactor = animateFloatAsState(
             targetValue = if (overlayIdle) dimOpacity / 100f else 1f,
             animationSpec = tween(durationMillis = if (overlayIdle) 600 else 120),
             label = "overlay_auto_dim"
@@ -1931,7 +1948,7 @@ fun EmulationScreen(
                     skin = gameMenuHandleSkin
                 ),
                 position = gameMenuHandlePosition,
-                dimFactor = if (shouldShowOverlay) dimFactor else 1f,
+                dimFactor = { if (shouldShowOverlay) dimFactor.value else 1f },
                 contentDescription = stringResource(R.string.game_menu_edge_handle_open),
                 onInteraction = { lastOverlayTouchNanos.longValue = System.nanoTime() },
                 onPositionCommit = { fraction -> scope.launch { preferences.setGameMenuHandlePosition(fraction) } },
@@ -1954,7 +1971,8 @@ fun EmulationScreen(
         // On-screen controls
         if (shouldShowOverlay && !uiState.showMenu && !showControlsEditor) {
             val scaleFactor = uiState.overlayScale / 100f
-            val alpha = uiState.overlayOpacity / 100f * dimFactor
+            val overlayOpacity = uiState.overlayOpacity / 100f
+            val dimmed = Modifier.graphicsLayer { alpha = overlayOpacity * dimFactor.value }
             // Observes touches on the overlay without consuming them, to wake it from idle dimming.
             val overlayActivity = Modifier.pointerInput(autoDimSeconds) {
                 if (autoDimSeconds <= 0) return@pointerInput
@@ -1972,13 +1990,13 @@ fun EmulationScreen(
                             .height(dsControlsHeight)
                             .align(Alignment.BottomCenter)
                             .zIndex(20f)
-                            .graphicsLayer(alpha = alpha)
+                            .then(dimmed)
                             .then(overlayActivity)
                     } else {
                         Modifier
                             .fillMaxSize()
                             .zIndex(20f)
-                            .graphicsLayer(alpha = alpha)
+                            .then(dimmed)
                             .then(overlayActivity)
                     },
                 false
@@ -2225,6 +2243,7 @@ fun EmulationScreen(
 
                 EmulationSidebarMenu(
                     uiState = uiState,
+                    activePlayTime = viewModel.activePlayTimeMs,
                     isNds = isNds,
                     externalDisplayActive = externalDisplayActive,
                     secondaryDisplay = secondaryDisplay,
@@ -2709,6 +2728,12 @@ private fun GameMenuTabId.toEmulationMenuTab(): EmulationMenuTab = when (this) {
     GameMenuTabId.ACHIEVEMENTS -> EmulationMenuTab.Achievements
 }
 
+private class HeldDirections {
+    var extraDpad: Set<OverlayDpadDirection> = emptySet()
+    var toggleDpad: Set<OverlayDpadDirection> = emptySet()
+    var n64C: Set<OverlayDpadDirection> = emptySet()
+}
+
 @Composable
 internal fun OnScreenControls(
     modifier: Modifier = Modifier,
@@ -2751,8 +2776,10 @@ internal fun OnScreenControls(
     safeInsets: PaddingValues? = null,
     surfaceBoundsInContainer: Rect = Rect.Zero,
     dsMode: Boolean = false,
+    dsTouchTarget: DsOverlayTouchTarget? = null,
     consolePolicy: ConsoleOverlayPolicy = ConsoleOverlayPolicy.forPlatform(com.sbro.emucored.core.platform.ConsolePlatform.N3DS)
 ) {
+    val currentDsTouchTarget by rememberUpdatedState(dsTouchTarget)
     val currentSurfaceBoundsInContainer by rememberUpdatedState(surfaceBoundsInContainer)
     val density = LocalDensity.current
     val safeDrawingPadding = safeInsets ?: WindowInsets.safeDrawing.asPaddingValues()
@@ -2877,11 +2904,8 @@ internal fun OnScreenControls(
             dsMode = dsMode,
             consolePolicy = consolePolicy
         )
-        var extraDpadDirections by remember { mutableStateOf(emptySet<OverlayDpadDirection>()) }
-        val currentExtraDpadDirections by rememberUpdatedState(extraDpadDirections)
-        var toggleDpadDirections by remember { mutableStateOf(emptySet<OverlayDpadDirection>()) }
-        var n64CDirections by remember { mutableStateOf(emptySet<OverlayDpadDirection>()) }
-        val currentToggleDpadDirections by rememberUpdatedState(toggleDpadDirections)
+        // Plain holders, not Compose state: a direction change must not rebuild the controls.
+        val held = remember { HeldDirections() }
 
         fun dpadKeyFor(direction: OverlayDpadDirection): Int = when (direction) {
             OverlayDpadDirection.Up -> PadKey.UP
@@ -2891,8 +2915,8 @@ internal fun OnScreenControls(
         }
 
         fun updateExtraDpadDirections(next: Set<OverlayDpadDirection>) {
-            val released = extraDpadDirections - next
-            val pressed = next - extraDpadDirections
+            val released = held.extraDpad - next
+            val pressed = next - held.extraDpad
             released.forEach { direction -> currentOnPadInput(dpadKeyFor(direction), 0, false) }
             if (pressed.isNotEmpty()) {
                 performTouchHaptic(ButtonPhase.PRESS)
@@ -2900,12 +2924,12 @@ internal fun OnScreenControls(
                 performTouchHaptic(ButtonPhase.RELEASE)
             }
             pressed.forEach { direction -> currentOnPadInput(dpadKeyFor(direction), 0, true) }
-            extraDpadDirections = next
+            held.extraDpad = next
         }
 
         fun updateToggleDpadDirections(next: Set<OverlayDpadDirection>) {
-            val released = toggleDpadDirections - next
-            val pressed = next - toggleDpadDirections
+            val released = held.toggleDpad - next
+            val pressed = next - held.toggleDpad
             released.forEach { direction -> currentOnPadInput(dpadKeyFor(direction), 0, false) }
             if (pressed.isNotEmpty()) {
                 performTouchHaptic(ButtonPhase.PRESS)
@@ -2913,7 +2937,7 @@ internal fun OnScreenControls(
                 performTouchHaptic(ButtonPhase.RELEASE)
             }
             pressed.forEach { direction -> currentOnPadInput(dpadKeyFor(direction), 0, true) }
-            toggleDpadDirections = next
+            held.toggleDpad = next
         }
 
         fun updateN64CDirections(next: Set<OverlayDpadDirection>) {
@@ -2923,21 +2947,21 @@ internal fun OnScreenControls(
                 OverlayDpadDirection.Left -> PadKey.RIGHT_STICK_LEFT
                 OverlayDpadDirection.Right -> PadKey.ZR
             }
-            val released = n64CDirections - next
-            val pressed = next - n64CDirections
+            val released = held.n64C - next
+            val pressed = next - held.n64C
             released.forEach { currentOnPadInput(key(it), 0, false) }
             pressed.forEach { currentOnPadInput(key(it), 255, true) }
             if (pressed.isNotEmpty()) performTouchHaptic(ButtonPhase.PRESS)
             else if (released.isNotEmpty()) performTouchHaptic(ButtonPhase.RELEASE)
-            n64CDirections = next
+            held.n64C = next
         }
 
         DisposableEffect(Unit) {
             onDispose {
-                currentExtraDpadDirections.forEach { direction ->
+                held.extraDpad.forEach { direction ->
                     currentOnPadInput(dpadKeyFor(direction), 0, false)
                 }
-                currentToggleDpadDirections.forEach { direction ->
+                held.toggleDpad.forEach { direction ->
                     currentOnPadInput(dpadKeyFor(direction), 0, false)
                 }
             }
@@ -3059,9 +3083,10 @@ internal fun OnScreenControls(
                 invertLeftStickHorizontal = invertLeftStickHorizontal,
                 onPadInput = onPadInput,
                 onScreenDoubleTap = onScreenDoubleTap,
-                guestTouchEnabled = consolePolicy.guestTouch && !dsMode,
+                guestTouchEnabled = consolePolicy.guestTouch && (!dsMode || dsTouchTarget != null),
                 onGuestTouch = { x, y, phase ->
-                    forwardOverlayGuestTouch(x, y, phase, currentSurfaceBoundsInContainer)
+                    if (dsMode) currentDsTouchTarget?.let { forwardOverlayDsTouch(x, y, phase, it) } == true
+                    else forwardOverlayGuestTouch(x, y, phase, currentSurfaceBoundsInContainer)
                 },
                 visualStyle = visualStyle,
                 pressEffect = pressEffect,
@@ -3180,12 +3205,12 @@ internal fun forwardOverlayGuestTouch(
     y: Float,
     phase: GuestTouchPhase,
     surfaceBoundsInContainer: Rect = Rect.Zero
-) {
+): Boolean {
     if (phase == GuestTouchPhase.UP) {
         NativeApp.onPrimaryTouchUp()
-        return
+        return true
     }
-    val surfaceSize = NativeApp.getSurfaceSize() ?: return
+    val surfaceSize = NativeApp.getSurfaceSize() ?: return false
     val mapped = mapOverlayTouchToSurface(
         x = x,
         y = y,
@@ -3193,12 +3218,42 @@ internal fun forwardOverlayGuestTouch(
         surfaceBoundsInContainer = surfaceBoundsInContainer,
         surfaceWidth = surfaceSize.first,
         surfaceHeight = surfaceSize.second
-    ) ?: return
+    ) ?: return false
     when (mapped.phase) {
         GuestTouchPhase.DOWN -> NativeApp.onPrimaryTouchDown(mapped.x, mapped.y)
         GuestTouchPhase.MOVE -> NativeApp.onPrimaryTouchMove(mapped.x, mapped.y)
         GuestTouchPhase.UP -> NativeApp.onPrimaryTouchUp()
     }
+    return true
+}
+
+/** Where the DS touchscreen is on the control layer; null while the layer does not cover it. */
+internal data class DsOverlayTouchTarget(
+    val bounds: Rect,
+    val layoutMode: Int,
+    val swapped: Boolean,
+    val framebufferHeight: Int
+)
+
+/**
+ * The landscape control layer covers the DS screens, and Compose gives a finger only to the top
+ * layer, so the layer passes on every touch that is not on a control.
+ */
+internal fun forwardOverlayDsTouch(x: Float, y: Float, phase: GuestTouchPhase, target: DsOverlayTouchTarget): Boolean {
+    if (phase == GuestTouchPhase.UP) {
+        DsSession.touch(0, 0, false)
+        return true
+    }
+    val point = mapDsTouchForLayout(
+        position = Offset(x - target.bounds.left, y - target.bounds.top),
+        size = IntSize(target.bounds.width.roundToInt(), target.bounds.height.roundToInt()),
+        layoutMode = target.layoutMode,
+        swapped = target.swapped,
+        framebufferHeight = target.framebufferHeight,
+        clampToScreen = phase == GuestTouchPhase.MOVE
+    ) ?: return false
+    DsSession.touch(point.x.toInt(), point.y.toInt(), true)
+    return true
 }
 
 @Composable
@@ -3221,7 +3276,8 @@ internal fun TouchButtonGroup(
     onTouchHaptic: (ButtonPhase) -> Unit,
     modifier: Modifier = Modifier,
     guestTouchEnabled: Boolean = true,
-    onGuestTouch: (Float, Float, GuestTouchPhase) -> Unit = { x, y, phase ->
+    /** Returns false for a DOWN that missed the guest's touch area; that finger is then left alone. */
+    onGuestTouch: (Float, Float, GuestTouchPhase) -> Boolean = { x, y, phase ->
         forwardOverlayGuestTouch(x, y, phase)
     }
 ) {
@@ -3307,8 +3363,12 @@ internal fun TouchButtonGroup(
     val groupWidth = inputWidth
     val groupHeight = inputHeight
 
-    fun hitTargets(x: Float, y: Float): List<String> =
-        selectTouchButtonHitTargets(
+    val dpadCross = remember(rects) {
+        DpadButtonCross.of(rects["dpad_up"], rects["dpad_down"], rects["dpad_left"], rects["dpad_right"])
+    }
+
+    fun hitTargets(x: Float, y: Float): List<String> {
+        val direct = selectTouchButtonHitTargets(
             specs.asSequence()
                 .filter { spec -> rects.getValue(spec.id).contains(Offset(x, y)) }
                 .map { spec ->
@@ -3319,6 +3379,17 @@ internal fun TouchButtonGroup(
                 }
                 .toList()
         )
+        // A button placed over the D-pad keeps its own touches.
+        if (direct.any { !it.startsWith("dpad_") }) return direct
+        return dpadCross?.directionsAt(x, y)?.map { direction ->
+            when (direction) {
+                OverlayDpadDirection.Up -> "dpad_up"
+                OverlayDpadDirection.Down -> "dpad_down"
+                OverlayDpadDirection.Left -> "dpad_left"
+                OverlayDpadDirection.Right -> "dpad_right"
+            }
+        } ?: direct
+    }
 
     fun TouchButtonSpec.hasLongPressAction(): Boolean {
         return onLongPressChange != null && longPressDelayMs > 0L
@@ -3451,9 +3522,8 @@ internal fun TouchButtonGroup(
      * coordinates and forwards it to the core, which decides whether the point
      * lands on the emulated bottom screen.
      */
-    fun forwardTouchscreenPointer(x: Float, y: Float, phase: GuestTouchPhase) {
-        if (currentGuestTouchEnabled) currentOnGuestTouch(x, y, phase)
-    }
+    fun forwardTouchscreenPointer(x: Float, y: Float, phase: GuestTouchPhase): Boolean =
+        currentGuestTouchEnabled && currentOnGuestTouch(x, y, phase)
 
     fun releaseTouchscreenPointer() {
         if (touchPointerId == null) return
@@ -3548,7 +3618,6 @@ internal fun TouchButtonGroup(
                                         }
                                         change.consume()
                                     } else if (currentGuestTouchEnabled && touchPointerId == null) {
-                                        touchPointerId = pointerId
                                         val now = change.uptimeMillis
                                         val distance = (change.position - lastTouchscreenDownPosition)
                                             .getDistance()
@@ -3559,11 +3628,16 @@ internal fun TouchButtonGroup(
                                             lastTouchscreenDownTime = now
                                             lastTouchscreenDownPosition = change.position
                                         }
-                                        forwardTouchscreenPointer(
-                                            change.position.x,
-                                            change.position.y,
-                                            GuestTouchPhase.DOWN
-                                        )
+                                        // A finger that starts on the borders must not become a
+                                        // guest touch later, when it slides over the picture.
+                                        if (forwardTouchscreenPointer(
+                                                change.position.x,
+                                                change.position.y,
+                                                GuestTouchPhase.DOWN
+                                            )
+                                        ) {
+                                            touchPointerId = pointerId
+                                        }
                                         change.consume()
                                     }
                                 }
@@ -4027,6 +4101,7 @@ private fun SaveSlotThumbnail(
 @Composable
 private fun EmulationSidebarMenu(
     uiState: EmulationUiState,
+    activePlayTime: StateFlow<Long>,
     isNds: Boolean,
     externalDisplayActive: Boolean,
     secondaryDisplay: Display?,
@@ -4274,7 +4349,7 @@ private fun EmulationSidebarMenu(
                                     Text(
                                         text = stringResource(
                                             R.string.emulation_play_time_badge,
-                                            formatPlayTime(uiState.activePlayTimeMs)
+                                            formatPlayTime(activePlayTime.collectAsState().value)
                                         ),
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.primary,

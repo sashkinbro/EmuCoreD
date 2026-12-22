@@ -2,7 +2,9 @@ package com.sbro.emucored.core.platform
 
 import com.sbro.emucored.core.platform.session.OwnedCoreThread
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -48,6 +50,23 @@ class OwnedCoreThreadTest {
             assertEquals(-1, worker.call(-1) { fail("A stale command reached the old core"); 7 })
             worker.stop()
             assertEquals(1, closes.get())
+        } finally { worker.stop() }
+    }
+
+    @Test(timeout = 5_000) fun inputPostedWhileWaitingReachesTheVeryNextFrame() = runBlocking {
+        val pressed = AtomicBoolean()
+        val seen = CopyOnWriteArrayList<Boolean>()
+        lateinit var worker: OwnedCoreThread
+        worker = OwnedCoreThread("input-before-frame", {
+            seen += pressed.get()
+            // Arrives from another thread during the park that ends right before the next frame.
+            if (seen.size == 1) thread { Thread.sleep(3); worker.post { pressed.set(true) } }
+            true
+        }, { 100.0 }, {})
+        try {
+            assertTrue(worker.start({ true }, false))
+            withTimeout(2_000) { while (seen.size < 2) delay(2) }
+            assertEquals(listOf(false, true), seen.take(2))
         } finally { worker.stop() }
     }
 

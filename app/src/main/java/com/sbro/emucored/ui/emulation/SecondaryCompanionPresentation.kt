@@ -332,6 +332,7 @@ internal fun CompanionSecondaryDisplayHost(
         onDispose { currentGamepadShown(false) }
     }
 
+    val activePlayTimeMs by viewModel.activePlayTimeMs.collectAsState()
     val snapshot = CompanionDisplaySnapshot(
         mode = AppPreferences.normalizeCompanionDisplayMode(mode),
         showPerformance = showPerformance,
@@ -344,7 +345,7 @@ internal fun CompanionSecondaryDisplayHost(
         audioMuted = uiState.audioMuted,
         frameLimitEnabled = uiState.frameLimitEnabled,
         currentSlot = uiState.currentSlot,
-        activePlayTimeMs = uiState.activePlayTimeMs,
+        activePlayTimeMs = activePlayTimeMs,
         fps = performance.fps,
         speedPercent = performance.speedPercent,
         overlayText = performance.overlayText,

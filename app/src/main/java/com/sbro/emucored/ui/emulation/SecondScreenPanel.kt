@@ -679,8 +679,15 @@ private fun forwardSecondaryTouch(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN ->
                 touchActive.value = EmuCoreNative.onSecondaryTouchEvent(event.x, event.y, true)
+            // Id 0 belongs to the finger that started the gesture. Without this check the touch
+            // would jump to another finger once the first one is lifted.
             MotionEvent.ACTION_MOVE -> if (touchActive.value) {
-                EmuCoreNative.onSecondaryTouchMoved(event.x, event.y)
+                val index = event.findPointerIndex(0)
+                if (index >= 0) EmuCoreNative.onSecondaryTouchMoved(event.getX(index), event.getY(index))
+            }
+            MotionEvent.ACTION_POINTER_UP -> if (touchActive.value && event.getPointerId(event.actionIndex) == 0) {
+                touchActive.value = false
+                EmuCoreNative.onSecondaryTouchEvent(event.getX(event.actionIndex), event.getY(event.actionIndex), false)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (touchActive.value) {
                 touchActive.value = false

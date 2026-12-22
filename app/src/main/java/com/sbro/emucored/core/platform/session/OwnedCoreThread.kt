@@ -77,9 +77,14 @@ internal class OwnedCoreThread(
                             nextFrameAt = System.nanoTime()
                             continue
                         }
-                        // Report the previous frame (work plus pacing) against its target.
-                        if (period > 0L) hints.frameStarted(System.nanoTime(), period)
+                        // Input posted while the lane was parked for the last milliseconds must
+                        // reach this frame, not the next one.
+                        yield()
+                        if (isPaused || stopping) continue
+                        val workStart = System.nanoTime()
                         if (!runFrame()) break
+                        // Only the work counts: the wait below is not load the scheduler has to serve.
+                        if (period > 0L) hints.frameFinished(System.nanoTime() - workStart, period)
                         frames++
                         yield()
                         val rate = frameRate().takeIf { it.isFinite() && it > 0 } ?: 60.0

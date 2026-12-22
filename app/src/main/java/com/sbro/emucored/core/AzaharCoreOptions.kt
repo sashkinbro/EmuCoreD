@@ -143,7 +143,7 @@ object AzaharCoreOptions {
             label = "Audio Stretching",
             category = "audio",
             choices = toggleChoices(),
-            defaultValue = "true",
+            defaultValue = "false",
         ),
         Option(
             key = "enable_realtime_audio",

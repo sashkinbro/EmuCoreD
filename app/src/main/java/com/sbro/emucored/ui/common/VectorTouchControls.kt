@@ -826,14 +826,7 @@ fun VectorDpadCluster(
 
     fun directionsFromPosition(x: Float, y: Float): Set<OverlayDpadDirection> {
         if (bounds.width <= 0f || bounds.height <= 0f) return emptySet()
-        val dx = x - currentCenterXPx
-        val dy = y - currentCenterYPx
-        return buildSet {
-            if (dx < -currentDeadZonePx) add(OverlayDpadDirection.Left)
-            if (dx > currentDeadZonePx) add(OverlayDpadDirection.Right)
-            if (dy < -currentDeadZonePx) add(OverlayDpadDirection.Up)
-            if (dy > currentDeadZonePx) add(OverlayDpadDirection.Down)
-        }
+        return DpadSectors.directions(x - currentCenterXPx, y - currentCenterYPx, currentDeadZonePx)
     }
 
     fun resetDirections() {

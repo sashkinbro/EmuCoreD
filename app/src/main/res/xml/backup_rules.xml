@@ -8,6 +8,23 @@
 <full-backup-content>
     <!-- A loopback proxy is device-local transient state and must never migrate. -->
     <exclude domain="sharedpref" path="retroachievements_host_override.xml" />
+    <!-- Rebuildable or large files. Over its 25 MB quota Android skips the whole backup, game saves
+         and settings included, so states, shader caches and the 128 MB Wii SD image stay out. -->
+    <exclude domain="file" path="consoles/states/" />
+    <exclude domain="file" path="consoles/dolphin/Cache/" />
+    <exclude domain="file" path="consoles/dolphin/Load/" />
+    <exclude domain="file" path="consoles/dolphin/StateSaves/" />
+    <exclude domain="file" path="azahar/states/" />
+    <exclude domain="file" path="azahar/shaders/" />
+    <exclude domain="file" path="azahar/cache/" />
+    <exclude domain="file" path="ds/states/" />
+    <exclude domain="file" path="gpu/" />
+    <exclude domain="file" path="driver/" />
+    <exclude domain="file" path="retroarch-shaders/" />
+    <exclude domain="file" path="remote-content/" />
+    <exclude domain="file" path="emucore-hub-assets/" />
+    <exclude domain="file" path="remote-image-cache/" />
+    <exclude domain="file" path="game-covers/" />
     <!--
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>

@@ -31,6 +31,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.sbro.emucored.core.AppLocaleManager
+import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.GamepadManager
 import com.sbro.emucored.core.KeyboardMouseManager
 import com.sbro.emucored.core.NativeApp
@@ -457,7 +458,7 @@ open class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (KeyboardMouseManager.handleKeyBindingCapture(event)) return true
 
-        if (GamepadManager.isGameController(event.device)) {
+        if (GamepadManager.isGameControllerEvent(event)) {
             if (GamepadManager.handleBindingCapture(event)) return true
             if (GamepadManager.isEmulationInputEnabled()) {
                 if (GamepadUiInputRouter.handleEmulationOverlayKeyEvent(event)) return true
@@ -481,8 +482,9 @@ open class MainActivity : ComponentActivity() {
 
         if (GamepadManager.isEmulationInputEnabled() && shouldRouteHostKeyEvent(event)) {
             when (event.action) {
-                KeyEvent.ACTION_DOWN -> NativeApp.onHostKeyEvent(event.keyCode, true)
-                KeyEvent.ACTION_UP -> NativeApp.onHostKeyEvent(event.keyCode, false)
+                // Through the bridge, so the DS core and the button remapper get it too.
+                KeyEvent.ACTION_DOWN -> EmulatorBridge.setPadButton(0, event.keyCode, 0, true)
+                KeyEvent.ACTION_UP -> EmulatorBridge.setPadButton(0, event.keyCode, 0, false)
             }
             return true
         }
@@ -494,7 +496,7 @@ open class MainActivity : ComponentActivity() {
         if (event != null && !GamepadManager.isEmulationInputEnabled()) {
             if (NintendoShellHost.handleMotionEvent(event)) return true
         }
-        if (event != null && GamepadManager.isGameController(event.device) && !GamepadManager.isEmulationInputEnabled()) {
+        if (event != null && !GamepadManager.isEmulationInputEnabled() && GamepadManager.isGameControllerEvent(event)) {
             if (GamepadUiInputRouter.handleMotionEvent(event)) return true
         }
         if (event != null && GamepadManager.handleMotionEvent(event)) return true

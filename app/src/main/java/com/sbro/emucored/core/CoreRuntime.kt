@@ -556,7 +556,10 @@ internal object CoreRuntime {
         )
     }
 
-    private fun flushPadButtons(port: Int) {
+    /** Events come from the UI, gyro and remapper threads: a late one must not undo a newer one. */
+    private val padFlushLock = Any()
+
+    private fun flushPadButtons(port: Int): Unit = synchronized(padFlushLock) {
         if (!running) return
         val desired = desiredPadButtons.get(port)
         val applied = appliedPadButtons.getAndSet(port, desired)
@@ -577,24 +580,24 @@ internal object CoreRuntime {
         }
     }
 
-    private fun flushPadAnalog(port: Int) {
+    private fun flushPadAnalog(port: Int): Unit = synchronized(padFlushLock) {
         if (!running) return
         val desired = desiredPadAnalog.get(port)
         val applied = appliedPadAnalog.getAndSet(port, desired)
         if (desired == applied) return
-        val (lx, ly, rx, ry) = unpackAnalog(desired)
+        val changed = desired xor applied
         val _ = runCatching {
-            EmuCoreNative.onGamePadMoveEvent(
+            if (changed and 0xFFFF != 0) EmuCoreNative.onGamePadMoveEvent(
                 EmuCoreNative.TOUCHSCREEN_DEVICE,
                 EmuCoreNative.ButtonType.STICK_LEFT,
-                axisValue(lx),
-                axisValue(ly)
+                axisValue(desired and 0xFF),
+                axisValue((desired ushr 8) and 0xFF)
             )
-            EmuCoreNative.onGamePadMoveEvent(
+            if (changed ushr 16 != 0) EmuCoreNative.onGamePadMoveEvent(
                 EmuCoreNative.TOUCHSCREEN_DEVICE,
                 EmuCoreNative.ButtonType.STICK_C,
-                axisValue(rx),
-                axisValue(ry)
+                axisValue((desired ushr 16) and 0xFF),
+                axisValue((desired ushr 24) and 0xFF)
             )
         }
     }
@@ -766,6 +769,13 @@ internal object CoreRuntime {
         CoreConfig.reapply()
     }
 
+    /** One config write and one reload, however many options the game overrides. */
+    fun applyCoreOptions(options: Map<String, String>) {
+        if (options.isEmpty()) return
+        options.forEach { (key, value) -> CoreConfig.setTransientOverride(key, value) }
+        CoreConfig.reapply()
+    }
+
     fun coreOptionValue(key: String): String? = CoreOptionStore.value(key)
 
     fun setCoreUserDirectory(path: String?) {
@@ -797,13 +807,6 @@ internal object CoreRuntime {
             (ly.coerceIn(0, 255) shl 8) or
             (rx.coerceIn(0, 255) shl 16) or
             (ry.coerceIn(0, 255) shl 24)
-
-    private fun unpackAnalog(packed: Int): IntArray = intArrayOf(
-        packed and 0xFF,
-        (packed shr 8) and 0xFF,
-        (packed shr 16) and 0xFF,
-        (packed shr 24) and 0xFF
-    )
 
     /** 0..255 unsigned axis value the core expects (-1..1 float). */
     private fun axisValue(raw: Int): Float = ((raw.coerceIn(0, 255) - 128) / 127f)

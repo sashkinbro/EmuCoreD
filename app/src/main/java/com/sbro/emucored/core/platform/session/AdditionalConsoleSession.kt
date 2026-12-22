@@ -24,6 +24,7 @@ object AdditionalConsoleSession {
     private val lifecycle = Mutex()
     private var image: ConsoleImageAccess.Image? = null
     private val pad = ConsolePadState()
+    private val sticks = ConsoleStickState()
     @Volatile private var startingJob: Job? = null
     @Volatile private var request: EngineLaunchRequest? = null
     val isActive: Boolean get() = startingJob != null || host.session != null
@@ -41,6 +42,7 @@ object AdditionalConsoleSession {
         startingJob = currentCoroutineContext()[Job]
         request = launch
         pad.reset()
+        sticks.reset()
         try {
             val nativeContent = launch.platform.core == CoreId.DOLPHIN &&
                 launch.launchPath.startsWith("content://") &&
@@ -110,10 +112,8 @@ object AdditionalConsoleSession {
         pad.update(player, activeLow, guest?.isRunning == true) { p, button, pressed -> guest?.setButton(p, button, pressed) }
     }
     fun setPadAnalog(player: Int, lx: Int, ly: Int, rx: Int, ry: Int) {
-        val guest = host.session ?: return
-        fun axis(value: Int) = ((value - 128) / 127f).coerceIn(-1f, 1f)
-        guest.setAnalog(player, axis(lx), -axis(ly))
-        guest.setAnalog(player, axis(rx), -axis(ry), true)
+        val guest = host.session?.takeIf { it.isRunning } ?: return
+        sticks.update(player, lx, ly, rx, ry) { p, x, y, secondary -> guest.setAnalog(p, x, y, secondary) }
     }
     fun setTimeControl(mode: Int, fastForwardSpeed: Float) {
         host.session?.setSpeed(if (mode == 1) fastForwardSpeed.coerceIn(0.25f, 4f) else 1f)

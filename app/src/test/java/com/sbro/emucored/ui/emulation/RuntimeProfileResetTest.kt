@@ -10,7 +10,7 @@ class RuntimeProfileResetTest {
         val globals = SettingsSnapshot(renderer = 12, upscaleMultiplier = 5f, dsRenderer = 14, dsUpscaleMultiplier = 2f)
         val running = EmulationUiState(renderer = 13, upscale = 7f, isRunning = true,
             isPaused = true, showMenu = true, currentGameTitle = "Owned game", currentSlot = 4,
-            activePlayTimeMs = 12345, gameSettingsProfileActive = true, perGameCoreOptions = mapOf("frame_skip" to "3"))
+            gameSettingsProfileActive = true, perGameCoreOptions = mapOf("frame_skip" to "3"))
         for (platform in GamePlatform.entries) {
             val reset = running.withGlobalRuntimeDefaults(globals, platform, swapped = false)
             assertEquals(if (platform == GamePlatform.NDS) 14 else 12, reset.renderer)
@@ -20,7 +20,6 @@ class RuntimeProfileResetTest {
             assertTrue(reset.isRunning && reset.isPaused && reset.showMenu)
             assertEquals("Owned game", reset.currentGameTitle)
             assertEquals(4, reset.currentSlot)
-            assertEquals(12345L, reset.activePlayTimeMs)
         }
     }
 

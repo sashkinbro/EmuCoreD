@@ -232,6 +232,10 @@ object NativeApp {
         CoreRuntime.applyCoreOption(key, value)
     }
 
+    @JvmStatic fun applyCoreOptions(options: Map<String, String>) {
+        CoreRuntime.applyCoreOptions(options)
+    }
+
     @JvmStatic fun setFrameSkip(frames: Int) {
         CoreRuntime.setFrameSkip(frames)
     }

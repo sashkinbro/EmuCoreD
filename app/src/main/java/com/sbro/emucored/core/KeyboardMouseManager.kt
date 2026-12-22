@@ -54,6 +54,7 @@ object KeyboardMouseManager {
     )
 
     private const val CONNECTION_POLL_INTERVAL_MS = 500L
+    private const val CONNECTION_RECHECK_INTERVAL_MS = 5_000L
     private const val MOUSE_AIM_IDLE_RELEASE_MS = 70L
     private const val TAG = "EmuCoreDInput"
 
@@ -150,9 +151,9 @@ object KeyboardMouseManager {
         if (initialized) return
         initialized = true
         val prefs = AppPreferences(context.applicationContext)
-        runCatching {
-            val inputManager = context.getSystemService(InputManager::class.java)
-            inputManager?.registerInputDeviceListener(
+        val listening = runCatching {
+            val inputManager = checkNotNull(context.getSystemService(InputManager::class.java))
+            inputManager.registerInputDeviceListener(
                 object : InputManager.InputDeviceListener {
                     override fun onInputDeviceAdded(deviceId: Int) = refreshConnections()
 
@@ -164,7 +165,7 @@ object KeyboardMouseManager {
             )
         }.onFailure { error ->
             Log.w(TAG, "Unable to register input-device listener", error)
-        }
+        }.isSuccess
         scope.launch {
             prefs.keyboardMouseSettings.collect { newSettings ->
                 applyGlobalSettings(newSettings)
@@ -174,7 +175,8 @@ object KeyboardMouseManager {
             while (isActive) {
                 runCatching { refreshConnections() }
                     .onFailure { error -> Log.w(TAG, "Input-device poll failed", error) }
-                delay(CONNECTION_POLL_INTERVAL_MS.milliseconds)
+                // With the listener in place this only covers firmware that misses an event.
+                delay((if (listening) CONNECTION_RECHECK_INTERVAL_MS else CONNECTION_POLL_INTERVAL_MS).milliseconds)
             }
         }
         refreshConnections()

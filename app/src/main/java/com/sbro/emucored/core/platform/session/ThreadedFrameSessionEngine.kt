@@ -15,8 +15,12 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
     @Volatile private var actualFrameRate: Double? = null
     private var framesSinceSaveFlush = 0
     private val metrics = CorePerformanceSampler()
+    private val buttons = FrameButtonLatch { player, button, pressed ->
+        nativeSetButton(nativeHandle, player, button, pressed)
+    }
     private val worker = OwnedCoreThread("EmuCore-frame", {
         val ok = nativeRunFrame(nativeHandle)
+        if (ok) buttons.frameFinished()
         if (ok && ++framesSinceSaveFlush >= 1800) {
             framesSinceSaveFlush = 0
             nativeFlushSave(nativeHandle)
@@ -46,6 +50,7 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
                 .joinToString("") { "%02x".format(it.toInt() and 255) }
             val directory = File(request.userDirectory, "${request.platform.id}/$identity")
             check(directory.isDirectory || directory.mkdirs())
+            buttons.reset()
             nativeHandle = nativeOpen(request, directory)
             if (nativeHandle == 0L) false else {
                 if (!request.options.all { (key, value) -> nativeApplyOption(nativeHandle, key, value) }) {
@@ -85,7 +90,7 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
         }
     }
     final override fun setButton(player: Int, button: EngineButton, pressed: Boolean) {
-        worker.post { nativeSetButton(nativeHandle, player, button, pressed) }
+        worker.post { buttons.set(player, button, pressed) }
     }
     final override fun setAnalog(player: Int, x: Float, y: Float, secondary: Boolean): Boolean {
         if (!nativeSupportsAnalog || player !in 0..3 || !x.isFinite() || !y.isFinite() || !worker.isRunning) return false

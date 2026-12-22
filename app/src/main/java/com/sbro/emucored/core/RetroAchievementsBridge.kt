@@ -64,5 +64,8 @@ object RetroAchievementsBridge {
 
     fun achievementsJson(): String = "{}"
 
+    /** False while [pollEventsJson] is a stub, so the game screen does not poll it for nothing. */
+    val reportsEvents: Boolean get() = false
+
     fun pollEventsJson(): String = "[]"
 }

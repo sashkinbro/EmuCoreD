@@ -2,6 +2,7 @@ package com.sbro.emucored.core
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Persistent store for Azahar core config values.
@@ -13,7 +14,8 @@ import android.content.SharedPreferences
 object CoreOptionStore {
     private const val PREFS_NAME = "emucore_core_config"
     private var prefs: SharedPreferences? = null
-    private val cache = HashMap<String, String>()
+    // Written by the settings and the serial core thread, read from the UI and the input path.
+    private val cache = ConcurrentHashMap<String, String>()
 
     fun value(key: String): String? = cache[key]
 

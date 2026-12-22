@@ -4,6 +4,7 @@ package com.sbro.emucored.core
 
 import android.util.Log
 import com.sbro.emucored.data.DisplayCrop
+import com.sbro.emucored.data.replaceAtomically
 import java.io.File
 
 internal fun resolveScreenSwapConfig(launchChoice: Boolean?, sessionChoice: String?, storedChoice: String?): Boolean =
@@ -113,6 +114,7 @@ internal object CoreConfig {
         "udp_input_port" to "Controls"
     )
 
+    @Synchronized
     fun apply(values: Values) {
         lastApplied = values
         val root = CoreRuntime.userDirectory()
@@ -191,7 +193,8 @@ internal object CoreConfig {
         put(
             "Audio",
             "enable_audio_stretching",
-            CoreOptionStore.value("enable_audio_stretching") ?: "true"
+            // Off like upstream: stretching buffers tens of milliseconds of sound.
+            CoreOptionStore.value("enable_audio_stretching") ?: "false"
         )
         put("System", "is_new_3ds", "true")
         put("System", "region_value", "-1")
@@ -218,7 +221,10 @@ internal object CoreConfig {
         val merged = mergeSectionValues(existing, overrides)
         val _ = runCatching {
             configDir.mkdirs()
-            configFile.writeText(merged)
+            // The core rereads this file while it runs: it must never see half of it.
+            if (merged != existing || !configFile.isFile) {
+                configFile.replaceAtomically { it.write(merged.toByteArray(Charsets.UTF_8)) }
+            }
             // Older builds wrote an unused copy in the user root; drop it.
             File(root, CONFIG_FILE_NAME).takeIf { it.isFile }?.delete()
         }
@@ -227,6 +233,7 @@ internal object CoreConfig {
     }
 
     /** Rewrites the core config after a runtime option change. */
+    @Synchronized
     fun reapply() {
         val values = lastApplied ?: return
         runCatching { apply(values) }

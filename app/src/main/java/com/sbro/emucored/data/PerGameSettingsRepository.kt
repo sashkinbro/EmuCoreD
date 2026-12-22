@@ -1,7 +1,7 @@
 package com.sbro.emucored.data
 
 import android.content.Context
-import android.util.AtomicFile
+import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
 import com.sbro.emucored.core.AudioDefaults
 import com.sbro.emucored.core.EmulatorBridge
@@ -13,6 +13,8 @@ import com.sbro.emucored.core.normalizeUpscale
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 data class PerGameSettings(
     val gameKey: String,
@@ -112,27 +114,48 @@ data class TouchControlsLayoutProfile(
     val controlLayouts: Map<String, OverlayControlLayout> = AppPreferences.defaultOverlayControlLayouts()
 )
 
-class PerGameSettingsRepository(context: Context) {
-    private val file = File(EmulatorStorage.appStateDir(context), "per-game-settings.json")
+class PerGameSettingsRepository internal constructor(
+    private val file: File,
+    private val parse: (JSONObject) -> PerGameSettings = JSONObject::toPerGameSettings
+) {
+    constructor(context: Context) : this(File(EmulatorStorage.appStateDir(context), "per-game-settings.json"))
+
+    /**
+     * What the file holds: the profiles this version can read, and the raw records it cannot.
+     * Raw records are written back untouched, so one odd profile never costs the others.
+     */
+    private class Contents(val profiles: List<PerGameSettings>, val unreadable: List<Any>)
+
     private val fileLock = locks.computeIfAbsent(file.canonicalPath) { Any() }
-    private val atomicFile = AtomicFile(file)
 
-    fun get(gameKey: String): PerGameSettings? = synchronized(fileLock) { loadAll().firstOrNull { it.gameKey == gameKey } }
-    fun getAll(): List<PerGameSettings> = synchronized(fileLock) { loadAll() }
+    fun get(gameKey: String): PerGameSettings? = getAll().firstOrNull { it.gameKey == gameKey }
+    fun getAll(): List<PerGameSettings> = synchronized(fileLock) { load()?.profiles.orEmpty() }
 
-    fun save(settings: PerGameSettings) = synchronized(fileLock) {
-        val items = loadAll().filterNot { it.gameKey == settings.gameKey } +
-            settings.copy(updatedAt = System.currentTimeMillis())
-        writeAll(items.sortedBy { it.gameTitle.lowercase() })
+    fun save(settings: PerGameSettings) = edit { contents ->
+        // The game's own record may be one of the unreadable ones: this save replaces it.
+        val (replaced, kept) = contents.unreadable.partition { it.gameKeyOrNull() == settings.gameKey }
+        if (replaced.isNotEmpty() && !setAside()) return@edit null
+        Contents(
+            contents.profiles.filterNot { it.gameKey == settings.gameKey } +
+                settings.copy(updatedAt = System.currentTimeMillis()),
+            kept
+        )
     }
 
-    fun delete(gameKey: String) = synchronized(fileLock) {
-        writeAll(loadAll().filterNot { it.gameKey == gameKey })
+    fun delete(gameKey: String) = edit { contents ->
+        Contents(
+            contents.profiles.filterNot { it.gameKey == gameKey },
+            contents.unreadable.filterNot { it.gameKeyOrNull() == gameKey }
+        )
     }
-    fun deleteAll() = synchronized(fileLock) { writeAll(emptyList()) }
+
+    fun deleteAll() = synchronized(fileLock) {
+        restoreLegacyBackup()
+        writeAll(Contents(emptyList(), emptyList()))
+    }
 
     fun exportJson(): JSONObject = synchronized(fileLock) {
-        JSONObject().put("profiles", JSONArray().apply { loadAll().forEach { put(it.toJson()) } })
+        JSONObject().put("profiles", JSONArray().apply { getAll().forEach { put(it.toJson()) } })
     }
 
     fun importJson(json: JSONObject) = synchronized(fileLock) {
@@ -141,39 +164,92 @@ class PerGameSettingsRepository(context: Context) {
         val items = buildList {
             for (index in 0 until profiles.length()) {
                 val item = requireNotNull(profiles.optJSONObject(index)) { "Invalid profile record" }
-                val profile = item.toPerGameSettings()
+                val profile = parse(item)
                 require(profile.gameKey.isNotBlank() && seen.add(profile.gameKey)) { "Invalid or duplicate game identity" }
                 add(profile)
             }
         }
-        writeAll(items.sortedBy { it.gameTitle.lowercase() })
+        restoreLegacyBackup()
+        writeAll(Contents(items, emptyList()))
     }
 
-    // Every call is inside the path lock, including AtomicFile backup recovery on reads.
-    private fun loadAll(): List<PerGameSettings> {
-        if (!file.exists() && !File(file.path + ".bak").exists()) return emptyList()
-        return runCatching {
-            val root = atomicFile.openRead().bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
-            val profiles = root.optJSONArray("profiles") ?: JSONArray()
-            buildList {
-                for (index in 0 until profiles.length()) {
-                    val item = profiles.optJSONObject(index) ?: continue
-                    add(item.toPerGameSettings())
-                }
+    /** Applies [change] to what is on disk; a null result, or a file that cannot be read now, writes nothing. */
+    private fun edit(change: (Contents) -> Contents?) = synchronized(fileLock) {
+        val current = load() ?: run {
+            // The content itself is damaged: keep it next to the new file. A file that could not
+            // even be opened may be fine a moment later, so it is never overwritten.
+            if (!setAside()) {
+                Log.w(TAG, "game profiles are unreadable right now; keeping the file as it is")
+                return@synchronized
             }
-        }.getOrDefault(emptyList())
+            Contents(emptyList(), emptyList())
+        }
+        change(current)?.let(::writeAll)
+        Unit
     }
 
-    private fun writeAll(items: List<PerGameSettings>) {
+    /** Null when the file exists but cannot be read or is not a profiles document. */
+    private fun load(): Contents? {
+        restoreLegacyBackup()
+        if (!file.exists()) return Contents(emptyList(), emptyList())
+        val profiles = runCatching {
+            JSONObject(file.readText(Charsets.UTF_8)).let { root ->
+                if (root.has("profiles")) root.getJSONArray("profiles") else JSONArray()
+            }
+        }.getOrElse { error ->
+            Log.w(TAG, "cannot read game profiles", error)
+            return null
+        }
+        val readable = ArrayList<PerGameSettings>(profiles.length())
+        val unreadable = ArrayList<Any>()
+        for (index in 0 until profiles.length()) {
+            val raw = profiles.opt(index) ?: continue
+            val profile = (raw as? JSONObject)?.let { item ->
+                runCatching { parse(item) }
+                    .onFailure { Log.w(TAG, "skipping an unreadable game profile", it) }
+                    .getOrNull()
+            }
+            if (profile != null) readable += profile else unreadable += raw
+        }
+        return Contents(readable, unreadable)
+    }
+
+    private fun writeAll(contents: Contents) {
         check(file.parentFile?.let { it.isDirectory || it.mkdirs() } == true)
-        val contents = JSONObject().put("profiles", JSONArray().apply { items.forEach { put(it.toJson()) } }).toString(2)
+        val records = JSONArray().apply {
+            contents.profiles.sortedBy { it.gameTitle.lowercase() }.forEach { put(it.toJson()) }
+            contents.unreadable.forEach { put(it) }
+        }
+        val text = JSONObject().put("profiles", records).toString(2)
         // Same writer as EmuCoreX: one atomic rename that also replaces an existing file on
-        // every host. A legacy AtomicFile backup from older builds is still recovered on read.
-        file.replaceAtomically { it.write(contents.toByteArray(Charsets.UTF_8)) }
+        // every host.
+        file.replaceAtomically { it.write(text.toByteArray(Charsets.UTF_8)) }
     }
 
-    companion object {
-        private val locks = ConcurrentHashMap<String, Any>()
+    /** Builds before the atomic rename left a ".bak" while a write was unfinished; it is the good copy. */
+    private fun restoreLegacyBackup() {
+        val backup = File(file.path + ".bak")
+        if (!backup.exists()) return
+        val _ = runCatching { Files.move(backup.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING) }
+            .onFailure { Log.w(TAG, "cannot restore the game profiles backup", it) }
+    }
+
+    /** Copies the current file to "….broken-<time>", keeping the newest [KEPT_BROKEN_COPIES]. */
+    private fun setAside(): Boolean = runCatching {
+        val prefix = "${file.name}.broken-"
+        file.copyTo(File(file.parentFile, prefix + System.currentTimeMillis()), overwrite = true)
+        file.parentFile?.listFiles { candidate -> candidate.name.startsWith(prefix) }
+            ?.sortedByDescending(File::getName)
+            ?.drop(KEPT_BROKEN_COPIES)
+            ?.forEach { it.delete() }
+    }.onFailure { Log.w(TAG, "cannot copy the damaged game profiles", it) }.isSuccess
+
+    private fun Any.gameKeyOrNull(): String? = (this as? JSONObject)?.optString("gameKey")?.takeIf(String::isNotBlank)
+
+    private companion object {
+        const val TAG = "PerGameSettings"
+        const val KEPT_BROKEN_COPIES = 3
+        val locks = ConcurrentHashMap<String, Any>()
     }
 }
 

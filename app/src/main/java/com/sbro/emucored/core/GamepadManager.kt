@@ -2,14 +2,18 @@ package com.sbro.emucored.core
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.hardware.input.InputManager
 import android.os.Build
 import android.os.CombinedVibration
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 import android.view.InputDevice
+import android.view.InputEvent
 import android.view.KeyEvent
 import android.view.MotionEvent
 import com.sbro.emucored.data.AppPreferences
@@ -25,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -104,6 +109,7 @@ object GamepadManager {
     }
 
     private const val TAG = "GamepadManager"
+    private val DEVICE_RECHECK_INTERVAL = 5_000.milliseconds
     private const val MAX_PAD_SLOTS = 2
     private const val RUMBLE_UPDATE_INTERVAL_MS = 40L
     private const val RUMBLE_PULSE_DURATION_MS = 80L
@@ -496,14 +502,30 @@ object GamepadManager {
                 refreshConnectedGamepads()
             }
         }
+        val listening = registerDeviceListener(context)
         scope.launch {
             while (true) {
+                // The listener reports every change; this only covers firmware that forgets to.
+                delay(if (listening) DEVICE_RECHECK_INTERVAL else 750.milliseconds)
+                controllerClassCache.clear()
                 refreshConnectedGamepads()
-                delay(750.milliseconds)
             }
         }
         refreshConnectedGamepads()
     }
+
+    private fun registerDeviceListener(context: Context): Boolean = runCatching {
+        val inputManager = checkNotNull(context.applicationContext.getSystemService(InputManager::class.java))
+        inputManager.registerInputDeviceListener(object : InputManager.InputDeviceListener {
+            private fun changed(deviceId: Int) {
+                controllerClassCache.remove(deviceId)
+                refreshConnectedGamepads()
+            }
+            override fun onInputDeviceAdded(deviceId: Int) = changed(deviceId)
+            override fun onInputDeviceRemoved(deviceId: Int) = changed(deviceId)
+            override fun onInputDeviceChanged(deviceId: Int) = changed(deviceId)
+        }, Handler(Looper.getMainLooper()))
+    }.onFailure { Log.w(TAG, "Unable to register the gamepad listener", it) }.isSuccess
 
     fun mappableButtonActions(): List<MappableButtonAction> =
         mappableActions.filterNot { it.id == "touch" }
@@ -584,8 +606,27 @@ object GamepadManager {
             (sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
         if (!hasControllerSource) return false
 
-        return hasRecognizedGamepadButton(device) || hasRecognizedJoystickAxis(device)
+        // The key query is a call into the system server, and this runs for every input event.
+        controllerClassCache[device.id]?.takeIf { it.sources == sources && it.name == device.name }
+            ?.let { return it.isController }
+        val isController = hasRecognizedGamepadButton(device) || hasRecognizedJoystickAxis(device)
+        controllerClassCache[device.id] = ControllerClass(sources, device.name, isController)
+        return isController
     }
+
+    /**
+     * Android cancels the keys a disconnected controller was holding, and by then the event may no
+     * longer name its device: such an event still belongs to the pad that device was assigned to.
+     */
+    fun isGameControllerEvent(event: InputEvent): Boolean {
+        val device = event.device ?: return synchronized(connectionLock) { event.deviceId in deviceToPadIndex }
+        return isGameController(device)
+    }
+
+    private class ControllerClass(val sources: Int, val name: String?, val isController: Boolean)
+    private val controllerClassCache = ConcurrentHashMap<Int, ControllerClass>()
+    /** Devices seen by the last scan, assigned to a pad or not. */
+    @Volatile private var scannedDeviceIds: Set<Int> = emptySet()
 
     fun isGamepadConnected(): Boolean = connectedGamepads().isNotEmpty()
 
@@ -727,7 +768,7 @@ object GamepadManager {
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
         if (!emulationInputEnabled) return false
-        if (!isGameController(event.device)) return false
+        if (!isGameControllerEvent(event)) return false
 
         val padIndex = resolvePadIndexForDevice(event.deviceId) ?: return false
         val physicalKey = event.deviceId to event.keyCode
@@ -809,7 +850,7 @@ object GamepadManager {
 
     fun handleMotionEvent(event: MotionEvent): Boolean {
         if (!emulationInputEnabled) return false
-        if (!isGameController(event.device)) return false
+        if (!isGameControllerEvent(event)) return false
         if (event.action != MotionEvent.ACTION_MOVE) return false
 
         val padIndex = resolvePadIndexForDevice(event.deviceId) ?: return false
@@ -1297,7 +1338,9 @@ object GamepadManager {
     }
 
     private fun resolvePadIndexForDevice(deviceId: Int): Int? {
-        refreshConnectedGamepads()
+        // Assignments change with the devices and the settings, and both refresh them. Only a
+        // device that the last scan has not seen yet needs a new one.
+        if (deviceId !in scannedDeviceIds) refreshConnectedGamepads()
         return synchronized(connectionLock) { deviceToPadIndex[deviceId] }
     }
 
@@ -1312,6 +1355,7 @@ object GamepadManager {
                     }
                 }
             }
+            scannedDeviceIds = connectedDevices.mapTo(HashSet()) { it.id }
             val previousAssignments = deviceToPadIndex.toMap()
             val deviceKeysByDeviceId = connectedDevices.associate { it.id to gamepadDeviceKey(it) }
             val externalDeviceIds = connectedDevices

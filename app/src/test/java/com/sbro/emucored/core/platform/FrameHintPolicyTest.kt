@@ -14,12 +14,10 @@ class FrameHintPolicyTest {
         assertEquals(FrameHintPolicy.MAX_TARGET_NS, FrameHintPolicy.targetNs(66_666_666L))
     }
 
-    @Test fun intervalNeedsAPreviousFrameAndIgnoresPauseSizedGaps() {
-        assertEquals(0L, FrameHintPolicy.interval(0L, 1_000_000_000L))
-        assertEquals(0L, FrameHintPolicy.interval(5_000L, 5_000L))
-        assertEquals(0L, FrameHintPolicy.interval(5_000L, 4_000L))
-        assertEquals(16_700_000L, FrameHintPolicy.interval(100_000_000L, 116_700_000L))
-        assertEquals(0L, FrameHintPolicy.interval(1L, 1L + FrameHintPolicy.MAX_FRAME_GAP_NS + 1))
+    @Test fun stallsAndEmptySamplesAreNotReported() {
+        assertEquals(0L, FrameHintPolicy.actualNs(0L))
+        assertEquals(0L, FrameHintPolicy.actualNs(-5L))
+        assertEquals(0L, FrameHintPolicy.actualNs(FrameHintPolicy.MAX_FRAME_WORK_NS + 1))
     }
 
     @Test fun reportedDurationsAreClampedToWhatTheSchedulerAccepts() {
@@ -31,8 +29,8 @@ class FrameHintPolicyTest {
     @Test fun sessionIsANoOpWithoutHintSupport() {
         // JVM tests report SDK 0, like a device below Android 12: nothing may throw.
         val hints = FrameHintSession(null)
-        hints.frameStarted(1_000L, 16_666_667L)
-        hints.frameStarted(16_667_667L, 16_666_667L)
+        hints.frameFinished(4_000_000L, 16_666_667L)
+        hints.frameFinished(5_000_000L, 16_666_667L)
         hints.close()
         hints.close()
     }

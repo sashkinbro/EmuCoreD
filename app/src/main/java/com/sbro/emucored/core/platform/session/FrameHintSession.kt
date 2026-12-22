@@ -8,7 +8,7 @@ import android.os.Process
 import android.util.Log
 
 /**
- * Frame pacing math shared by the Kotlin frame loops. Mirrors core-common/android_adpf.h,
+ * Frame pacing math shared by the Kotlin frame loops. The limits match core-common/android_adpf.h,
  * which the natively threaded cores (GameCube/Wii, 3DS, DS) use.
  */
 internal object FrameHintPolicy {
@@ -16,19 +16,14 @@ internal object FrameHintPolicy {
     const val MAX_TARGET_NS = 50_000_000L
     const val MIN_ACTUAL_NS = 1_000_000L
     const val MAX_ACTUAL_NS = 100_000_000L
-    /** A gap this long is a pause, surface loss or load stall, not a frame. */
-    const val MAX_FRAME_GAP_NS = 1_000_000_000L
+    /** Work this long is a load stall or a lost surface, not a frame. */
+    const val MAX_FRAME_WORK_NS = 1_000_000_000L
 
     fun targetNs(periodNs: Long): Long = periodNs.coerceIn(MIN_TARGET_NS, MAX_TARGET_NS)
 
-    /** Interval between two frame starts, or 0 when [previousNs] gives no valid sample. */
-    fun interval(previousNs: Long, nowNs: Long): Long {
-        if (previousNs <= 0L || nowNs <= previousNs) return 0L
-        val interval = nowNs - previousNs
-        return if (interval > MAX_FRAME_GAP_NS) 0L else interval
-    }
-
-    fun actualNs(intervalNs: Long): Long = intervalNs.coerceIn(MIN_ACTUAL_NS, MAX_ACTUAL_NS)
+    /** The duration to report for [workNs], or 0 when it is not a valid frame sample. */
+    fun actualNs(workNs: Long): Long =
+        if (workNs !in 1L..MAX_FRAME_WORK_NS) 0L else workNs.coerceIn(MIN_ACTUAL_NS, MAX_ACTUAL_NS)
 }
 
 /**
@@ -47,14 +42,12 @@ internal class FrameHintSession(context: Context?) {
     private var session: PerformanceHintManager.Session? = null
     private var sessionTid = 0
     private var targetNs = 0L
-    private var lastFrameStartNs = 0L
     private var creationFailed = false
 
-    /** Call when a frame starts on the loop thread; [periodNs] is that frame's pacing target. */
-    fun frameStarted(nowNs: Long, periodNs: Long) {
+    /** Call on the loop thread after a frame that took [workNs]; [periodNs] is its pacing target. */
+    fun frameFinished(workNs: Long, periodNs: Long) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val interval = FrameHintPolicy.interval(lastFrameStartNs, nowNs)
-        lastFrameStartNs = nowNs
+        val actual = FrameHintPolicy.actualNs(workNs)
         val target = FrameHintPolicy.targetNs(periodNs)
         val active = ensureSession(target) ?: return
         runCatching {
@@ -62,13 +55,12 @@ internal class FrameHintSession(context: Context?) {
                 active.updateTargetWorkDuration(target)
                 targetNs = target
             }
-            if (interval > 0L) active.reportActualWorkDuration(FrameHintPolicy.actualNs(interval))
+            if (actual > 0L) active.reportActualWorkDuration(actual)
         }.onFailure { error -> closeAfter(error) }
     }
 
-    /** Close while paused or stopped; the next [frameStarted] opens a new session. */
+    /** Close while paused or stopped; the next [frameFinished] opens a new session. */
     fun close() {
-        lastFrameStartNs = 0L
         creationFailed = false
         val current = session ?: return
         session = null

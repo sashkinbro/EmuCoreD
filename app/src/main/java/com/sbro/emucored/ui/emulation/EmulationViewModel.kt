@@ -251,7 +251,6 @@ data class EmulationUiState(
     val autoSaveLastModified: Long = 0L,
     val autoSavePreviewPath: String? = null,
     val isAutoSaveInProgress: Boolean = false,
-    val activePlayTimeMs: Long = 0L,
     val audioVolume: Int = AudioDefaults.VOLUME_DEFAULT,
     val audioMuted: Boolean = false,
 )
@@ -397,6 +396,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private val shaderSelectionMutex = Mutex()
     private val lifecycleMutex = Mutex()
     private var pausedForBackground = false
+    @Volatile private var hostInBackground = false
+    private val _activePlayTimeMs = MutableStateFlow(0L)
+    /** Time played in this session; ticks once per second while the game runs. */
+    val activePlayTimeMs: StateFlow<Long> = _activePlayTimeMs.asStateFlow()
     @Volatile
     private var isShuttingDown = false
     @Volatile
@@ -520,7 +523,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         val updated = applyInterfaceSettings(_uiState.value)
         _uiState.value = updated
         if (!autoSaveWasEnabled && updated.autoSaveEnabled) {
-            lastAutoSavePlayTimeMs = updated.activePlayTimeMs
+            lastAutoSavePlayTimeMs = _activePlayTimeMs.value
         }
         syncNativePerformanceOverlayState(updated)
     }
@@ -920,8 +923,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             return
         }
 
-        val nextPlayTimeMs = state.activePlayTimeMs + 1_000L
-        _uiState.update { it.copy(activePlayTimeMs = nextPlayTimeMs) }
+        // Kept out of uiState: the whole game screen reads that, and would recompose every second.
+        val nextPlayTimeMs = _activePlayTimeMs.updateAndGet { it + 1_000L }
         playTimeSessionTracker.onActiveTick(nextPlayTimeMs)
         if (shouldTrackCurrentProfilePlayTime) {
             pendingPlayTimeSyncMs += 1_000L
@@ -1212,9 +1215,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         pendingPlayTimeSyncMs = 0L
         shouldCountCurrentProfileSession = false
         shouldTrackCurrentProfilePlayTime = false
-        playTimeSessionTracker.finish(_uiState.value.activePlayTimeMs)
+        playTimeSessionTracker.finish(_activePlayTimeMs.value)
+        _activePlayTimeMs.value = 0L
         _uiState.update { latest -> latest.copy(
-            activePlayTimeMs = 0L,
             currentSlotLastModified = 0L,
             autoSaveLastModified = 0L,
             isAutoSaveInProgress = false
@@ -1677,9 +1680,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     _uiState.update { latest -> latest.copy(perGameCoreOptions = effective) }
                 }
                 // Per-game core options win over the global store.
-                pendingPerGameCoreOptions.forEach { (coreKey, coreValue) ->
-                    NativeApp.applyCoreOption(coreKey, coreValue)
-                }
+                NativeApp.applyCoreOptions(pendingPerGameCoreOptions)
+                // No core was there to take a pause requested during the launch.
+                if (hostInBackground) onHostBackgrounded()
+                else if (_uiState.value.isPaused) applyPauseState()
             }
             updateCrashContext(
                 launchState = if (started) "running" else "launch_failed",
@@ -1717,14 +1721,19 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         ) }
         DiscordIntegration.setPaused(!isPaused)
         updateCrashContext(launchState = if (!isPaused) "paused" else "running")
+        applyPauseState()
+    }
+
+    /**
+     * Brings the core to the pause state the UI shows now. Quick menu toggles start several of
+     * these on different threads, in any order; each applies the latest state, never its own.
+     */
+    private fun applyPauseState() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 lifecycleMutex.withLock {
-                    if (isPaused) {
-                        EmulatorBridge.resume()
-                    } else {
-                        EmulatorBridge.pause()
-                    }
+                    if (isShuttingDown) return@withLock
+                    if (_uiState.value.isPaused) EmulatorBridge.pause() else EmulatorBridge.resume()
                 }
             } catch (_: Exception) { }
         }
@@ -1739,13 +1748,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             _uiState.update { latest -> latest.copy(showMenu = true, isPaused = true) }
             DiscordIntegration.setPaused(true)
             updateCrashContext(launchState = "paused")
-            viewModelScope.launch(Dispatchers.IO) {
-                try {
-                    lifecycleMutex.withLock {
-                        EmulatorBridge.pause()
-                    }
-                } catch (_: Exception) { }
-            }
+            applyPauseState()
         } else {
             closeMenu()
         }
@@ -1756,13 +1759,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { latest -> latest.copy(showMenu = false, isPaused = false) }
         DiscordIntegration.setPaused(false)
         updateCrashContext(launchState = "running")
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                lifecycleMutex.withLock {
-                    EmulatorBridge.resume()
-                }
-            } catch (_: Exception) { }
-        }
+        applyPauseState()
     }
 
     fun toggleControlsVisibility() {
@@ -1867,12 +1864,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         if (activeGamePlatform() == GamePlatform.NDS) return
         viewModelScope.launch {
             val gameKey = activePerGameKey()
+            // Both rewrite config.ini and reload it in the core: not work for the main thread.
             if (gameKey == null) {
-                NativeApp.setCoreOption(key, value)
+                withContext(Dispatchers.IO) { NativeApp.setCoreOption(key, value) }
                 return@launch
             }
-            NativeApp.applyCoreOption(key, value)
-            val existing = perGameSettingsRepository.get(gameKey)
+            val existing = withContext(Dispatchers.IO) {
+                NativeApp.applyCoreOption(key, value)
+                perGameSettingsRepository.get(gameKey)
+            }
             val coreOptions = (existing?.coreOptions ?: emptyMap()) + (key to value)
             val profile = existing?.copy(coreOptions = coreOptions)
                 ?: PerGameSettings(
@@ -1882,7 +1882,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     coreOptions = coreOptions,
                     providedKeys = setOf("coreOptions")
                 )
-            perGameSettingsRepository.save(profile)
+            withContext(Dispatchers.IO) { perGameSettingsRepository.save(profile) }
             pendingPerGameCoreOptions =
                 coreOptions.filterKeys { !AzaharCoreOptions.isManagedKey(it) }
             _uiState.update { latest -> latest.copy(
@@ -2403,7 +2403,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 return@launch
             }
             // Only Azahar's session recreation drops its core-option overrides.
-            if (!isDs) pendingPerGameCoreOptions.forEach { (key, value) -> NativeApp.applyCoreOption(key, value) }
+            if (!isDs) withContext(Dispatchers.IO) { NativeApp.applyCoreOptions(pendingPerGameCoreOptions) }
             persistRuntimeState({ it.copy(renderer = normalized) }) {
                 if (isDs) preferences.setDsRenderer(normalized) else preferences.setRenderer(normalized)
             }
@@ -2979,7 +2979,21 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 preferences.setAudioVolume(clamped)
             }
             CoreOptionStore.set("volume", clamped.toString())
+            applyLiveAudioGain()
             updateCrashContext()
+        }
+    }
+
+    private var audioGainJob: Job? = null
+
+    /** The 3DS core reads its volume from config.ini, so a dragged slider writes only its last position. */
+    private fun applyLiveAudioGain() {
+        if (activeGamePlatform() != GamePlatform.N3DS || !_uiState.value.isRunning) return
+        audioGainJob?.cancel()
+        audioGainJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(80.milliseconds)
+            val state = _uiState.value
+            NativeApp.setAudioOutputGain(state.audioVolume, state.audioMuted)
         }
     }
 
@@ -2989,6 +3003,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 preferences.setAudioMuted(muted)
             }
             CoreOptionStore.set("audio_muted", muted.toString())
+            applyLiveAudioGain()
             updateCrashContext()
         }
     }
@@ -4144,7 +4159,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             val shouldStop = lifecycleMutex.withLock {
                 if (isShuttingDown) return@withLock false
                 isShuttingDown = true
-                playTimeSessionTracker.finish(_uiState.value.activePlayTimeMs)
+                playTimeSessionTracker.finish(_activePlayTimeMs.value)
                 try {
                     EmulatorBridge.resetKeyStatus()
                 } catch (_: Exception) { }
@@ -4211,8 +4226,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun onHostBackgrounded() {
+        hostInBackground = true
         // Process death in the background must not lose the minute since the last heartbeat.
-        playTimeSessionTracker.flush(_uiState.value.activePlayTimeMs)
+        playTimeSessionTracker.flush(_activePlayTimeMs.value)
         viewModelScope.launch(Dispatchers.IO) {
             lifecycleMutex.withLock {
                 val state = _uiState.value
@@ -4232,6 +4248,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun onHostForegrounded() {
+        hostInBackground = false
         viewModelScope.launch(Dispatchers.IO) {
             lifecycleMutex.withLock {
                 val state = _uiState.value
@@ -4265,7 +4282,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             val completedRunningSession = analyticsState.isRunning
             isShuttingDown = true
             pausedForBackground = false
-            playTimeSessionTracker.finish(analyticsState.activePlayTimeMs)
+            playTimeSessionTracker.finish(_activePlayTimeMs.value)
             try {
                 try {
                     EmulatorBridge.resetKeyStatus()
@@ -4378,7 +4395,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     override fun onCleared() {
         Log.i(TAG, "onCleared running=${_uiState.value.isRunning} shuttingDown=$isShuttingDown")
-        playTimeSessionTracker.finish(_uiState.value.activePlayTimeMs)
+        playTimeSessionTracker.finish(_activePlayTimeMs.value)
         DiscordIntegration.clearGame()
         androidGamePerformance.update(AndroidGamePhase.Idle)
         NativeApp.setPerformanceMetricsEnabled(visible = false, detailed = false)
