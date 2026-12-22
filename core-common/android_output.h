@@ -105,6 +105,7 @@ struct AndroidOutput {
   EGLDisplay display = EGL_NO_DISPLAY;
   EGLSurface surface = EGL_NO_SURFACE;
   EGLContext context = EGL_NO_CONTEXT;
+  EGLConfig config{};
   bool displayInitialized = false;
   static constexpr int kTextureCount = 2;
   GLuint program = 0, vbo = 0;
@@ -213,6 +214,18 @@ struct AndroidOutput {
   }
   void detach() {
     resetGraphics();
+    releaseWindow();
+  }
+  // The program and textures outlive the surface: a turn of the screen or a trip to another app
+  // gives a new one, and compiling everything again would delay its first frame.
+  void releaseSurface() {
+    if (surface == EGL_NO_SURFACE) return;
+    if (eglGetCurrentContext() == context)
+      eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    eglDestroySurface(display, surface);
+    surface = EGL_NO_SURFACE;
+  }
+  void releaseWindow() {
     if (window)
       ANativeWindow_release(window);
     window = nullptr;
@@ -226,7 +239,8 @@ struct AndroidOutput {
         ANativeWindow_release(next);
       return;
     }
-    detach();
+    releaseSurface();
+    releaseWindow();
     window = next;
   }
   void setInputSampleRate(int rate) {
@@ -414,7 +428,21 @@ struct AndroidOutput {
     if (compiled != GL_TRUE) { glDeleteShader(s); return 0; }
     return s;
   }
+  bool attachContext() {
+    EGLint format;
+    if (!eglGetConfigAttrib(display, config, EGL_NATIVE_VISUAL_ID, &format) ||
+        ANativeWindow_setBuffersGeometry(window, 0, 0, format) != 0) return false;
+    surface = eglCreateWindowSurface(display, config, window, nullptr);
+    if (surface == EGL_NO_SURFACE || !eglMakeCurrent(display, surface, surface, context))
+      return false;
+    eglSwapInterval(display, 0);
+    return true;
+  }
   bool initGL() {
+    if (context != EGL_NO_CONTEXT) {
+      if (attachContext()) return true;
+      resetGraphics(); // the driver may have dropped it in the background: start over below
+    }
     display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     auto fail = [this] { resetGraphics(); return false; };
     if (display == EGL_NO_DISPLAY || !eglInitialize(display, nullptr, nullptr))
@@ -431,20 +459,12 @@ struct AndroidOutput {
                       EGL_BLUE_SIZE,
                       8,
                       EGL_NONE};
-    EGLConfig cfg;
     EGLint n;
-    if (!eglChooseConfig(display, attrs, &cfg, 1, &n) || !n)
+    if (!eglChooseConfig(display, attrs, &config, 1, &n) || !n)
       return fail();
-    EGLint format;
-    if (!eglGetConfigAttrib(display, cfg, EGL_NATIVE_VISUAL_ID, &format) ||
-        ANativeWindow_setBuffersGeometry(window, 0, 0, format) != 0) return fail();
     EGLint ctx[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
-    context = eglCreateContext(display, cfg, EGL_NO_CONTEXT, ctx);
-    if (context == EGL_NO_CONTEXT) return fail();
-    surface = eglCreateWindowSurface(display, cfg, window, nullptr);
-    if (surface == EGL_NO_SURFACE || !eglMakeCurrent(display, surface, surface, context))
-      return fail();
-    eglSwapInterval(display, 0);
+    context = eglCreateContext(display, config, EGL_NO_CONTEXT, ctx);
+    if (context == EGL_NO_CONTEXT || !attachContext()) return fail();
     GLuint v = shader(GL_VERTEX_SHADER,
                       "attribute vec2 p;attribute vec2 t;varying vec2 uv;void "
                       "main(){gl_Position=vec4(p,0.,1.);uv=t;}");
@@ -502,7 +522,7 @@ struct AndroidOutput {
     if (!window || !pixels || w <= 0 || h <= 0)
       return;
     if (!presentDue()) return;
-    if (display == EGL_NO_DISPLAY) {
+    if (surface == EGL_NO_SURFACE) {
       if (lastPresent < nextGraphicsAttempt) return;
       if (!initGL()) {
         nextGraphicsAttempt = lastPresent + retryDelay;

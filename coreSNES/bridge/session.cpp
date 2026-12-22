@@ -19,6 +19,7 @@ struct Session {
     AndroidOutput output;
     Rewinder rewind{4}; // a bsnes state costs more than those of the smaller consoles
     std::vector<uint8_t> rewindState;
+    size_t stateSize = 0;
     Session() { output.defaultAspect = 4.0 / 3; }
     uint64_t romHash = 0;
     std::string directory;
@@ -152,7 +153,9 @@ JNI(jboolean) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeFrame(JN
     }
     retro_run();
     active->rewind.capture([] {
-        std::vector<uint8_t> state(retro_serialize_size());
+        // Asking for the size makes a whole state each time, and it is the same for the whole game.
+        if(!active->stateSize) active->stateSize=retro_serialize_size();
+        std::vector<uint8_t> state(active->stateSize);
         if(state.empty() || !retro_serialize(state.data(),state.size())) state.clear();
         return state;
     });
