@@ -1551,8 +1551,6 @@ fun EmulationScreen(
                 "save_failed" -> stringResource(R.string.emulation_save_failed)
                 "loaded" -> stringResource(R.string.emulation_loaded)
                 "load_failed" -> stringResource(R.string.emulation_load_failed)
-                "launch_failed" -> stringResource(R.string.emulation_launch_failed)
-                "launch_path_error" -> stringResource(R.string.emulation_launch_path_error)
                 else -> ""
             }
             Box(

@@ -93,6 +93,7 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
         private val ownsGuest: Boolean get() = current === this && !closing
         val isRunning: Boolean get() = ownsGuest && ready && engine.isRunning
         val isPaused: Boolean get() = ownsGuest && ready && engine.isPaused
+        val stoppedByCore: Boolean get() = ownsGuest && ready && !engine.isRunning
 
         fun attachSurface(surface: Surface?, width: Int, height: Int) {
             if (ownsGuest) engine.attachSurface(surface, width, height)

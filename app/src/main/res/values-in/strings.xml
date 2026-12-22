@@ -88,7 +88,7 @@
     <string name="emulation_loaded">Dimuat</string>
     <string name="emulation_load_failed">Gagal memuat status simpanan.</string>
     <string name="emulation_launch_failed">Tidak dapat membuka game ini.</string>
-    <string name="emulation_launch_path_error">Tidak dapat membuka file ini.</string>
+    <string name="emulation_launch_failure_description">File mungkin rusak, tidak lengkap, atau formatnya tidak didukung. Periksa file lalu mulai game lagi.</string>
     <string name="emulation_session_restored_unavailable">Sesi emulasi sebelumnya ditutup di latar belakang. Luncurkan game lagi dari pustaka Anda.</string>
     <string name="emulation_show_controls">Tampilkan kontrol</string>
     <string name="emulation_hide_controls">Sembunyikan kontrol</string>

@@ -88,7 +88,7 @@
     <string name="emulation_loaded">بارگذاری شد</string>
     <string name="emulation_load_failed">بارگذاری وضعیت ذخیره شده با شکست مواجه شد.</string>
     <string name="emulation_launch_failed">باز کردن این بازی امکان‌پذیر نیست.</string>
-    <string name="emulation_launch_path_error">باز کردن این فایل امکان‌پذیر نیست.</string>
+    <string name="emulation_launch_failure_description">ممکن است فایل خراب، ناقص یا با قالبی پشتیبانی‌نشده باشد. فایل را بررسی کنید و بازی را دوباره اجرا کنید.</string>
     <string name="emulation_session_restored_unavailable">جلسه قبلی شبیه‌سازی در پس‌زمینه بسته شد. بازی را دوباره از کتابخانه خود اجرا کنید.</string>
     <string name="emulation_show_controls">نمایش کنترل‌ها</string>
     <string name="emulation_hide_controls">مخفی کردن کنترل‌ها</string>

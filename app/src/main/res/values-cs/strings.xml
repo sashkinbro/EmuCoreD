@@ -88,7 +88,7 @@
     <string name="emulation_loaded">Načteno</string>
     <string name="emulation_load_failed">Nepodařilo se načíst uložený stav.</string>
     <string name="emulation_launch_failed">Tuto hru nelze otevřít.</string>
-    <string name="emulation_launch_path_error">Tento soubor nelze otevřít.</string>
+    <string name="emulation_launch_failure_description">Soubor může být poškozený, neúplný nebo v nepodporovaném formátu. Zkontrolujte soubor a spusťte hru znovu.</string>
     <string name="emulation_session_restored_unavailable">Předchozí relace emulace byla ukončena na pozadí. Spusťte hru znovu z knihovny.</string>
     <string name="emulation_show_controls">Zobrazit ovládání</string>
     <string name="emulation_hide_controls">Skrýt ovládání</string>

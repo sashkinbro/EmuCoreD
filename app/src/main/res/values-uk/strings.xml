@@ -59,7 +59,7 @@
     <string name="emulation_loaded">Завантажено</string>
     <string name="emulation_load_failed">Не вдалося завантажити збереження.</string>
     <string name="emulation_launch_failed">Неможливо відкрити цю гру.</string>
-    <string name="emulation_launch_path_error">Неможливо відкрити цей файл.</string>
+    <string name="emulation_launch_failure_description">Можливо, файл пошкоджений, неповний або в непідтримуваному форматі. Перевірте файл і запустіть гру знову.</string>
     <string name="emulation_show_controls">Показати керування</string>
     <string name="emulation_hide_controls">Приховати керування</string>
     <string name="emulation_status_preparing">Підготовка…</string>

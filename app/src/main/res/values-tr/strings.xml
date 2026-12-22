@@ -80,7 +80,7 @@
     <string name="emulation_loaded">Yüklendi</string>
     <string name="emulation_load_failed">Kayıt durumu yüklenemedi.</string>
     <string name="emulation_launch_failed">Bu oyun açılamıyor.</string>
-    <string name="emulation_launch_path_error">Bu dosya açılamıyor.</string>
+    <string name="emulation_launch_failure_description">Dosya bozuk, eksik veya desteklenmeyen bir biçimde olabilir. Dosyayı kontrol edip oyunu yeniden başlatın.</string>
     <string name="emulation_session_restored_unavailable">Önceki emülasyon oturumu arka planda kapatıldı. Oyunu kütüphanenizden tekrar başlatın.</string>
     <string name="emulation_show_controls">Kontrolleri göster</string>
     <string name="emulation_hide_controls">Kontrolleri gizle</string>

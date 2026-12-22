@@ -58,7 +58,7 @@
     <string name="emulation_loaded">已加载</string>
     <string name="emulation_load_failed">无法加载实时存档。</string>
     <string name="emulation_launch_failed">无法打开此游戏。</string>
-    <string name="emulation_launch_path_error">无法打开此文件。</string>
+    <string name="emulation_launch_failure_description">文件可能已损坏、不完整或格式不受支持。请检查文件，然后重新启动游戏。</string>
     <string name="emulation_show_controls">显示控制</string>
     <string name="emulation_hide_controls">隐藏控制</string>
     <string name="emulation_status_preparing">准备中…</string>

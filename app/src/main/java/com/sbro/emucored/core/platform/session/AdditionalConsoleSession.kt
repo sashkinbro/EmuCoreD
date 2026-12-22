@@ -27,10 +27,15 @@ object AdditionalConsoleSession {
     private val sticks = ConsoleStickState()
     @Volatile private var startingJob: Job? = null
     @Volatile private var request: EngineLaunchRequest? = null
+    /** Why the last [start] returned false; null after a successful one. */
+    @Volatile var startFailure: String? = null
+        private set
     val isActive: Boolean get() = startingJob != null || host.session != null
     val isRunning: Boolean get() = host.session?.isRunning == true
     val platform: ConsolePlatform? get() = host.session?.platform ?: request?.platform
     val session: CoreSessionHost.Session? get() = host.session
+    /** The guest ended without a stop request: its core gave up on the game. */
+    val stoppedByCore: Boolean get() = host.session?.stoppedByCore == true
     val activeWiiControllerProfile: String? get() =
         (host.session?.engine as? com.sbro.emucored.core.dolphin.DolphinSessionEngine)?.activeWiiProfile
     val activeIdentityPath: String? get() = request?.identityPath.takeIf { isActive }
@@ -41,6 +46,7 @@ object AdditionalConsoleSession {
         if (isActive) return@withLock false
         startingJob = currentCoroutineContext()[Job]
         request = launch
+        startFailure = null
         pad.reset()
         sticks.reset()
         try {
@@ -57,12 +63,15 @@ object AdditionalConsoleSession {
                     launch.launchPath,
                     materializeContent = launch.platform.core != CoreId.DOLPHIN
                 ) ?: run {
+                    startFailure = "image_unreadable"
                     releaseImage(); return@withLock false
                 }
                 image = prepared
                 request = launch.copy(launchPath = prepared.path, sourceDisplayName = prepared.displayName)
             }
-            val started = host.start(request!!) == EngineStartResult.Started
+            val result = host.start(request!!)
+            startFailure = (result as? EngineStartResult.Failed)?.reason
+            val started = result == EngineStartResult.Started
             if (started) {
                 host.session?.let { guest -> pad.replay(guest::setButton) }
                 CoreRuntime.replayAdditionalInput()

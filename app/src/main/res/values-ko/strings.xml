@@ -80,7 +80,7 @@
     <string name="emulation_loaded">불러옴</string>
     <string name="emulation_load_failed">저장 상태를 불러오지 못했습니다.</string>
     <string name="emulation_launch_failed">이 게임을 열 수 없습니다.</string>
-    <string name="emulation_launch_path_error">이 파일을 열 수 없습니다.</string>
+    <string name="emulation_launch_failure_description">파일이 손상되었거나 불완전하거나 지원되지 않는 형식일 수 있습니다. 파일을 확인한 후 게임을 다시 시작하세요.</string>
     <string name="emulation_session_restored_unavailable">이전 에뮬레이션 세션이 백그라운드에서 종료되었습니다. 라이브러리에서 게임을 다시 실행하세요.</string>
     <string name="emulation_show_controls">컨트롤 표시</string>
     <string name="emulation_hide_controls">컨트롤 숨기기</string>

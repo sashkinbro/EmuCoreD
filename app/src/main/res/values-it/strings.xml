@@ -72,7 +72,7 @@
     <string name="emulation_loaded">Caricato</string>
     <string name="emulation_load_failed">Impossibile caricare lo stato di salvataggio.</string>
     <string name="emulation_launch_failed">Impossibile aprire questo gioco.</string>
-    <string name="emulation_launch_path_error">Impossibile aprire questo file.</string>
+    <string name="emulation_launch_failure_description">Il file potrebbe essere danneggiato, incompleto o in un formato non supportato. Controlla il file e avvia di nuovo il gioco.</string>
     <string name="emulation_session_restored_unavailable">La precedente sessione di emulazione è stata chiusa in background. Avvia nuovamente il gioco dalla tua libreria.</string>
     <string name="emulation_show_controls">Mostra controlli</string>
     <string name="emulation_hide_controls">Nascondi controlli</string>

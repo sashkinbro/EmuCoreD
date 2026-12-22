@@ -23,10 +23,15 @@ internal fun RuntimeFailureDialog(failure: RuntimeFailure, onExit: () -> Unit) {
         // A failed native device cannot resume by dismissing a dialog. Exit
         // uses the normal owned-session shutdown; it does not auto-save a fault.
         onDismissRequest = {},
-        title = { Text(stringResource(R.string.emulation_runtime_failure_title)) },
+        title = { Text(stringResource(
+            if (failure.atLaunch) R.string.emulation_launch_failed else R.string.emulation_runtime_failure_title
+        )) },
         text = {
             Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.emulation_runtime_failure_description))
+                Text(stringResource(
+                    if (failure.atLaunch) R.string.emulation_launch_failure_description
+                    else R.string.emulation_runtime_failure_description
+                ))
                 SelectionContainer {
                     Text(failure.detail, Modifier.testTag("runtime-failure-detail"))
                 }

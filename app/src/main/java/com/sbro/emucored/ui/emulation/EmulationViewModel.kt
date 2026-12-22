@@ -1078,10 +1078,20 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         previewRequests.request(savePath, DsSession.isActive, awaitCompletion)
     }
 
+    private var coreStoppedPolls = 0
+
     private fun pollNativePerformanceMetrics() {
         val state = _uiState.value
         if (state.isRunning && !isShuttingDown && DsSession.isGuestStopped()) {
             _uiState.update { it.withRuntimeFailure(RuntimeFailure("The game switched the console off.")) }
+            return
+        }
+        // Two polls in a row: a core may leave its running state for a moment while it switches.
+        coreStoppedPolls = if (state.isRunning && !isShuttingDown && AdditionalConsoleSession.stoppedByCore)
+            coreStoppedPolls + 1 else 0
+        if (coreStoppedPolls >= 2) {
+            coreStoppedPolls = 0
+            _uiState.update { it.withRuntimeFailure(RuntimeFailure("core_stopped")) }
             return
         }
         if (!state.isRunning || isShuttingDown || state.isPaused ||
@@ -1222,7 +1232,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { latest -> latest.copy(
             currentSlotLastModified = 0L,
             autoSaveLastModified = 0L,
-            isAutoSaveInProgress = false
+            isAutoSaveInProgress = false,
+            runtimeFailure = null
         ) }
 
         viewModelScope.launch(Dispatchers.IO) {
@@ -1244,14 +1255,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     // Never fall through to the default 3DS core for an image
                     // whose actual console could not be established.
                     Log.w(TAG, "Unable to identify the console for $source")
-                    _uiState.update { latest -> latest.copy(
-                        isStarting = false,
-                        isRunning = false,
-                        statusMessage = null,
-                        toastMessage = "launch_failed"
-                    ) }
-                    delay(2500.milliseconds)
-                    _uiState.update { latest -> latest.copy(toastMessage = null) }
+                    showLaunchFailure("console_not_recognized")
                     return@launch
                 }
             }
@@ -1354,13 +1358,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
 
                 if (launchPath.isNullOrBlank()) {
-                    _uiState.update { latest -> latest.copy(
-                        isStarting = false,
-                        statusMessage = null,
-                        toastMessage = "launch_path_error"
-                    ) }
-                    delay(2500.milliseconds)
-                    _uiState.update { latest -> latest.copy(toastMessage = null) }
+                    showLaunchFailure("image_unreadable")
                     return@withLock
                 }
 
@@ -1693,20 +1691,18 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 launchPath = path
             )
 
-            if (!started &&
-                !_uiState.value.isPaused &&
-                !cancelPendingStart &&
-                !isShuttingDown
-            ) {
-                _uiState.update { latest -> latest.copy(
-                    isRunning = false,
-                    statusMessage = null,
-                    toastMessage = "launch_failed"
-                ) }
-                delay(2500.milliseconds)
-                _uiState.update { latest -> latest.copy(toastMessage = null) }
+            if (!started && !cancelPendingStart && !isShuttingDown) {
+                showLaunchFailure(AdditionalConsoleSession.startFailure
+                    ?.takeIf { activeGamePlatform() !in setOf(GamePlatform.N3DS, GamePlatform.NDS) }
+                    ?: "core_start_failed")
             }
         }
+    }
+
+    /** Stays on screen until the player leaves: nothing runs behind it, only a black picture. */
+    private fun showLaunchFailure(reason: String) {
+        Log.w(TAG, "Launch failed: $reason")
+        _uiState.update { it.withRuntimeFailure(RuntimeFailure(reason, atLaunch = true)) }
     }
 
     fun togglePause() {

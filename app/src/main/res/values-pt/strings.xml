@@ -58,7 +58,7 @@
     <string name="emulation_loaded">Carregado</string>
     <string name="emulation_load_failed">Não foi possível carregar o save state.</string>
     <string name="emulation_launch_failed">Não foi possível abrir este jogo.</string>
-    <string name="emulation_launch_path_error">Não foi possível abrir este arquivo.</string>
+    <string name="emulation_launch_failure_description">O arquivo pode estar danificado, incompleto ou em um formato não suportado. Verifique o arquivo e inicie o jogo novamente.</string>
     <string name="emulation_show_controls">Mostrar controles</string>
     <string name="emulation_hide_controls">Ocultar controles</string>
     <string name="emulation_status_preparing">Preparando…</string>
