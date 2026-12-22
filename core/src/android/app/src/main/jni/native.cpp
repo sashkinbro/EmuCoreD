@@ -582,6 +582,7 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
         } else {
             system.DSP().SetOutputPaused(true);
             frame_hint.Pause();
+            system.GPU().Renderer().Rasterizer()->StoreDiskResources();
             {
                 std::unique_lock pause_lock{paused_mutex};
                 running_cv.wait(pause_lock, [&system] {

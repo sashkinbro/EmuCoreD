@@ -88,7 +88,7 @@ PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
       update_queue{update_queue_},
       num_worker_threads{std::max(std::thread::hardware_concurrency(), 2U) / 2},
       pipeline_workers{num_worker_threads, "Pipeline workers"},
-      shader_workers{num_worker_threads, "Shader workers"},
+      shader_workers{num_worker_threads, "Shader workers"}, cache_writer{1, "Cache writer"},
       descriptor_heaps{
           DescriptorHeap{instance, scheduler.GetMasterSemaphore(), BUFFER_BINDINGS, 32},
           DescriptorHeap{instance, scheduler.GetMasterSemaphore(), TEXTURE_BINDINGS<1>},
@@ -156,6 +156,8 @@ void PipelineCache::LoadCache(const std::atomic_bool& stop_loading,
                               const VideoCore::DiskResourceLoadCallback& callback) {
     LoadDriverPipelineDiskCache(stop_loading, callback);
     LoadDiskCache(stop_loading, callback);
+    // The driver may have had to build some of the pipelines known from before.
+    MarkDriverCacheGrown();
 }
 
 void PipelineCache::SwitchCache(u64 title_id, const std::atomic_bool& stop_loading,
@@ -187,6 +189,7 @@ void PipelineCache::SwitchCache(u64 title_id, const std::atomic_bool& stop_loadi
 
     // Switch the disk shader cache after driver cache is switched
     SwitchDiskCache(title_id, stop_loading, callback);
+    MarkDriverCacheGrown();
 }
 
 void PipelineCache::LoadDriverPipelineDiskCache(
@@ -274,27 +277,71 @@ void PipelineCache::SaveDriverPipelineDiskCache() {
         return;
     }
 
-    const auto cache_dir = GetPipelineCacheDir();
-    const u32 vendor_id = instance.GetVendorID();
-    const u32 device_id = instance.GetDeviceID();
-    const u64 program_id = GetProgramID();
+    // A background write of the same file must not end after this one.
+    cache_writer.WaitForRequests();
+    driver_cache_grown = false;
+    WriteDriverCache(*driver_pipeline_cache, GetDriverCachePath());
+}
+
+void PipelineCache::MarkDriverCacheGrown() {
+    if (!driver_cache_grown) {
+        driver_cache_grown = true;
+        // New pipelines come in groups, and writing the cache costs a few megabytes.
+        driver_cache_save_time = std::chrono::steady_clock::now() + std::chrono::seconds{30};
+    }
+}
+
+void PipelineCache::SaveDriverCacheIfGrown(bool at_once) {
+    if (!driver_cache_grown || !Settings::values.use_disk_shader_cache || !driver_pipeline_cache) {
+        return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (!at_once && now < driver_cache_save_time) {
+        return;
+    }
+    driver_cache_grown = false;
+    cache_writer.QueueWork([this, cache = *driver_pipeline_cache, path = GetDriverCachePath()] {
+        // The driver adds a pipeline when it is built, which may still be going on.
+        pipeline_workers.WaitForRequests();
+        WriteDriverCache(cache, path);
+    });
+}
+
+std::string PipelineCache::GetDriverCachePath() const {
     // Include both device info and program id in cache path to handle both GPU changes and
     // different games
-    const auto cache_file_path =
-        fmt::format("{}{:016X}-{:X}{:X}.bin", cache_dir, program_id, vendor_id, device_id);
+    return fmt::format("{}{:016X}-{:X}{:X}.bin", GetPipelineCacheDir(), GetProgramID(),
+                       instance.GetVendorID(), instance.GetDeviceID());
+}
 
-    FileUtil::IOFile cache_file{cache_file_path, "wb"};
-    if (!cache_file.IsOpen()) {
-        LOG_ERROR(Render_Vulkan, "Unable to open pipeline cache for writing");
+void PipelineCache::WriteDriverCache(vk::PipelineCache cache, const std::string& path) const {
+    std::vector<u8> cache_data;
+    try {
+        cache_data = instance.GetDevice().getPipelineCacheData(cache);
+    } catch (const vk::SystemError& err) {
+        LOG_ERROR(Render_Vulkan, "Unable to read the pipeline cache: {}", err.what());
         return;
     }
 
-    const vk::Device device = instance.GetDevice();
-    const auto cache_data = device.getPipelineCacheData(*driver_pipeline_cache);
-    if (cache_file.WriteBytes(cache_data.data(), cache_data.size()) != cache_data.size()) {
-        LOG_ERROR(Render_Vulkan, "Error during pipeline cache write");
+    // The cache only ever grows.
+    if (FileUtil::Exists(path) && FileUtil::GetSize(path) == cache_data.size()) {
         return;
     }
+
+    const std::string new_path = path + ".new";
+    {
+        FileUtil::IOFile cache_file{new_path, "wb"};
+        if (!cache_file.IsOpen()) {
+            LOG_ERROR(Render_Vulkan, "Unable to open pipeline cache for writing");
+            return;
+        }
+        if (cache_file.WriteBytes(cache_data.data(), cache_data.size()) != cache_data.size() ||
+            !cache_file.Close()) {
+            LOG_ERROR(Render_Vulkan, "Error during pipeline cache write");
+            return;
+        }
+    }
+    FileUtil::Rename(new_path, path);
 }
 
 void PipelineCache::LoadDiskCache(const std::atomic_bool& stop_loading,
@@ -373,8 +420,11 @@ bool PipelineCache::BindPipeline(PipelineInfo& info, bool wait_built) {
     }
 
     GraphicsPipeline* const pipeline = curr_disk_cache->GetPipeline(info);
-    if (!pipeline->IsDone() && !pipeline->TryBuild(wait_built)) {
-        return false;
+    if (!pipeline->IsDone()) {
+        MarkDriverCacheGrown();
+        if (!pipeline->TryBuild(wait_built)) {
+            return false;
+        }
     }
 
     const bool is_dirty = scheduler.IsStateDirty(StateFlags::Pipeline);

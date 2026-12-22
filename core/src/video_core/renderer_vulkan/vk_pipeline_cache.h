@@ -5,6 +5,7 @@
 #pragma once
 
 #include <bitset>
+#include <chrono>
 
 #include "video_core/rasterizer_interface.h"
 #include "video_core/renderer_vulkan/vk_graphics_pipeline.h"
@@ -66,6 +67,10 @@ public:
     void SwitchCache(u64 title_id, const std::atomic_bool& stop_loading = std::atomic_bool{false},
                      const VideoCore::DiskResourceLoadCallback& callback = {});
 
+    /// Stores the driver cache in the background once pipelines were added to it. Android ends a
+    /// game that was left in the background without any notice, so the end is too late for that.
+    void SaveDriverCacheIfGrown(bool at_once);
+
     /// Binds a pipeline using the provided information
     bool BindPipeline(PipelineInfo& info, bool wait_built = false);
 
@@ -115,6 +120,15 @@ private:
     /// Stores the generated pipeline cache
     void SaveDriverPipelineDiskCache();
 
+    /// Notes that the driver cache may hold more than its file
+    void MarkDriverCacheGrown();
+
+    /// Returns the file of the driver pipeline cache for this game and device
+    std::string GetDriverCachePath() const;
+
+    /// Writes the driver cache next to the old one and puts it in its place when it is complete
+    void WriteDriverCache(vk::PipelineCache cache, const std::string& path) const;
+
     /// Loads the shader disk cache
     void LoadDiskCache(const std::atomic_bool& stop_loading = std::atomic_bool{false},
                        const VideoCore::DiskResourceLoadCallback& callback = {});
@@ -153,6 +167,9 @@ private:
     std::size_t num_worker_threads;
     Common::ThreadWorker pipeline_workers;
     Common::ThreadWorker shader_workers;
+    Common::ThreadWorker cache_writer;
+    bool driver_cache_grown{};
+    std::chrono::steady_clock::time_point driver_cache_save_time{};
     PipelineInfo current_info{};
     GraphicsPipeline* current_pipeline{};
     std::array<DescriptorHeap, NumDescriptorHeaps> descriptor_heaps;

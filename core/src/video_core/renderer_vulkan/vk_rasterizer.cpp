@@ -146,6 +146,11 @@ RasterizerVulkan::~RasterizerVulkan() = default;
 void RasterizerVulkan::TickFrame() {
     scheduler.WaitWorker();
     res_cache.TickFrame();
+    pipeline_cache.SaveDriverCacheIfGrown(false);
+}
+
+void RasterizerVulkan::StoreDiskResources() {
+    pipeline_cache.SaveDriverCacheIfGrown(true);
 }
 
 void RasterizerVulkan::LoadDefaultDiskResources(
