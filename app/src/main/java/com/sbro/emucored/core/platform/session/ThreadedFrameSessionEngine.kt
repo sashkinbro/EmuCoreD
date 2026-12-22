@@ -34,7 +34,7 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
             actualFrameRate = null
             framesSinceSaveFlush = 0
             metrics.reset()
-        })
+        }, { pace -> val _ = nativeApplyOption(nativeHandle, "output_pace", pace.toString()) })
     final override val isRunning: Boolean get() = worker.isRunning
     final override val isPaused: Boolean get() = worker.isPaused
 

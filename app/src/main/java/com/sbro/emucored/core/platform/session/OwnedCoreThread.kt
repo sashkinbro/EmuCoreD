@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Process
 import java.util.concurrent.Executors
 import java.util.concurrent.locks.LockSupport
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
@@ -26,7 +27,9 @@ internal class OwnedCoreThread(
     private val name: String,
     private val runFrame: () -> Boolean,
     private val frameRate: () -> Double,
-    private val close: () -> Unit
+    private val close: () -> Unit,
+    /** Told on the owned lane how much faster than its own rate the console runs to follow the display. */
+    private val onPace: (Double) -> Unit = {}
 ) {
     private val lifecycle = Mutex()
     private var dispatcher: ExecutorCoroutineDispatcher? = null
@@ -66,13 +69,16 @@ internal class OwnedCoreThread(
             isPaused = startPaused
             isRunning = true
             val hints = FrameHintSession(hintContext)
+            val display = if (hintContext != null) DisplayClock() else null
             frameJob = owner.launch {
                 try {
                     var nextFrameAt = System.nanoTime()
                     var period = 0L
+                    var pace = 1.0
                     while (isActive && !stopping) {
                         if (isPaused) {
                             hints.close()
+                            display?.stop()
                             delay(5)
                             nextFrameAt = System.nanoTime()
                             continue
@@ -88,8 +94,23 @@ internal class OwnedCoreThread(
                         frames++
                         yield()
                         val rate = frameRate().takeIf { it.isFinite() && it > 0 } ?: 60.0
-                        period = (1_000_000_000.0 / (rate * speed)).toLong().coerceAtLeast(1L)
+                        // When the display shows a console frame for whole refreshes, follow the
+                        // display: every frame then stays on screen equally long.
+                        display?.start()
+                        val refresh = if (speed == 1f) display?.refresh else null
+                        val displayNs = refresh?.let { DisplayPacing.framePeriodNs(it.periodNs, rate) } ?: 0.0
+                        val newPace = if (displayNs > 0.0) 1_000_000_000.0 / displayNs / rate else 1.0
+                        if (abs(newPace - pace) > PACE_STEP || (newPace == 1.0) != (pace == 1.0)) {
+                            pace = newPace
+                            onPace(pace)
+                        }
+                        period = (if (displayNs > 0.0) displayNs else 1_000_000_000.0 / (rate * speed))
+                            .toLong().coerceAtLeast(1L)
                         nextFrameAt += period
+                        // Start right after a refresh, so that the frame is ready for the next one.
+                        if (refresh != null && displayNs > 0.0) {
+                            nextFrameAt -= (DisplayPacing.phaseNs(nextFrameAt, refresh) / PHASE_SMOOTHING).toLong()
+                        }
                         val now = System.nanoTime()
                         if (now - nextFrameAt > period * 4) nextFrameAt = now
                         // delay() is millisecond-granular and rounds up, which
@@ -109,6 +130,7 @@ internal class OwnedCoreThread(
                     }
                 } finally {
                     hints.close()
+                    display?.stop()
                     closeOwned()
                     isRunning = false
                     isPaused = false
@@ -170,5 +192,11 @@ internal class OwnedCoreThread(
         scope = null
         dispatcher?.close()
         dispatcher = null
+    }
+
+    private companion object {
+        /** Smaller changes of pace are noise of the measurement. */
+        const val PACE_STEP = 0.0002
+        const val PHASE_SMOOTHING = 8.0
     }
 }

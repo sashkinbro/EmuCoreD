@@ -80,12 +80,18 @@ struct AndroidOutput {
   static constexpr auto retryDelay = std::chrono::seconds(1);
   Clock::time_point nextAudioAttempt{}, nextGraphicsAttempt{}, lastPresent{};
   double guestRate = 0, speed = 1; // frames per second of the console, and fast forward
+  double pace = 1;                 // how much faster it runs to follow the display
   bool paused = false;
   emucored::WindowFrameRate frameRateHint;
   /** Options of this output rather than of a core: sent by the app when the speed changes. */
   bool setOutputOption(const std::string &key, const std::string &value) {
-    if (key != "output_speed") return false;
     const double parsed = std::strtod(value.c_str(), nullptr);
+    if (key == "output_pace") {
+      if (!(parsed >= 0.95 && parsed <= 1.05)) return false;
+      pace = parsed;
+      return true;
+    }
+    if (key != "output_speed") return false;
     if (!(parsed >= 0.1 && parsed <= 8)) return false;
     speed = parsed;
     return true;
@@ -361,7 +367,7 @@ struct AndroidOutput {
     const double skew = std::clamp(1.0 + fillError * 0.005, 0.995, 1.005);
     // At other speeds the pitch changes with the speed. Before, the surplus was cut out of the
     // stream in whole frames, which sounded chopped.
-    const double step = (static_cast<double>(inRate) / static_cast<double>(outRate)) * skew * speed;
+    const double step = (static_cast<double>(inRate) / static_cast<double>(outRate)) * skew * speed * pace;
     const uint32_t room = std::min(audioCapacity - queued, maxQueue - queued);
     uint32_t outCount = 0;
     while (resamplePhase < static_cast<double>(frames) && outCount < room) {
