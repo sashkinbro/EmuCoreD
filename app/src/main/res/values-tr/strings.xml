@@ -2455,7 +2455,7 @@
     <string name="nintendoui_hint_exit">Çıkış</string>
     <string name="nintendoui_hint_select">Seç</string>
     <string name="nintendoui_hint_tab">Sekme</string>
-    <string name="nintendoui_hub_systems_title">Nintendo Konsol Merkezi</string>
+    <string name="nintendoui_hub_systems_title">Nintendo Konsolları</string>
     <string name="nintendoui_info_console">Sistem</string>
     <string name="nintendoui_info_serial">Seri No</string>
     <string name="nintendoui_info_size">Boyut</string>
@@ -2499,7 +2499,7 @@
     <string name="nintendoui_time_24h">24 Saat</string>
     <string name="nintendoui_touch_guide_title">Dokunmatik Hareketler</string>
     <string name="nintendoui_touch_tip_1">Seçmek için bir küreye veya satıra dokunun; açmak için tekrar dokunun.</string>
-    <string name="nintendoui_touch_tip_2">Merkezde veya konsol sekmelerinde değiştirmek için yatay kaydırın.</string>
+    <string name="nintendoui_touch_tip_2">Kürelerde veya konsol sekmelerinde değiştirmek için yatay kaydırın.</string>
     <string name="nintendoui_touch_tip_3">Seçenekler ve silme için bir oyuna veya yuvaya uzun basın.</string>
     <string name="nintendoui_touch_tip_4">Önceki ekrana dönmek için iki parmakla dokunun.</string>
     <string name="nintendoui_yes">Evet</string>

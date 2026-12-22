@@ -2457,7 +2457,7 @@
     <string name="nintendoui_hint_exit">Sair</string>
     <string name="nintendoui_hint_select">Selecionar</string>
     <string name="nintendoui_hint_tab">Aba</string>
-    <string name="nintendoui_hub_systems_title">Central de consoles Nintendo</string>
+    <string name="nintendoui_hub_systems_title">Consoles Nintendo</string>
     <string name="nintendoui_info_console">Sistema</string>
     <string name="nintendoui_info_serial">Serial</string>
     <string name="nintendoui_info_size">Tamanho</string>
@@ -2501,7 +2501,7 @@
     <string name="nintendoui_time_24h">24 horas</string>
     <string name="nintendoui_touch_guide_title">Gestos de toque</string>
     <string name="nintendoui_touch_tip_1">Toque em um orbe ou item para escolher; toque novamente para abrir.</string>
-    <string name="nintendoui_touch_tip_2">Deslize horizontalmente no Hub ou abas de console para alternar.</string>
+    <string name="nintendoui_touch_tip_2">Deslize horizontalmente nos orbes ou abas de console para alternar.</string>
     <string name="nintendoui_touch_tip_3">Toque longo em um jogo ou slot para opções e excluir.</string>
     <string name="nintendoui_touch_tip_4">Toque com dois dedos em qualquer lugar para voltar.</string>
     <string name="nintendoui_yes">Sim</string>

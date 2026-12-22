@@ -2454,7 +2454,7 @@
     <string name="nintendoui_hint_exit">종료</string>
     <string name="nintendoui_hint_select">선택</string>
     <string name="nintendoui_hint_tab">탭</string>
-    <string name="nintendoui_hub_systems_title">닌텐도 콘솔 허브</string>
+    <string name="nintendoui_hub_systems_title">닌텐도 콘솔</string>
     <string name="nintendoui_info_console">시스템</string>
     <string name="nintendoui_info_serial">시리얼</string>
     <string name="nintendoui_info_size">크기</string>
@@ -2498,7 +2498,7 @@
     <string name="nintendoui_time_24h">24시간</string>
     <string name="nintendoui_touch_guide_title">터치 제스처</string>
     <string name="nintendoui_touch_tip_1">오브나 항목을 탭해 선택하고 다시 탭해 실행하세요.</string>
-    <string name="nintendoui_touch_tip_2">허브나 콘솔 탭에서 가로로 스와이프해 전환하세요.</string>
+    <string name="nintendoui_touch_tip_2">오브나 콘솔 탭에서 가로로 스와이프해 전환하세요.</string>
     <string name="nintendoui_touch_tip_3">게임이나 슬롯을 길게 눌러 옵션 및 삭제를 여세요.</string>
     <string name="nintendoui_touch_tip_4">아무 곳이나 두 손가락으로 탭하면 이전 화면으로 돌아갑니다.</string>
     <string name="nintendoui_yes">예</string>

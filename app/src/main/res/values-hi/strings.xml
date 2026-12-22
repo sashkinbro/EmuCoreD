@@ -2455,7 +2455,7 @@
     <string name="nintendoui_hint_exit">बाहर</string>
     <string name="nintendoui_hint_select">चुनें</string>
     <string name="nintendoui_hint_tab">टैब</string>
-    <string name="nintendoui_hub_systems_title">निन्टेंडो कंसोल हब</string>
+    <string name="nintendoui_hub_systems_title">निन्टेंडो कंसोल</string>
     <string name="nintendoui_info_console">सिस्टम</string>
     <string name="nintendoui_info_serial">सीरियल</string>
     <string name="nintendoui_info_size">आकार</string>
@@ -2499,7 +2499,7 @@
     <string name="nintendoui_time_24h">24-घंटे</string>
     <string name="nintendoui_touch_guide_title">टच जेस्चर</string>
     <string name="nintendoui_touch_tip_1">चुनने के लिए टैप करें; खोलने के लिए फिर से टैप करें।</string>
-    <string name="nintendoui_touch_tip_2">हब या कंसोल टैब बदलने के लिए क्षैतिज स्वाइप करें।</string>
+    <string name="nintendoui_touch_tip_2">आइकन या कंसोल टैब बदलने के लिए क्षैतिज स्वाइप करें।</string>
     <string name="nintendoui_touch_tip_3">विकल्प और हटाने के लिए गेम या स्लॉट को दबाए रखें।</string>
     <string name="nintendoui_touch_tip_4">वापस जाने के लिए कहीं भी दो उंगलियों से टैप करें।</string>
     <string name="nintendoui_yes">हाँ</string>

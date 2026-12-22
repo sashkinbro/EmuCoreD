@@ -2457,7 +2457,7 @@
     <string name="nintendoui_hint_exit">Beenden</string>
     <string name="nintendoui_hint_select">Auswählen</string>
     <string name="nintendoui_hint_tab">Tab</string>
-    <string name="nintendoui_hub_systems_title">Nintendo-Konsolen-Hub</string>
+    <string name="nintendoui_hub_systems_title">Nintendo-Konsolen</string>
     <string name="nintendoui_info_console">System</string>
     <string name="nintendoui_info_serial">Seriennummer</string>
     <string name="nintendoui_info_size">Größe</string>
@@ -2501,7 +2501,7 @@
     <string name="nintendoui_time_24h">24 Stunden</string>
     <string name="nintendoui_touch_guide_title">Touch-Gesten</string>
     <string name="nintendoui_touch_tip_1">Tippen zum Auswählen; erneut tippen zum Starten oder Öffnen.</string>
-    <string name="nintendoui_touch_tip_2">Horizontal wischen, um Hub oder Konsolen-Tabs zu wechseln.</string>
+    <string name="nintendoui_touch_tip_2">Horizontal wischen, um Symbole oder Konsolen-Tabs zu wechseln.</string>
     <string name="nintendoui_touch_tip_3">Lange auf Spiel oder Slot drücken für Optionen &amp; Löschen.</string>
     <string name="nintendoui_touch_tip_4">Mit zwei Fingern tippen, um zurückzukehren.</string>
     <string name="nintendoui_yes">Ja</string>

@@ -2466,7 +2466,7 @@
     <string name="nintendoui_hint_exit">Вихід</string>
     <string name="nintendoui_hint_select">Обрати</string>
     <string name="nintendoui_hint_tab">Вкладка</string>
-    <string name="nintendoui_hub_systems_title">Хаб консолей Nintendo</string>
+    <string name="nintendoui_hub_systems_title">Консолі Nintendo</string>
     <string name="nintendoui_info_console">Система</string>
     <string name="nintendoui_info_serial">Код</string>
     <string name="nintendoui_info_size">Розмір</string>
@@ -2510,7 +2510,7 @@
     <string name="nintendoui_time_24h">24-год</string>
     <string name="nintendoui_touch_guide_title">Сенсорні жести</string>
     <string name="nintendoui_touch_tip_1">Торкніться сфери чи рядка, щоб обрати; ще раз — щоб запустити.</string>
-    <string name="nintendoui_touch_tip_2">Проведіть горизонтально по хабу або вкладках для перемикання.</string>
+    <string name="nintendoui_touch_tip_2">Проведіть горизонтально по сферах або вкладках для перемикання.</string>
     <string name="nintendoui_touch_tip_3">Довге натискання на грі чи слоті відкриває опції та видалення.</string>
     <string name="nintendoui_touch_tip_4">Торкніться двома пальцями будь-де, щоб повернутися назад.</string>
     <string name="nintendoui_yes">Так</string>

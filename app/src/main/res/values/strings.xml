@@ -2485,7 +2485,7 @@
     <string name="nintendoui_hint_exit">Exit</string>
     <string name="nintendoui_hint_select">Select</string>
     <string name="nintendoui_hint_tab">Tab</string>
-    <string name="nintendoui_hub_systems_title">Nintendo Console Hub</string>
+    <string name="nintendoui_hub_systems_title">Nintendo Consoles</string>
     <string name="nintendoui_info_console">System</string>
     <string name="nintendoui_info_serial">Serial</string>
     <string name="nintendoui_info_size">Size</string>
@@ -2528,8 +2528,8 @@
     <string name="nintendoui_time_12h">12-Hour</string>
     <string name="nintendoui_time_24h">24-Hour</string>
     <string name="nintendoui_touch_guide_title">Touch Gestures</string>
-    <string name="nintendoui_touch_tip_1">Tap a hub orb or row to select; tap again to launch or open.</string>
-    <string name="nintendoui_touch_tip_2">Swipe horizontally on the Hub or console tabs to switch.</string>
+    <string name="nintendoui_touch_tip_1">Tap an orb or row to select; tap again to launch or open.</string>
+    <string name="nintendoui_touch_tip_2">Swipe horizontally on the orbs or console tabs to switch.</string>
     <string name="nintendoui_touch_tip_3">Long-press a game or save slot for options and delete.</string>
     <string name="nintendoui_touch_tip_4">Two-finger tap anywhere returns to the previous screen.</string>
     <string name="nintendoui_yes">Yes</string>

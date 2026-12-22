@@ -2463,7 +2463,7 @@
     <string name="nintendoui_hint_exit">خروج</string>
     <string name="nintendoui_hint_select">تحديد</string>
     <string name="nintendoui_hint_tab">تبويب</string>
-    <string name="nintendoui_hub_systems_title">مركز أجهزة نينتندو</string>
+    <string name="nintendoui_hub_systems_title">أجهزة نينتندو</string>
     <string name="nintendoui_info_console">الجهاز</string>
     <string name="nintendoui_info_serial">الرمز</string>
     <string name="nintendoui_info_size">الحجم</string>
@@ -2507,7 +2507,7 @@
     <string name="nintendoui_time_24h">24 ساعة</string>
     <string name="nintendoui_touch_guide_title">إيماءات اللمس</string>
     <string name="nintendoui_touch_tip_1">اضغط على أيقونة أو صف للاختيار؛ واضغط مرة أخرى للتشغيل.</string>
-    <string name="nintendoui_touch_tip_2">اسحب أفقياً على المركز أو التبويبات للتبديل.</string>
+    <string name="nintendoui_touch_tip_2">اسحب أفقياً على الأيقونات أو التبويبات للتبديل.</string>
     <string name="nintendoui_touch_tip_3">اضغط مطولاً على لعبة أو حفظ لخيارات الحذف والضبط.</string>
     <string name="nintendoui_touch_tip_4">المس بإصبعين في أي مكان للعودة.</string>
     <string name="nintendoui_yes">نعم</string>

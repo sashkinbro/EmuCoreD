@@ -2469,7 +2469,7 @@
     <string name="nintendoui_hint_exit">Keluar</string>
     <string name="nintendoui_hint_select">Pilih</string>
     <string name="nintendoui_hint_tab">Tab</string>
-    <string name="nintendoui_hub_systems_title">Pusat Konsol Nintendo</string>
+    <string name="nintendoui_hub_systems_title">Konsol Nintendo</string>
     <string name="nintendoui_info_console">Sistem</string>
     <string name="nintendoui_info_serial">Serial</string>
     <string name="nintendoui_info_size">Ukuran</string>
@@ -2513,7 +2513,7 @@
     <string name="nintendoui_time_24h">24 Jam</string>
     <string name="nintendoui_touch_guide_title">Gestur Sentuh</string>
     <string name="nintendoui_touch_tip_1">Ketuk orb atau baris untuk memilih; ketuk lagi untuk membuka.</string>
-    <string name="nintendoui_touch_tip_2">Geser horizontal pada Hub atau tab konsol untuk beralih.</string>
+    <string name="nintendoui_touch_tip_2">Geser horizontal pada orb atau tab konsol untuk beralih.</string>
     <string name="nintendoui_touch_tip_3">Tekan lama game atau slot untuk opsi dan hapus.</string>
     <string name="nintendoui_touch_tip_4">Ketuk dua jari di mana saja untuk kembali.</string>
     <string name="nintendoui_yes">Ya</string>

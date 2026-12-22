@@ -2456,7 +2456,7 @@
     <string name="nintendoui_hint_exit">退出</string>
     <string name="nintendoui_hint_select">选择</string>
     <string name="nintendoui_hint_tab">切换</string>
-    <string name="nintendoui_hub_systems_title">任天堂主机中心</string>
+    <string name="nintendoui_hub_systems_title">任天堂主机</string>
     <string name="nintendoui_info_console">系统</string>
     <string name="nintendoui_info_serial">编号</string>
     <string name="nintendoui_info_size">大小</string>

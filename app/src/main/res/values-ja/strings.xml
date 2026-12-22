@@ -2454,7 +2454,7 @@
     <string name="nintendoui_hint_exit">終了</string>
     <string name="nintendoui_hint_select">決定</string>
     <string name="nintendoui_hint_tab">タブ</string>
-    <string name="nintendoui_hub_systems_title">任天堂コンソールハブ</string>
+    <string name="nintendoui_hub_systems_title">任天堂のゲーム機</string>
     <string name="nintendoui_info_console">機種</string>
     <string name="nintendoui_info_serial">シリアル</string>
     <string name="nintendoui_info_size">サイズ</string>
@@ -2498,7 +2498,7 @@
     <string name="nintendoui_time_24h">24時間</string>
     <string name="nintendoui_touch_guide_title">タッチジェスチャー</string>
     <string name="nintendoui_touch_tip_1">オーブや行をタップして選択、もう一度タップで起動。</string>
-    <string name="nintendoui_touch_tip_2">ハブや機種のタブを左右にスワイプして切り替え。</string>
+    <string name="nintendoui_touch_tip_2">オーブや機種のタブを左右にスワイプして切り替え。</string>
     <string name="nintendoui_touch_tip_3">ゲームやスロットを長押しするとオプションと削除が開きます。</string>
     <string name="nintendoui_touch_tip_4">2本指でタップすると前の画面に戻ります。</string>
     <string name="nintendoui_yes">はい</string>

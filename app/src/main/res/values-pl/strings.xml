@@ -2476,7 +2476,7 @@
     <string name="nintendoui_hint_exit">Wyjdź</string>
     <string name="nintendoui_hint_select">Wybierz</string>
     <string name="nintendoui_hint_tab">Karta</string>
-    <string name="nintendoui_hub_systems_title">Centrum konsol Nintendo</string>
+    <string name="nintendoui_hub_systems_title">Konsole Nintendo</string>
     <string name="nintendoui_info_console">System</string>
     <string name="nintendoui_info_serial">Numer seryjny</string>
     <string name="nintendoui_info_size">Rozmiar</string>
@@ -2520,7 +2520,7 @@
     <string name="nintendoui_time_24h">24-godz.</string>
     <string name="nintendoui_touch_guide_title">Gesty dotykowe</string>
     <string name="nintendoui_touch_tip_1">Dotknij sfery lub wiersza, aby wybrać; dotknij ponownie, aby otworzyć.</string>
-    <string name="nintendoui_touch_tip_2">Przesuń poziomo w centrum lub kartach konsol, aby przełączyć.</string>
+    <string name="nintendoui_touch_tip_2">Przesuń poziomo na sferach lub kartach konsol, aby przełączyć.</string>
     <string name="nintendoui_touch_tip_3">Przytrzymaj grę lub slot, aby otworzyć opcje i usuwanie.</string>
     <string name="nintendoui_touch_tip_4">Dotknij dwoma palcami, aby wrócić do poprzedniego ekranu.</string>
     <string name="nintendoui_yes">Tak</string>

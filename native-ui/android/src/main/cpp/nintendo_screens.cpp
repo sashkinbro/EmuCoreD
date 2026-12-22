@@ -469,7 +469,7 @@ void NintendoRenderer::DrawMainMenu(const LayoutMetrics& m, float alpha) {
     const float infoAvailH = std::max(64.0f, m.bodyBot - infoTop);
     const float cardH = std::min(78.0f, infoAvailH);
 
-    const std::string sysTitle = TextOr("nintendoui_hub_systems_title", "Nintendo Console Hub");
+    const std::string sysTitle = TextOr("nintendoui_hub_systems_title", "Nintendo Consoles");
     const std::string sysDesc = status_.systemsSummary.empty()
         ? "3DS · DS · Wii · GameCube · N64 · SNES · NES · GBA"
         : status_.systemsSummary;
@@ -1648,7 +1648,7 @@ void NintendoRenderer::DrawOverlay(const LayoutMetrics& m, float alpha) {
 
         const std::string tips[4] = {
             TextOr("nintendoui_touch_tip_1", "Tap an orbital node or row to select; tap again to launch or open."),
-            TextOr("nintendoui_touch_tip_2", "Swipe horizontally on the Hub or console tabs to switch."),
+            TextOr("nintendoui_touch_tip_2", "Swipe horizontally on the orbs or console tabs to switch."),
             TextOr("nintendoui_touch_tip_3", "Long-press a game or quick save for options & delete."),
             TextOr("nintendoui_touch_tip_4", "Two-finger tap anywhere returns to the previous screen."),
         };
