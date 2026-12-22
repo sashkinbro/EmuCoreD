@@ -30,8 +30,8 @@ object NintendoShellHost {
     const val MEM_ACTION_REFRESH = 3
 
     private const val KEY_REPEAT_INTERVAL_MS = 120L
-    private const val AXIS_REPEAT_INTERVAL_MS = 160L
-    private const val AXIS_DEADZONE = 0.55f
+    private const val AXIS_REPEAT_DELAY_MS = 380L
+    private const val AXIS_REPEAT_INTERVAL_MS = 120L
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -67,8 +67,23 @@ object NintendoShellHost {
 
     private var lastKeyRepeatTimeMs = 0L
     private var lastRepeatedKeyCode = -1
-    private var activeAxisDirection = -1
-    private var lastAxisRepeatTimeMs = 0L
+    private val heldDirection = HeldDirection()
+    private var heldDeviceId = -1
+
+    // A held hat or stick sends no more events, so the repeats have to come from here.
+    private val axisRepeat = object : Runnable {
+        override fun run() {
+            val listener = keyListener
+            if (heldDirection.direction == HeldDirection.NONE || listener == null ||
+                InputDevice.getDevice(heldDeviceId) == null
+            ) {
+                releaseHeldDirection()
+                return
+            }
+            mainHandler.postDelayed(this, AXIS_REPEAT_INTERVAL_MS)
+            listener(heldDirection.direction)
+        }
+    }
 
     fun setGameLaunchListener(listener: ((String) -> Unit)?) {
         gameLaunchListener = listener
@@ -101,9 +116,15 @@ object NintendoShellHost {
     fun setKeyListener(listener: ((Int) -> Unit)?) {
         keyListener = listener
         if (listener == null) {
-            activeAxisDirection = -1
+            releaseHeldDirection()
             lastRepeatedKeyCode = -1
         }
+    }
+
+    /** Stops the repeats of a held direction; the return to the centre may never reach this window. */
+    fun releaseHeldDirection() {
+        mainHandler.removeCallbacks(axisRepeat)
+        heldDirection.release()
     }
 
     fun setRequestRenderListener(listener: (() -> Unit)?) {
@@ -191,24 +212,21 @@ object NintendoShellHost {
         val ax = if (abs(hatX) > abs(stickX)) hatX else stickX
         val ay = if (abs(hatY) > abs(stickY)) hatY else stickY
 
-        val dir = when {
-            ay < -AXIS_DEADZONE && abs(ay) >= abs(ax) -> KEY_UP
-            ay > AXIS_DEADZONE && abs(ay) >= abs(ax) -> KEY_DOWN
-            ax < -AXIS_DEADZONE && abs(ax) > abs(ay) -> KEY_LEFT
-            ax > AXIS_DEADZONE && abs(ax) > abs(ay) -> KEY_RIGHT
-            else -> -1
-        }
-        if (dir < 0) {
-            activeAxisDirection = -1
+        // Another gamepad lying still must not let go of the direction held on this one.
+        if (heldDirection.direction != HeldDirection.NONE && event.deviceId != heldDeviceId &&
+            maxOf(abs(ax), abs(ay)) < 0.5f
+        ) {
             return false
         }
-        val now = SystemClock.uptimeMillis()
-        if (dir != activeAxisDirection || (now - lastAxisRepeatTimeMs) >= AXIS_REPEAT_INTERVAL_MS) {
-            activeAxisDirection = dir
-            lastAxisRepeatTimeMs = now
-            listener(dir)
+        if (heldDirection.update(ax, ay)) {
+            mainHandler.removeCallbacks(axisRepeat)
+            heldDeviceId = event.deviceId
+            if (heldDirection.direction != HeldDirection.NONE) {
+                mainHandler.postDelayed(axisRepeat, AXIS_REPEAT_DELAY_MS)
+                listener(heldDirection.direction)
+            }
         }
-        return true
+        return heldDirection.direction != HeldDirection.NONE
     }
 
     private fun isRepeatableNavigation(code: Int): Boolean =

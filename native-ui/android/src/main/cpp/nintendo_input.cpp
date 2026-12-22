@@ -181,8 +181,72 @@ void NintendoRenderer::CycleSetting(int row, int delta) {
     }
 }
 
+float* NintendoRenderer::ScrollPosition(int dragTarget, float** outTarget) {
+    switch (dragTarget) {
+        case 1: *outTarget = &game_scroll_target_y_; return &game_scroll_y_;
+        case 2: *outTarget = &settings_scroll_target_y_; return &settings_scroll_y_;
+        case 3: *outTarget = &tab_scroll_target_x_; return &tab_scroll_x_;
+        case 5: *outTarget = &mem_scroll_target_y_; return &mem_scroll_y_;
+        default: *outTarget = nullptr; return nullptr;
+    }
+}
+
+void NintendoRenderer::UpdateFling(float dt) {
+    float* target = nullptr;
+    if (touch_dragging_) {
+        // Measured once a frame: the touch events of a frame arrive together, without their own time.
+        if (const float* pos = ScrollPosition(touch_drag_target_, &target)) {
+            const float now = (*pos - drag_last_pos_) / dt;
+            drag_velocity_ = drag_velocity_ * 0.45f + now * 0.55f;
+            drag_last_pos_ = *pos;
+        }
+        return;
+    }
+    if (fling_target_ == 0) return;
+    float* pos = ScrollPosition(fling_target_, &target);
+    if (!pos || std::fabs(fling_velocity_) < 14.0f) {
+        fling_target_ = 0;
+        return;
+    }
+    // The screen clamps the position to its list when it draws; standing still means the end was reached.
+    if (std::fabs(*pos - drag_last_pos_) > 0.5f) {
+        fling_target_ = 0;
+        return;
+    }
+    *target = *pos + fling_velocity_ * dt;
+    *pos = *target;
+    drag_last_pos_ = *pos;
+    fling_velocity_ *= std::exp(-dt * 2.9f);
+}
+
+void NintendoRenderer::ChooseGameSavesFilter() {
+    // The tab shows the saves of one game: the one whose save was selected.
+    int pick = -1;
+    if (file_tab_ == 0) {
+        const int perPage = (ComputeMetrics().portrait ? 3 : 4) * 3;
+        pick = save_page_ * perPage + save_slot_index_;
+    } else if (file_filter_game_path_.empty()) {
+        pick = 0;
+    }
+    if (pick >= 0 && pick < static_cast<int>(saves_.size()) && !saves_[pick].gamePath.empty()) {
+        file_filter_game_path_ = saves_[pick].gamePath;
+        file_filter_game_title_ = saves_[pick].title;
+    }
+}
+
+void NintendoRenderer::TurnSavePage(int delta) {
+    const int perPage = (ComputeMetrics().portrait ? 3 : 4) * 3;
+    const int count = static_cast<int>(FilteredSaveIndices().size());
+    const int pages = std::max(1, (count + perPage - 1) / perPage);
+    const int next = std::clamp(save_page_ + delta, 0, pages - 1);
+    if (next == save_page_) return;
+    save_page_ = next;
+    HostPlaySfx(SFX_MOVE);
+}
+
 void NintendoRenderer::OnKey(int key) {
     static_idle_frames_ = 0;
+    fling_target_ = 0;
     if (launching_ || exiting_shell_) return;
 
     if (boot_active_) {
@@ -325,6 +389,8 @@ void NintendoRenderer::OnKey(int key) {
             if (main_index_ == 0) {
                 SwitchScreen(SCREEN_GAMES);
             } else if (main_index_ == 1) {
+                file_filter_game_path_.clear();
+                file_filter_game_title_.clear();
                 file_tab_ = 2;
                 file_focus_pane_ = 0;
                 mem_row_index_ = 0;
@@ -404,9 +470,12 @@ void NintendoRenderer::OnKey(int key) {
             return;
         }
         if (key == KEY_PREV_TAB || key == KEY_NEXT_TAB) {
-            file_tab_ = (file_tab_ + (key == KEY_PREV_TAB ? 2 : 1)) % 3;
+            const int nextTab = (file_tab_ + (key == KEY_PREV_TAB ? 2 : 1)) % 3;
+            if (nextTab == 1) ChooseGameSavesFilter();
+            file_tab_ = nextTab;
             file_focus_pane_ = 0;
             save_page_ = 0;
+            save_slot_index_ = 0;
             HostPlaySfx(SFX_TAB);
             return;
         }
@@ -489,11 +558,17 @@ void NintendoRenderer::OnKey(int key) {
                 if (save_slot_index_ >= cols) {
                     save_slot_index_ -= cols;
                     HostPlaySfx(SFX_MOVE);
+                } else if (save_page_ > 0) {
+                    save_slot_index_ += perPage - cols;
+                    TurnSavePage(-1);
                 }
             } else if (key == KEY_DOWN) {
                 if (save_slot_index_ + cols < perPage) {
                     save_slot_index_ += cols;
                     HostPlaySfx(SFX_MOVE);
+                } else if (save_page_ < totalPages - 1) {
+                    save_slot_index_ %= cols;
+                    TurnSavePage(1);
                 }
             } else if (key == KEY_CONFIRM || key == KEY_START) {
                 if (hasSave) {
@@ -530,7 +605,7 @@ void NintendoRenderer::OnKey(int key) {
             } else if (key == KEY_UP) {
                 file_focus_pane_ = 0;
                 HostPlaySfx(SFX_MOVE);
-            } else if (key == KEY_CONFIRM) {
+            } else if (key == KEY_CONFIRM || key == KEY_START) {
                 if (file_action_idx_ == 0 && hasSave) {
                     StartLaunchSave(curPos);
                 } else if (file_action_idx_ == 1 && hasSave) {
@@ -584,6 +659,10 @@ void NintendoRenderer::OnTouchDown(float normX, float normY) {
     touch_moved_ = false;
     touch_dragging_ = false;
     touch_drag_target_ = 0;
+    drag_velocity_ = 0.0f;
+    // Touching a rolling list only stops it.
+    touch_stopped_fling_ = (fling_target_ != 0);
+    fling_target_ = 0;
 
     if (overlay_ == OVERLAY_NONE && !boot_active_ && !launching_ && !exiting_shell_) {
         const LayoutMetrics m = ComputeMetrics();
@@ -595,12 +674,14 @@ void NintendoRenderer::OnTouchDown(float normX, float normY) {
             } else if ((m.portrait && vy >= m.bodyTop + 48.0f) || (!m.portrait && vx < m.padX + m.bodyW * 0.56f)) {
                 touch_drag_target_ = 1;
             }
-        } else if (screen_ == SCREEN_FILE && file_tab_ == 2) {
-            touch_drag_target_ = 5;
+        } else if (screen_ == SCREEN_FILE) {
+            touch_drag_target_ = (file_tab_ == 2) ? 5 : 6;
         } else if (screen_ == SCREEN_SETTINGS) {
             touch_drag_target_ = 2;
         }
     }
+    float* target = nullptr;
+    if (const float* pos = ScrollPosition(touch_drag_target_, &target)) drag_last_pos_ = *pos;
 }
 
 void NintendoRenderer::OnTouchMove(float normX, float normY) {
@@ -638,6 +719,11 @@ void NintendoRenderer::OnTouchMove(float normX, float normY) {
         main_index_ = (main_index_ + (dxTotal < 0.0f ? 1 : 3)) % 4;
         touch_down_vx_ = vx;
         HostPlaySfx(SFX_MOVE);
+    } else if (touch_drag_target_ == 6 && std::fabs(dxTotal) > 60.0f &&
+               std::fabs(dxTotal) > std::fabs(dyTotal) * 1.5f) {
+        touch_dragging_ = true;
+        touch_drag_target_ = 0; // one page for one swipe
+        TurnSavePage(dxTotal < 0.0f ? 1 : -1);
     }
 
     touch_last_vx_ = vx;
@@ -646,7 +732,16 @@ void NintendoRenderer::OnTouchMove(float normX, float normY) {
 
 void NintendoRenderer::OnTouchUp(float normX, float normY) {
     static_idle_frames_ = 0;
-    const bool wasDragging = touch_moved_ || touch_dragging_;
+    const bool wasDragging = touch_moved_ || touch_dragging_ || touch_stopped_fling_;
+    touch_stopped_fling_ = false;
+    if (touch_dragging_ && settings_.motionMode != 3 && std::fabs(drag_velocity_) > 90.0f) {
+        float* target = nullptr;
+        if (const float* pos = ScrollPosition(touch_drag_target_, &target)) {
+            fling_target_ = touch_drag_target_;
+            fling_velocity_ = std::clamp(drag_velocity_, -3600.0f, 3600.0f);
+            drag_last_pos_ = *pos;
+        }
+    }
     touch_dragging_ = false;
     touch_moved_ = false;
     touch_drag_target_ = 0;
@@ -740,9 +835,11 @@ void NintendoRenderer::OnTouchUp(float normX, float normY) {
             break;
 
         case HIT_FILE_TAB:
+            if (hit->index == 1 && file_tab_ != 1) ChooseGameSavesFilter();
             file_tab_ = std::clamp(hit->index, 0, 2);
             file_focus_pane_ = 0;
             save_page_ = 0;
+            save_slot_index_ = 0;
             HostPlaySfx(SFX_TAB);
             break;
 
@@ -788,22 +885,12 @@ void NintendoRenderer::OnTouchUp(float normX, float normY) {
         }
 
         case HIT_SAVE_PAGE_PREV:
-            if (save_page_ > 0) {
-                save_page_--;
-                HostPlaySfx(SFX_MOVE);
-            }
+            TurnSavePage(-1);
             break;
 
-        case HIT_SAVE_PAGE_NEXT: {
-            const int cols = ComputeMetrics().portrait ? 3 : 4;
-            const int perPage = cols * 3;
-            const int totalPages = std::max(1, (static_cast<int>(FilteredSaveIndices().size()) + perPage - 1) / perPage);
-            if (save_page_ < totalPages - 1) {
-                save_page_++;
-                HostPlaySfx(SFX_MOVE);
-            }
+        case HIT_SAVE_PAGE_NEXT:
+            TurnSavePage(1);
             break;
-        }
 
         case HIT_MEM_FILTER:
             if (hit->index >= 0 && hit->index < static_cast<int>(mem_filters_.size())) {
@@ -864,6 +951,7 @@ void NintendoRenderer::OnTouchUp(float normX, float normY) {
 
 void NintendoRenderer::OnTouchCancel() {
     touch_dragging_ = false;
+    touch_stopped_fling_ = false;
     touch_moved_ = false;
     touch_drag_target_ = 0;
 }
@@ -875,6 +963,7 @@ void NintendoRenderer::OnTouchTwoFingerBack() {
 void NintendoRenderer::OnTouchLongPress(float normX, float normY) {
     static_idle_frames_ = 0;
     if (boot_active_ || launching_ || exiting_shell_ || overlay_ != OVERLAY_NONE) return;
+    if (touch_stopped_fling_) return;
     float vx = 0.0f, vy = 0.0f;
     if (!SurfaceNormToVirtual(normX, normY, vx, vy)) return;
     const HitTarget* hit = FindHit(vx, vy);

@@ -234,7 +234,13 @@ void NintendoRenderer::DrawBottomBar(const LayoutMetrics& m, float alpha) {
         btns.push_back({"L/R", TextOr("nintendoui_hint_tab", "Tab"), KEY_NEXT_TAB, cTab});
         btns.push_back({backGlyph, TextOr("nintendoui_action_back", "Back"), KEY_BACK, cBack});
     } else if (screen_ == SCREEN_FILE) {
-        btns.push_back({confirmGlyph, TextOr("nintendoui_hint_select", "Select"), KEY_CONFIRM, cOk});
+        const bool cards = (file_tab_ == 2);
+        const bool any = cards ? !FilteredMemoryIndices().empty() : !FilteredSaveIndices().empty();
+        btns.push_back({confirmGlyph, cards ? TextOr("nintendoui_action_backup", "Backup")
+                                            : TextOr("nintendoui_hint_select", "Select"), KEY_CONFIRM, cOk});
+        if (any && !m.portrait) {
+            btns.push_back({"X", TextOr("nintendoui_action_delete", "Delete"), KEY_SECONDARY, {0.84f, 0.22f, 0.24f, 1.0f}});
+        }
         btns.push_back({"L/R", TextOr("nintendoui_hint_tab", "Tab"), KEY_NEXT_TAB, cTab});
         btns.push_back({backGlyph, TextOr("nintendoui_action_back", "Back"), KEY_BACK, cBack});
     } else if (screen_ == SCREEN_SETTINGS) {
@@ -1171,7 +1177,7 @@ void NintendoRenderer::DrawMemoryCardsTab(const LayoutMetrics& m, float topY, fl
     const float btnBotH = 34.0f;
     const float availH = std::max(40.0f, (dockY + dockH - pad - btnBotH - 8.0f) - filtersTop);
     const int fCols = m.portrait ? 4 : 2;
-    const int numF = std::min(8, static_cast<int>(mem_filters_.size()));
+    const int numF = static_cast<int>(mem_filters_.size());
     const int fRows = std::max(1, (numF + fCols - 1) / fCols);
     const float fg = 6.0f;
     const float fw = (dockW - pad * 2.0f - fg * static_cast<float>(fCols - 1)) / static_cast<float>(fCols);
@@ -1285,9 +1291,14 @@ void NintendoRenderer::DrawMemoryCardsTab(const LayoutMetrics& m, float topY, fl
                      12.0f, STYLE_MONO, SecondaryTextColor(alpha), maxTW, 1, 0);
 
             if (overlay_ == OVERLAY_NONE && fy + rowH >= innerTop && fy <= innerTop + innerH) {
-                RegisterHit(filesX + 10.0f, fy, bakX - (filesX + 10.0f), rowH, HIT_MEM_ROW, i);
-                RegisterHit(bakX, btnY, btnW, btnH, HIT_MEM_BACKUP, filtered[i]);
-                RegisterHit(delX, btnY, btnW, btnH, HIT_MEM_DELETE, filtered[i]);
+                // Only the visible part: a row half hidden under the tabs took their touches.
+                const auto hitVisible = [&](float x, float y, float w, float h, int kind, int index) {
+                    const float top = std::max(y, innerTop), bot = std::min(y + h, innerTop + innerH);
+                    if (bot > top) RegisterHit(x, top, w, bot - top, kind, index);
+                };
+                hitVisible(filesX + 10.0f, fy, bakX - (filesX + 10.0f), rowH, HIT_MEM_ROW, i);
+                hitVisible(bakX, btnY, btnW, btnH, HIT_MEM_BACKUP, filtered[i]);
+                hitVisible(delX, btnY, btnW, btnH, HIT_MEM_DELETE, filtered[i]);
             }
         }
         FlushQuadBatch();
@@ -1295,7 +1306,8 @@ void NintendoRenderer::DrawMemoryCardsTab(const LayoutMetrics& m, float topY, fl
 }
 
 void NintendoRenderer::DrawFileScreen(const LayoutMetrics& m, float alpha) {
-    DrawTopBar(m, TextOr("nintendoui_menu_saves", "Save Data"), alpha);
+    const bool oneGame = (file_tab_ == 1 && !file_filter_game_path_.empty() && !file_filter_game_title_.empty());
+    DrawTopBar(m, oneGame ? file_filter_game_title_ : TextOr("nintendoui_menu_saves", "Save Data"), alpha);
 
     const float tabY = m.bodyTop, tabH = 38.0f, gap = 8.0f;
     const float tabW = (m.bodyW - gap * 2.0f) / 3.0f;
@@ -1493,6 +1505,7 @@ void NintendoRenderer::DrawConfirmDialog(
 
     DrawPanel(dx, dy, dlgW, dlgH, 20.0f, 1.8f,
               PanelTopColor(0.97f * alpha), PanelBotColor(0.99f * alpha), SelectedBorderColor(0.92f * alpha));
+    RegisterHit(dx, dy, dlgW, dlgH, HIT_OVERLAY_PANEL, 0);
 
     DrawText(title, dx + 20.0f, dy + 22.0f, 20.0f, STYLE_ORB_TITLE, PrimaryTextColor(alpha), dlgW - 40.0f, 1, 1, dlgW - 40.0f);
     DrawText(message, dx + 22.0f, dy + 62.0f, 14.5f, STYLE_BODY, SecondaryTextColor(alpha), dlgW - 44.0f, 3, 1, dlgW - 44.0f);
@@ -1542,6 +1555,7 @@ void NintendoRenderer::DrawOverlay(const LayoutMetrics& m, float alpha) {
         const float dlgW = std::min(m.bodyW - 16.0f, 400.0f), rowH = 44.0f, dlgH = 74.0f + 5.0f * 50.0f;
         const float dx = (screen_width_ - dlgW) * 0.5f, dy = (screen_height_ - dlgH) * 0.5f;
         DrawPanel(dx, dy, dlgW, dlgH, 20.0f, 1.8f, PanelTopColor(0.97f * alpha), PanelBotColor(0.99f * alpha), SelectedBorderColor(0.9f * alpha));
+        RegisterHit(dx, dy, dlgW, dlgH, HIT_OVERLAY_PANEL, 0);
         DrawText(TextOr("nintendoui_btn_options", "Game Options"), dx + 18.0f, dy + 18.0f, 19.0f, STYLE_ORB_TITLE,
                  PrimaryTextColor(alpha), dlgW - 36.0f, 1, 1, dlgW - 36.0f);
 
@@ -1573,6 +1587,7 @@ void NintendoRenderer::DrawOverlay(const LayoutMetrics& m, float alpha) {
         const float dlgW = std::min(m.bodyW - 16.0f, 460.0f), dlgH = 264.0f;
         const float dx = (screen_width_ - dlgW) * 0.5f, dy = (screen_height_ - dlgH) * 0.5f;
         DrawPanel(dx, dy, dlgW, dlgH, 20.0f, 1.8f, PanelTopColor(0.97f * alpha), PanelBotColor(0.99f * alpha), SelectedBorderColor(0.9f * alpha));
+        RegisterHit(dx, dy, dlgW, dlgH, HIT_OVERLAY_PANEL, 0);
         DrawText(TextOr("nintendoui_info_title", "Game Information"), dx + 20.0f, dy + 18.0f, 19.0f, STYLE_ORB_TITLE,
                  PrimaryTextColor(alpha), dlgW - 40.0f, 1, 1, dlgW - 40.0f);
         DrawText(g.title, dx + 20.0f, dy + 54.0f, 16.0f, STYLE_BODY_BOLD, PrimaryTextColor(alpha), dlgW - 40.0f, 2, 0);
@@ -1600,6 +1615,7 @@ void NintendoRenderer::DrawOverlay(const LayoutMetrics& m, float alpha) {
         const float dlgW = std::min(m.bodyW - 16.0f, 480.0f), dlgH = 290.0f;
         const float dx = (screen_width_ - dlgW) * 0.5f, dy = (screen_height_ - dlgH) * 0.5f;
         DrawPanel(dx, dy, dlgW, dlgH, 20.0f, 1.8f, PanelTopColor(0.97f * alpha), PanelBotColor(0.99f * alpha), SelectedBorderColor(0.9f * alpha));
+        RegisterHit(dx, dy, dlgW, dlgH, HIT_OVERLAY_PANEL, 0);
         DrawText(TextOr("nintendoui_setting_sysinfo", "System Info"), dx + 20.0f, dy + 18.0f, 19.0f, STYLE_ORB_TITLE,
                  PrimaryTextColor(alpha), dlgW - 40.0f, 1, 1, dlgW - 40.0f);
 
@@ -1626,6 +1642,7 @@ void NintendoRenderer::DrawOverlay(const LayoutMetrics& m, float alpha) {
         const float dlgW = std::min(m.bodyW - 16.0f, 504.0f), dlgH = 304.0f;
         const float dx = (screen_width_ - dlgW) * 0.5f, dy = (screen_height_ - dlgH) * 0.5f;
         DrawPanel(dx, dy, dlgW, dlgH, 20.0f, 1.8f, PanelTopColor(0.97f * alpha), PanelBotColor(0.99f * alpha), SelectedBorderColor(0.9f * alpha));
+        RegisterHit(dx, dy, dlgW, dlgH, HIT_OVERLAY_PANEL, 0);
         DrawText(TextOr("nintendoui_touch_guide_title", "Touch Gestures"), dx + 26.0f, dy + 18.0f, 19.0f, STYLE_ORB_TITLE,
                  PrimaryTextColor(alpha), dlgW - 52.0f, 1, 1, dlgW - 52.0f);
 

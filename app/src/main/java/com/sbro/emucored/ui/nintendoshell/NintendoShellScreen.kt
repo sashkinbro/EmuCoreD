@@ -3,7 +3,6 @@
 package com.sbro.emucored.ui.nintendoshell
 
 import android.content.Context
-import android.content.pm.ActivityInfo
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioDeviceInfo
@@ -43,7 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sbro.emucored.BuildConfig
-import com.sbro.emucored.MainActivity
+import com.sbro.emucored.core.GamepadManager
 import com.sbro.emucored.R
 import com.sbro.emucored.core.UiSoundManager
 import com.sbro.emucored.data.ConsoleMemorySaveItem
@@ -105,6 +104,9 @@ private object NintendoShellSessionMemory {
     @Volatile var hasBootedOnce: Boolean = false
     @Volatile var savedState: IntArray? = null
     @Volatile var introStartedAtMs: Long = 0L
+
+    /** Coming back from the settings of a game: stay on that game instead of the recent ones. */
+    @Volatile var keepSelection: Boolean = false
 }
 
 @Composable
@@ -250,6 +252,7 @@ fun NintendoShellScreen(
     val localeKey = remember(context) { context.resources.configuration.locales.toLanguageTags() }
     val localizedStrings = remember(localeKey) { buildLocalizedMap(context) }
 
+    val touchEnabled = remember { booleanArrayOf(loadPrefsState().touchControls) }
     val glView = remember {
         val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
         val mainHandler = Handler(Looper.getMainLooper())
@@ -298,6 +301,8 @@ fun NintendoShellScreen(
             }
 
             setOnTouchListener { view, event ->
+                // Turned off in the shell's settings; ignored without a gamepad, or nothing could turn it on again.
+                if (!touchEnabled[0] && GamepadManager.isGamepadConnected()) return@setOnTouchListener true
                 val w = view.width.coerceAtLeast(1).toFloat()
                 val h = view.height.coerceAtLeast(1).toFloat()
                 val glv = view as GLSurfaceView
@@ -560,8 +565,9 @@ fun NintendoShellScreen(
             NintendoShellSessionMemory.introStartedAtMs = SystemClock.elapsedRealtime()
             NintendoShellNative.nativeTriggerTransition(if (s.bootAnimMode == 2) 1 else 0)
         } else {
-            NintendoShellNative.nativeTriggerTransition(1)
+            NintendoShellNative.nativeTriggerTransition(if (NintendoShellSessionMemory.keepSelection) 2 else 1)
         }
+        NintendoShellSessionMemory.keepSelection = false
     }
 
     LaunchedEffect(glReadyNonce) {
@@ -653,10 +659,12 @@ fun NintendoShellScreen(
         NintendoShellHost.setOpenGameSettingsListener { gamePath ->
             NintendoShellSessionMemory.savedState = NintendoShellNative.nativeGetState()
             val target = currentGames.firstOrNull { it.path == gamePath } ?: return@setOpenGameSettingsListener
+            NintendoShellSessionMemory.keepSelection = true
             currentOnOpenGameSettings(target)
         }
         NintendoShellHost.setSettingsListener { packed ->
             val updated = savePrefsPacked(packed)
+            touchEnabled[0] = updated.touchControls
             applyRuntimeSettings(updated)
         }
         NintendoShellHost.setExitListener {
@@ -665,7 +673,11 @@ fun NintendoShellScreen(
             currentOnExit()
         }
         NintendoShellHost.setKeyListener { keyCode ->
-            queueNative { NintendoShellNative.nativeKey(keyCode) }
+            if (glView.hasWindowFocus()) {
+                queueNative { NintendoShellNative.nativeKey(keyCode) }
+            } else {
+                NintendoShellHost.releaseHeldDirection()
+            }
         }
         NintendoShellHost.setRequestRenderListener {
             glViewHolder[0]?.requestRender()
@@ -706,6 +718,7 @@ fun NintendoShellScreen(
                     refreshNonce++
                 }
                 Lifecycle.Event.ON_PAUSE -> {
+                    NintendoShellHost.releaseHeldDirection()
                     NintendoShellAudio.pauseAudio()
                     glView.onPause()
                 }
@@ -715,19 +728,6 @@ fun NintendoShellScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    // The shell is a landscape-only console interface, whatever the app's orientation setting.
-    val mainActivity = context as? MainActivity
-    val orientationToken = remember { "nintendoshell_${System.identityHashCode(Any())}" }
-    DisposableEffect(mainActivity, orientationToken) {
-        mainActivity?.setOrientationOverride(
-            orientationToken,
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        )
-        onDispose {
-            mainActivity?.clearOrientationOverrideDeferred(orientationToken)
         }
     }
 
@@ -944,9 +944,10 @@ private fun buildLocalizedMap(context: Context): Map<String, String> = mapOf(
     "nintendoui_yes" to context.getString(R.string.nintendoui_yes),
 )
 
-private fun formatByteSize(bytes: Long): String = when {
+internal fun formatByteSize(bytes: Long): String = when {
     bytes <= 0L -> "0 B"
     bytes < 1024L -> "$bytes B"
     bytes < 1024L * 1024L -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-    else -> String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0))
+    bytes < 1024L * 1024L * 1024L -> String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0))
+    else -> String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
 }

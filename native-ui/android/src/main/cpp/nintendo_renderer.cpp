@@ -857,6 +857,8 @@ bool NintendoRenderer::Draw() {
         }
     }
 
+    UpdateFling(dt);
+
     const float scrollLerp = (settings_.motionMode == 3) ? 1.0f : std::min(1.0f, dt * 15.0f);
     game_scroll_y_ += (game_scroll_target_y_ - game_scroll_y_) * scrollLerp;
     tab_scroll_x_ += (tab_scroll_target_x_ - tab_scroll_x_) * scrollLerp;
@@ -983,7 +985,7 @@ bool NintendoRenderer::Draw() {
     const bool animatingNow =
         boot_active_ || launching_ || exiting_shell_ ||
         prev_screen_ >= 0 || screen_fade_t_ < 0.995f || overlay_fade_t_ < 0.995f ||
-        pendingImages || hasActiveFades ||
+        pendingImages || hasActiveFades || fling_target_ != 0 ||
         std::fabs(game_scroll_y_ - game_scroll_target_y_) > 0.25f ||
         std::fabs(tab_scroll_x_ - tab_scroll_target_x_) > 0.25f ||
         std::fabs(mem_scroll_y_ - mem_scroll_target_y_) > 0.25f ||
@@ -1176,6 +1178,7 @@ void NintendoRenderer::RebuildMemoryFilters() {
 
 void NintendoRenderer::SwitchScreen(int nextScreen) {
     if (nextScreen == screen_) return;
+    fling_target_ = 0;
     if (settings_.motionMode == 3) {
         prev_screen_ = -1;
         screen_ = nextScreen;
@@ -1399,10 +1402,11 @@ void NintendoRenderer::TriggerTransition(int kind) {
     exit_t_ = 0.0f;
     static_idle_frames_ = 0;
 
-    if (kind == 1 || settings_.bootAnimMode == 2) {
+    // 0 = intro, 1 = back from a game (it is first among the recent ones), 2 = back to the same place.
+    if (kind != 0 || settings_.bootAnimMode == 2) {
         boot_active_ = false;
         screen_fade_t_ = 1.0f;
-        if (screen_ == SCREEN_GAMES && has_recent_tab_) {
+        if (kind != 2 && screen_ == SCREEN_GAMES && has_recent_tab_) {
             tab_index_ = 0;
             game_index_ = 0;
             game_scroll_y_ = game_scroll_target_y_ = 0.0f;

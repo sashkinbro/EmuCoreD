@@ -286,7 +286,8 @@ private:
         HIT_SETTING_RIGHT = 19,
         HIT_OVERLAY_ITEM = 20,
         HIT_OVERLAY_BACKDROP = 21,
-        HIT_BOTTOM_ACTION = 22
+        HIT_BOTTOM_ACTION = 22,
+        HIT_OVERLAY_PANEL = 23
     };
 
     struct HitTarget {
@@ -578,7 +579,19 @@ private:
     float touch_down_vy_ = 0.0f;
     float touch_last_vx_ = 0.0f;
     float touch_last_vy_ = 0.0f;
-    int touch_drag_target_ = 0; // 1=games, 2=settings, 3=tabs, 4=hub swipe, 5=mem list
+    int touch_drag_target_ = 0; // 1=games, 2=settings, 3=tabs, 4=hub swipe, 5=mem list, 6=save pages
+
+    // A list keeps rolling after a quick swipe; a touch or a key stops it.
+    int fling_target_ = 0;
+    float fling_velocity_ = 0.0f;
+    float drag_velocity_ = 0.0f;
+    float drag_last_pos_ = 0.0f;
+    bool touch_stopped_fling_ = false;
+    float* ScrollPosition(int dragTarget, float** outTarget);
+    void UpdateFling(float dt);
+
+    void ChooseGameSavesFilter();
+    void TurnSavePage(int delta);
     std::vector<HitTarget> hit_targets_;
 
     std::unordered_map<std::string, std::string> strings_;

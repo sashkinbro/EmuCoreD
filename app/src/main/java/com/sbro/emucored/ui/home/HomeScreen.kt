@@ -177,6 +177,7 @@ import com.sbro.emucored.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucored.ui.common.appScreenTopPadding
 import com.sbro.emucored.ui.customization.HomeBackgroundMedia
 import com.sbro.emucored.ui.nintendoshell.NintendoShellScreen
+import com.sbro.emucored.ui.nintendoshell.rememberShellLandscapeReady
 import com.sbro.emucored.ui.theme.ScreenHorizontalPadding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -284,7 +285,11 @@ private fun HomeScreenContent(
     }
     val isTabletClass = configuration.smallestScreenWidthDp >= 600
     val isWide = isTabletClass && windowMetrics.widthDp >= 900
-    val isShelfView = uiState.libraryViewMode == HomeLibraryViewMode.SHELF
+    // Without a game folder there is nothing for the 3D shell to show, and the plain "add a folder"
+    // screen needs its side menu back.
+    val isShelfView = uiState.libraryViewMode == HomeLibraryViewMode.SHELF &&
+        (uiState.gameFolderSet || uiState.isBootstrapping || uiState.isLoading)
+    val shellLandscapeReady = rememberShellLandscapeReady(isShelfView)
     val topInset = if (isShelfView) 0.dp else appScreenTopPadding()
     val bottomInset = if (isShelfView) 0.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val horizontalSystemBarPadding = if (isShelfView) PaddingValues(0.dp) else navigationBarsHorizontalPaddingValues()
@@ -316,7 +321,7 @@ private fun HomeScreenContent(
         )
     }
     val isListView = uiState.libraryViewMode == HomeLibraryViewMode.LIST
-    val standardViewMode = if (isShelfView) uiState.lastStandardLibraryViewMode else uiState.libraryViewMode
+    val standardViewMode = if (uiState.libraryViewMode == HomeLibraryViewMode.SHELF) uiState.lastStandardLibraryViewMode else uiState.libraryViewMode
     val gridState = rememberLazyGridState()
     val librarySections = remember(uiState.games, uiState.sortOption) {
         buildHomeLibrarySections(uiState.games, uiState.sortOption)
@@ -598,7 +603,7 @@ private fun HomeScreenContent(
                 topInset = topInset
             )
         } else {
-            if (isShelfView != hostInShelfMode) {
+            if (isShelfView != hostInShelfMode || (isShelfView && !shellLandscapeReady)) {
                 // The host hides its side menu for the 3D shell and brings it back for the library,
                 // which rebuilds this screen on wide displays. Drawn before that, the shell was
                 // created twice and lost its intro, and the library jumped into place on the way out.

@@ -109,6 +109,12 @@ open class MainActivity : ComponentActivity() {
         resolveAndApplyOrientation()
     }
 
+    /** Releases an orientation override at once: its screen was closed and nothing takes over. */
+    fun clearOrientationOverride(token: String) {
+        pendingOrientationClears.remove(token)?.let { window.decorView.removeCallbacks(it) }
+        if (orientationOverrides.remove(token) != null) resolveAndApplyOrientation()
+    }
+
     /**
      * Releases an orientation override a moment later instead of immediately, so the 3D shell
      * handing over to a game (and the game handing back) does not flash through portrait/auto
