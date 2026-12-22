@@ -77,6 +77,7 @@ data class ConsoleOverlayPolicy private constructor(
         platform == ConsolePlatform.N64 && id == "x" -> "C↑"
         platform == ConsolePlatform.N64 && id == "y" -> "C↓"
         platform == ConsolePlatform.N64 && id == "zr" -> "C→"
+        platform == ConsolePlatform.N64 && id == "select" -> "C←"
         platform == ConsolePlatform.N64 && id == "right_stick_up" -> "C↑"
         platform == ConsolePlatform.N64 && id == "right_stick_down" -> "C↓"
         platform == ConsolePlatform.N64 && id == "right_stick_left" -> "C←"

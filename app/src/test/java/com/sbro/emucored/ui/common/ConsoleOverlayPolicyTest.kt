@@ -35,6 +35,15 @@ class ConsoleOverlayPolicyTest {
         assertTrue(policy.leftAnalog && policy.rightAnalog)
     }
 
+    @Test fun everyN64CButtonHasASlotAndAName() {
+        val policy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.N64)
+        val slots = mapOf("x" to "C↑", "y" to "C↓", "select" to "C←", "zr" to "C→")
+        for ((id, label) in slots) {
+            assertTrue(id, policy.supportsAction(id))
+            assertEquals(label, policy.buttonLabel(id))
+        }
+    }
+
     @Test fun wiiProfilesHaveCorrectButtonsLabelsAndAnalogDevices() {
         val remote = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "remote")
         assertEquals("1", remote.buttonLabel("x"))
