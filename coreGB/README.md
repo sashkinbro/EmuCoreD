@@ -1,7 +1,7 @@
 # Game Boy and Game Boy Color: SameBoy
 
 - Official upstream: https://github.com/LIJI32/SameBoy
-- Source: pinned Git submodule `SameBoy/`, revision `26a56bd6a122a6318a456abd80558408742d5adf`.
+- Source: pinned Git submodule `SameBoy/`, revision `ea667ad79aa28409f034b1fd6da7304e1844750d`.
 - Licensing: `SameBoy/LICENSE`, Expat/MIT for the core. Upstream iOS and HexFiend directories are exceptions; do not assume the core license covers those frontends.
 - Integration status: standalone Android ARM64 core builds and DMG/CGB contracts pass on OnePlus; no EmuCoreD Android bridge or playable GB/GBC platform yet.
 

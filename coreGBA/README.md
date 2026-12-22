@@ -1,7 +1,7 @@
 # Game Boy Advance: mGBA
 
 - Official upstream: https://github.com/mgba-emu/mgba
-- Source: pinned Git submodule `mgba/`, revision `fd9dc5c2cbf234365068855851107e762fc6211b`.
+- Source: pinned Git submodule `mgba/`, revision `ebad43b94f4d240c13646b787bc56562e81e7973`.
 - Licensing: `mgba/LICENSE` (MPL-2.0), plus enabled dependency notices. Covered source and modifications must remain available according to the license.
 - Integration status: standalone Android ARM64 core builds and contracts pass on OnePlus; no EmuCoreD Android bridge or playable GBA platform yet.
 
