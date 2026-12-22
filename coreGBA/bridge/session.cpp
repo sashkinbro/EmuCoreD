@@ -12,6 +12,7 @@
 #include <mgba/gba/core.h>
 #include <mgba/internal/gba/gba.h>
 #include <mgba/internal/gba/savedata.h>
+#include <algorithm>
 #include <charconv>
 static void silentLog(mLogger *, int, mLogLevel, const char *, va_list) {}
 static mLogger quietLogger{silentLog, nullptr};
@@ -20,8 +21,13 @@ struct Session {
     mAVStream av{};
     Session *session = nullptr;
   };
+  struct RumbleMotor {
+    mRumbleIntegrator integrator{};
+    Session *session = nullptr;
+  };
   AndroidOutput output;
   AudioRateStream avStream;
+  RumbleMotor rumble;
   mCore *core = nullptr;
   std::vector<uint32_t> pixels = std::vector<uint32_t>(240 * 160);
   std::string battery;
@@ -30,6 +36,15 @@ struct Session {
   size_t saveSize = 0;
   VFile *saveFile = nullptr;
   bool batteryReady = false;
+  // Strength of the cartridge's motor, 0..255; Kotlin asks for it after every frame.
+  int motor = 0;
+  bool motorChanged = false;
+  void setMotor(double strength) {
+    const int value = strength > 0 ? std::clamp(static_cast<int>(strength * 255 + 0.5), 1, 255) : 0;
+    if (value == motor) return;
+    motor = value;
+    motorChanged = true;
+  }
   ~Session() {
     flushSave();
     if (core) {
@@ -116,6 +131,12 @@ static Session *createSession(const std::string &path,
     }
   };
   s->core->setAVStream(s->core, &s->avStream.av);
+  mRumbleIntegratorInit(&s->rumble.integrator);
+  s->rumble.session = s;
+  s->rumble.integrator.setRumble = [](mRumbleIntegrator *integrator, float strength) {
+    reinterpret_cast<Session::RumbleMotor *>(integrator)->session->setMotor(strength);
+  };
+  s->core->setPeripheral(s->core, mPERIPH_RUMBLE, &s->rumble.integrator.d);
   auto save = readBytes(s->battery);
   if (!save.empty()) {
     s->saveHash = hashBytes(save.data(), save.size());
@@ -167,6 +188,14 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
     s->output.audioWrite(samples, static_cast<int>(n));
   }
   return true;
+}
+/// The motor's strength if it has changed since the last call, otherwise -1.
+extern "C" JNIEXPORT jlong JNICALL JNI(nativeRumble)(JNIEnv *, jobject, jlong h) {
+  auto *s = (Session *)h;
+  if (!s || !s->motorChanged)
+    return -1;
+  s->motorChanged = false;
+  return s->motor;
 }
 extern "C" JNIEXPORT jdouble JNICALL JNI(nativeRate)(JNIEnv *, jobject) {
   return 59.72750057;

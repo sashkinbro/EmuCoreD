@@ -4,6 +4,7 @@
 #include "open_boot_roms.h"
 #include "typed_cheats.h"
 #include <sys/stat.h>
+#include <algorithm>
 #include <charconv>
 struct Session {
   std::vector<TypedCheatInput> activeCheats;
@@ -16,6 +17,15 @@ struct Session {
   uint64_t batteryHash = 0;
   size_t batterySize = 0;
   bool batteryReady = false;
+  // Strength of the cartridge's motor, 0..255; Kotlin asks for it after every frame.
+  int motor = 0;
+  bool motorChanged = false;
+  void setMotor(double strength) {
+    const int value = strength > 0 ? std::clamp(static_cast<int>(strength * 255 + 0.5), 1, 255) : 0;
+    if (value == motor) return;
+    motor = value;
+    motorChanged = true;
+  }
   ~Session() {
     flushSave();
     if (gb) {
@@ -220,6 +230,10 @@ static Session *createSession(const std::string &path,
   GB_set_turbo_mode(s->gb, true, true);
   GB_set_sample_rate(s->gb, 48000);
   GB_apu_set_sample_callback(s->gb, sample);
+  GB_set_rumble_callback(s->gb, [](GB_gameboy_t *gb, double amplitude) {
+    static_cast<Session *>(GB_get_user_data(gb))->setMotor(amplitude);
+  });
+  GB_set_rumble_mode(s->gb, GB_RUMBLE_CARTRIDGE_ONLY);
   if (!loadValidatedBattery(s) && !adoptForeignBattery(s)) {
     delete s;
     return 0;
@@ -249,6 +263,14 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
   s->output.present(s->pixels.data(), 160, 144);
   s->output.audioWrite(s->samples.data(), s->samples.size() / 2);
   return true;
+}
+/// The motor's strength if it has changed since the last call, otherwise -1.
+extern "C" JNIEXPORT jlong JNICALL JNI(nativeRumble)(JNIEnv *, jobject, jlong h) {
+  auto *s = (Session *)h;
+  if (!s || !s->motorChanged)
+    return -1;
+  s->motorChanged = false;
+  return s->motor;
 }
 extern "C" JNIEXPORT jdouble JNICALL JNI(nativeRate)(JNIEnv *, jobject) {
   return 59.72750057;

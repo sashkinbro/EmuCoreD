@@ -4,6 +4,7 @@ import android.view.Surface
 import com.sbro.emucored.core.platform.CoreId
 import com.sbro.emucored.core.platform.session.EngineButton
 import com.sbro.emucored.core.platform.session.EngineLaunchRequest
+import com.sbro.emucored.core.platform.session.GuestRumble
 import com.sbro.emucored.core.platform.session.ThreadedFrameSessionEngine
 import java.io.File
 
@@ -15,7 +16,12 @@ class MgbaSessionEngine : ThreadedFrameSessionEngine() {
   return nativeCreate(request.launchPath,File(directory,"battery.sav").absolutePath,request.platform.name)
  }
  override fun nativeClose(handle: Long) = nativeDestroy(handle)
- override fun nativeRunFrame(handle: Long): Boolean = nativeFrame(handle)
+ override fun nativeRunFrame(handle: Long): Boolean {
+  val ran = nativeFrame(handle)
+  val motor = nativeRumble(handle)
+  if (motor >= 0) GuestRumble.shared.setPacked(motor)
+  return ran
+ }
  override fun nativeFrameRate(handle: Long): Double = nativeRate()
  override fun nativeAttachSurface(handle: Long, surface: Surface?, width: Int, height: Int) = nativeSurface(handle,surface)
  override fun nativeSetPaused(handle: Long, paused: Boolean) = nativePause(handle,paused)
@@ -29,6 +35,7 @@ class MgbaSessionEngine : ThreadedFrameSessionEngine() {
  private external fun nativeDestroy(handle: Long)
  private external fun nativeFrame(handle: Long): Boolean
  private external fun nativeRate(): Double
+ private external fun nativeRumble(handle: Long): Long
  private external fun nativeSurface(handle: Long,surface: Surface?)
  private external fun nativePause(handle: Long,paused: Boolean)
  private external fun nativeButton(handle: Long,player: Int,button: Int,pressed: Boolean)
