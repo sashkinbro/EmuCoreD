@@ -22,7 +22,11 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${core_git_dir}/
 # Neither renderer can be selected in the app.
 set(n64_features "HAVE_PARALLEL_RDP=0" "HAVE_THR_AL=0")
 # ndk-build does not rebuild objects when only the flags change, so they are part of the folder name.
-string(SHA256 core_revision "${core_revision} ${n64_features}")
+# The same goes for the object that is linked in from the bridge.
+set(n64_shader_source "${CMAKE_CURRENT_SOURCE_DIR}/bridge/shader_storage.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${n64_shader_source}")
+file(SHA256 "${n64_shader_source}" n64_shader_revision)
+string(SHA256 core_revision "${core_revision} ${n64_features} ${n64_shader_revision}")
 string(SUBSTRING "${core_revision}" 0 8 core_revision)
 # NDK's Windows make can crash while traversing the much longer AGP paths.
 # Keep each build type isolated while using short output paths on all hosts.
@@ -38,8 +42,11 @@ else()
 endif()
 get_filename_component(n64_build "${CMAKE_CURRENT_SOURCE_DIR}/../build/n64/${n64_configuration}/${core_revision}" ABSOLUTE)
 set(core_output "${n64_build}/libs/${ANDROID_ABI}/libretro.so")
+add_library(n64_shader_storage OBJECT bridge/shader_storage.cpp)
+target_compile_options(n64_shader_storage PRIVATE -fno-lto)
+set(n64_shader_object "$<TARGET_OBJECTS:n64_shader_storage>")
 set(n64_diagnostics_args)
-set(n64_diagnostics_deps)
+set(n64_diagnostics_deps n64_shader_storage "${n64_shader_object}")
 set(n64_lto_flags "")
 if(CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
     set(n64_lto_flags " -flto=thin")
@@ -54,10 +61,10 @@ if(NOT EMUCORED_DIAGNOSTICS)
     target_compile_options(n64_silent_logs PRIVATE -fno-lto)
     set(n64_silent_object "$<TARGET_OBJECTS:n64_silent_logs>")
     list(APPEND n64_diagnostics_args
-        "APP_LDFLAGS=-Wl,--wrap=__android_log_print -Wl,--wrap=__android_log_vprint -Wl,--wrap=__android_log_write${n64_ldflags} \"${n64_silent_object}\"")
+        "APP_LDFLAGS=-Wl,--wrap=__android_log_print -Wl,--wrap=__android_log_vprint -Wl,--wrap=__android_log_write${n64_ldflags} \"${n64_silent_object}\" \"${n64_shader_object}\"")
     list(APPEND n64_diagnostics_deps n64_silent_logs "${n64_silent_object}")
-elseif(NOT n64_ldflags STREQUAL "")
-    list(APPEND n64_diagnostics_args "APP_LDFLAGS=${n64_lto_flags}")
+else()
+    list(APPEND n64_diagnostics_args "APP_LDFLAGS=${n64_lto_flags} \"${n64_shader_object}\"")
 endif()
 add_custom_command(OUTPUT "${core_output}"
     COMMAND "${ndk_build}"

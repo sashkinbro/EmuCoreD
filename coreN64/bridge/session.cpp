@@ -3,6 +3,7 @@
 #include "libretro.h"
 #include <GLES3/gl3.h>
 #include <android/log.h>
+#include <chrono>
 #include <cstdarg>
 #include <dlfcn.h>
 #include <map>
@@ -11,6 +12,8 @@
 
 // The loader reports success even when the state was rejected; this is the core's own result.
 extern "C" int retro_savestate_result;
+// bridge/shader_storage.cpp, linked into the core.
+extern "C" void retro_emucored_save_shaders();
 
 namespace {
 struct Session {
@@ -38,6 +41,7 @@ struct Session {
     double aspect = 4.0 / 3.0;
     uint16_t motors[4][2]{};     // strength per player, strong and weak
     bool motors_changed = false;
+    std::chrono::steady_clock::time_point shaders_saved{};
 
     EGLSurface currentSurface() const { return window_surface == EGL_NO_SURFACE ? pbuffer : window_surface; }
     bool makeCurrent() const {
@@ -413,7 +417,15 @@ JNI(void) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeSurface(JNIEnv* en
 }
 JNI(void) Java_com_sbro_emucored_core_n64_Mupen64Native_nativePause(JNIEnv*, jobject, jlong handle, jboolean paused) {
     auto* session = reinterpret_cast<Session*>(handle);
-    if (session && session == active) session->audio.pause(paused);
+    if (!session || session != active) return;
+    session->audio.pause(paused);
+    // The system may end a paused app without a word. Not at every opening of the menu, though: the
+    // whole file is written again each time.
+    const auto now = std::chrono::steady_clock::now();
+    if (paused && session->started && now - session->shaders_saved > std::chrono::minutes(1) && session->makeCurrent()) {
+        retro_emucored_save_shaders();
+        session->shaders_saved = now;
+    }
 }
 JNI(void) Java_com_sbro_emucored_core_n64_Mupen64Native_nativeButton(JNIEnv*, jobject, jlong handle, jint player, jint button, jboolean pressed) {
     auto* session = reinterpret_cast<Session*>(handle);
