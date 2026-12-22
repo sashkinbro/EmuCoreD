@@ -53,6 +53,7 @@
 #include "DiscIO/Volume.h"
 #include "InputCommon/ControllerEmu/ControllerEmu.h"
 #include "InputCommon/ControllerEmu/ControlGroup/Attachments.h"
+#include "InputCommon/InputConfig.h"
 #include "InputCommon/ControllerInterface/Touch/InputOverrider.h"
 #include "UICommon/UICommon.h"
 #include "VideoCommon/Present.h"
@@ -592,6 +593,9 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
         ciface::Touch::SetControlState(i, static_cast<ciface::Touch::ControlID>(control), 0);
     }
   }
+  // Dolphin loads this file again when the Wii starts the game. Without the choice in it, the
+  // Nunchuk or Classic Controller was unplugged at that moment.
+  if (wii) Wiimote::GetConfig()->SaveConfig();
   auto state_hook = Core::AddOnStateChangedCallback([](Core::State state) {
     runtime.paused = state == Core::State::Paused;
     runtime.changed.notify_all();
