@@ -174,9 +174,14 @@ void MapMotion(ControllerEmu::EmulatedController& controller, ControllerEmu::Con
   }
 }
 
-void MapMotionDevice(int player) {
+// Never under the controller state lock: adding a device takes the device list lock and then the
+// state lock, and Dolphin's Wii Remote scanning thread does the same at this very moment.
+void AddMotionDevice(int player) {
   for (auto& value : motion[player]) value = 0.;
   g_controller_interface.AddDevice(std::make_shared<MotionDevice>(player));
+}
+
+void MapMotionDevice(int player) {
   auto& pad = *Pad::GetConfig()->GetController(player);
   MapMotion(pad, *Pad::GetGroup(player, PadGroup::Rumble), player, {"Motor"});
   using WiimoteEmu::WiimoteGroup;
@@ -669,6 +674,7 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   }
   VideoBackendBase::ActivateBackend(Config::Get(Config::MAIN_GFX_BACKEND));
   UICommon::InitControllers(WindowSystemInfo(WindowSystemType::Android, nullptr, nullptr, nullptr));
+  for (int i = 0; i < 4; ++i) AddMotionDevice(i);
   {
     const auto state_lock = ControllerEmu::EmulatedController::GetStateLock();
     for (int i = 0; i < 4; ++i) {
