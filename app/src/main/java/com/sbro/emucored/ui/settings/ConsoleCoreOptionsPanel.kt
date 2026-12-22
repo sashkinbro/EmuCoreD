@@ -167,6 +167,7 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
     "bsnes_coprocessor_prefer_hle" -> R.string.core_option_prefer_hle
     "bsnes_run_ahead_frames" -> R.string.core_option_run_ahead
     "bsnes_video_filter" -> R.string.core_option_video_signal
+    "rewind" -> R.string.settings_rewind
     "frameskip" -> R.string.core_option_frameskip
     "idle_optimization" -> R.string.core_option_idle_optimization
     "allow_opposing_directions" -> R.string.core_option_allow_opposing_directions

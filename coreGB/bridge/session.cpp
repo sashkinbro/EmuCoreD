@@ -2,6 +2,7 @@
 #include "android_output.h"
 #include "gb.h"
 #include "open_boot_roms.h"
+#include "rewind_buffer.h"
 #include "typed_cheats.h"
 #include <sys/stat.h>
 #include <algorithm>
@@ -9,6 +10,8 @@
 struct Session {
   std::vector<TypedCheatInput> activeCheats;
   AndroidOutput output;
+  Rewinder rewind;
+  std::vector<uint8_t> rewindState;
   GB_gameboy_t *gb = nullptr;
   std::vector<uint32_t> pixels = std::vector<uint32_t>(160 * 144);
   std::vector<int16_t> samples;
@@ -258,10 +261,22 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
   auto *s = (Session *)h;
   if (!s || !s->gb)
     return false;
+  const bool goingBack = s->rewind.active();
+  if (goingBack) {
+    if (!s->rewind.step(s->rewindState))
+      return true;
+    GB_load_state_from_buffer(s->gb, s->rewindState.data(), s->rewindState.size());
+  }
   s->samples.clear();
   GB_run_frame(s->gb);
   s->output.present(s->pixels.data(), 160, 144);
-  s->output.audioWrite(s->samples.data(), s->samples.size() / 2);
+  if (!goingBack)
+    s->output.audioWrite(s->samples.data(), s->samples.size() / 2);
+  s->rewind.capture([s] {
+    std::vector<uint8_t> state(GB_get_save_state_size(s->gb));
+    GB_save_state_to_buffer(s->gb, state.data());
+    return state;
+  });
   return true;
 }
 /// The motor's strength if it has changed since the last call, otherwise -1.
@@ -360,6 +375,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
   if (!s || !s->gb)
     return false;
   auto k = utf(e, key), v = utf(e, value);
+  if (s->rewind.setOption(k, v)) return true;
   if (s->output.setOutputOption(k, v)) return true;
   if (k == "aspect_ratio") return s->output.setAspectOption(v);
   if (k == "audio_enabled" && (v == "true" || v == "false")) {

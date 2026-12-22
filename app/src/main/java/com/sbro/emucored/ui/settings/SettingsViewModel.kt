@@ -208,7 +208,6 @@ data class SettingsUiState(
     val mediatekAngleOpenGl: Boolean = false,
     val appUpdate: AppUpdateUiState = AppUpdateUiState(),
     val frameLimitEnabled: Boolean = true,
-    val rewindEnabled: Boolean = false,
     val vSyncEnabled: Boolean = true,
     val fastForwardSpeed: Float = AppPreferences.DEFAULT_FAST_FORWARD_SPEED,
     val targetFps: Int = 0,
@@ -424,7 +423,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             gamepadBindingsByPad = snapshot.gamepadBindingsByPad,
             mediatekAngleOpenGl = snapshot.mediatekAngleOpenGl,
             frameLimitEnabled = snapshot.frameLimitEnabled,
-            rewindEnabled = snapshot.rewindEnabled,
             vSyncEnabled = snapshot.vSyncEnabled,
             fastForwardSpeed = snapshot.fastForwardSpeed,
             targetFps = snapshot.targetFps,
@@ -1179,13 +1177,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             preferences.setFrameLimitEnabled(enabled)
             EmulatorBridge.setFrameLimitEnabled(enabled)
-        }
-    }
-
-    fun setRewindEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            preferences.setRewindEnabled(enabled)
-            EmulatorBridge.setRewindEnabled(enabled)
         }
     }
 

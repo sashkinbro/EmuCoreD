@@ -152,7 +152,6 @@ data class SettingsSnapshot(
     val ignoredGamepadDevices: Set<String> = emptySet(),
     val mediatekAngleOpenGl: Boolean = false,
     val frameLimitEnabled: Boolean = true,
-    val rewindEnabled: Boolean = false,
     val vSyncEnabled: Boolean = true,
     val fastForwardSpeed: Float = AppPreferences.DEFAULT_FAST_FORWARD_SPEED,
     val targetFps: Int = 0,
@@ -234,7 +233,7 @@ class AppPreferences(private val context: Context) {
             "gamepadLeftStickCurve", "gamepadRightStickCurve", "preferExternalGamepadPlayerOne",
             "gamepadRightStickUpToR2", "gamepadRightStickDownToL2",
             "gamepadButtonHaptics", "enableCheats", "frameSkip", "frameLimitEnabled",
-            "rewindEnabled", "vSyncEnabled", "fastForwardSpeed", "targetFps",
+            "vSyncEnabled", "fastForwardSpeed", "targetFps",
             // Touch feel, idle dimming, gamepad hotkeys and the game-menu edge handle / quick dock.
             "touchStickFloatingLeft", "touchStickFloatingRight", "touchStickDeadzone",
             "touchStickResponse", "touchStickSnap8", "overlayAutoDimSeconds", "overlayDimOpacity",
@@ -832,7 +831,6 @@ class AppPreferences(private val context: Context) {
         private val GAMEPAD_IGNORED_DEVICES = stringPreferencesKey("gamepad_ignored_devices")
         private val MEDIATEK_ANGLE_OPENGL = booleanPreferencesKey("mediatek_angle_opengl")
         private val FRAME_LIMIT_ENABLED = booleanPreferencesKey("frame_limit_enabled")
-        private val REWIND_ENABLED = booleanPreferencesKey("rewind_enabled")
         private val VSYNC_ENABLED = booleanPreferencesKey("vsync_enabled")
         private val FAST_FORWARD_SPEED = floatPreferencesKey("fast_forward_speed")
         private val TARGET_FPS = intPreferencesKey("target_fps")
@@ -1531,10 +1529,6 @@ class AppPreferences(private val context: Context) {
         prefs[FRAME_LIMIT_ENABLED] ?: true
     }
 
-    val rewindEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[REWIND_ENABLED] ?: false
-    }
-
     val audioVolume: Flow<Int> = context.dataStore.data.map { prefs ->
         AudioDefaults.coerceVolume(prefs[AUDIO_VOLUME] ?: AudioDefaults.VOLUME_DEFAULT)
     }
@@ -1578,12 +1572,6 @@ class AppPreferences(private val context: Context) {
     suspend fun setFrameLimitEnabled(enabled: Boolean) {
         context.dataStore.edit { prefs ->
             prefs[FRAME_LIMIT_ENABLED] = enabled
-        }
-    }
-
-    suspend fun setRewindEnabled(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[REWIND_ENABLED] = enabled
         }
     }
 
@@ -2036,7 +2024,6 @@ class AppPreferences(private val context: Context) {
                 ignoredGamepadDevices = decodeIgnoredGamepadDevices(prefs[GAMEPAD_IGNORED_DEVICES]),
                 mediatekAngleOpenGl = prefs[MEDIATEK_ANGLE_OPENGL] ?: false,
                 frameLimitEnabled = prefs[FRAME_LIMIT_ENABLED] ?: true,
-                rewindEnabled = prefs[REWIND_ENABLED] ?: false,
                 vSyncEnabled = prefs[VSYNC_ENABLED] ?: true,
                 fastForwardSpeed = sanitizeFastForwardSpeed(prefs[FAST_FORWARD_SPEED]),
                 targetFps = prefs[TARGET_FPS] ?: 0
@@ -4031,7 +4018,6 @@ class AppPreferences(private val context: Context) {
             put("gamepadDeviceAssignments", prefs[GAMEPAD_DEVICE_ASSIGNMENTS])
             put("gamepadIgnoredDevices", prefs[GAMEPAD_IGNORED_DEVICES])
             put("frameLimitEnabled", prefs[FRAME_LIMIT_ENABLED] ?: true)
-            put("rewindEnabled", prefs[REWIND_ENABLED] ?: false)
             put("vSyncEnabled", prefs[VSYNC_ENABLED] ?: true)
             put("fastForwardSpeed", sanitizeFastForwardSpeed(prefs[FAST_FORWARD_SPEED]).toDouble())
             put("targetFps", prefs[TARGET_FPS] ?: 0)
@@ -4421,7 +4407,6 @@ class AppPreferences(private val context: Context) {
             json.optString("gamepadDeviceAssignments").takeIf { it.isNotBlank() }?.let { prefs[GAMEPAD_DEVICE_ASSIGNMENTS] = it } ?: prefs.remove(GAMEPAD_DEVICE_ASSIGNMENTS)
             json.optString("gamepadIgnoredDevices").takeIf { it.isNotBlank() }?.let { prefs[GAMEPAD_IGNORED_DEVICES] = it } ?: prefs.remove(GAMEPAD_IGNORED_DEVICES)
             prefs[FRAME_LIMIT_ENABLED] = json.optBoolean("frameLimitEnabled", true)
-            prefs[REWIND_ENABLED] = json.optBoolean("rewindEnabled", false)
             prefs[VSYNC_ENABLED] = json.optBoolean("vSyncEnabled", true)
             prefs[FAST_FORWARD_SPEED] = sanitizeFastForwardSpeed(json.optDouble("fastForwardSpeed", DEFAULT_FAST_FORWARD_SPEED.toDouble()).toFloat())
             prefs[TARGET_FPS] = json.optInt("targetFps", 0).let { if (it <= 0) 0 else it.coerceIn(20, 120) }

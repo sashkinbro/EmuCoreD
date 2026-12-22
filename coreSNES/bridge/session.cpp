@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "android_output.h"
 #include "libretro.h"
+#include "rewind_buffer.h"
 #include "typed_cheats.h"
 #include <map>
 #include <memory>
@@ -16,6 +17,8 @@ extern "C" bool emucored_bsnes_fast_mode(const char* name);
 namespace {
 struct Session {
     AndroidOutput output;
+    Rewinder rewind{4}; // a bsnes state costs more than those of the smaller consoles
+    std::vector<uint8_t> rewindState;
     Session() { output.defaultAspect = 4.0 / 3; }
     uint64_t romHash = 0;
     std::string directory;
@@ -72,7 +75,7 @@ void video(const void* data, unsigned width, unsigned height, size_t pitch) {
     }
     active->output.present(active->rgba.data(), static_cast<int>(width), static_cast<int>(height), true);
 }
-size_t audio(const int16_t* samples, size_t frames) { if(active) active->output.audioWrite(samples,frames); return frames; }
+size_t audio(const int16_t* samples, size_t frames) { if(active && !active->rewind.active()) active->output.audioWrite(samples,frames); return frames; }
 void poll() {}
 int16_t input(unsigned player, unsigned device, unsigned, unsigned button) {
     return active && player<4 && device==RETRO_DEVICE_JOYPAD && button<16 && (active->buttons[player]&(1u<<button)) ? 1 : 0;
@@ -142,7 +145,18 @@ JNI(void) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeDestroy(JNIE
 }
 JNI(jboolean) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeFrame(JNIEnv*,jobject,jlong handle) {
     if(reinterpret_cast<Session*>(handle)!=active || !active || !emucored_bsnes_loaded()) return false;
-    retro_run(); return true;
+    if(active->rewind.active()) {
+        if(!active->rewind.step(active->rewindState)) return true;
+        emucored_bsnes_sync_audio_buffer();
+        retro_unserialize(active->rewindState.data(),active->rewindState.size());
+    }
+    retro_run();
+    active->rewind.capture([] {
+        std::vector<uint8_t> state(retro_serialize_size());
+        if(state.empty() || !retro_serialize(state.data(),state.size())) state.clear();
+        return state;
+    });
+    return true;
 }
 JNI(jdouble) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeRate(JNIEnv*,jobject,jlong handle) {
     if(reinterpret_cast<Session*>(handle)!=active || !active) return 60;
@@ -188,6 +202,7 @@ JNI(void) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeFlushBattery
 }
 namespace {
 bool applyOptionValue(Session& s, const std::string& k, const std::string& v) {
+    if(s.rewind.setOption(k,v)) return true;
     if(s.output.setOutputOption(k,v)) return true;
     if(k=="aspect_ratio") return s.output.setAspectOption(v);
     if(k=="audio_enabled" && (v=="true" || v=="false")) { s.output.muted=v=="false"; return true; }

@@ -49,6 +49,8 @@ interface CoreSessionEngine {
     fun setTrigger(player: Int, right: Boolean, pull: Float) = Unit
     fun setTouch(x: Int, y: Int, pressed: Boolean): Boolean = false
     fun setSpeed(multiplier: Float): Boolean
+    /** While held, the game goes back, if its core can and the `rewind` option is on. */
+    fun setRewinding(held: Boolean) = Unit
     suspend fun saveState(target: File): Boolean
     suspend fun loadState(source: File): Boolean
     suspend fun applyOption(key: String, value: String): Boolean

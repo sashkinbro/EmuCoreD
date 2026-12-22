@@ -117,10 +117,6 @@ object NativeApp {
         CoreOptionStore.set("audio_low_latency", enabled.toString())
     }
 
-    @JvmStatic fun setRewindEnabled(enabled: Boolean) {
-        CoreOptionStore.set("rewind_enabled", enabled.toString())
-    }
-
     @JvmStatic @Synchronized fun setPadButton(padIndex: Int, index: Int, range: Int, pressed: Boolean) {
         if (padIndex !in 0..3) return
         if (index == PAD_FAST_FORWARD || index == PAD_REWIND) {

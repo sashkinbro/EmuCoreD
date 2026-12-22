@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "android_output.h"
+#include "rewind_buffer.h"
 #include <mgba-util/audio-buffer.h>
 #include <mgba-util/vfs.h>
 #include <mgba/core/config.h>
@@ -26,6 +27,8 @@ struct Session {
     Session *session = nullptr;
   };
   AndroidOutput output;
+  Rewinder rewind;
+  std::vector<uint8_t> rewindState;
   AudioRateStream avStream;
   RumbleMotor rumble;
   mCore *core = nullptr;
@@ -179,14 +182,27 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
   auto *s = (Session *)h;
   if (!s || !s->core)
     return false;
+  const bool goingBack = s->rewind.active();
+  if (goingBack) {
+    if (!s->rewind.step(s->rewindState))
+      return true;
+    s->core->loadState(s->core, s->rewindState.data());
+  }
   s->core->runFrame(s->core);
   s->output.present(s->pixels.data(), 240, 160);
   int16_t samples[8192];
   auto *a = s->core->getAudioBuffer(s->core);
   size_t n = 0;
   while ((n = mAudioBufferRead(a, samples, 4096)) > 0) {
-    s->output.audioWrite(samples, static_cast<int>(n));
+    if (!goingBack)
+      s->output.audioWrite(samples, static_cast<int>(n));
   }
+  s->rewind.capture([s] {
+    std::vector<uint8_t> state(s->core->stateSize(s->core));
+    if (!s->core->saveState(s->core, state.data()))
+      state.clear();
+    return state;
+  });
   return true;
 }
 /// The motor's strength if it has changed since the last call, otherwise -1.
@@ -325,6 +341,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
   if (!s || !s->core)
     return false;
   auto k = utf(e, key), v = utf(e, value);
+  if (s->rewind.setOption(k, v)) return true;
   if (s->output.setOutputOption(k, v)) return true;
   if (k == "aspect_ratio") return s->output.setAspectOption(v);
   if (k == "audio_enabled" && (v == "true" || v == "false")) {

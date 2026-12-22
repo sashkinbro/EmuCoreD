@@ -1311,7 +1311,7 @@
     <string name="settings_frame_limit">Batas bingkai</string>
     <string name="settings_frame_limit_desc">Membatasi emulasi ke laju penyegaran konsol. Matikan agar berjalan secepat perangkat.</string>
     <string name="settings_rewind">Mundur</string>
-    <string name="settings_rewind_desc">Tahan kontrol mundur untuk kembali. Snapshot status penuh disimpan tiap beberapa detik, yang memakai CPU ekstra.</string>
+    <string name="core_option_help_rewind">Tahan kontrol mundur untuk kembali. Momen terakhir game selalu disimpan di memori, yang memakai sedikit CPU dan hingga 32 MB.</string>
     <string name="settings_target_fps">Laju bingkai target</string>
     <string name="settings_target_fps_desc">Otomatis memakai laju bingkai yang dilaporkan inti aktif. Nilai manual mengatur kecepatan emulasi; game dapat menampilkan lebih sedikit bingkai.</string>
     <string name="settings_display_crop">Pangkas tampilan</string>

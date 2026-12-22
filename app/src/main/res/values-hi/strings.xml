@@ -1297,7 +1297,7 @@
     <string name="settings_frame_limit">फ़्रेम सीमा</string>
     <string name="settings_frame_limit_desc">एमुलेशन को कंसोल की रिफ्रेश दर तक सीमित करता है। डिवाइस की अधिकतम गति से चलाने के लिए इसे बंद करें।</string>
     <string name="settings_rewind">रीवाइंड</string>
-    <string name="settings_rewind_desc">पीछे जाने के लिए रीवाइंड नियंत्रण दबाए रखें। हर कुछ सेकंड में पूरा स्टेट स्नैपशॉट सहेजा जाता है, जिससे अतिरिक्त CPU लगता है।</string>
+    <string name="core_option_help_rewind">पीछे जाने के लिए रीवाइंड नियंत्रण दबाए रखें। गेम के हाल के पल हर समय मेमोरी में रखे जाते हैं, जिसमें थोड़ा CPU और 32 MB तक मेमोरी लगती है।</string>
     <string name="settings_target_fps">लक्ष्य फ़्रेम दर</string>
     <string name="settings_target_fps_desc">ऑटो सक्रिय कोर द्वारा बताई गई फ़्रेम दर का उपयोग करता है। मैन्युअल मान एमुलेशन की गति तय करते हैं; गेम कम फ़्रेम दिखा सकता है।</string>
     <string name="settings_display_crop">डिस्प्ले क्रॉप</string>

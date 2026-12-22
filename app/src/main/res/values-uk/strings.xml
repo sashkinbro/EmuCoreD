@@ -1346,7 +1346,7 @@
     <string name="settings_frame_limit">Обмеження кадрів</string>
     <string name="settings_frame_limit_desc">Обмежує емуляцію частотою оновлення консолі. Вимкніть, щоб працювати так швидко, як дозволяє пристрій.</string>
     <string name="settings_rewind">Перемотування назад</string>
-    <string name="settings_rewind_desc">Утримуйте кнопку перемотування, щоб відкотитися назад. Кожні кілька секунд зберігається повний знімок стану, що додатково навантажує CPU.</string>
+    <string name="core_option_help_rewind">Утримуйте кнопку перемотування, щоб відкотитися назад. Останні миті гри весь час зберігаються в пам\'яті: це трохи CPU і до 32 МБ.</string>
     <string name="settings_target_fps">Цільова частота кадрів</string>
     <string name="settings_target_fps_desc">«Авто» використовує частоту кадрів, яку повідомляє активне ядро. Ручні значення задають темп емуляції; гра може показувати менше кадрів.</string>
     <string name="settings_display_crop">Обрізання зображення</string>

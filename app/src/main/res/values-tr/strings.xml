@@ -1297,7 +1297,7 @@
     <string name="settings_frame_limit">Kare sınırı</string>
     <string name="settings_frame_limit_desc">Emülasyonu konsolun yenileme hızıyla sınırlar. Cihazın izin verdiği kadar hızlı çalışması için kapatın.</string>
     <string name="settings_rewind">Geri sarma</string>
-    <string name="settings_rewind_desc">Geri gitmek için geri sarma düğmesini basılı tutun. Birkaç saniyede bir tam durum anlık görüntüsü kaydedilir; bu ek CPU kullanır.</string>
+    <string name="core_option_help_rewind">Geri gitmek için geri sarma düğmesini basılı tutun. Oyunun son anları sürekli bellekte tutulur; bu biraz CPU ve en fazla 32 MB kullanır.</string>
     <string name="settings_target_fps">Hedef kare hızı</string>
     <string name="settings_target_fps_desc">Otomatik, etkin çekirdeğin bildirdiği kare hızını kullanır. Elle seçilen değerler emülasyon hızını belirler; oyun daha az kare gösterebilir.</string>
     <string name="settings_display_crop">Görüntü kırpma</string>

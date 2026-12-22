@@ -1299,7 +1299,7 @@
     <string name="settings_frame_limit">Bildratenlimit</string>
     <string name="settings_frame_limit_desc">Begrenzt die Emulation auf die Bildwiederholrate der Konsole. Ausschalten, um so schnell wie das Gerät läuft.</string>
     <string name="settings_rewind">Zurückspulen</string>
-    <string name="settings_rewind_desc">Zum Zurückspulen die Taste gedrückt halten. Alle paar Sekunden wird ein kompletter Zustand gespeichert, was zusätzliche CPU kostet.</string>
+    <string name="core_option_help_rewind">Zum Zurückspulen die Taste gedrückt halten. Die letzten Momente des Spiels bleiben ständig im Speicher, das kostet etwas CPU und bis zu 32 MB.</string>
     <string name="settings_target_fps">Ziel-Bildrate</string>
     <string name="settings_target_fps_desc">Automatisch verwendet die vom aktiven Kern gemeldete Bildrate. Manuelle Werte bestimmen das Emulationstempo; ein Spiel kann weniger Bilder darstellen.</string>
     <string name="settings_display_crop">Bildzuschnitt</string>

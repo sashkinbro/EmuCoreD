@@ -1298,7 +1298,7 @@
     <string name="settings_frame_limit">帧率限制</string>
     <string name="settings_frame_limit_desc">将模拟限制在主机的刷新率。关闭后以设备允许的最高速度运行。</string>
     <string name="settings_rewind">倒带</string>
-    <string name="settings_rewind_desc">长按倒带控制即可回退。每隔几秒保存一次完整状态快照，会额外耗用 CPU。</string>
+    <string name="core_option_help_rewind">长按倒带控制即可回退。游戏最近的状态会一直保存在内存中，会占用少量 CPU 和最多 32 MB 内存。</string>
     <string name="settings_target_fps">目标帧率</string>
     <string name="settings_target_fps_desc">自动使用当前核心报告的帧率。手动数值设置模拟速度；游戏实际显示的帧数可能较少。</string>
     <string name="settings_display_crop">画面裁切</string>

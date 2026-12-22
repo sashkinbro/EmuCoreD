@@ -20,7 +20,8 @@ object CoreOptionSchema {
     private val audio = toggle("audio_enabled", SettingsCategory.Audio)
     private val filter = option("video_filter", SettingsCategory.Graphics, "nearest", "nearest", "linear")
     private val frame = listOf(filter, audio,
-        option("aspect_ratio", SettingsCategory.Graphics, "auto", "auto", "pixel", "4:3", "16:9"))
+        option("aspect_ratio", SettingsCategory.Graphics, "auto", "auto", "pixel", "4:3", "16:9"),
+        toggle("rewind", SettingsCategory.Emulation, false))
     private val handheldAudio = listOf(
         option("highpass_filter", SettingsCategory.Audio, "accurate", "off", "accurate", "remove_dc"),
         CoreOptionDefinition("interference_volume", SettingsCategory.Audio, "0", (0..100).map(Int::toString))

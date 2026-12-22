@@ -2,6 +2,7 @@ package com.sbro.emucored.ui.common
 
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.CoreCapabilities
+import com.sbro.emucored.core.platform.CoreOptionSchema
 import com.sbro.emucored.data.CustomTouchControl
 
 /** Runtime projection only: a different console never rewrites a saved control layout. */
@@ -41,7 +42,7 @@ data class ConsoleOverlayPolicy private constructor(
         val action = inputAlias(id)
         if (action == "swap_screen") return capabilities.supportsScreenSwap
         if (action == "fast_forward") return true
-        if (action == "rewind") return platform == ConsolePlatform.N3DS
+        if (action == "rewind") return CoreOptionSchema.options(platform).any { it.key == "rewind" }
         if (action == "touch") return platform == ConsolePlatform.N3DS
         // Walk scales the left stick, so it exists only where there is one.
         if (action == "walk") return leftAnalog

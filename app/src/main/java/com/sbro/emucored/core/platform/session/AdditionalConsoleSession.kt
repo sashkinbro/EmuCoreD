@@ -126,7 +126,9 @@ object AdditionalConsoleSession {
     }
     fun setTrigger(player: Int, right: Boolean, pull: Float) { host.session?.setTrigger(player, right, pull) }
     fun setTimeControl(mode: Int, fastForwardSpeed: Float) {
-        host.session?.setSpeed(if (mode == 1) fastForwardSpeed.coerceIn(0.25f, 4f) else 1f)
+        val guest = host.session ?: return
+        guest.setSpeed(if (mode == 1) fastForwardSpeed.coerceIn(0.25f, 4f) else 1f)
+        guest.setRewinding(mode == 2)
     }
 
 }

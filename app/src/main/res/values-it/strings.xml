@@ -1297,7 +1297,7 @@
     <string name="settings_frame_limit">Limite fotogrammi</string>
     <string name="settings_frame_limit_desc">Limita l\'emulazione alla frequenza di aggiornamento della console. Disattivalo per andare il più veloce possibile.</string>
     <string name="settings_rewind">Riavvolgimento</string>
-    <string name="settings_rewind_desc">Tieni premuto il comando di riavvolgimento per tornare indietro. Ogni pochi secondi viene salvata un\'istantanea completa, con un costo CPU extra.</string>
+    <string name="core_option_help_rewind">Tieni premuto il comando di riavvolgimento per tornare indietro. Gli ultimi istanti del gioco restano sempre in memoria, con un piccolo costo di CPU e fino a 32 MB.</string>
     <string name="settings_target_fps">Frequenza fotogrammi target</string>
     <string name="settings_target_fps_desc">Auto usa la frequenza dei fotogrammi indicata dal core attivo. I valori manuali impostano la velocità di emulazione; il gioco può mostrare meno fotogrammi.</string>
     <string name="settings_display_crop">Ritaglio immagine</string>

@@ -104,6 +104,9 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
         worker.post { if (nativeHandle != 0L) { val _ = nativeApplyOption(nativeHandle, "output_speed", multiplier.toString()) } }
         return true
     }
+    final override fun setRewinding(held: Boolean) {
+        worker.post { if (nativeHandle != 0L) { val _ = nativeApplyOption(nativeHandle, "rewinding", held.toString()) } }
+    }
     final override suspend fun saveState(target: File): Boolean = worker.call(false) { nativeState(nativeHandle, target, true) }
     final override suspend fun loadState(source: File): Boolean = worker.call(false) { nativeState(nativeHandle, source, false) }
     final override suspend fun applyOption(key: String, value: String): Boolean = worker.call(false) { nativeApplyOption(nativeHandle, key, value) }

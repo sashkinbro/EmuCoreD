@@ -68,6 +68,7 @@ internal val coreOptionHelpResources = mapOf(
     "core_option_help_wii_profile" to R.string.core_option_help_wii_profile,
     "core_option_help_wii_motion" to R.string.core_option_help_wii_motion,
     "core_option_help_wii_speaker" to R.string.core_option_help_wii_speaker,
+    "core_option_help_rewind" to R.string.core_option_help_rewind,
     "core_option_help_frameskip" to R.string.core_option_help_frameskip,
     "core_option_help_idle_optimization" to R.string.core_option_help_idle_optimization,
     "core_option_help_allow_opposing_directions" to R.string.core_option_help_allow_opposing_directions,

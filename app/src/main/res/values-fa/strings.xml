@@ -1312,7 +1312,7 @@
     <string name="settings_frame_limit">محدودیت فریم</string>
     <string name="settings_frame_limit_desc">شبیه‌سازی را به نرخ نوسازی کنسول محدود می‌کند. برای اجرا با بیشترین سرعت دستگاه، آن را خاموش کنید.</string>
     <string name="settings_rewind">عقب‌گرد</string>
-    <string name="settings_rewind_desc">برای بازگشت، دکمه عقب‌گرد را نگه دارید. هر چند ثانیه یک تصویر کامل از وضعیت ذخیره می‌شود که پردازنده بیشتری مصرف می‌کند.</string>
+    <string name="core_option_help_rewind">برای بازگشت، دکمه عقب‌گرد را نگه دارید. لحظات اخیر بازی همیشه در حافظه نگه داشته می‌شود که کمی از پردازنده و تا ۳۲ مگابایت حافظه مصرف می‌کند.</string>
     <string name="settings_target_fps">نرخ فریم هدف</string>
     <string name="settings_target_fps_desc">حالت خودکار از نرخ فریم گزارش‌شده توسط هستهٔ فعال استفاده می‌کند. مقادیر دستی سرعت شبیه‌سازی را تعیین می‌کنند؛ بازی ممکن است فریم‌های کمتری نمایش دهد.</string>
     <string name="settings_display_crop">برش تصویر</string>

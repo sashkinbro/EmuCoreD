@@ -1318,7 +1318,7 @@
     <string name="settings_frame_limit">Limit snímků</string>
     <string name="settings_frame_limit_desc">Omezuje emulaci na obnovovací frekvenci konzole. Vypnutím poběží tak rychle, jak zařízení dovolí.</string>
     <string name="settings_rewind">Převíjení</string>
-    <string name="settings_rewind_desc">Podržením převíjení se vrátíte zpět. Každých pár sekund se ukládá úplný snímek stavu, což spotřebovává CPU navíc.</string>
+    <string name="core_option_help_rewind">Podržením převíjení se vrátíte zpět. Poslední okamžiky hry se stále drží v paměti, což stojí trochu výkonu CPU a až 32 MB.</string>
     <string name="settings_target_fps">Cílová frekvence snímků</string>
     <string name="settings_target_fps_desc">Automaticky se použije snímková frekvence hlášená aktivním jádrem. Ruční hodnoty určují rychlost emulace; hra může vykreslovat méně snímků.</string>
     <string name="settings_display_crop">Ořez obrazu</string>

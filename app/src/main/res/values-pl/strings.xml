@@ -1318,7 +1318,7 @@
     <string name="settings_frame_limit">Limit klatek</string>
     <string name="settings_frame_limit_desc">Ogranicza emulację do częstotliwości odświeżania konsoli. Wyłącz, aby działać tak szybko, jak pozwala urządzenie.</string>
     <string name="settings_rewind">Przewijanie</string>
-    <string name="settings_rewind_desc">Przytrzymaj przewijanie, aby cofnąć. Co kilka sekund zapisywany jest pełny stan, co zużywa dodatkowy CPU.</string>
+    <string name="core_option_help_rewind">Przytrzymaj przewijanie, aby cofnąć. Ostatnie chwile gry są stale trzymane w pamięci, co zużywa trochę CPU i do 32 MB.</string>
     <string name="settings_target_fps">Docelowa liczba klatek</string>
     <string name="settings_target_fps_desc">Auto używa liczby klatek zgłaszanej przez aktywny rdzeń. Wartości ręczne ustalają tempo emulacji; gra może wyświetlać mniej klatek.</string>
     <string name="settings_display_crop">Przycinanie obrazu</string>

@@ -9,7 +9,7 @@ object CoreOptionHelp {
         .mapNotNull { option -> resourceName(platform, option.key)?.let { option.key to it } }.toMap()
 
     private fun keys(value: String) = value.trim().split(Regex("\\s+")).toSet()
-    private val frame = keys("video_filter audio_enabled aspect_ratio")
+    private val frame = keys("video_filter audio_enabled aspect_ratio rewind")
     private val handheld = keys("highpass_filter interference_volume")
     private val gba = keys("frameskip volume idle_optimization allow_opposing_directions")
     private val dolphin = keys("""

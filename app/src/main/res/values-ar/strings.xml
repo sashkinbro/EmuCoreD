@@ -1305,7 +1305,7 @@
     <string name="settings_frame_limit">حد الإطارات</string>
     <string name="settings_frame_limit_desc">يحد من المحاكاة بمعدل تحديث وحدة التحكم. أوقفه للتشغيل بأقصى سرعة يسمح بها الجهاز.</string>
     <string name="settings_rewind">إرجاع</string>
-    <string name="settings_rewind_desc">استمر في الضغط على زر الإرجاع للرجوع للخلف. تُحفظ لقطة كاملة للحالة كل بضع ثوانٍ، ما يستهلك معالجًا إضافيًا.</string>
+    <string name="core_option_help_rewind">استمر في الضغط على زر الإرجاع للرجوع للخلف. يُحتفظ بآخر لحظات اللعبة في الذاكرة طوال الوقت، ما يستهلك قليلًا من المعالج وما يصل إلى 32 ميغابايت.</string>
     <string name="settings_target_fps">معدل الإطارات المستهدف</string>
     <string name="settings_target_fps_desc">يستخدم الوضع التلقائي معدل الإطارات الذي تبلغ عنه النواة النشطة. تحدد القيم اليدوية سرعة المحاكاة؛ وقد تعرض اللعبة إطارات أقل.</string>
     <string name="settings_display_crop">قص الصورة</string>

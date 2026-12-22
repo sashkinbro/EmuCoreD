@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "android_output.h"
+#include "rewind_buffer.h"
 #include "api/NstApiEmulator.hpp"
 #include "api/NstApiCheats.hpp"
 #include "typed_cheats.h"
@@ -29,6 +30,8 @@ void saveDisk(const Nes::Core::Fds &fds);
 template struct DiskAccess<&Nes::Core::Fds::disks>;
 struct Session {
   AndroidOutput output;
+  Rewinder rewind;
+  std::vector<uint8_t> rewindState;
   Session() { output.defaultAspect = 4.0 / 3; }
   Emulator emulator;
   Input::Controllers input;
@@ -239,11 +242,19 @@ extern "C" JNIEXPORT void JNICALL JNI(nativeFlushBattery)(JNIEnv *, jobject,
                         s->batteryHash, s->batterySize, !s->output.paused);
   }
 }
+static std::vector<uint8_t> state(Session *s);
+static bool restore(Session *s, const std::vector<uint8_t> &b);
 extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
                                                        jlong h) {
   auto *s = (Session *)h;
   if (!s || !s->loaded)
     return false;
+  const bool goingBack = s->rewind.active();
+  if (goingBack) {
+    if (!s->rewind.step(s->rewindState))
+      return true;
+    restore(s, s->rewindState);
+  }
   Video::Output v(s->pixels.data(), 256 * 4);
   int16_t pcm[2048];
   Sound::Output a(pcm, 2048);
@@ -255,7 +266,9 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeFrame)(JNIEnv *, jobject,
     s->stereo[i * 2] = pcm[i];
     s->stereo[i * 2 + 1] = pcm[i];
   }
-  s->output.audioWrite(s->stereo, frames);
+  if (!goingBack)
+    s->output.audioWrite(s->stereo, frames);
+  s->rewind.capture([s] { return state(s); });
   return true;
 }
 extern "C" JNIEXPORT jdouble JNICALL JNI(nativeRate)(JNIEnv *, jobject,
@@ -380,6 +393,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
   if (!s || !s->loaded)
     return false;
   auto k = utf(e, key), v = utf(e, value);
+  if (s->rewind.setOption(k, v)) return true;
   if (s->output.setOutputOption(k, v)) return true;
   if (k == "aspect_ratio") return s->output.setAspectOption(v);
   if (k == "fds_disk_side" || k == "fds_ejected") return applyDiskOption(s, k, v);

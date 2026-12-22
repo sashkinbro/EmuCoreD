@@ -736,12 +736,6 @@ object EmulatorBridge {
         updateRunningCore { it.copy(frameLimitEnabled = enabled) }
     }
 
-    suspend fun setRewindEnabled(enabled: Boolean) {
-        if (!isNativeLoaded) return
-        runSerial { NativeApp.setRewindEnabled(enabled) }
-        CoreOptionStore.set("rewind_enabled", enabled.toString())
-    }
-
     suspend fun setVSyncEnabled(enabled: Boolean) {
         CoreOptionStore.set("use_vsync", enabled.toString())
     }

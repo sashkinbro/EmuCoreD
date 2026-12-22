@@ -14,7 +14,7 @@ internal val dAppPreviews: List<Pair<Int, CustomPreview>> by lazy {
         R.string.settings_target_fps_desc to CustomPreview(dapTargetFps, usesScene = true, layout = side, labelText = PreviewLabelText {
             it.getString(R.string.settings_aspect_ratio_auto) to "50 Hz · 60 Hz"
         }),
-        R.string.settings_rewind_desc to CustomPreview(dapRewind, usesScene = true, layout = side, labels = offOn),
+        R.string.core_option_help_rewind to CustomPreview(dapRewind, usesScene = true, layout = side, labels = offOn),
         R.string.settings_theme_manager_desc to CustomPreview(dapThemeManager, layout = side,
             labels = R.string.theme_manager_editing to R.string.theme_manager_live_preview),
         R.string.legacy_help_cover_style to CustomPreview(dapCoverStyle, layout = side, labelText = PreviewLabelText {

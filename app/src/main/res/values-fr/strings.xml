@@ -1299,7 +1299,7 @@
     <string name="settings_frame_limit">Limite d\'images</string>
     <string name="settings_frame_limit_desc">Limite l\'émulation au taux de rafraîchissement de la console. Désactivez pour aller aussi vite que l\'appareil le permet.</string>
     <string name="settings_rewind">Retour arrière</string>
-    <string name="settings_rewind_desc">Maintenez la commande de retour arrière pour revenir en arrière. Un instantané complet est enregistré toutes les quelques secondes, ce qui consomme du CPU.</string>
+    <string name="core_option_help_rewind">Maintenez la commande de retour arrière pour revenir en arrière. Les derniers instants du jeu restent en mémoire en permanence, ce qui coûte un peu de CPU et jusqu\'à 32 Mo.</string>
     <string name="settings_target_fps">Fréquence d\'images cible</string>
     <string name="settings_target_fps_desc">Auto utilise la fréquence d’images indiquée par le cœur actif. Les valeurs manuelles règlent le rythme de l’émulation ; le jeu peut afficher moins d’images.</string>
     <string name="settings_display_crop">Rognage de l\'image</string>

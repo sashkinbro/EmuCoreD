@@ -1299,7 +1299,7 @@
     <string name="settings_frame_limit">Limite de quadros</string>
     <string name="settings_frame_limit_desc">Limita a emulação à taxa de atualização do console. Desative para rodar o mais rápido que o dispositivo permitir.</string>
     <string name="settings_rewind">Rebobinar</string>
-    <string name="settings_rewind_desc">Mantenha o controlo de rebobinar para voltar atrás. É guardado um instantâneo completo a cada poucos segundos, o que consome CPU extra.</string>
+    <string name="core_option_help_rewind">Mantenha o controlo de rebobinar para voltar atrás. Os últimos momentos do jogo ficam sempre na memória, o que gasta um pouco de CPU e até 32 MB.</string>
     <string name="settings_target_fps">Taxa de quadros alvo</string>
     <string name="settings_target_fps_desc">Auto usa a taxa de quadros informada pelo núcleo ativo. Os valores manuais definem o ritmo da emulação; o jogo pode exibir menos quadros.</string>
     <string name="settings_display_crop">Recorte da imagem</string>
