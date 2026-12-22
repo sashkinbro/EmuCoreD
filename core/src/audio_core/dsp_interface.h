@@ -8,6 +8,7 @@
 #include <memory>
 #include <mutex>
 #include <span>
+#include <string>
 #include <boost/serialization/access.hpp>
 #include "audio_core/audio_types.h"
 #include "audio_core/time_stretch.h"
@@ -104,6 +105,8 @@ public:
     Sink& GetSink();
     /// Enable/Disable audio stretching.
     void EnableStretching(bool enable);
+    /// Pauses the sink's output stream.
+    void SetOutputPaused(bool paused);
 
     /**
      * Adds one frame of CSND output. On hardware CSND and the DSP reach the codec chip on separate
@@ -133,7 +136,11 @@ private:
     std::size_t fifo_low_fill = std::numeric_limits<std::size_t>::max();
     std::size_t backlog_window_frames = 0;
     TimeStretcher time_stretcher;
+    std::mutex sink_mutex;
     std::unique_ptr<Sink> sink;
+    SinkType current_sink_type{};
+    std::string current_audio_device;
+    bool output_paused = false;
 
     std::mutex csnd_mutex;
     StereoBuffer16 csnd_pending;

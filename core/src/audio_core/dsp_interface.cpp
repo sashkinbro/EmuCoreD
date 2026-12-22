@@ -29,6 +29,15 @@ DspInterface::DspInterface(Core::System& system_) : system(system_) {}
 DspInterface::~DspInterface() = default;
 
 void DspInterface::SetSink(AudioCore::SinkType sink_type, std::string_view audio_device) {
+    std::scoped_lock lock{sink_mutex};
+
+    // Every settings change comes here; opening the audio device again would interrupt the sound.
+    if (sink && sink_type == current_sink_type && audio_device == current_audio_device) {
+        return;
+    }
+    current_sink_type = sink_type;
+    current_audio_device = audio_device;
+
     // Dispose of the current sink first to avoid contention.
     sink.reset();
 
@@ -36,6 +45,9 @@ void DspInterface::SetSink(AudioCore::SinkType sink_type, std::string_view audio
     sink->SetCallback(
         [this](s16* buffer, std::size_t num_frames) { OutputCallback(buffer, num_frames); });
     time_stretcher.SetOutputSampleRate(sink->GetNativeSampleRate());
+    if (output_paused) {
+        sink->SetPaused(true);
+    }
 }
 
 Sink& DspInterface::GetSink() {
@@ -45,6 +57,17 @@ Sink& DspInterface::GetSink() {
 
 void DspInterface::EnableStretching(bool enable) {
     enable_time_stretching = enable;
+}
+
+void DspInterface::SetOutputPaused(bool paused) {
+    std::scoped_lock lock{sink_mutex};
+    if (output_paused == paused) {
+        return;
+    }
+    output_paused = paused;
+    if (sink) {
+        sink->SetPaused(paused);
+    }
 }
 
 void DspInterface::OutputFrame(StereoFrame16 frame) {
@@ -101,6 +124,7 @@ void DspInterface::MixCsnd(std::span<std::array<s16, 2>> samples) {
 }
 
 void DspInterface::PushSamples(std::span<const std::array<s16, 2>> samples) {
+    std::unique_lock sink_lock{sink_mutex};
     if (!sink) {
         return;
     }
@@ -110,6 +134,7 @@ void DspInterface::PushSamples(std::span<const std::array<s16, 2>> samples) {
     } else {
         fifo.Push(samples.data(), samples.size());
     }
+    sink_lock.unlock();
 
     auto video_dumper = system.GetVideoDumper();
     if (video_dumper && video_dumper->IsDumping()) {

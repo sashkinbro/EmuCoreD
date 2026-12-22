@@ -1139,11 +1139,9 @@ void RendererVulkan::SwapBuffers() {
 #endif
 
 #ifdef ANDROID
-    if (secondary_window) {
-        secondaryWindowEnabled = true;
-    } else {
-        secondaryWindowEnabled = false;
-    }
+    // The object always exists; only a surface makes it a window that is drawn. Without this the
+    // main window never counted as rendered, and every frame waited for the GPU below.
+    secondaryWindowEnabled = secondary_window && secondary_window->GetWindowInfo().render_surface;
 #endif
 
     const Layout::FramebufferLayout& layout = render_window.GetFramebufferLayout();
@@ -1168,6 +1166,9 @@ void RendererVulkan::SwapBuffers() {
 #ifdef ANDROID
     {
         std::scoped_lock lock{secondary_present_mutex};
+        if (std::exchange(secondary_surface_changed, false)) {
+            secondary_present_window_ptr.reset();
+        }
         if (secondary_window && secondary_window->GetWindowInfo().render_surface) {
             const auto& secondary_layout = secondary_window->GetFramebufferLayout();
             if (!secondary_present_window_ptr) {
@@ -1182,10 +1183,10 @@ void RendererVulkan::SwapBuffers() {
         }
     }
 #endif
+    // Submit the work of a skipped frame without waiting for the GPU.
     if (!screenRendered) {
-        scheduler.Finish();
+        scheduler.Flush();
     }
-    LimitFramesAheadOfGpu();
 
     system.perf_stats->EndSwap();
     rasterizer.TickFrame();
@@ -1193,10 +1194,10 @@ void RendererVulkan::SwapBuffers() {
 }
 
 void RendererVulkan::LimitFramesAheadOfGpu() {
-    if (previous_frame_tick != 0) {
-        scheduler.Wait(previous_frame_tick);
+    if (previous_game_frame_tick != 0) {
+        scheduler.Wait(previous_game_frame_tick);
     }
-    previous_frame_tick = scheduler.CurrentTick() - 1;
+    previous_game_frame_tick = scheduler.CurrentTick() - 1;
 }
 
 void RendererVulkan::RenderScreenshot() {
@@ -1504,8 +1505,11 @@ bool RendererVulkan::TryRenderScreenshotWithHostMemory() {
 
 void RendererVulkan::NotifySurfaceChanged(bool is_second_window) {
     if (is_second_window) {
+        // Called from the UI thread, but destroying the window records into the scheduler, which
+        // belongs to the emulation thread: SwapBuffers does it. The lock keeps the caller from
+        // releasing the native window while a surface is being made from it.
         std::scoped_lock lock{secondary_present_mutex};
-        secondary_present_window_ptr.reset();
+        secondary_surface_changed = true;
     } else {
         main_present_window.NotifySurfaceChanged();
     }

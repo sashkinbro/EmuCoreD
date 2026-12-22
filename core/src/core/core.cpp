@@ -85,6 +85,11 @@ System::System() : movie{*this}, cheat_engine{*this} {
     frame_limiter.SetWaitCallback([this](std::chrono::steady_clock::time_point deadline) {
         ProcessPendingWorkUntil(deadline);
     });
+    frame_limiter.SetPauseCallback([this](bool paused) {
+        if (dsp_core) {
+            dsp_core->SetOutputPaused(paused);
+        }
+    });
 }
 
 System::~System() = default;

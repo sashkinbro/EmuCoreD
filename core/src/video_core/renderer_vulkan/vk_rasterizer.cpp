@@ -661,7 +661,7 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
             switch (texture.config.type.Value()) {
             case TextureType::TextureCube:
             case TextureType::ShadowCube: {
-                const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SURFACE_CUBE_ID);
+                const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SAMPLER_ID);
                 if (instance.IsNullDescriptorSupported()) {
                     update_queue.AddImageSampler(texture_set, texture_index, 0, vk::ImageView{},
                                                  null_sampler.Handle());
@@ -673,7 +673,7 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
                 break;
             }
             default: {
-                const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SURFACE_ID);
+                const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SAMPLER_ID);
                 if (instance.IsNullDescriptorSupported()) {
                     update_queue.AddImageSampler(texture_set, texture_index, 0, vk::ImageView{},
                                                  null_sampler.Handle());

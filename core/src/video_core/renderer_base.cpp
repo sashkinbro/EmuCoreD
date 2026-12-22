@@ -48,6 +48,16 @@ void RendererBase::EndFrame() {
 
     render_window.PollEvents();
 
+    // Wait for the GPU to be at most one game frame behind. Off by default: it lowers latency but
+    // costs performance.
+    const u64 game_frames = system.perf_stats->GetGameFrameCount();
+    if (game_frames != limited_game_frames) {
+        limited_game_frames = game_frames;
+        if (Settings::values.use_limit_frames_ahead_of_gpu.GetValue()) {
+            LimitFramesAheadOfGpu();
+        }
+    }
+
     system.frame_limiter.DoFrameLimiting(system.CoreTiming().GetGlobalTimeUs());
     // Sample inputs arriving during frame-limiter sleep before the next guest frame.
     if (const auto hid = Service::HID::GetModule(system)) {

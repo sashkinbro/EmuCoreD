@@ -93,7 +93,7 @@ private:
                                      const Pica::FramebufferConfig& framebuffer);
     void ConfigureRenderPipeline();
     void PrepareRendertarget();
-    void LimitFramesAheadOfGpu();
+    void LimitFramesAheadOfGpu() override;
     void RenderScreenshot();
     void RenderScreenshotWithStagingCopy();
     bool TryRenderScreenshotWithHostMemory();
@@ -137,6 +137,7 @@ private:
     RasterizerVulkan rasterizer;
     std::unique_ptr<PresentWindow> secondary_present_window_ptr;
     std::mutex secondary_present_mutex;
+    bool secondary_surface_changed{}; ///< Guarded by secondary_present_mutex
     DescriptorHeap present_heap;
     vk::UniquePipelineLayout present_pipeline_layout;
     std::array<vk::Pipeline, PRESENT_PIPELINES> present_pipelines;
@@ -156,7 +157,7 @@ private:
     bool isSecondaryWindow;
     bool secondaryWindowEnabled;
     bool screenRendered;
-    u64 previous_frame_tick{};
+    u64 previous_game_frame_tick{};
 };
 
 } // namespace Vulkan

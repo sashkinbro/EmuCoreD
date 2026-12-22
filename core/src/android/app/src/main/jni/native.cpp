@@ -79,6 +79,7 @@
 #include "video_core/gpu.h"
 #include "video_core/renderer_base.h"
 #include "android_adpf.h"
+#include "frame_rate_hint.h"
 
 namespace {
 
@@ -282,6 +283,9 @@ std::recursive_mutex surface_mutex;
 // savestate load) until a surface actually exists, instead of giving
 // VideoCore a null ANativeWindow.
 std::condition_variable_any surface_cv;
+
+/// Both screens of the console, told to the display for an even cadence on 90 and 120 Hz.
+constexpr double SCREEN_REFRESH_HZ = 59.83;
 
 std::string inserted_cartridge;
 
@@ -587,21 +591,16 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
                 }
             }
         } else {
-            // Ensure no audio bleeds out while game is paused
-            const float volume = Settings::values.volume.GetValue();
-            SCOPE_EXIT({
-                if (Settings::values.volume.GetValue() == 0.0f) {
-                    Settings::values.volume = volume;
-                }
-            });
-            Settings::values.volume = 0;
+            system.DSP().SetOutputPaused(true);
             frame_hint.Pause();
-
-            std::unique_lock pause_lock{paused_mutex};
-            running_cv.wait(pause_lock, [&system] {
-                return !pause_emulation || stop_run || system.HasPendingSaveStateRequest() ||
-                       HasTemporaryStateRequest();
-            });
+            {
+                std::unique_lock pause_lock{paused_mutex};
+                running_cv.wait(pause_lock, [&system] {
+                    return !pause_emulation || stop_run || system.HasPendingSaveStateRequest() ||
+                           HasTemporaryStateRequest();
+                });
+            }
+            system.DSP().SetOutputPaused(false);
             window->PollEvents();
         }
     }
@@ -656,6 +655,7 @@ void Java_com_sbro_emucored_core_EmuCoreNative_surfaceChanged(JNIEnv* env,
         LOG_WARNING(Frontend, "Surface changed, but failed to acquire the native window");
         return;
     }
+    emucored::SetWindowFrameRate(s_surface, SCREEN_REFRESH_HZ);
     // Wake up any System::Init() currently blocked waiting for a live surface
     // (can happen when loading savestates and the screen rotates).
     surface_cv.notify_all();
@@ -688,6 +688,7 @@ void Java_com_sbro_emucored_core_EmuCoreNative_secondarySurfaceChanged(JNIEnv* e
     if (!s_secondary_surface) {
         return;
     }
+    emucored::SetWindowFrameRate(s_secondary_surface, SCREEN_REFRESH_HZ);
 
     bool notify = false;
     if (secondary_window) {
@@ -739,11 +740,12 @@ void Java_com_sbro_emucored_core_EmuCoreNative_surfaceDestroyed([[maybe_unused]]
     std::scoped_lock lock(surface_mutex);
 
     if (s_surface != nullptr) {
+        // Detach the window first: it must never see a surface that is already released.
+        if (window) {
+            window->OnSurfaceChanged(nullptr);
+        }
         ANativeWindow_release(s_surface);
         s_surface = nullptr;
-        if (window) {
-            window->OnSurfaceChanged(s_surface);
-        }
     }
 }
 

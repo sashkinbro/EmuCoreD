@@ -544,7 +544,7 @@ time_t GetDate(const std::string& filename) {
     if (stat(filename.c_str(), &buf) == 0)
 #endif
     {
-        LOG_ERROR(Common_Filesystem, "{}: {}", filename, buf.st_mtime);
+        LOG_TRACE(Common_Filesystem, "{}: {}", filename, buf.st_mtime);
         return buf.st_mtime;
     }
 
