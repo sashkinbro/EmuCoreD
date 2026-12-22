@@ -99,6 +99,7 @@ ui-debug.log
 
 # Firebase client configuration for this app (contains project API keys)
 /app/google-services.json
+/app/src/*/google-services.json
 
 # Release signing material
 *.jks
