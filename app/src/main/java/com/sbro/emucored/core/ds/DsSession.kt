@@ -9,6 +9,7 @@ import android.net.Uri
 import android.view.Surface
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.NdsGameMetadataReader
+import com.sbro.emucored.core.platform.session.GuestRumble
 import com.sbro.emucored.data.DsSettingsPolicy
 import com.sbro.emucored.data.GamePlatform
 import org.json.JSONObject
@@ -172,6 +173,7 @@ object DsSession {
             secondarySurface = null
         }
         val _ = runCatching { EmuCoreDsNative.nativeStop() }
+        GuestRumble.shared.reset()
         stateDirectory = null
         keyMask = 0xFFF
         appliedCheats = emptyList()
@@ -328,6 +330,7 @@ object DsSession {
         if (isActive) {
             EmuCoreDsNative.nativeSetPaused(true)
             isPaused = true
+            GuestRumble.shared.setPaused(true)
             performanceSampler.reset()
         }
     }
@@ -338,6 +341,7 @@ object DsSession {
             val wasPaused = isPaused
             EmuCoreDsNative.nativeSetPaused(false)
             isPaused = false
+            GuestRumble.shared.setPaused(false)
             if (wasPaused) performanceSampler.reset()
         }
     }

@@ -76,6 +76,7 @@ private:
     void ApplyDefaultBios();
     void SetHostClock();
     void ClearTemporalHistory();
+    void UpdateRumble();
     void PresentFrame();
     void PresentVulkanFrame();
     void ApplyRenderScaleLocked();
@@ -115,6 +116,8 @@ private:
     std::atomic<float> speed_{1.0f};
     /// Emulation thread only: how fast the game really runs while it is sped up, for the sound.
     double measured_speed_ = 1.0;
+    /// Emulation thread only: whether the app was told that the Rumble Pak shakes.
+    bool rumbling_ = false;
     std::unique_ptr<DsPresenter> presenter_;
     std::unique_ptr<DsPresenter> secondary_presenter_;
     std::thread thread_;
@@ -165,5 +168,10 @@ DsEmulator& Emulator();
 
 /// What the DS microphone hears.
 void ReadMicrophone(int16_t* samples, int count);
+
+/// The game moved the motor of the Rumble Pak. Emulation thread only.
+void PulseRumble();
+/// Tells the app that the motor started or stopped.
+void ReportRumble(bool on);
 
 } // namespace EmuCoreDS

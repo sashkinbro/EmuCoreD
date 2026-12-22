@@ -48,6 +48,7 @@ class JniShrinkerContractTest {
 
     @Test fun namedAzaharUpcallsStillHaveStaticKotlinMethods() {
         val kotlinClasses = mapOf(
+            "native_class" to "ds/EmuCoreDsNative",
             "s_native_library_class" to "EmuCoreNative",
             "s_disk_cache_progress_class" to "DiskShaderCacheProgress",
             "s_software_keyboard_class" to "SoftwareKeyboard",

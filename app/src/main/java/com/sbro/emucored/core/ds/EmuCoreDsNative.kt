@@ -5,6 +5,7 @@ package com.sbro.emucored.core.ds
 import android.util.Log
 import android.view.Surface
 import androidx.annotation.Keep
+import com.sbro.emucored.core.platform.session.GuestRumble
 
 @Keep
 object EmuCoreDsNative {
@@ -23,6 +24,10 @@ object EmuCoreDsNative {
             isLoaded = false
         }
     }
+
+    /** Called by the emulation thread when the motor of the Rumble Pak starts or stops. */
+    @JvmStatic
+    fun onRumble(on: Boolean) = GuestRumble.shared.set(0, if (on) 1f else 0f)
 
     external fun nativeGetVersion(): String
     external fun nativeStart(romPath: String, sramPath: String, userDir: String, startPaused: Boolean = false): Boolean

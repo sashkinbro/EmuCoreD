@@ -15,6 +15,29 @@ std::string javaString(JNIEnv* env, jstring value) {
     env->ReleaseStringUTFChars(value, chars);
     return result;
 }
+
+JavaVM* java_vm = nullptr;
+jclass native_class = nullptr;
+jmethodID rumble_method = nullptr;
+
+/// The emulation thread joins Java on its first message and leaves when it ends.
+struct AttachedThread {
+    JNIEnv* env = nullptr;
+    AttachedThread() {
+        if (java_vm && java_vm->AttachCurrentThread(&env, nullptr) != JNI_OK) env = nullptr;
+    }
+    ~AttachedThread() {
+        if (env) java_vm->DetachCurrentThread();
+    }
+};
+}
+
+void EmuCoreDS::ReportRumble(bool on) {
+    if (!rumble_method) return;
+    thread_local AttachedThread thread;
+    if (!thread.env) return;
+    thread.env->CallStaticVoidMethod(native_class, rumble_method, on ? JNI_TRUE : JNI_FALSE);
+    if (thread.env->ExceptionCheck()) thread.env->ExceptionClear();
 }
 
 extern "C" {
@@ -195,7 +218,15 @@ Java_com_sbro_emucored_core_ds_EmuCoreDsNative_nativeLoadState(JNIEnv* env, jobj
     return !state_path.empty() && EmuCoreDS::Emulator().LoadState(state_path) ? JNI_TRUE : JNI_FALSE;
 }
 
-jint JNI_OnLoad(JavaVM*, void*) {
+jint JNI_OnLoad(JavaVM* vm, void*) {
+    JNIEnv* env = nullptr;
+    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
+    java_vm = vm;
+    if (jclass local = env->FindClass("com/sbro/emucored/core/ds/EmuCoreDsNative")) {
+        native_class = static_cast<jclass>(env->NewGlobalRef(local));
+        rumble_method = env->GetStaticMethodID(native_class, "onRumble", "(Z)V");
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear(); // the game plays on without rumble
     return JNI_VERSION_1_6;
 }
 

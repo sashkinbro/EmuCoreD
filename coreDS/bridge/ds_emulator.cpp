@@ -28,6 +28,7 @@
 #include "renderer/VulkanSurfacePresenter.h"
 #include "NDS.h"
 #include "NDSCart.h"
+#include "GBACart.h"
 #include "SPI_Firmware.h"
 #include "ds_presenter.h"
 #include "android_adpf.h"
@@ -48,6 +49,8 @@ std::atomic<bool> g_stop_requested{false};
 std::mutex g_save_mutex;
 std::string g_rom_path;
 std::atomic<bool> g_blowing{false};
+/// Frames the motor still shakes after its last move: games move it every frame or every other one.
+int g_rumble_frames = 0;
 
 constexpr size_t kMaxRomSize = 512ull * 1024ull * 1024ull;
 constexpr size_t kMaxSaveSize = 128ull * 1024ull * 1024ull;
@@ -346,6 +349,9 @@ bool DsEmulator::Start(const std::string& rom_path, const std::string& sram_path
         return false;
     }
     nds_->SetNDSCart(std::move(cart));
+    // Games look for the Rumble Pak themselves; those that do not know it see an empty slot.
+    nds_->SetGBACart(melonDS::GBACart::LoadAddon(melonDS::GBAAddon_RumblePak, this));
+    g_rumble_frames = 0;
     const int scale = std::clamp(requested_scale_.load(std::memory_order_relaxed), 1, 8);
     active_scale_.store(scale, std::memory_order_relaxed);
     pending_scale_.store(0, std::memory_order_relaxed);
@@ -599,6 +605,7 @@ void DsEmulator::Run() {
                 }
             }
             nds_->RunFrame();
+            UpdateRumble();
             frame_count_.fetch_add(1, std::memory_order_relaxed);
             if (speed != 1.0f) {
                 // The sound follows the speed the device reaches, not the one that was asked for.
@@ -632,6 +639,8 @@ void DsEmulator::Run() {
         }
     }
     frame_hint.Pause();
+    g_rumble_frames = 0;
+    UpdateRumble();
     // Destroy EGL resources on their drawing thread before Stop joins it and
     // the next renderer connects Vulkan to the same retained native window.
     std::lock_guard surface_lock(surface_mutex_);
@@ -639,6 +648,18 @@ void DsEmulator::Run() {
     if (secondary_presenter_) secondary_presenter_->ReleaseGraphicsContext();
     {std::lock_guard state_lock(state_mutex_);state_success_=false;state_finished_=true;state_pending_=0;pending_cheats_.clear();}
     state_cv_.notify_all();
+}
+
+void PulseRumble() {
+    g_rumble_frames = 3;
+}
+
+void DsEmulator::UpdateRumble() {
+    if (g_rumble_frames > 0) --g_rumble_frames;
+    const bool on = g_rumble_frames > 0;
+    if (on == rumbling_) return;
+    rumbling_ = on;
+    ReportRumble(on);
 }
 
 void DsEmulator::PresentFrame() {

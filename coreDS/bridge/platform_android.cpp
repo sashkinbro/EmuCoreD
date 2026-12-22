@@ -24,6 +24,7 @@ void RequestStop(melonDS::Platform::StopReason reason);
 void WriteNdsSave(const melonDS::u8* data, melonDS::u32 length, melonDS::u32 offset, melonDS::u32 write_length);
 void WriteFirmwareData(const melonDS::u8* data, melonDS::u32 length, melonDS::u32 offset, melonDS::u32 write_length);
 void ReadMicrophone(int16_t* samples, int count);
+void PulseRumble();
 } // namespace EmuCoreDS
 
 namespace melonDS::Platform {
@@ -406,8 +407,8 @@ void Camera_CaptureFrame(int, u32* frame, int width, int height, bool, void*) {
 }
 
 bool Addon_KeyDown(KeyType, void*) { return false; }
-void Addon_RumbleStart(u32, void*) {}
-void Addon_RumbleStop(void*) {}
+void Addon_RumbleStart(u32, void*) { EmuCoreDS::PulseRumble(); }
+void Addon_RumbleStop(void*) {} // a pulse ends by itself
 float Addon_MotionQuery(MotionQueryType type, void*) {
     return type == MotionAccelerationZ ? 9.80665f : 0.0f;
 }

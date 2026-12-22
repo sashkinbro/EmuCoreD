@@ -29,10 +29,11 @@
 # --- JNI: bundled melonDS core ----------------------------------------------
 # ds_jni.cpp exports Java_com_sbro_emucored_core_ds_EmuCoreDsNative_* symbols.
 # Keep this exact class and its native methods even if generic rules or @Keep
-# annotations change. DS has no Java callbacks resolved through FindClass.
+# annotations change. onRumble is looked up by name from the emulation thread.
 -keep,includedescriptorclasses class com.sbro.emucored.core.ds.EmuCoreDsNative {
     native <methods>;
 }
+-keep,includedescriptorclasses class com.sbro.emucored.core.ds.EmuCoreDsNative { *; }
 
 # New framebuffer cores and Dolphin export JNI names from separate libraries.
 -keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.gba.MgbaSessionEngine { native <methods>; }
