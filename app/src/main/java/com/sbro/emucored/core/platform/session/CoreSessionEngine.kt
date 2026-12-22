@@ -45,6 +45,8 @@ interface CoreSessionEngine {
     fun attachSurface(surface: Surface?, width: Int, height: Int)
     fun setButton(player: Int, button: EngineButton, pressed: Boolean)
     fun setAnalog(player: Int, x: Float, y: Float, secondary: Boolean = false): Boolean = false
+    /** How far an analog L2/R2 is pulled, 0..1; the press itself still comes through [setButton], after this. */
+    fun setTrigger(player: Int, right: Boolean, pull: Float) = Unit
     fun setTouch(x: Int, y: Int, pressed: Boolean): Boolean = false
     fun setSpeed(multiplier: Float): Boolean
     suspend fun saveState(target: File): Boolean

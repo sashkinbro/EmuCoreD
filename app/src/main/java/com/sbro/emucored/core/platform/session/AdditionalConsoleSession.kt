@@ -124,6 +124,7 @@ object AdditionalConsoleSession {
         val guest = host.session?.takeIf { it.isRunning } ?: return
         sticks.update(player, lx, ly, rx, ry) { p, x, y, secondary -> guest.setAnalog(p, x, y, secondary) }
     }
+    fun setTrigger(player: Int, right: Boolean, pull: Float) { host.session?.setTrigger(player, right, pull) }
     fun setTimeControl(mode: Int, fastForwardSpeed: Float) {
         host.session?.setSpeed(if (mode == 1) fastForwardSpeed.coerceIn(0.25f, 4f) else 1f)
     }

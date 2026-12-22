@@ -9,6 +9,9 @@ import android.view.Surface
 import android.view.WindowManager
 import kotlin.math.PI
 
+/** The phone's motion adds to the sticks, so letting go of one does not stop the other. Next after [KeyboardMouseBindings]. */
+internal const val PAD_SOURCE_GYROSCOPE = 3
+
 class AndroidGyroscopeInput(
     context: Context,
     private val onAnalog: (mode: Int, x: Float, y: Float) -> Unit

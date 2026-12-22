@@ -85,6 +85,7 @@ class DolphinSessionEngine : CoreSessionEngine {
             sessionLease = lease
             starting = true
             touchPress.reset()
+            triggers.reset()
             shakeButton = false
             shakeSensor = false
             try {
@@ -185,18 +186,24 @@ class DolphinSessionEngine : CoreSessionEngine {
     private fun setOwnedButton(player: Int, button: EngineButton, pressed: Boolean) {
         if (player !in 0..3) return
         val value = if (pressed) 1.0 else 0.0
+        if (!wii) when (button) {
+            EngineButton.L, EngineButton.R -> { triggers.shoulder(player, button == EngineButton.R, pressed); return }
+            EngineButton.L2, EngineButton.R2 -> { triggers.trigger(player, button == EngineButton.R2, pressed); return }
+            else -> Unit
+        }
         val control = if (wii) wiiButton(button, profile == "classic") else gameCubeButton(button)
         if (control == SHAKE) {
             if (player == 0) { shakeButton = pressed; sendShake(0) } else DolphinNative.motion(player, 0, value)
         } else if (control >= 0) DolphinNative.control(player, control, value)
-        // Digital shoulder presses also fully depress the corresponding analog trigger.
-        if (!wii) when (button) {
-            EngineButton.L, EngineButton.L2 -> DolphinNative.control(player, 12, value)
-            EngineButton.R, EngineButton.R2 -> DolphinNative.control(player, 13, value)
-            else -> Unit
-        }
         if (wii && profile == "classic" && (button == EngineButton.L || button == EngineButton.R))
             DolphinNative.control(player, if (button == EngineButton.L) 50 else 51, value)
+    }
+    private val triggers = GameCubeTriggers { player, right, pull, click ->
+        DolphinNative.control(player, if (right) 13 else 12, pull.toDouble())
+        DolphinNative.control(player, if (right) 11 else 10, if (click) 1.0 else 0.0)
+    }
+    override fun setTrigger(player: Int, right: Boolean, pull: Float) {
+        owned(Unit) { if (!wii) triggers.pull(player, right, pull) }
     }
     override fun setAnalog(player: Int, x: Float, y: Float, secondary: Boolean): Boolean = owned(false) {
         setOwnedAnalog(player, x, y, secondary)

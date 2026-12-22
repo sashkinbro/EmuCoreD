@@ -194,6 +194,7 @@ import com.sbro.emucored.core.AudioDefaults
 import com.sbro.emucored.core.AndroidTouchHaptics
 import com.sbro.emucored.core.UiSoundManager
 import com.sbro.emucored.core.AndroidGyroscopeInput
+import com.sbro.emucored.core.PAD_SOURCE_GYROSCOPE
 import com.sbro.emucored.core.AndroidTouchHaptics.ButtonPhase
 import com.sbro.emucored.core.CoreOptionStore
 import com.sbro.emucored.core.EmulatorBridge
@@ -686,7 +687,9 @@ fun EmulationScreen(
                 rightKey = if (targetRightStick) PadKey.RIGHT_STICK_RIGHT else PadKey.LEFT_STICK_RIGHT,
                 downKey = if (targetRightStick) PadKey.RIGHT_STICK_DOWN else PadKey.LEFT_STICK_DOWN,
                 leftKey = if (targetRightStick) PadKey.RIGHT_STICK_LEFT else PadKey.LEFT_STICK_LEFT,
-                onPadInput = { key, range, pressed -> viewModel.onPadInput(currentOverlayPadIndex, key, range, pressed) }
+                onPadInput = { key, range, pressed ->
+                    EmulatorBridge.setPadButtonFromSource(currentOverlayPadIndex, key, range, pressed, PAD_SOURCE_GYROSCOPE)
+                }
             )
         }
     }

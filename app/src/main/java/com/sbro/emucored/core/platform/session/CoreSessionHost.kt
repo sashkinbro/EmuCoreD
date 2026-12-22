@@ -103,6 +103,9 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
         }
         fun setAnalog(player: Int, x: Float, y: Float, secondary: Boolean = false): Boolean =
             ownsGuest && ready && engine.setAnalog(player, x, y, secondary)
+        fun setTrigger(player: Int, right: Boolean, pull: Float) {
+            if (ownsGuest && ready) engine.setTrigger(player, right, pull)
+        }
         fun setTouch(x: Int, y: Int, pressed: Boolean): Boolean =
             ownsGuest && ready && engine.setTouch(x, y, pressed)
         fun setSpeed(multiplier: Float): Boolean = ownsGuest && ready && engine.setSpeed(multiplier)

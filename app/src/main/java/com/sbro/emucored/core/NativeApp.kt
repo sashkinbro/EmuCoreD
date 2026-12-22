@@ -46,15 +46,15 @@ object NativeApp {
     // Keyboard and mouse keep their own active-low masks and analog axes. The core
     // receives the merged state, so releasing one source cannot clear another.
     private val padSourceButtons = Array(4) {
-        IntArray(KEYBOARD_MOUSE_SOURCE_COUNT) { 0xFFFF }
+        IntArray(EXTRA_SOURCE_COUNT) { 0xFFFF }
     }
     private val padSourceAnalogHalfAxes = Array(4) {
-        Array(KEYBOARD_MOUSE_SOURCE_COUNT) { IntArray(8) }
+        Array(EXTRA_SOURCE_COUNT) { IntArray(8) }
     }
     /** Fast forward and rewind. */
     val TIME_CONTROL_KEYS = PAD_FAST_FORWARD..PAD_REWIND
     private val sourceTimeControlHeld = Array(4) {
-        Array(KEYBOARD_MOUSE_SOURCE_COUNT) { BooleanArray(2) }
+        Array(EXTRA_SOURCE_COUNT) { BooleanArray(2) }
     }
     private val combinedAnalogHalfAxes = IntArray(8)
     private val timeControlHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -133,6 +133,7 @@ object NativeApp {
             dispatchPadAnalog(padIndex)
             return
         }
+        if (index == PAD_L2 || index == PAD_R2) setTrigger(padIndex, index == PAD_R2, if (pressed) range else 0)
         val bit = n3dsButtonBit(index) ?: return
         padButtons[padIndex] = if (pressed) padButtons[padIndex] and (1 shl bit).inv()
         else padButtons[padIndex] or (1 shl bit)
@@ -147,7 +148,7 @@ object NativeApp {
         source: Int
     ) {
         if (padIndex !in 0..3) return
-        val sourceSlot = keyboardMouseSourceSlot(source)
+        val sourceSlot = extraSourceSlot(source)
         if (sourceSlot == null) {
             setPadButton(padIndex, index, range, pressed)
             return
@@ -211,9 +212,15 @@ object NativeApp {
         padAnalogHalfAxes[padIndex].fill(0)
         padSourceButtons[padIndex].fill(0xFFFF)
         padSourceAnalogHalfAxes[padIndex].forEach { it.fill(0) }
+        setTrigger(padIndex, false, 0)
+        setTrigger(padIndex, true, 0)
         CoreRuntime.setPadButtons(padIndex, 0xFFFF)
         CoreRuntime.setPadAnalog(padIndex, 128, 128, 128, 128)
     }
+
+    /** A digital press has no range and counts as a full pull. */
+    private fun setTrigger(padIndex: Int, right: Boolean, range: Int) =
+        com.sbro.emucored.core.platform.session.AdditionalConsoleSession.setTrigger(padIndex, right, range.coerceIn(0, 255) / 255f)
 
     @JvmStatic fun setAspectRatio(type: Int) { CoreRuntime.setDisplayAspectRatio(type) }
 
@@ -464,9 +471,10 @@ object NativeApp {
         CoreRuntime.setTimeControl(mode)
     }
 
-    private fun keyboardMouseSourceSlot(source: Int): Int? = when (source) {
+    private fun extraSourceSlot(source: Int): Int? = when (source) {
         KeyboardMouseBindings.PAD_SOURCE_KEYBOARD -> 0
         KeyboardMouseBindings.PAD_SOURCE_MOUSE -> 1
+        PAD_SOURCE_GYROSCOPE -> 2
         else -> null
     }
 
@@ -516,7 +524,7 @@ object NativeApp {
         val axes = combinedAnalogHalfAxes
         for (axis in 0 until axes.size) {
             var value = padAnalogHalfAxes[padIndex][axis]
-            for (sourceSlot in 0 until KEYBOARD_MOUSE_SOURCE_COUNT) {
+            for (sourceSlot in 0 until EXTRA_SOURCE_COUNT) {
                 value = maxOf(value, padSourceAnalogHalfAxes[padIndex][sourceSlot][axis])
             }
             axes[axis] = value
@@ -554,7 +562,7 @@ object NativeApp {
 
     private fun effectivePadButtons(padIndex: Int): Int {
         var buttons = padButtons[padIndex] and derivedDpadButtons[padIndex]
-        for (sourceSlot in 0 until KEYBOARD_MOUSE_SOURCE_COUNT) {
+        for (sourceSlot in 0 until EXTRA_SOURCE_COUNT) {
             buttons = buttons and padSourceButtons[padIndex][sourceSlot]
         }
         return buttons
@@ -583,7 +591,10 @@ object NativeApp {
         .joinToString("") { byte -> "%02x".format(byte) }
 }
 
-private const val KEYBOARD_MOUSE_SOURCE_COUNT = 2
+/** Inputs that add to the touch controls and the gamepad: keyboard, mouse, gyroscope. */
+private const val EXTRA_SOURCE_COUNT = 3
+private const val PAD_L2 = 104
+private const val PAD_R2 = 105
 private const val PAD_FAST_FORWARD = 126
 private const val PAD_REWIND = 127
 private const val PAD_START = 108
