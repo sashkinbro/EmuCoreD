@@ -95,6 +95,7 @@ public:
     u32 GetMetadataSize() const;
     u64 GetTotalContentSize() const;
     u64 GetContentSize(std::size_t index = 0) const;
+    bool IsContentPresent(std::size_t index) const;
 
     void Print() const;
 

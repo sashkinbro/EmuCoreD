@@ -168,6 +168,7 @@ void RasterizerVulkan::LoadDefaultDiskResources(
 
     pipeline_cache.SetProgramID(program_id);
     pipeline_cache.SetAccurateMul(accurate_mul);
+    pipeline_cache.SetAccurateColorTruncation(accurate_color_truncation);
     pipeline_cache.LoadCache(stop_loading, callback);
 
     if (callback) {
@@ -619,21 +620,26 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     // Begin rendering
     renderpass_cache.BeginRendering(framebuffer, draw_rect);
 
-    // Configure viewport and scissor
-    const auto viewport = fb_helper.Viewport();
-    pipeline_info.dynamic_info.viewport = Common::Rectangle<s32>{
-        viewport.x,
-        viewport.y,
-        viewport.x + viewport.width,
-        viewport.y + viewport.height,
-    };
-    pipeline_info.dynamic_info.scissor = draw_rect;
-
-    // Draw the vertex batch
+    // Draw the vertex batch once for every viewport wrap
     bool succeeded = true;
-    if (accelerate) {
-        succeeded = AccelerateDrawBatchInternal(is_indexed);
-    } else {
+    for (const auto& [viewport, rect] : fb_helper.Placements()) {
+        // Configure viewport and scissor
+        pipeline_info.dynamic_info.viewport = Common::Rectangle<s32>{
+            viewport.x,
+            viewport.y,
+            viewport.x + viewport.width,
+            viewport.y + viewport.height,
+        };
+        pipeline_info.dynamic_info.scissor = rect;
+
+        if (accelerate) {
+            succeeded = AccelerateDrawBatchInternal(is_indexed);
+            if (!succeeded) {
+                break;
+            }
+            continue;
+        }
+
         pipeline_cache.BindPipeline(pipeline_info, true);
 
         const u32 vertex_count = static_cast<u32>(vertex_batch.size());
@@ -744,16 +750,9 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
 void RasterizerVulkan::SyncUtilityTextures(const Framebuffer* framebuffer) {
     const bool shadow_writing = regs.framebuffer.IsShadowRendering();
     bool shadow_reading = !regs.lighting.disable && regs.lighting.config0.enable_shadow;
-    // Ensure at least one light uses shadows
+    // Ensure at least one light is actually using shadows
     if (shadow_reading) {
-        bool shadowing_used = false;
-        for (u32 light_index = 0; light_index <= regs.lighting.max_light_index; ++light_index) {
-            const u32 light_num = regs.lighting.light_enable.GetNum(light_index);
-            const bool light_uses_shadow = !regs.lighting.IsShadowDisabled(light_num);
-            shadowing_used |= light_uses_shadow;
-        }
-
-        shadow_reading &= shadowing_used;
+        shadow_reading &= regs.lighting.IsAnyLightShadowing();
     }
     // Ensure the shadow-texture slot is actually enabled
     if (shadow_reading) {
@@ -1092,6 +1091,7 @@ void RasterizerVulkan::SwitchDiskResources(u64 title_id) {
     }
 
     pipeline_cache.SetAccurateMul(accurate_mul);
+    pipeline_cache.SetAccurateColorTruncation(accurate_color_truncation);
     pipeline_cache.SwitchCache(title_id, stop_loading, switch_disk_resources_callback);
 
     if (switch_disk_resources_callback) {

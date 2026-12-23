@@ -127,20 +127,31 @@ void RasterizerCache<T>::TickFrame() {
 }
 
 template <class T>
+void RasterizerCache<T>::SentenceSurface(SurfaceId surface_id) {
+    sentenced.push_back({
+        .surface_id = surface_id,
+        .resource_tick = runtime.GetResourceTick(),
+        .frame = renderer.GetCurrentFrame(),
+    });
+}
+
+template <class T>
 void RasterizerCache<T>::RunGarbageCollector() {
     const u64 resource_free_tick = runtime.GetResourceFreeTick();
+    const u64 current_frame = renderer.GetCurrentFrame();
     for (auto it = sentenced.begin(); it != sentenced.end();) {
-        const auto [surface_id, resource_last_used_tick] = *it;
         // Tick-values less than or equal to the current resource-tick are possibly still in-use.
         // Tick-values larger than the current resource-tick are not being utilized anymore and can
         // be safely deleted.
-        if (resource_free_tick <= resource_last_used_tick) {
-            // Resource is still in-use, skip deletion
+        const bool in_use = resource_free_tick <= it->resource_tick;
+        // Keep recently sentenced surfaces for a few frames.
+        const bool recyclable = current_frame < it->frame + RECYCLE_FRAMES;
+        if (in_use || recyclable) {
             it++;
             continue;
         }
-        RemoveFramebuffers(surface_id);
-        slot_surfaces.erase(surface_id);
+        RemoveFramebuffers(it->surface_id);
+        slot_surfaces.erase(it->surface_id);
         it = sentenced.erase(it);
     }
 }
@@ -173,7 +184,7 @@ void RasterizerCache<T>::RemoveTextureCubeFace(SurfaceId surface_id) {
         }
         if (std::none_of(cube.face_ids.begin(), cube.face_ids.end(),
                          [](SurfaceId id) { return id; })) {
-            sentenced.emplace_back(cube.surface_id, runtime.GetResourceTick());
+            SentenceSurface(cube.surface_id);
             it = texture_cube_cache.erase(it);
         } else {
             it++;
@@ -608,12 +619,13 @@ SurfaceId RasterizerCache<T>::GetTextureSurface(const Pica::Texture::TextureInfo
         }
         const auto [src_surface_id, rect] =
             GetSurfaceSubRect(params, ScaleMatch::Ignore, true, initial_flags);
-        Surface& src_surface = slot_surfaces[src_surface_id];
 
-        params.res_scale = src_surface.res_scale;
+        // CreateSurface can grow slot_surfaces, so take Surface& after it returns
+        params.res_scale = slot_surfaces[src_surface_id].res_scale;
         SurfaceId tmp_surface_id = CreateSurface(params, initial_flags);
+        Surface& src_surface = slot_surfaces[src_surface_id];
         Surface& tmp_surface = slot_surfaces[tmp_surface_id];
-        sentenced.emplace_back(tmp_surface_id, runtime.GetResourceTick());
+        SentenceSurface(tmp_surface_id);
 
         const TextureBlit blit = {
             .src_level = src_surface.LevelOf(params.addr),
@@ -725,13 +737,29 @@ FramebufferHelper<T> RasterizerCache<T>::GetFramebufferSurfaces(bool using_color
 
     const s32 framebuffer_width = config.GetWidth();
     const s32 framebuffer_height = config.GetHeight();
-    const auto viewport_rect = regs.rasterizer.GetViewportRect();
-    const Common::Rectangle<u32> viewport_clamped = {
-        static_cast<u32>(std::clamp(viewport_rect.left, 0, framebuffer_width)),
-        static_cast<u32>(std::clamp(viewport_rect.top, 0, framebuffer_height)),
-        static_cast<u32>(std::clamp(viewport_rect.right, 0, framebuffer_width)),
-        static_cast<u32>(std::clamp(viewport_rect.bottom, 0, framebuffer_height)),
-    };
+    Common::Rectangle<u32> viewport_clamped{};
+    bool covered = false;
+    const auto viewport_wraps = regs.rasterizer.CalculateViewportWraps();
+    for (const auto& [viewport, rect] : viewport_wraps) {
+        const Common::Rectangle<u32> clamped = {
+            static_cast<u32>(std::clamp(rect.left, 0, framebuffer_width)),
+            static_cast<u32>(std::clamp(rect.top, 0, framebuffer_height)),
+            static_cast<u32>(std::clamp(rect.right, 0, framebuffer_width)),
+            static_cast<u32>(std::clamp(rect.bottom, 0, framebuffer_height)),
+        };
+        if (clamped.GetWidth() == 0 || clamped.GetHeight() == 0) {
+            continue;
+        }
+        if (!covered) {
+            viewport_clamped = clamped;
+            covered = true;
+            continue;
+        }
+        viewport_clamped.left = std::min(viewport_clamped.left, clamped.left);
+        viewport_clamped.top = std::max(viewport_clamped.top, clamped.top);
+        viewport_clamped.right = std::max(viewport_clamped.right, clamped.right);
+        viewport_clamped.bottom = std::min(viewport_clamped.bottom, clamped.bottom);
+    }
 
     SurfaceParams color_params;
     color_params.is_tiled = true;
@@ -779,18 +807,19 @@ FramebufferHelper<T> RasterizerCache<T>::GetFramebufferSurfaces(bool using_color
         fb_rect = depth_rect;
     }
 
-    Surface* color_surface = color_id ? &slot_surfaces[color_id] : nullptr;
-    Surface* depth_surface = depth_id ? &slot_surfaces[depth_id] : nullptr;
-
     if (color_id) {
-        color_level = color_surface->LevelOf(color_params.addr);
-        color_surface->flags |= SurfaceFlagBits::RenderTarget;
+        // Validation can grow slot_surfaces, reference lifetime should expire after validation
+        Surface& color_surface = slot_surfaces[color_id];
+        color_level = color_surface.LevelOf(color_params.addr);
+        color_surface.flags |= SurfaceFlagBits::RenderTarget;
         ValidateSurface(color_id, boost::icl::first(color_vp_interval),
                         boost::icl::length(color_vp_interval));
     }
     if (depth_id) {
-        depth_level = depth_surface->LevelOf(depth_params.addr);
-        depth_surface->flags |= SurfaceFlagBits::RenderTarget;
+        // Validation can grow slot_surfaces, reference lifetime should expire after validation
+        Surface& depth_surface = slot_surfaces[depth_id];
+        depth_level = depth_surface.LevelOf(depth_params.addr);
+        depth_surface.flags |= SurfaceFlagBits::RenderTarget;
         ValidateSurface(depth_id, boost::icl::first(depth_vp_interval),
                         boost::icl::length(depth_vp_interval));
     }
@@ -805,11 +834,18 @@ FramebufferHelper<T> RasterizerCache<T>::GetFramebufferSurfaces(bool using_color
 
     auto [it, new_framebuffer] = framebuffers.try_emplace(fb_params);
     if (new_framebuffer) {
+        // Validation can grow slot_surfaces, so get fresh references here
+        Surface* color_surface = color_id ? &slot_surfaces[color_id] : nullptr;
+        Surface* depth_surface = depth_id ? &slot_surfaces[depth_id] : nullptr;
         it->second = slot_framebuffers.insert(runtime, fb_params, color_surface, depth_surface);
     }
 
-    return FramebufferHelper<T>{this, &slot_framebuffers[it->second],
-                                regs.framebuffer.framebuffer.IsFlipped(), regs.rasterizer, fb_rect};
+    return FramebufferHelper<T>{this,
+                                &slot_framebuffers[it->second],
+                                regs.framebuffer.framebuffer.IsFlipped(),
+                                regs.rasterizer,
+                                viewport_wraps,
+                                fb_rect};
 }
 
 template <class T>
@@ -977,23 +1013,29 @@ void RasterizerCache<T>::ValidateSurface(SurfaceId surface_id, PAddr addr, u32 s
         return;
     }
 
-    Surface& surface = slot_surfaces[surface_id];
     const SurfaceInterval validate_interval(addr, addr + size);
+    SurfaceRegions validate_regions;
+    u32 level = 0;
+    SurfaceInterval level_interval{};
+    {
+        // Keep this reference out of the loop. A custom upload below can grow slot_surfaces
+        Surface& surface = slot_surfaces[surface_id];
+        if (surface.type == SurfaceType::Fill) {
+            ASSERT_MSG(surface.IsRegionValid(validate_interval),
+                       "Attempted to validate a non-valid fill surface");
+            return;
+        }
 
-    if (surface.type == SurfaceType::Fill) {
-        ASSERT_MSG(surface.IsRegionValid(validate_interval),
-                   "Attempted to validate a non-valid fill surface");
-        return;
-    }
-
-    SurfaceRegions validate_regions = surface.invalid_regions & validate_interval;
-
-    if (validate_regions.empty()) {
-        return;
+        validate_regions = surface.invalid_regions & validate_interval;
+        if (validate_regions.empty()) {
+            return;
+        }
+        level = surface.LevelOf(addr);
+        level_interval = surface.LevelInterval(level);
     }
 
     auto notify_validated = [&](SurfaceInterval interval) {
-        surface.MarkValid(interval);
+        slot_surfaces[surface_id].MarkValid(interval);
         validate_regions.erase(interval);
     };
 
@@ -1001,9 +1043,10 @@ void RasterizerCache<T>::ValidateSurface(SurfaceId surface_id, PAddr addr, u32 s
                            "RasterizerCache::ValidateSurface (from {:#x} to {:#x})", addr,
                            addr + size};
 
-    u32 level = surface.LevelOf(addr);
-    SurfaceInterval level_interval = surface.LevelInterval(level);
     while (!validate_regions.empty()) {
+        // A synchronous custom upload can grow slot_surfaces and invalidate Surface&
+        Surface& surface = slot_surfaces[surface_id];
+
         // Take an invalid interval from the validation regions and clamp it
         // to the current level interval. If the interval is empty
         // then we have validated the entire level so move to the next.
@@ -1034,13 +1077,14 @@ void RasterizerCache<T>::ValidateSurface(SurfaceId surface_id, PAddr addr, u32 s
 
         FlushRegion(params.addr, params.size);
         if (!use_custom_textures || !UploadCustomSurface(surface_id, interval)) {
-            UploadSurface(surface, interval);
+            UploadSurface(slot_surfaces[surface_id], interval);
         }
         notify_validated(params.GetInterval());
     }
 
     // Filtered mipmaps often look really bad. We can achieve better quality by
     // generating them from the base level.
+    Surface& surface = slot_surfaces[surface_id];
     if (surface.res_scale != 1 && level != 0) {
         runtime.GenerateMipmaps(surface);
     }
@@ -1125,22 +1169,88 @@ bool RasterizerCache<T>::UploadCustomSurface(SurfaceId surface_id, SurfaceInterv
         return true;
     }
 
+    // Dump skips a surface that already has this flag, so set it before that upload
     surface.flags |= SurfaceFlagBits::Custom;
 
-    const auto upload = [this, level, surface_id, material]() -> bool {
-        ASSERT_MSG(True(slot_surfaces[surface_id].flags & SurfaceFlagBits::Custom),
-                   "Surface is not suitable for custom upload, aborting!");
-        if (!slot_surfaces[surface_id].IsCustom()) {
-            const SurfaceBase old_surface{slot_surfaces[surface_id]};
+    // Decode finishes on a later frame, so the callback checks the slot again before uploading
+    const SurfaceParams expected_surface = surface;
+
+    const auto upload = [this, level, surface_id, material, expected_surface, load_info,
+                         hash]() -> bool {
+        if (!slot_surfaces.contains(surface_id)) {
+            return false;
+        }
+
+        // A live slot may now hold another texture, or this one may have been unregistered.
+        // custom_format is left out of the compare because this upload is what sets it
+        Surface& target = slot_surfaces[surface_id];
+        const bool same_guest =
+            target.addr == expected_surface.addr && target.end == expected_surface.end &&
+            target.width == expected_surface.width && target.height == expected_surface.height &&
+            target.stride == expected_surface.stride && target.levels == expected_surface.levels &&
+            target.is_tiled == expected_surface.is_tiled &&
+            target.texture_type == expected_surface.texture_type &&
+            target.pixel_format == expected_surface.pixel_format;
+        if (False(target.flags & SurfaceFlagBits::Registered) || !same_guest ||
+            !runtime.SupportsCustomFormat(material->format)) {
+            return false;
+        }
+
+        // Guest pixels can change without a new surface. Drop the material when they no longer
+        // match the hash captured at queue time
+        MemoryRef source_ptr = memory.GetPhysicalRef(load_info.addr);
+        if (!source_ptr) {
+            return false;
+        }
+        const auto upload_data = source_ptr.GetWriteBytes(load_info.end - load_info.addr);
+        if (ComputeHash(load_info, upload_data) != hash) {
+            return false;
+        }
+
+        // Each mip is its own material and only the base material may allocate the image. A mip
+        // that arrives first would size that image to the mip
+        if (level != 0) {
+            if (!target.IsCustom()) {
+                return false;
+            }
+            u32 mip_width = target.material->width >> level;
+            u32 mip_height = target.material->height >> level;
+            if (mip_width == 0) {
+                mip_width = 1;
+            }
+            if (mip_height == 0) {
+                mip_height = 1;
+            }
+            if (target.material != material &&
+                (material->format != target.custom_format || material->width != mip_width ||
+                 material->height != mip_height)) {
+                return false;
+            }
+        }
+
+        // Queuing set this flag on the old surface. Set it again for a surface that was
+        // recreated with the same guest parameters before the image is replaced.
+        target.flags |= SurfaceFlagBits::Custom;
+        // A new base material replaces the image in this slot. The previous image is sentenced
+        // and the page table keeps surface_id
+        if (!target.IsCustom() || (level == 0 && target.material != material)) {
+            const SurfaceBase old_surface{target};
             const SurfaceId old_id =
                 slot_surfaces.swap_and_insert(surface_id, runtime, old_surface, material);
-            slot_surfaces[old_id].flags &= ~SurfaceFlagBits::Registered;
-            sentenced.emplace_back(old_id, runtime.GetResourceTick());
+            Surface& replaced = slot_surfaces[old_id];
+            replaced.flags &= ~SurfaceFlagBits::Registered;
+            // The sentenced copy inherited the flag set above. A guest image is not custom
+            if (!replaced.IsCustom()) {
+                replaced.flags &= ~SurfaceFlagBits::Custom;
+            }
+            SentenceSurface(old_id);
         }
-        Surface& surface = slot_surfaces[surface_id];
-        surface.UploadCustom(material, level);
+
+        // swap_and_insert can grow slot_surfaces, so the reference above may be dangling
+        Surface& custom_surface = slot_surfaces[surface_id];
+        custom_surface.UploadCustom(material, level);
         if (custom_tex_manager.SkipMipmaps()) {
-            runtime.GenerateMipmaps(surface);
+            runtime.GenerateMipmaps(custom_surface);
         }
         return true;
     };
@@ -1385,19 +1495,22 @@ template <class T>
 SurfaceId RasterizerCache<T>::CreateSurface(const SurfaceParams& params,
                                             const SurfaceFlagBits& initial_flags) {
     const SurfaceId surface_id = [&] {
-        const u64 resource_free_tick = runtime.GetResourceFreeTick();
+        const u64 resource_recycle_tick = runtime.GetResourceRecycleTick();
         // Try to find a matching texture in the deletion queue
-        const auto it = std::find_if(sentenced.begin(), sentenced.end(), [&](const auto& pair) {
-            return (slot_surfaces[pair.first] == params) &&
-                   // Only recycle the texture if its resolution scale is equal or less than the
-                   // incoming texture
-                   (slot_surfaces[pair.first].res_scale <= params.res_scale) &&
-                   // Only recycle the texture if the texture runtime is completely done with it
-                   (resource_free_tick > pair.second);
+        const auto it = std::find_if(sentenced.begin(), sentenced.end(), [&](const auto& entry) {
+            const Surface& surface = slot_surfaces[entry.surface_id];
+            return
+                // Only recycle the texture if:
+                // The texture-runtime allows it to be reused
+                (resource_recycle_tick > entry.resource_tick)
+                // The surface parameters match the incoming texture
+                && (surface == params)
+                // Its resolution scale is equal or less than the incoming texture
+                && (surface.res_scale <= params.res_scale);
         });
         // If a matching texture was found in the deletion queue, recycle it.
         if (it != sentenced.end()) {
-            const SurfaceId surface_id = it->first;
+            const SurfaceId surface_id = it->surface_id;
             sentenced.erase(it);
             return surface_id;
         }
@@ -1451,7 +1564,7 @@ void RasterizerCache<T>::UnregisterSurface(SurfaceId surface_id) {
 
     if (surface.type != SurfaceType::Fill) {
         RemoveTextureCubeFace(surface_id);
-        sentenced.emplace_back(surface_id, runtime.GetResourceTick());
+        SentenceSurface(surface_id);
         return;
     }
 

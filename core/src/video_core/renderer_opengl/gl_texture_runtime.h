@@ -1,8 +1,10 @@
 // Copyright 2023-2026 Citra Emulator Project / Azahar Emulator Project
-// Licensed under GPLv2 or any later version
-// Refer to the misc/licenses/gplv2.txt file included.
+// Licensed under GPLv3 or any later version
+// Refer to the LICENSE.txt file included.
 
 #pragma once
+
+#include <limits>
 
 #include "video_core/rasterizer_cache/framebuffer_base.h"
 #include "video_core/rasterizer_cache/rasterizer_cache_base.h"
@@ -51,6 +53,13 @@ public:
         return GetResourceTick();
     }
 
+    /// Gets an opaque tick-value used to indicate to the garbage collector what surfaces can be
+    /// recycled. OpenGL runs all work on a texture in submission order, so a surface can be
+    /// recycled while the GPU still uses it.
+    u64 GetResourceRecycleTick() {
+        return std::numeric_limits<u64>::max();
+    }
+
     /// Submits and waits for current GPU work.
     void Finish();
 
@@ -63,6 +72,7 @@ public:
     /// Returns the OpenGL format tuple associated with the provided pixel format
     const FormatTuple& GetFormatTuple(VideoCore::PixelFormat pixel_format) const;
     const FormatTuple& GetFormatTuple(VideoCore::CustomPixelFormat pixel_format);
+    bool SupportsCustomFormat(VideoCore::CustomPixelFormat pixel_format) const;
 
     /// Attempts to reinterpret a rectangle of source to another rectangle of dest
     bool Reinterpret(Surface& source, Surface& dest, const VideoCore::TextureCopy& copy);

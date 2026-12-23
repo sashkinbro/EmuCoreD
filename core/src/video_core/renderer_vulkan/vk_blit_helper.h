@@ -4,9 +4,12 @@
 
 #pragma once
 
+#include <array>
 #include <unordered_map>
 
+#include "common/math_util.h"
 #include "video_core/rasterizer_cache/pixel_format.h"
+#include "video_core/rasterizer_cache/utils.h"
 #include "video_core/renderer_vulkan/vk_resource_pool.h"
 
 namespace VideoCore {
@@ -36,6 +39,8 @@ public:
 
     bool ConvertDS24S8ToRGBA8(Surface& source, Surface& dest, const VideoCore::TextureCopy& copy);
 
+    bool ReinterpretColor16(Surface& source, Surface& dest, const VideoCore::TextureCopy& copy);
+
     bool DepthToBuffer(Surface& source, vk::Buffer buffer,
                        const VideoCore::BufferTextureCopy& copy);
 
@@ -45,6 +50,8 @@ private:
     vk::Pipeline MakeFilterPipeline(
         vk::ShaderModule fragment_shader, vk::PipelineLayout layout,
         VideoCore::PixelFormat color_format = VideoCore::PixelFormat::RGBA8);
+    vk::Pipeline MakeFilterPipeline(vk::ShaderModule fragment_shader, vk::PipelineLayout layout,
+                                    vk::RenderPass renderpass);
 
     void FilterAnime4K(Surface& surface, const VideoCore::TextureBlit& blit);
     void FilterBicubic(Surface& surface, const VideoCore::TextureBlit& blit);
@@ -54,6 +61,12 @@ private:
 
     void FilterPass(Surface& surface, vk::Pipeline pipeline, vk::PipelineLayout layout,
                     const VideoCore::TextureBlit& blit);
+
+    void DrawFilter(vk::Pipeline pipeline, vk::PipelineLayout layout,
+                    vk::DescriptorSet descriptor_set, vk::Framebuffer framebuffer,
+                    vk::RenderPass renderpass, Common::Rectangle<u32> draw_rect,
+                    Common::Rectangle<u32> tex_rect, const VideoCore::Extent& tex_extent,
+                    float res_scale);
 
     void FilterPassThreeTextures(Surface& surface, vk::Pipeline pipeline, vk::PipelineLayout layout,
                                  const VideoCore::TextureBlit& blit);
@@ -90,6 +103,7 @@ private:
     vk::ShaderModule xbrz_frag;
     vk::ShaderModule mmpx_frag;
     vk::ShaderModule refine_frag;
+    std::array<std::array<vk::ShaderModule, 3>, 3> color16_reinterpret_frag{};
 
     vk::Pipeline d24s8_to_rgba8_pipeline;
     vk::Pipeline depth_to_buffer_pipeline;

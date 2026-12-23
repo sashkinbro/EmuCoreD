@@ -110,6 +110,10 @@ public:
         profile.enable_accurate_mul = _accurate_mul;
     }
 
+    void SetAccurateColorTruncation(bool color_truncation_) {
+        accurate_color_truncation = color_truncation_;
+    }
+
 private:
     friend ShaderDiskCache;
 
@@ -162,6 +166,7 @@ private:
     DescriptorUpdateQueue& update_queue;
 
     Pica::Shader::Profile profile{};
+    bool accurate_color_truncation{};
     vk::UniquePipelineCache driver_pipeline_cache;
     vk::UniquePipelineLayout pipeline_layout;
     std::size_t num_worker_threads;

@@ -1,6 +1,6 @@
 // Copyright 2023-2026 Citra Emulator Project / Azahar Emulator Project
-// Licensed under GPLv2 or any later version
-// Refer to the misc/licenses/gplv2.txt file included.
+// Licensed under GPLv3 or any later version
+// Refer to the LICENSE.txt file included.
 
 #include "video_core/renderer_vulkan/vk_texture_runtime.h"
 
@@ -251,7 +251,7 @@ void Handle::Create(u32 width, u32 height, u32 levels, TextureType type, vk::For
     };
     image_views[ViewType::Sample] = instance.GetDevice().createImageView(view_info);
     if (levels == 1) {
-        image_views[ViewType::Mip0] = image_views[ViewType::Mip0];
+        image_views[ViewType::Mip0] = image_views[ViewType::Sample];
     }
 
     if (!debug_name.empty() && instance.HasDebuggingToolAttached()) {
@@ -350,7 +350,7 @@ bool TextureRuntime::Reinterpret(Surface& source, Surface& dest,
 
     if (src_format == PixelFormat::D24S8 && dst_format == PixelFormat::RGBA8) {
         blit_helper.ConvertDS24S8ToRGBA8(source, dest, copy);
-    } else {
+    } else if (!blit_helper.ReinterpretColor16(source, dest, copy)) {
         LOG_WARNING(Render_Vulkan, "Unimplemented reinterpretation {}({}) -> {}({})",
                     VideoCore::PixelFormatAsString(src_format), vk::to_string(source.traits.native),
                     VideoCore::PixelFormatAsString(dst_format), vk::to_string(dest.traits.native));

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <array>
+
 #include "common/math_util.h"
 #include "video_core/rasterizer_cache/utils.h"
 #include "video_core/renderer_opengl/gl_resource_manager.h"
@@ -29,7 +31,7 @@ public:
 
     bool ConvertDS24S8ToRGBA8(Surface& source, Surface& dest, const VideoCore::TextureCopy& copy);
 
-    bool ConvertRGBA4ToRGB5A1(Surface& source, Surface& dest, const VideoCore::TextureCopy& copy);
+    bool ReinterpretColor16(Surface& source, Surface& dest, const VideoCore::TextureCopy& copy);
 
 private:
     void FilterAnime4K(Surface& surface, const VideoCore::TextureBlit& blit);
@@ -59,7 +61,7 @@ private:
     OGLProgram gradient_y_program;
     OGLProgram refine_program;
     OGLProgram d24s8_to_rgba8;
-    OGLProgram rgba4_to_rgb5a1;
+    std::array<std::array<OGLProgram, 3>, 3> color16_reinterpret;
 
     OGLTexture temp_tex;
     VideoCore::Extent temp_extent{};
