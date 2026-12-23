@@ -40,7 +40,7 @@ public:
     void SetInterruptHandler(
         std::function<void(Service::DSP::InterruptType type, DspPipe pipe)> handler) override;
 
-    void LoadComponent(std::span<const u8> buffer) override;
+    void LoadComponent(std::span<const u8> buffer, std::span<const u8, 0x214> filters) override;
     void UnloadComponent() override;
 
 private:

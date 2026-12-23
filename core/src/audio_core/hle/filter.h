@@ -1,10 +1,12 @@
-// Copyright 2016 Citra Emulator Project
-// Licensed under GPLv2 or any later version
-// Refer to the misc/licenses/gplv2.txt file included.
+// Copyright 2016-2026 Citra Emulator Project / Azahar Emulator Project
+// Licensed under GPLv3 or any later version
+// Refer to the LICENSE.txt file included.
 
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <boost/serialization/array.hpp>
 #include "audio_core/audio_types.h"
 #include "audio_core/hle/shared_memory.h"
 #include "common/common_types.h"
@@ -66,18 +68,28 @@ private:
          */
         void Configure(SourceConfiguration::Configuration::SimpleFilter config);
 
-        /**
-         * Processes a single stereo PCM16 sample.
-         * @param x0 Input sample
-         * @return Output sample
-         */
-        std::array<s16, 2> ProcessSample(const std::array<s16, 2>& x0);
+        /// Filters one channel of a frame in place.
+        void ProcessChannel(StereoFrame16& frame, std::size_t channel);
+
+        /// Whether both channels have the same state.
+        bool ChannelsEqual() const;
+
+        /// Gives channel 1 the state of channel 0.
+        void CopyChannel0();
 
     private:
         // Configuration
         s32 a1, b0;
         // Internal state
         std::array<s16, 2> y1;
+
+        template <class Archive>
+        void serialize(Archive& ar, const unsigned int) {
+            ar & a1;
+            ar & b0;
+            ar & y1;
+        }
+        friend class boost::serialization::access;
     } simple_filter;
 
     struct BiquadFilter {
@@ -94,12 +106,14 @@ private:
          */
         void Configure(SourceConfiguration::Configuration::BiquadFilter config);
 
-        /**
-         * Processes a single stereo PCM16 sample.
-         * @param x0 Input sample
-         * @return Output sample
-         */
-        std::array<s16, 2> ProcessSample(const std::array<s16, 2>& x0);
+        /// Filters one channel of a frame in place.
+        void ProcessChannel(StereoFrame16& frame, std::size_t channel);
+
+        /// Whether both channels have the same state.
+        bool ChannelsEqual() const;
+
+        /// Gives channel 1 the state of channel 0.
+        void CopyChannel0();
 
     private:
         // Configuration
@@ -107,9 +121,32 @@ private:
         // Internal state
         std::array<s16, 2> x1;
         std::array<s16, 2> x2;
-        std::array<s16, 2> y1;
-        std::array<s16, 2> y2;
+        std::array<s32, 2> y1;
+        std::array<s32, 2> y2;
+
+        template <class Archive>
+        void serialize(Archive& ar, const unsigned int) {
+            ar & a1;
+            ar & a2;
+            ar & b0;
+            ar & b1;
+            ar & b2;
+            ar & x1;
+            ar & x2;
+            ar & y1;
+            ar & y2;
+        }
+        friend class boost::serialization::access;
     } biquad_filter;
+
+    template <class Archive>
+    void serialize(Archive& ar, const unsigned int) {
+        ar & simple_filter_enabled;
+        ar & biquad_filter_enabled;
+        ar & simple_filter;
+        ar & biquad_filter;
+    }
+    friend class boost::serialization::access;
 };
 
 } // namespace AudioCore::HLE

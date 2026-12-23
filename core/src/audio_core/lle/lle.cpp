@@ -454,7 +454,7 @@ void DspLle::SetInterruptHandler(
     impl->teakra.SetSemaphoreHandler([ProcessPipeEvent]() { ProcessPipeEvent(false); });
 }
 
-void DspLle::LoadComponent(std::span<const u8> buffer) {
+void DspLle::LoadComponent(std::span<const u8> buffer, std::span<const u8, 0x214>) {
     impl->LoadComponent(buffer);
 }
 

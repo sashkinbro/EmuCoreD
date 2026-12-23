@@ -9,6 +9,7 @@
 #include "core/core.h"
 #include "core/hle/ipc_helpers.h"
 #include "core/hle/kernel/process.h"
+#include "core/hle/service/cfg/cfg.h"
 #include "core/hle/service/dsp/dsp_dsp.h"
 
 using DspPipe = AudioCore::DspPipe;
@@ -186,7 +187,12 @@ void DSP_DSP::LoadComponent(Kernel::HLERequestContext& ctx) {
     std::vector<u8> component_data(size);
     buffer.Read(component_data.data(), 0, size);
 
-    system.DSP().LoadComponent(component_data);
+    // Feed the surround filters to the DSP.
+    std::array<u8, 0x214> filters{};
+    if (auto cfg = Service::CFG::GetModule(system)) {
+        filters = cfg->Get3dFilters();
+    }
+    system.DSP().LoadComponent(component_data, filters);
 
     LOG_INFO(Service_DSP, "called size=0x{:X}, prog_mask=0x{:04X}, data_mask=0x{:04X}", size,
              prog_mask, data_mask);
