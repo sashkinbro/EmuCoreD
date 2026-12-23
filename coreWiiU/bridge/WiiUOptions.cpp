@@ -5,6 +5,7 @@
 #include "Cafe/GameProfile/GameProfile.h"
 #include "audio/IAudioAPI.h"
 #include "config/ActiveSettings.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "config/CemuConfig.h"
 
 #include <charconv>
@@ -190,7 +191,7 @@ namespace emucored
 		config.portal_device.clear();
 		// not part of this version, whatever a settings.xml on disk says
 		config.frame_gen.enabled = false;
-		config.perf_log = false;
+		config.perf_log = PerfLog::Tunable("perf_full", 0) != 0; // GPU times for measurements
 		config.overlay.position = ScreenPosition::kDisabled;
 		config.notification.position = ScreenPosition::kDisabled;
 		config.account.legacy_online_enabled = false;

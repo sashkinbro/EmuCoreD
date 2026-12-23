@@ -124,45 +124,98 @@ void EmuCoreD_FreezeGuestClock(bool frozen)
 emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteTiming.cpp)
 emucored_replace_checked(source "void LatteTiming_signalVsync()\n{\n"
     "extern std::atomic_bool g_emucoredPaused;\nvoid LatteTiming_signalVsync()\n{\n\tif (g_emucoredPaused.load(std::memory_order_relaxed))\n\t\treturn;\n")
-emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteTiming.cpp "${source}")
+# The console's refresh follows the one of the display, see DisplayPhase.cpp.
+emucored_replace_checked(source "\t\tuint64 vsyncTime = LatteTime_CalculateTimeBetweenVSync();\n"
+    "\t\tconst uint64 frequency = HighResolutionTimer::getFrequency();\n\t\tuint64 vsyncTime = EmuCoreD_RefreshPeriodNs(LatteTime_CalculateTimeBetweenVSync() * 1000000000ull / frequency) * frequency / 1000000000ull;\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteTiming.cpp "#include \"Common/precompiled.h\"\nuint64 EmuCoreD_RefreshPeriodNs(uint64 nominal);\n${source}")
+target_sources(CemuCafe PRIVATE "${BRIDGE_DIR}/DisplayPhase.cpp")
 
 # --- An idle core rests -----------------------------------------------------------------------------------
 # The main core of the console has to notice audio, alarms and new threads at once, so upstream lets it spin: one of the
 # phone's cores ran at 100 % although the game needed a few percent of it. Sleeping in the kernel costs frames, since
 # waking up is slow and the clock drops. Here the core stops with WFE between two looks: it goes on within nanoseconds when
-# another core writes the watched word, and at the latest with the next event of the system timer (about 100 us).
+# another core writes the watched word, and at the latest with the next event of the system timer (about 100 us). An alarm
+# due sooner than that is awaited with ISB, which stops the core for some tens of cycles at a time.
+# Some games poll with waits far shorter than the console could do: Hyrule Warriors asked for 29 and 490 ns, 1.5 million
+# times a second, and each one here meant an alarm and two switches of threads. A wait that times out lasts at least
+# short_wait_us now; an event still ends it at once.
 emucored_wiiu_read(source Cafe/OS/libs/coreinit/coreinit_Thread.cpp)
 emucored_replace_checked(source "\tCounterSemaphore g_coreRunQueueThreadCount[3];\n"
-    "\tCounterSemaphore g_coreRunQueueThreadCount[3];\n\tstatic std::atomic<uint32> s_emucoredMainCoreNews = 0; // changes when the main core gets a thread or an earlier alarm\n")
+    "\tCounterSemaphore g_coreRunQueueThreadCount[3];\n\talignas(256) static struct { std::atomic<uint32> count = 0; uint8 alone[252]; } s_emucoredMainCoreNews; // changes when the main core gets a thread or an earlier alarm\n")
 emucored_replace_checked(source "\t\t\tg_coreRunQueueThreadCount[i].increment();\n"
-    "\t\t\tg_coreRunQueueThreadCount[i].increment();\n\t\t\tif (i == 1)\n\t\t\t\ts_emucoredMainCoreNews.fetch_add(1);\n")
+    "\t\t\tg_coreRunQueueThreadCount[i].increment();\n\t\t\tif (i == 1)\n\t\t\t\ts_emucoredMainCoreNews.count.fetch_add(1);\n")
 emucored_replace_checked(source "\t\t\tg_coreRunQueueThreadCount[i].increment(); // make sure to wake up cores"
-    "\t\t\ts_emucoredMainCoreNews.fetch_add(1), g_coreRunQueueThreadCount[i].increment(); // make sure to wake up cores")
+    "\t\t\ts_emucoredMainCoreNews.count.fetch_add(1), g_coreRunQueueThreadCount[i].increment(); // make sure to wake up cores")
 emucored_replace_checked(source "\tvoid __OSWakeIdleMainCore()\n\t{\n"
-    "\tvoid __OSWakeIdleMainCore()\n\t{\n\t\ts_emucoredMainCoreNews.fetch_add(1);\n")
+    "\tvoid __OSWakeIdleMainCore()\n\t{\n\t\ts_emucoredMainCoreNews.count.fetch_add(1);\n")
 emucored_replace_checked(source "\t// idle fiber per core if no thread is runnable\n"
 "\t// Rests until something changed after <seen> was read, or for about 100 us.
 	static void EmuCoreD_Rest(uint32 seen)
 	{
 		// without the timer's event stream WFE could stop for much longer
 		static const bool s_enabled = PerfLog::Tunable(\"idle_rest\", 1) != 0 && (getauxval(AT_HWCAP) & (1ul << 2 /* HWCAP_EVTSTRM */)) != 0;
-		static const uint64 s_tooClose = (uint64)EspressoTime::GetTimerClock() / 1000000ull * 150ull;
-		if (!s_enabled || OSHostAlarm_GetSoonestAlarmTick() < coreinit::OSGetTime() + s_tooClose)
+		if (!s_enabled)
 			return;
-		uint32 now;
-		__asm__ volatile(\"ldaxr %w0, [%1]\" : \"=r\"(now) : \"r\"(&s_emucoredMainCoreNews) : \"memory\");
-		if (now == seen)
-			__asm__ volatile(\"wfe\" ::: \"memory\");
-		else
-			__asm__ volatile(\"clrex\" ::: \"memory\");
+		uint64 start, clock, time;
+		__asm__ volatile(\"mrs %0, cntvct_el0; mrs %1, cntfrq_el0\" : \"=r\"(start), \"=r\"(clock));
+		const uint64 now = coreinit::OSGetTime(), alarm = OSHostAlarm_GetSoonestAlarmTick();
+		if (alarm <= now)
+			return;
+		const uint64 timerClock = (uint64)EspressoTime::GetTimerClock();
+		if (alarm - now < timerClock / 1000000 * 150)
+		{
+			const uint64 wait = (alarm - now) * clock / timerClock;
+			do
+			{
+				if (s_emucoredMainCoreNews.count.load(std::memory_order_acquire) != seen)
+					return;
+				__asm__ volatile(\"isb; mrs %0, cntvct_el0\" : \"=r\"(time) :: \"memory\");
+			} while (time - start < wait);
+			return;
+		}
+		do
+		{
+			uint32 count;
+			__asm__ volatile(\"ldaxr %w0, [%1]\" : \"=r\"(count) : \"r\"(&s_emucoredMainCoreNews.count) : \"memory\");
+			if (count != seen)
+			{
+				__asm__ volatile(\"clrex\" ::: \"memory\");
+				return;
+			}
+			__asm__ volatile(\"wfe; mrs %0, cntvct_el0\" : \"=r\"(time) :: \"memory\"); // also ends for events that mean nothing here
+		} while (time - start < clock / 10000);
 	}
 
 	// idle fiber per core if no thread is runnable\n")
 emucored_replace_checked(source "\t\twhile (true)\n\t\t{\n\t\t\tif (!g_coreRunQueueThreadCount[coreIndex].isZero()) // avoid hammering"
-    "\t\twhile (true)\n\t\t{\n\t\t\tconst uint32 news = s_emucoredMainCoreNews.load();\n\t\t\tif (!g_coreRunQueueThreadCount[coreIndex].isZero()) // avoid hammering")
+    "\t\twhile (true)\n\t\t{\n\t\t\tconst uint32 news = s_emucoredMainCoreNews.count.load();\n\t\t\tif (!g_coreRunQueueThreadCount[coreIndex].isZero()) // avoid hammering")
 emucored_replace_checked(source "\t\t\t\t\t\ts_mainCoreIdleSleeping.store(false, std::memory_order_relaxed);\n\t\t\t\t\t}\n"
     "\t\t\t\t\t\ts_mainCoreIdleSleeping.store(false, std::memory_order_relaxed);\n\t\t\t\t\t}\n\t\t\t\t\telse\n\t\t\t\t\t\tEmuCoreD_Rest(news);\n")
-emucored_wiiu_use(CemuCafe Cafe/OS/libs/coreinit/coreinit_Thread.cpp "#include <sys/auxv.h>\n${source}")
+emucored_replace_checked(source "\tvoid OSSleepTicks(uint64 ticks)\n\t{\n"
+    "\tvoid OSSleepTicks(uint64 ticks)\n\t{\n\t\tif (ticks != 0)\n\t\t\tticks = std::max<uint64>(ticks, EspressoTime::ConvertNsToTimerTicks(EmuCoreD_ShortestWaitNs()));\n")
+emucored_replace_checked(source "\t// idle fiber per core if no thread is runnable\n"
+    "\tuint64 EmuCoreD_ShortestWaitNs()\n\t{\n\t\tstatic const uint64 s_ns = PerfLog::Tunable(\"short_wait_us\", 10) * 1000;\n\t\treturn s_ns;\n\t}\n\n\t// idle fiber per core if no thread is runnable\n")
+emucored_replace_checked(source "\tthread_local uint32 t_assignedCoreIndexTLS;\n\tthread_local Fiber* t_schedulerFiberTLS;\n"
+    "#define t_assignedCoreIndexTLS EmuCoreD_Thread().coreIndex\n#define t_schedulerFiberTLS EmuCoreD_Thread().schedulerFiber\n")
+emucored_wiiu_use(CemuCafe Cafe/OS/libs/coreinit/coreinit_Thread.cpp "#include <sys/auxv.h>\n#include \"${BRIDGE_DIR}/ThreadData.h\"\nnamespace coreinit { uint64 EmuCoreD_ShortestWaitNs(); }\n${source}")
+emucored_wiiu_read(source Cafe/OS/libs/coreinit/coreinit_Synchronization.cpp)
+emucored_replace_checked(source "\t\t\tWaitEventWithTimeoutData data;\n"
+    "\t\t\ttimeout = std::max<uint64>(timeout, EmuCoreD_ShortestWaitNs());\n\n\t\t\tWaitEventWithTimeoutData data;\n")
+emucored_wiiu_use(CemuCafe Cafe/OS/libs/coreinit/coreinit_Synchronization.cpp "#include \"Common/precompiled.h\"\nnamespace coreinit { uint64 EmuCoreD_ShortestWaitNs(); }\n${source}")
+
+# --- Data of a host thread, see ThreadData.h --------------------------------------------------------------
+emucored_wiiu_read(source Cafe/HW/Espresso/Interpreter/PPCInterpreterMain.cpp)
+emucored_replace_checked(source "thread_local PPCInterpreter_t* ppcInterpreterCurrentInstance;\n"
+    "#include \"${BRIDGE_DIR}/ThreadData.h\"\n#define ppcInterpreterCurrentInstance EmuCoreD_Thread().interpreter\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Espresso/Interpreter/PPCInterpreterMain.cpp "${source}")
+emucored_wiiu_read(source Cafe/OS/libs/coreinit/coreinit_Scheduler.cpp)
+emucored_replace_checked(source "thread_local sint32 s_schedulerLockCount = 0;\n"
+    "#include \"${BRIDGE_DIR}/ThreadData.h\"\n#define s_schedulerLockCount EmuCoreD_Thread().schedulerLocks\n")
+emucored_wiiu_use(CemuCafe Cafe/OS/libs/coreinit/coreinit_Scheduler.cpp "${source}")
+emucored_wiiu_read(source util/Fiber/FiberFContext.cpp)
+emucored_replace_checked(source "thread_local Fiber* sCurrentFiber = nullptr;\n"
+    "#include \"${BRIDGE_DIR}/ThreadData.h\"\n#define sCurrentFiber EmuCoreD_Thread().fiber\n")
+emucored_wiiu_use(CemuUtil util/Fiber/FiberFContext.cpp "${source}")
 
 # --- The windows may change during play -------------------------------------------------------------------
 # Upstream looks for a new TV window only after the old one was reported lost, gives up for good when a swapchain
@@ -183,14 +236,25 @@ emucored_replace_checked(source "void VulkanRenderer::NotifyLatteCommandProcesso
     "void EmuCoreD_ShowLastPictures();\nvoid VulkanRenderer::NotifyLatteCommandProcessorIdle()\n{\n${follow_pad}\tif (IsSwapchainInfoValid(true) && g_emucoredTvWindow.load() != WindowSystem::GetWindowInfo().canvas_main.surface.load())\n\t\tUpdateSwapchainProperties(true);\n\tif (g_emucoredPaused.load(std::memory_order_relaxed) && g_emucoredRedraw.exchange(false))\n\t\tEmuCoreD_ShowLastPictures();\n")
 emucored_replace_checked(source "void VulkanRenderer::SwapBuffers(bool swapTV, bool swapDRC)\n{\n"
     "void VulkanRenderer::SwapBuffers(bool swapTV, bool swapDRC)\n{\n${follow_pad}")
-emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.cpp "${source}")
+emucored_replace_checked(source "\tVkResult result = vkQueuePresentKHR(m_presentQueue, &presentInfo);\n"
+    "\tEmuCoreD_NotePresent();\n\tVkResult result = vkQueuePresentKHR(m_presentQueue, &presentInfo);\n")
+emucored_replace_checked(source "\tVKRObjectTexture* srcVkObj = srcVk->GetImageObjUntracked();\n\tVKRObjectTexture* dstVkObj = dstVk->GetImageObjUntracked();\n"
+    "\tEmuCoreD_NoteTextureUse(src->physAddress);\n\tVKRObjectTexture* srcVkObj = srcVk->GetImageObjUntracked();\n\tVKRObjectTexture* dstVkObj = dstVk->GetImageObjUntracked();\n")
+emucored_replace_checked(source "\tauto* result = new LatteTextureReadbackInfoVk(m_logicalDevice, textureView);\n"
+    "\tEmuCoreD_NoteTextureUse(textureView->baseTexture->physAddress);\n\tauto* result = new LatteTextureReadbackInfoVk(m_logicalDevice, textureView);\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\nvoid EmuCoreD_NotePresent();\n${source}")
 # A new window would stay black while the game is paused: the last pictures are shown on it once more.
 emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteRenderTarget.cpp)
 emucored_replace_checked(source "\tcemu_assert_debug(colorBufferSliceIndex == 0); // todo - support for non-zero slice\n\tLatteTextureView* texView = LatteTC_GetTextureSliceViewOrTryCreate(colorBufferPtr,"
     "\tfor (uint32 screen = 0; screen < 2; screen++)\n\t\tif (renderTarget & (screen == 0 ? RENDER_TARGET_TV : RENDER_TARGET_DRC))\n\t\t\ts_emucoredShown[screen] = {colorBufferPtr, colorBufferWidth, colorBufferHeight, colorBufferSliceIndex, colorBufferFormat, colorBufferPitch, colorBufferTilemode, colorBufferSwizzle};\n\tcemu_assert_debug(colorBufferSliceIndex == 0); // todo - support for non-zero slice\n\tLatteTextureView* texView = LatteTC_GetTextureSliceViewOrTryCreate(colorBufferPtr,")
 emucored_replace_checked(source "void LatteRenderTarget_itHLECopyColorBufferToScanBuffer("
     "struct EmuCoreDShown\n{\n\tMPTR address = MPTR_NULL;\n\tuint32 width, height, slice, format, pitch;\n\tLatte::E_HWTILEMODE tileMode;\n\tuint32 swizzle;\n};\nstatic EmuCoreDShown s_emucoredShown[2]; // the last pictures of the TV and of the GamePad\n\nvoid LatteRenderTarget_itHLECopyColorBufferToScanBuffer(")
-emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteRenderTarget.cpp "${source}
+emucored_replace_checked(source "\tif ((renderTarget & (padWindowShowsTV ? RENDER_TARGET_TV : RENDER_TARGET_DRC)) && g_renderer->IsPadWindowActive())\n"
+    "\tconst bool shownOnMain = ((renderTarget & RENDER_TARGET_TV) && !showDRC) || ((renderTarget & RENDER_TARGET_DRC) && showDRC);\n\tconst bool shownOnPad = (renderTarget & (padWindowShowsTV ? RENDER_TARGET_TV : RENDER_TARGET_DRC)) && g_renderer->IsPadWindowActive();\n\tif (shownOnMain || shownOnPad)\n\t\tEmuCoreD_NoteShown(texView->baseTexture->physAddress);\n\tif (shownOnPad)\n")
+emucored_replace_checked(source "\tif (((renderTarget & RENDER_TARGET_TV) && !showDRC) || ((renderTarget & RENDER_TARGET_DRC) && showDRC))\n" "\tif (shownOnMain)\n")
+emucored_replace_checked(source "\t// clear color buffer (if flag set)\n"
+    "\tif ((clearMask & 1) != 0 && EmuCoreD_SkipClear(colorBufferMPTR))\n\t\tclearMask &= ~1u;\n\tif (hasDepthClear && (hasStencilClear || (depthBufferFormat != Latte::E_GX2SURFFMT::D24_S8_UNORM && depthBufferFormat != Latte::E_GX2SURFFMT::D24_S8_FLOAT && depthBufferFormat != Latte::E_GX2SURFFMT::D32_S8_FLOAT)) && EmuCoreD_SkipClear(depthBufferMPTR))\n\t\thasDepthClear = hasStencilClear = false;\n\t// clear color buffer (if flag set)\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteRenderTarget.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n${source}
 void EmuCoreD_ShowLastPictures()
 {
 	for (uint32 screen = 0; screen < 2; screen++)
@@ -203,6 +267,38 @@ emucored_wiiu_read(source Cafe/HW/Latte/Renderer/Vulkan/SwapchainInfoVk.cpp)
 emucored_replace_checked(source "\tauto newSurface = VulkanRenderer::CreateFramebufferSurface(m_instance, windowHandleInfo, &m_currentWindow);\n\tvkDestroySurfaceKHR(m_instance, m_surface, nullptr);\n\tm_surface = newSurface;\n"
     "\tvkDestroySurfaceKHR(m_instance, m_surface, nullptr);\n\tm_surface = VK_NULL_HANDLE;\n\tm_surface = VulkanRenderer::CreateFramebufferSurface(m_instance, windowHandleInfo, &m_currentWindow);\n")
 emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/SwapchainInfoVk.cpp "${source}")
+
+# --- The picture nobody sees is not drawn, see HiddenScreen.h ----------------------------------------------
+target_sources(CemuCafe PRIVATE "${BRIDGE_DIR}/HiddenScreen.cpp")
+emucored_wiiu_read(source Cafe/HW/Latte/Renderer/Vulkan/VulkanSurfaceCopy.cpp)
+emucored_replace_checked(source "\t// scale copy size to effective size\n\tsint32 effectiveCopyWidth = width;\n"
+    "\tEmuCoreD_NoteTextureUse(sourceTexture->physAddress);\n\t// scale copy size to effective size\n\tsint32 effectiveCopyWidth = width;\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanSurfaceCopy.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n${source}")
+emucored_wiiu_read(source Cafe/HW/Latte/Renderer/Vulkan/VulkanRendererCore.cpp)
+emucored_replace_checked(source "\t\t\tdebug_printf(\"Drawcall with no color buffer or depth buffer attached\\n\");\n\t\t\tm_state.drawSequenceSkip = true;\n\t\t\treturn; // no render target\n\t\t}\n"
+    "\t\t\tdebug_printf(\"Drawcall with no color buffer or depth buffer attached\\n\");\n\t\t\tm_state.drawSequenceSkip = true;\n\t\t\treturn; // no render target\n\t\t}\n\t\tif (EmuCoreD_SkipDraws(streamoutEnable || !m_occlusionQueries.list_currentlyActiveQueries.empty(), g_emucoredFirstDrawVertices))\n\t\t{\n\t\t\tm_state.drawSequenceSkip = s_emucoredLeftOut = true;\n\t\t\treturn;\n\t\t}\n")
+emucored_replace_checked(source "\tm_state.drawSequenceSkip = false;\n\tm_inDrawSequence = true;\n"
+    "\tm_state.drawSequenceSkip = s_emucoredLeftOut = false;\n\tm_inDrawSequence = true;\n")
+emucored_replace_checked(source "void VulkanRenderer::draw_beginSequence()\n"
+    "uint32 g_emucoredFirstDrawVertices = 0; // set by the command processor\nstatic bool s_emucoredLeftOut = false;	// the draws are left out, their targets stay as they are\n\nvoid VulkanRenderer::draw_beginSequence()\n")
+emucored_replace_checked(source "\tif (pixelShader)\n\t\tLatteRenderTarget_trackUpdates();\n"
+    "\tif (pixelShader && !s_emucoredLeftOut)\n\t\tLatteRenderTarget_trackUpdates();\n")
+emucored_replace_checked(source "\tm_state.descriptorSetsChanged = true;\n\n\tif (!m_pendingSoCopies.empty())\n\t\tstreamout_flushPendingCopiesIfRead();\n\tdraw_setRenderPass();\n\t// the set that samples the copies is for this draw only"
+    "\tm_state.descriptorSetsChanged = true;\n\tfor (VkDescriptorSetInfo* ds : {vertexDS, pixelDS, geometryDS})\n\t\tif (ds)\n\t\t\tfor (LatteTextureVk* texture : ds->list_fboCandidates)\n\t\t\t\tEmuCoreD_NoteTextureUse(texture->physAddress);\n\n\tif (!m_pendingSoCopies.empty())\n\t\tstreamout_flushPendingCopiesIfRead();\n\tdraw_setRenderPass();\n\t// the set that samples the copies is for this draw only")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRendererCore.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n${source}")
+
+emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteCommandProcessor.cpp)
+foreach(packet "INDEX_2;3" "INDEX_AUTO;0" "INDEX_IMMD;0")
+    list(GET packet 0 name)
+    list(GET packet 1 position)
+    set(before "${source}")
+    string(REGEX REPLACE "(case IT_DRAW_${name}:[^}]*)(drawPassCtx\\.beginDrawPass\\(\\);[^}]*LatteCP_itDraw[A-Za-z0-9]*\\()([A-Za-z]+),"
+        "\\1g_emucoredFirstDrawVertices = (uint32)\\3[${position}];\n\\2\\3," source "${source}")
+    if(source STREQUAL before)
+        message(FATAL_ERROR "Wii U core: LatteCommandProcessor.cpp has no draw packet ${name}")
+    endif()
+endforeach()
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteCommandProcessor.cpp "#include \"Common/precompiled.h\"\nextern uint32 g_emucoredFirstDrawVertices;\n${source}")
 
 # --- The interpreter as a reference for the recompiler ----------------------------------------------------
 emucored_wiiu_read(source Cafe/HW/Espresso/Interpreter/PPCInterpreterImpl.cpp)
