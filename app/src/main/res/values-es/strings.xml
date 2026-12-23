@@ -30,6 +30,8 @@
     <string name="home_sort_platform">Por plataforma</string>
     <string name="home_empty_search_title">Sin resultados</string>
     <string name="home_empty_search_subtitle">Prueba con un nombre diferente o cambia la clasificación.</string>
+    <string name="home_no_games_body">No hay juegos compatibles en las carpetas elegidas. Copia juegos en ellas o elige otra carpeta.</string>
+    <string name="home_no_games_choose">Elegir otra carpeta</string>
     <string name="home_status_ready">Listo</string>
     <string name="home_status_missing">Faltante</string>
 
@@ -241,6 +243,7 @@
     <string name="onboarding_games_desc">Selecciona la carpeta que contiene tus juegos.</string>
     <string name="onboarding_status_required">Requerido</string>
     <string name="onboarding_status_ready">Listo</string>
+    <string name="onboarding_games_empty_desc">No se encontraron juegos en esta carpeta. Puedes continuar y añadir juegos más tarde, o tocar para elegir otra carpeta.</string>
     <string name="onboarding_status_invalid_folder">Carpeta no encontrada</string>
     <string name="onboarding_hint_title">Siguiente paso</string>
     <string name="onboarding_hint_body">%1$d de %2$d pasos de configuración completados. Una vez finalizada la configuración, tus juegos aparecerán en la biblioteca.</string>

@@ -451,7 +451,12 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         viewModelScope.launch {
             if (!libraryInitialized) return@launch
             val folders = checkGameFolders(preferences.gamePaths.first(), attempts = 1)
-            if (folders.differsFrom(currentLibraryPaths)) gameFolderRecheck.update { it + 1 }
+            if (folders.differsFrom(currentLibraryPaths)) {
+                gameFolderRecheck.update { it + 1 }
+            } else if (allGames.isEmpty() && folders.open.isNotEmpty() && !_uiState.value.isRefreshing) {
+                // The folder was empty before: games may have been copied into it meanwhile.
+                requestLibraryScan(folders.open)
+            }
         }
     }
 
