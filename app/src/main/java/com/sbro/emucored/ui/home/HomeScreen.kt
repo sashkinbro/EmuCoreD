@@ -84,11 +84,11 @@ import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucored.ui.theme.style.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.sbro.emucored.ui.theme.style.DropdownMenuItem
 import com.sbro.emucored.ui.theme.style.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField

@@ -31,7 +31,7 @@ import androidx.compose.material.icons.rounded.SportsEsports
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -48,8 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -110,7 +108,6 @@ private fun GamePickerSheetContent(
     var selectedLetter by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
     // Extract all unique first letters available across games for fast navigation
@@ -180,7 +177,7 @@ private fun GamePickerSheetContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = ScreenHorizontalPadding)
-                        .focusRequester(focusRequester),
+                        .skipGamepadTextFieldFocus(),
                     textStyle = MaterialTheme.typography.bodyMedium,
                     placeholder = {
                         Text(

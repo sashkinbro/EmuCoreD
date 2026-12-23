@@ -47,9 +47,10 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VideoLibrary
+import com.sbro.emucored.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import com.sbro.emucored.ui.theme.style.Surface
@@ -301,7 +302,7 @@ fun HubScreen(
                             OutlinedTextField(
                                 value = uiState.searchQuery,
                                 onValueChange = viewModel::setSearchQuery,
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).skipGamepadTextFieldFocus(),
                                 singleLine = true,
                                 shape = neonShape(18.dp),
                                 label = { Text(stringResource(R.string.hub_search)) },

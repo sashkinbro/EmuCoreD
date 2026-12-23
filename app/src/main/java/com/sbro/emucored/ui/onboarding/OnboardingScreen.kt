@@ -66,7 +66,7 @@ import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucored.ui.theme.style.OutlinedButton
 import com.sbro.emucored.ui.theme.style.Surface
@@ -1115,7 +1115,6 @@ private fun OnboardingProContent(
     val tvUiEnabled = LocalTvUiEnvironment.current.enabled
     val fallbackFocusRequester = remember { FocusRequester() }
     val purchaseFocusRequester = contentFocusRequester ?: fallbackFocusRequester
-    val purchaseInteractionSource = remember { MutableInteractionSource() }
     LaunchedEffect(requestInitialFocus, isProUnlocked, isPurchaseInProgress, isProductLoading) {
         if (requestInitialFocus && !isProUnlocked && !isPurchaseInProgress && !isProductLoading) {
             delay(100.milliseconds)
@@ -1173,14 +1172,6 @@ private fun OnboardingProContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(purchaseFocusRequester)
-                        .gamepadFocusableCard(
-                            enabled = tvUiEnabled && !isPurchaseInProgress && !isProductLoading,
-                            shape = neonShape(16.dp),
-                            interactionSource = purchaseInteractionSource,
-                            addFocusTarget = false,
-                            focusHighlightMode = GamepadFocusHighlightMode.Always
-                        ),
-                    interactionSource = purchaseInteractionSource
                 ) {
                     Text(
                         text = if (isPurchaseInProgress) {
@@ -1262,8 +1253,6 @@ private fun OnboardingNavigation(
     val actionShape = neonShape(12.dp)
     val backActionFocusRequester = remember { FocusRequester() }
     val primaryActionFocusRequester = remember { FocusRequester() }
-    val backActionInteractionSource = remember { MutableInteractionSource() }
-    val primaryActionInteractionSource = remember { MutableInteractionSource() }
     LaunchedEffect(tvUiEnabled, currentPage, totalPages, canContinue) {
         val primaryActionEnabled = currentPage < totalPages - 1 || canContinue
         val introductionPage = currentPage < 3
@@ -1319,16 +1308,8 @@ private fun OnboardingNavigation(
                     onClick = onPrevious,
                     modifier = Modifier
                         .height(44.dp)
-                        .focusRequester(backActionFocusRequester)
-                        .gamepadFocusableCard(
-                            enabled = tvUiEnabled,
-                            shape = actionShape,
-                            interactionSource = backActionInteractionSource,
-                            addFocusTarget = false,
-                            focusHighlightMode = GamepadFocusHighlightMode.Always
-                        ),
+                        .focusRequester(backActionFocusRequester),
                     shape = actionShape,
-                    interactionSource = backActionInteractionSource,
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
                         MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
@@ -1360,16 +1341,8 @@ private fun OnboardingNavigation(
                     onClick = onNext,
                     modifier = Modifier
                         .height(52.dp)
-                        .focusRequester(primaryActionFocusRequester)
-                        .gamepadFocusableCard(
-                            enabled = tvUiEnabled,
-                            shape = actionShape,
-                            interactionSource = primaryActionInteractionSource,
-                            addFocusTarget = false,
-                            focusHighlightMode = GamepadFocusHighlightMode.Always
-                        ),
+                        .focusRequester(primaryActionFocusRequester),
                     shape = actionShape,
-                    interactionSource = primaryActionInteractionSource,
                     elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(
                         defaultElevation = 0.dp
                     ),
@@ -1395,16 +1368,8 @@ private fun OnboardingNavigation(
                     enabled = canContinue,
                     modifier = Modifier
                         .height(52.dp)
-                        .focusRequester(primaryActionFocusRequester)
-                        .gamepadFocusableCard(
-                            enabled = tvUiEnabled && canContinue,
-                            shape = actionShape,
-                            interactionSource = primaryActionInteractionSource,
-                            addFocusTarget = false,
-                            focusHighlightMode = GamepadFocusHighlightMode.Always
-                        ),
+                        .focusRequester(primaryActionFocusRequester),
                     shape = actionShape,
-                    interactionSource = primaryActionInteractionSource,
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary

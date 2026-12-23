@@ -40,7 +40,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme

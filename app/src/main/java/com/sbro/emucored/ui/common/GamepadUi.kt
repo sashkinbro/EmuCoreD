@@ -112,7 +112,13 @@ fun Modifier.tvGamepadFocusableCard(
             focusHighlightMode = GamepadFocusHighlightMode.Always
         )
     } else {
-        this
+        // On a phone the same place is only marked, and only while a gamepad or a keyboard is there.
+        val focused = interactionSource?.collectIsFocusedAsState()?.value == true
+        if (focused && isFocusShown()) {
+            border(2.dp, MaterialTheme.colorScheme.primary, shape ?: neonShape(18.dp))
+        } else {
+            this
+        }
     }
 }
 

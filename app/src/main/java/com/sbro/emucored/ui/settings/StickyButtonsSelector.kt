@@ -30,7 +30,6 @@ import com.sbro.emucored.R
 import com.sbro.emucored.core.LocalTvUiEnvironment
 import com.sbro.emucored.ui.common.premiumFilterChipColors
 import com.sbro.emucored.ui.common.tvFocusGroup
-import com.sbro.emucored.ui.common.tvGamepadFocusableCard
 import com.sbro.emucored.ui.theme.neon.neonChipShape
 
 /**
@@ -127,19 +126,12 @@ internal fun StickyButtonsSelector(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(STICKY_BUTTON_IDS) { id ->
-                val chipInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonChipShape(),
-                        interactionSource = chipInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = id in selected,
                     onClick = {
                         onSelectionChange(if (id in selected) selected - id else selected + id)
                     },
-                    interactionSource = chipInteractionSource,
                     colors = premiumFilterChipColors(),
                     label = { Text(text = stickyButtonLabel(id)) }
                 )

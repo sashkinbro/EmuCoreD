@@ -30,7 +30,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Visibility
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucored.ui.theme.style.OutlinedButton
 import com.sbro.emucored.ui.theme.style.Surface

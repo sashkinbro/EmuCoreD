@@ -42,7 +42,7 @@ import com.sbro.emucored.ui.theme.style.Button
 import com.sbro.emucored.ui.theme.style.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucored.ui.theme.style.OutlinedButton
 import androidx.compose.material3.OutlinedTextField

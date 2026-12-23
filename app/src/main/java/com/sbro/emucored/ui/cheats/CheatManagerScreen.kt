@@ -2,6 +2,7 @@ package com.sbro.emucored.ui.cheats
 
 import com.sbro.emucored.ui.common.safeLaunch
 import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
+import com.sbro.emucored.ui.common.skipGamepadTextFieldFocus
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import android.provider.OpenableColumns
@@ -35,7 +36,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucored.ui.theme.style.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -608,7 +609,8 @@ internal fun CheatManagerContent(
                                     placementSpec = tween(220),
                                     fadeOutSpec = tween(140)
                                 )
-                                .fillMaxWidth(),
+                                .fillMaxWidth()
+                                .skipGamepadTextFieldFocus(),
                             placeholder = { Text(stringResource(R.string.cheat_manager_search)) },
                             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                             trailingIcon = if (cheatSearchQuery.isNotEmpty()) {

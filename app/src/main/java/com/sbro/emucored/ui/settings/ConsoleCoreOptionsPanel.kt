@@ -48,7 +48,7 @@ fun ConsoleCoreOptionsPanel(
                 else -> CoreStringChoiceSection(
                     title = coreOptionTitle(option), options = option.values.map { it to coreOptionValue(it, option.key) },
                     selectedValue = value, onSelect = { onChange(option.key, it) },
-                    helpText = help, onResetToDefault = reset
+                    helpText = help, onResetToDefault = reset, subtitle = coreOptionRestartLabel(option)
                 )
             }
             afterOption?.invoke(option.key)

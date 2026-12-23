@@ -49,10 +49,10 @@ import com.sbro.emucored.core.CoreOptionStore
 import androidx.compose.material.icons.rounded.Tune
 import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucored.ui.theme.style.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.sbro.emucored.ui.theme.style.DropdownMenuItem
 import com.sbro.emucored.ui.theme.style.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucored.ui.common.SyncedSlider
 import com.sbro.emucored.ui.theme.style.Surface
@@ -111,7 +111,6 @@ import com.sbro.emucored.ui.common.stickyTabTopInset
 import com.sbro.emucored.ui.common.TitleWithHelp
 import com.sbro.emucored.ui.common.gamepadFocusableCard
 import com.sbro.emucored.ui.common.premiumFilterChipColors
-import com.sbro.emucored.ui.common.tvGamepadFocusableCard
 import com.sbro.emucored.ui.common.tvFocusGroup
 import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.core.platform.CoreOptionPreferences
@@ -793,11 +792,6 @@ private fun GameSettingsManagerTabRow(
         items(SupportedGameSettingsManagerTabs.filter { supportsAudio || it != GameSettingsManagerTab.Audio }, key = { it.name }) { tab ->
             val interactionSource = remember { MutableInteractionSource() }
             FilterChip(
-                modifier = Modifier.tvGamepadFocusableCard(
-                    shape = neonChipShape(),
-                    interactionSource = interactionSource,
-                    addFocusTarget = false
-                ),
                 shape = neonChipShape(),
                 selected = selectedTab == tab,
                 onClick = { onSelected(tab) },
@@ -1904,17 +1898,10 @@ private fun SelectionRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(options, key = { it.first }) { (value, label) ->
-                val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonChipShape(),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = selectedValue == value,
                     onClick = { onSelected(value) },
-                    interactionSource = optionInteractionSource,
                     colors = premiumFilterChipColors(),
                     label = { Text(label) }
                 )
@@ -1969,17 +1956,10 @@ private fun BitmaskSelectionRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(options, key = { it.first }) { (value, label) ->
-                val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = selectedMask and value != 0,
                     onClick = { onToggle(value) },
-                    interactionSource = optionInteractionSource,
                     colors = premiumFilterChipColors(),
                     label = { Text(label) }
                 )

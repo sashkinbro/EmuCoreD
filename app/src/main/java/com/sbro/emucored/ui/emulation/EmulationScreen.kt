@@ -1,6 +1,11 @@
 
 package com.sbro.emucored.ui.emulation
 
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import com.sbro.emucored.ui.common.focusText
+import com.sbro.emucored.ui.common.focusFrame
+import com.sbro.emucored.ui.common.ProvideGamepadFirstFocus
 import com.sbro.emucored.ui.common.FadingLazyRow
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
@@ -37,7 +42,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,6 +95,7 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucored.ui.common.SettingsStyledDialog
+import com.sbro.emucored.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucored.ui.theme.style.Button
 import com.sbro.emucored.ui.theme.style.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -208,7 +213,6 @@ import com.sbro.emucored.core.upscaleMultiplierValue
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.AppPreferences.Companion.FPS_OVERLAY_MODE_DETAILED
 import com.sbro.emucored.data.AppPreferences.Companion.FPS_OVERLAY_MODE_SIMPLE
-import com.sbro.emucored.data.DisplayCrop
 import com.sbro.emucored.data.GamePlatform
 import com.sbro.emucored.core.platform.SettingsCategory
 import com.sbro.emucored.ui.settings.ConsoleCoreOptionsPanel
@@ -245,7 +249,6 @@ import com.sbro.emucored.ui.common.VectorN64CButtons
 import com.sbro.emucored.ui.common.VectorDpadCluster
 import com.sbro.emucored.ui.common.VectorOverlayButton
 import com.sbro.emucored.ui.common.buildOverlayCanvasLayout
-import com.sbro.emucored.ui.common.gamepadFocusableCard
 import com.sbro.emucored.ui.common.horizontalViewportBleed
 import com.sbro.emucored.ui.common.premiumFilterChipColors
 import com.sbro.emucored.ui.common.rememberDebouncedClick
@@ -4309,9 +4312,15 @@ private fun EmulationSidebarMenu(
         EmulationMenuTab.Graphics -> graphicsScrollState
         EmulationMenuTab.Achievements -> achievementsScrollState
     }
+    val inputModeManager = LocalInputModeManager.current
+    LaunchedEffect(Unit) {
+        // The press that opened the menu went to the emulator, so Android may still be in touch mode.
+        if (GamepadManager.isGamepadConnected()) inputModeManager.requestInputMode(InputMode.Keyboard)
+    }
     LaunchedEffect(selectedMenuTab) {
         railFocusRequesters[selectedMenuTab]?.requestFocus()
     }
+    ProvideGamepadFirstFocus(railFocusRequesters.getValue(selectedMenuTab))
     // Cheats can be toggled or installed from the cheat manager; re-read the
     // installed list every time the tab is opened so both stay in sync. The
     // pack catalog is fetched at the same time (cached by the repository).
@@ -4630,7 +4639,8 @@ private fun EmulationSidebarMenu(
                                             textStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                             modifier = Modifier
                                                 .width(108.dp)
-                                                .height(48.dp),
+                                                .height(48.dp)
+                                                .skipGamepadTextFieldFocus(),
                                             suffix = {
                                                 Text(stringResource(R.string.emulation_auto_save_interval_suffix))
                                             }
@@ -5915,12 +5925,11 @@ private fun GameMenuNavigationTile(
     val resolvedLabel = label ?: tab?.let { gameMenuTabLabel(it) }.orEmpty()
     val shape = neonShape(if (iconOnly) 14.dp else 16.dp)
     val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
     Surface(
         modifier = modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .focusable(interactionSource = interactionSource),
+            .focusFrame(shape)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         shape = shape,
         color = when {
             destructive -> MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
@@ -5928,9 +5937,8 @@ private fun GameMenuNavigationTile(
             else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f)
         },
         border = BorderStroke(
-            if (isFocused) 2.dp else 1.dp,
+            1.dp,
             when {
-                isFocused -> MaterialTheme.colorScheme.primary
                 destructive -> MaterialTheme.colorScheme.error.copy(alpha = 0.24f)
                 selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
                 else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
@@ -6004,16 +6012,14 @@ private fun EmulationMenuRailButton(
 ) {
     val shape = neonShape(18.dp)
     val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
     val iconScale by animateFloatAsState(
         targetValue = if (selected && !isDestructive) 1.08f else 1f,
         animationSpec = tween(durationMillis = 220),
         label = "emulation_menu_rail_icon_scale"
     )
     val border = BorderStroke(
-        if (isFocused) 2.dp else 1.dp,
+        1.dp,
         when {
-            isFocused -> MaterialTheme.colorScheme.primary.copy(alpha = 0.95f)
             isDestructive -> MaterialTheme.colorScheme.error.copy(alpha = 0.22f)
             selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f)
@@ -6021,6 +6027,7 @@ private fun EmulationMenuRailButton(
     )
     Surface(
         modifier = modifier
+            .focusFrame(shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -6028,8 +6035,7 @@ private fun EmulationMenuRailButton(
                     UiSoundManager.onUiInteraction()
                     onClick()
                 }
-            )
-            .focusable(interactionSource = interactionSource),
+            ),
         shape = shape,
         color = when {
             isDestructive -> MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
@@ -6205,6 +6211,7 @@ private fun SettingsToggle(
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .focusFrame(shape)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -6216,11 +6223,6 @@ private fun SettingsToggle(
                         Toast.makeText(context, resetToast, Toast.LENGTH_SHORT).show()
                     }
                 } else null
-            )
-            .gamepadFocusableCard(
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
             ),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
@@ -6532,6 +6534,7 @@ private fun LiveSelectionRow(
         Row(
             modifier = Modifier
                 .padding(horizontal = 4.dp)
+                .focusText()
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -7207,6 +7210,7 @@ private fun LiveChipsSelectionRow(
         Row(
             modifier = Modifier
                 .padding(horizontal = 4.dp)
+                .focusText()
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -7267,6 +7271,7 @@ private fun LiveBitmaskChoiceRow(
         Row(
             modifier = Modifier
                 .padding(horizontal = 4.dp)
+                .focusText()
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -7446,7 +7451,7 @@ private fun LiveSliderRow(
                 .fillMaxWidth()
                 .then(
                     if (enabled) {
-                        Modifier.combinedClickable(
+                        Modifier.focusText().combinedClickable(
                             interactionSource = interactionSource,
                             indication = null,
                             onClick = {},
@@ -7533,17 +7538,12 @@ private fun MenuButton(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (enabled || showProgress) 1f else 0.45f)
+            .focusFrame(shape)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
-            )
-            .gamepadFocusableCard(
-                enabled = enabled,
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
             ),
         shape = shape,
         color = when {
@@ -7610,17 +7610,12 @@ private fun QuickIconActionButton(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .focusFrame(shape)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
-            )
-            .gamepadFocusableCard(
-                enabled = enabled,
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
             ),
         shape = shape,
         color = containerColor,
@@ -7811,17 +7806,12 @@ private fun CompactIconActionButton(
     Surface(
         modifier = Modifier
             .size(52.dp)
+            .focusFrame(shape)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
-            )
-            .gamepadFocusableCard(
-                enabled = enabled,
-                shape = shape,
-                interactionSource = interactionSource,
-                addFocusTarget = false
             ),
         shape = shape,
         color = if (enabled) {

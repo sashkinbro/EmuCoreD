@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Search
+import com.sbro.emucored.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -276,7 +277,7 @@ internal fun TypedCheatOnlineCatalogSection(
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     label = { Text(stringResource(R.string.cheat_manager_search)) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().skipGamepadTextFieldFocus()
                 )
             }
             AnimatedContent(

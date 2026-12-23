@@ -122,12 +122,12 @@ import androidx.compose.material.icons.rounded.OndemandVideo
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucored.ui.theme.style.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.sbro.emucored.ui.theme.style.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.sbro.emucored.ui.theme.style.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucored.ui.theme.style.OutlinedButton
@@ -2004,11 +2004,6 @@ private fun SettingsContent(
                             items(listOf(0, 1)) { padIndex ->
                                 val interactionSource = remember { MutableInteractionSource() }
                                 FilterChip(
-                                    modifier = Modifier.tvGamepadFocusableCard(
-                                        shape = neonShape(16.dp),
-                                        interactionSource = interactionSource,
-                                        addFocusTarget = false
-                                    ),
                                     shape = neonChipShape(),
                                     selected = selectedGamepadPadIndex == padIndex,
                                     onClick = { selectedGamepadPadIndex = padIndex },
@@ -4122,11 +4117,6 @@ private fun CustomControlsQuickSelector(
             ) { control ->
                 val interactionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = interactionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = control.enabled,
                     onClick = { onEnabledChange(control.id, !control.enabled) },
@@ -5948,17 +5938,10 @@ internal fun ChoiceSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(options) { (value, label) ->
-                val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = selectedValue == value,
                     onClick = { onSelect(value) },
-                    interactionSource = optionInteractionSource,
                     colors = premiumFilterChipColors(),
                     label = { Text(text = label) }
                 )
@@ -6011,7 +5994,8 @@ internal fun CoreStringChoiceSection(
     selectedValue: String,
     onSelect: (String) -> Unit,
     helpText: String? = null,
-    onResetToDefault: (() -> Unit)? = null
+    onResetToDefault: (() -> Unit)? = null,
+    subtitle: String = ""
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
@@ -6062,6 +6046,14 @@ internal fun CoreStringChoiceSection(
                 modifier = Modifier.weight(1f)
             )
         }
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                modifier = Modifier.padding(horizontal = if (inGameMenu) 4.dp else horizontalPadding),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -6071,17 +6063,10 @@ internal fun CoreStringChoiceSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(options) { (value, label) ->
-                val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = selectedValue == value,
                     onClick = { onSelect(value) },
-                    interactionSource = optionInteractionSource,
                     colors = premiumFilterChipColors(),
                     label = { Text(text = label) }
                 )
@@ -6154,17 +6139,10 @@ private fun BitmaskChoiceSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(options) { (metric, label) ->
-                val optionInteractionSource = remember { MutableInteractionSource() }
                 FilterChip(
-                    modifier = Modifier.tvGamepadFocusableCard(
-                        shape = neonShape(16.dp),
-                        interactionSource = optionInteractionSource,
-                        addFocusTarget = false
-                    ),
                     shape = neonChipShape(),
                     selected = PerformanceOverlayMetrics.isEnabled(selectedMask, metric),
                     onClick = { onToggle(metric) },
-                    interactionSource = optionInteractionSource,
                     colors = premiumFilterChipColors(),
                     label = { Text(text = label) }
                 )
@@ -6438,11 +6416,6 @@ private fun GamepadAssignmentChip(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     FilterChip(
-        modifier = Modifier.tvGamepadFocusableCard(
-            shape = neonShape(16.dp),
-            interactionSource = interactionSource,
-            addFocusTarget = false
-        ),
         shape = neonChipShape(),
         selected = selected,
         onClick = onClick,

@@ -46,7 +46,7 @@ import androidx.compose.material.icons.rounded.Search
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +65,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +81,7 @@ import com.sbro.emucored.data.ShaderPackInstallProgress
 import com.sbro.emucored.data.ShaderPackInstallStage
 import com.sbro.emucored.ui.common.TitleWithHelp
 import com.sbro.emucored.ui.common.tvFocusGroup
+import com.sbro.emucored.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucored.ui.common.tvGamepadFocusableCard
 import com.sbro.emucored.ui.settings.ShaderPresetDialogGroup
 import com.sbro.emucored.ui.settings.buildShaderPresetDialogGroups
@@ -621,6 +624,9 @@ private fun ShaderPresetPickerDialog(
     val expandedGroup = remember(groups, expandedCategoryKey) {
         groups.firstOrNull { it.key == expandedCategoryKey }
     }
+    // The pressed row goes away when the list changes, and the focus would land on the close button.
+    val rowFocusRequester = remember { FocusRequester() }
+    var focusedCategoryKey by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(query) {
         expandedCategoryKey = null
@@ -636,10 +642,12 @@ private fun ShaderPresetPickerDialog(
                 // The header and the search field are the first two items.
                 // Scroll them out of the way so presets use the whole dialog.
                 listState.scrollToItem(2)
+                focusedCategoryKey?.let { runCatching { rowFocusRequester.requestFocus() } }
             }
             restoreCategoryScroll -> {
                 restoreCategoryScroll = false
                 listState.scrollToItem(savedCategoryIndex, savedCategoryOffset)
+                focusedCategoryKey?.let { runCatching { rowFocusRequester.requestFocus() } }
             }
             query.isBlank() -> listState.scrollToItem(0)
         }
@@ -727,7 +735,9 @@ private fun ShaderPresetPickerDialog(
                             OutlinedTextField(
                                 value = query,
                                 onValueChange = { query = it },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .skipGamepadTextFieldFocus(),
                                 placeholder = { Text(stringResource(R.string.emulation_shaders_search)) },
                                 singleLine = true,
                                 leadingIcon = {
@@ -774,7 +784,13 @@ private fun ShaderPresetPickerDialog(
                                 ShaderCategoryCard(
                                     group = group,
                                     selected = group.options.any { (path, _) -> path == selectedPath },
+                                    modifier = if (group.key == focusedCategoryKey) {
+                                        Modifier.focusRequester(rowFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
                                     onClick = {
+                                        focusedCategoryKey = group.key
                                         savedCategoryIndex = listState.firstVisibleItemIndex
                                         savedCategoryOffset = listState.firstVisibleItemScrollOffset
                                         restoreCategoryScroll = false
@@ -821,6 +837,11 @@ private fun ShaderPresetPickerDialog(
                                         label
                                     },
                                     selected = path == selectedPath,
+                                    modifier = if (path == expandedGroup.focusedPath(selectedPath)) {
+                                        Modifier.focusRequester(rowFocusRequester)
+                                    } else {
+                                        Modifier
+                                    },
                                     onSelect = onSelect
                                 )
                             }
@@ -847,16 +868,21 @@ private fun ShaderPresetPickerDialog(
     }
 }
 
+/** The chosen preset of the group, or its first one: where a gamepad starts in an opened category. */
+private fun ShaderPresetDialogGroup.focusedPath(selectedPath: String): String? =
+    (options.firstOrNull { (path, _) -> path == selectedPath } ?: options.firstOrNull())?.first
+
 @Composable
 private fun ShaderCategoryCard(
     group: ShaderPresetDialogGroup,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val shape = neonShape(16.dp)
     Surface(
         onClick = onClick,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .tvGamepadFocusableCard(shape = shape, addFocusTarget = false),
         shape = shape,
@@ -926,12 +952,13 @@ private fun ShaderOptionRow(
     path: String,
     label: String,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     onSelect: (String) -> Unit
 ) {
     val shape = neonShape(14.dp)
     Surface(
         onClick = { onSelect(path) },
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .tvGamepadFocusableCard(shape = shape, addFocusTarget = false),
         shape = shape,

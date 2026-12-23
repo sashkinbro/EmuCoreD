@@ -22,7 +22,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sbro.emucored.data.theme.UiStyle
+import com.sbro.emucored.ui.common.focusFrame
 import com.sbro.emucored.ui.theme.LocalThemeExtras
+import com.sbro.emucored.ui.theme.neon.neonShape
 
 /** Header fill for "title bar" UI styles; null means the regular panel header is used. */
 @Composable
@@ -217,3 +219,23 @@ fun DropdownMenu(
         }
     }
 }
+
+/** Drop-in for material3.DropdownMenuItem that shows the gamepad focus on the item's own body. */
+@Composable
+fun DropdownMenuItem(
+    text: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    enabled: Boolean = true,
+    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.material3.MenuDefaults.DropdownMenuItemContentPadding
+) = androidx.compose.material3.DropdownMenuItem(
+    text = text,
+    onClick = onClick,
+    modifier = modifier.focusFrame(neonShape(12.dp)),
+    leadingIcon = leadingIcon,
+    trailingIcon = trailingIcon,
+    enabled = enabled,
+    contentPadding = contentPadding
+)

@@ -46,7 +46,6 @@ import androidx.core.net.toUri
 import com.sbro.emucored.R
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
-import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.neon.neonButtonShape
 
 enum class TvStorageRequest {
@@ -158,12 +157,6 @@ fun TvStoragePickerHost(
                                 } else {
                                     Modifier
                                 }
-                            )
-                            .gamepadFocusableCard(
-                                shape = neonShape(18.dp),
-                                interactionSource = interactionSource,
-                                addFocusTarget = false,
-                                focusHighlightMode = GamepadFocusHighlightMode.Always
                             ),
                         interactionSource = interactionSource
                     ) {

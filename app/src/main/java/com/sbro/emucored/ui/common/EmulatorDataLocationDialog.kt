@@ -69,18 +69,11 @@ fun EmulatorDataLocationDialog(
             enabled = sdCardAvailable,
             onClick = { onSelect(EmulatorDataLocation.SD_CARD) }
         )
-        val cancelInteractionSource = remember { MutableInteractionSource() }
         val cancelShape = neonShape(18.dp)
         TextButton(
             onClick = onDismiss,
             modifier = Modifier
-                .fillMaxWidth()
-                .tvGamepadFocusableCard(
-                    shape = cancelShape,
-                    interactionSource = cancelInteractionSource,
-                    addFocusTarget = false
-                ),
-            interactionSource = cancelInteractionSource,
+                .fillMaxWidth(),
             shape = cancelShape
         ) {
             Text(stringResource(R.string.cancel))
