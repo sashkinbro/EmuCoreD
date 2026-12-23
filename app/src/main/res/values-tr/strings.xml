@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">Oyun bulunamadı</string>
     <string name="home_empty_subtitle">Kütüphanenizi oluşturmak için oyun klasörünüzü seçin.</string>
+    <string name="home_folder_lost_title">Oyun klasörüne erişilemiyor</string>
+    <string name="home_folder_lost_body">EmuCoreD “%1$s” klasörünü açamıyor, bu yüzden oyunları gizlendi. Klasörü yeniden seçin. Hafıza kartında veya USB sürücüdeyse onu bağlayın.</string>
+    <string name="home_folder_lost_choose">Yeniden seç</string>
+    <string name="home_folder_lost_remove">Listeden kaldır</string>
     <string name="home_refresh">Yenile</string>
     <string name="home_view_list">Liste olarak göster</string>
     <string name="home_view_grid">Izgara olarak göster</string>

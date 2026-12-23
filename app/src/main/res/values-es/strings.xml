@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">No se encontraron juegos</string>
     <string name="home_empty_subtitle">Selecciona tu carpeta de juegos para crear tu biblioteca.</string>
+    <string name="home_folder_lost_title">Sin acceso a la carpeta de juegos</string>
+    <string name="home_folder_lost_body">EmuCoreD no puede abrir «%1$s», por eso sus juegos están ocultos. Vuelve a elegir la carpeta. Si está en una tarjeta de memoria o unidad USB, conéctala.</string>
+    <string name="home_folder_lost_choose">Elegir de nuevo</string>
+    <string name="home_folder_lost_remove">Quitar de la lista</string>
     <string name="home_refresh">Actualizar</string>
     <string name="home_view_list">Mostrar como lista</string>
     <string name="home_view_grid">Mostrar como cuadrícula</string>

@@ -4,12 +4,24 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import android.widget.Toast
+import com.sbro.emucored.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 object StorageAccess {
     private const val TAG = "StorageAccess"
 
     fun takePersistableReadPermission(context: Context, uri: Uri): Boolean {
         return takePersistablePermission(context, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    /** A folder granted only until the next restart would vanish later, so the user hears about it now. */
+    suspend fun takeGameFolderPermission(context: Context, uri: Uri) {
+        if (takePersistableReadPermission(context, uri) || uri.scheme != "content") return
+        withContext(Dispatchers.Main) {
+            Toast.makeText(context, R.string.error_storage_permission_not_persisted, Toast.LENGTH_LONG).show()
+        }
     }
 
     fun takePersistableReadWritePermission(context: Context, uri: Uri): Boolean {

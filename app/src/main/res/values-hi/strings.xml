@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">कोई गेम नहीं मिला</string>
     <string name="home_empty_subtitle">अपनी लाइब्रेरी बनाने के लिए अपने गेम्स का फ़ोल्डर चुनें।</string>
+    <string name="home_folder_lost_title">गेम फ़ोल्डर तक पहुँच नहीं है</string>
+    <string name="home_folder_lost_body">EmuCoreD “%1$s” को नहीं खोल सकता, इसलिए उसके गेम छिपे हैं। फ़ोल्डर फिर से चुनें। अगर वह मेमोरी कार्ड या USB ड्राइव पर है, तो उसे कनेक्ट करें।</string>
+    <string name="home_folder_lost_choose">फिर से चुनें</string>
+    <string name="home_folder_lost_remove">सूची से हटाएँ</string>
     <string name="home_refresh">रिफ्रेश करें</string>
     <string name="home_view_list">लिस्ट के रूप में दिखाएं</string>
     <string name="home_view_grid">ग्रिड के रूप में दिखाएं</string>

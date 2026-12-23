@@ -103,7 +103,7 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
     fun setGamePath(uri: Uri) {
         val application = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
-            StorageAccess.takePersistableReadPermission(application, uri)
+            StorageAccess.takeGameFolderPermission(application, uri)
             val rawPath = uri.toString()
             // Persist the user's valid SAF selection immediately. Game discovery runs in
             // the gamePaths collector on Dispatchers.IO and must not make the selection vanish.

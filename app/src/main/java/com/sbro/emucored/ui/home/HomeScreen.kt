@@ -9,6 +9,7 @@ import com.sbro.emucored.ui.theme.LocalThemeExtras
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +26,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -99,6 +101,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -144,6 +147,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sbro.emucored.R
 import com.sbro.emucored.core.GamepadManager
+import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.LocalTvUiEnvironment
 import com.sbro.emucored.core.N3dsGameFormats
 import com.sbro.emucored.core.TvUiMetrics
@@ -429,6 +433,27 @@ private fun HomeScreenContent(
         uri?.let { viewModel.onFolderSelected(it) }
     }
     var tvStorageRequest by remember { mutableStateOf<TvStorageRequest?>(null) }
+    val lostGameFolders by viewModel.lostGameFolders.collectAsState()
+    val chooseLostFolder: (String) -> Unit = { path ->
+        if (tvUiEnabled) tvStorageRequest = TvStorageRequest.GAME_FOLDER
+        else folderPicker.safeLaunch(pickerStartFor(path)) { context.showNoDocumentPickerMessage() }
+    }
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.recheckGameFolders()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // The 3D shell has no room for a card, so it says it once in passing.
+    var shellNoticeFor by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(lostGameFolders, isShelfView) {
+        val lost = lostGameFolders.joinToString("\n")
+        if (isShelfView && lost.isNotEmpty() && lost != shellNoticeFor) {
+            shellNoticeFor = lost
+            Toast.makeText(context, R.string.home_folder_lost_title, Toast.LENGTH_LONG).show()
+        }
+    }
     TvStoragePickerHost(
         request = tvStorageRequest,
         onDismiss = { tvStorageRequest = null },
@@ -589,7 +614,10 @@ private fun HomeScreenContent(
                     if (tvUiEnabled) tvStorageRequest = TvStorageRequest.GAME_FOLDER
                     else folderPicker.safeLaunch(null) { context.showNoDocumentPickerMessage() }
                 },
-                topInset = topInset
+                topInset = topInset,
+                lostFolders = lostGameFolders,
+                onChooseLostFolder = chooseLostFolder,
+                onRemoveLostFolder = viewModel::removeLostGameFolder
             )
         } else {
             if (isShelfView != hostInShelfMode || (isShelfView && !shellLandscapeReady)) {
@@ -648,6 +676,23 @@ private fun HomeScreenContent(
                                     onToggleShelfMode = viewModel::toggleShelfMode,
                                     onToggleLibraryViewMode = viewModel::toggleLibraryViewMode,
                                     onMenuClick = onMenuClick
+                                )
+                            }
+
+                            items(
+                                count = lostGameFolders.size,
+                                key = { "lost_folder_${lostGameFolders[it]}" },
+                                contentType = { "lost_folder" },
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }
+                            ) { index ->
+                                val path = lostGameFolders[index]
+                                LostFolderCard(
+                                    path = path,
+                                    onChoose = { chooseLostFolder(path) },
+                                    onRemove = { viewModel.removeLostGameFolder(path) },
+                                    modifier = Modifier
+                                        .padding(horizontal = horizontalInset)
+                                        .padding(top = sectionTopSpacing)
                                 )
                             }
 
@@ -1524,7 +1569,10 @@ private fun LoadingState() {
 private fun EmptyState(
     gamesReady: Boolean,
     onFolderClick: () -> Unit,
-    topInset: androidx.compose.ui.unit.Dp
+    topInset: androidx.compose.ui.unit.Dp,
+    lostFolders: List<String>,
+    onChooseLostFolder: (String) -> Unit,
+    onRemoveLostFolder: (String) -> Unit
 ) {
     val scrollState = rememberScrollState()
     Box(
@@ -1558,6 +1606,18 @@ private fun EmptyState(
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
+            }
+
+            if (lostFolders.isNotEmpty()) {
+                // Folders were chosen before: asking to "add" them would look like the setup was lost.
+                lostFolders.forEach { path ->
+                    LostFolderCard(
+                        path = path,
+                        onChoose = { onChooseLostFolder(path) },
+                        onRemove = { onRemoveLostFolder(path) }
+                    )
+                }
+                return@Column
             }
 
             Column(
@@ -1612,6 +1672,61 @@ private fun EmptyState(
                 isReady = gamesReady,
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+}
+
+/** Opens the system picker at the folder that was lost, when Android still knows the place. */
+private fun pickerStartFor(path: String): Uri? = runCatching {
+    val tree = Uri.parse(path)
+    DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+}.getOrNull()
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LostFolderCard(
+    path: String,
+    onChoose: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val name = remember(path) { DocumentPathResolver.getFallbackDisplayName(path) }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = neonShape(18.dp),
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FolderOpen,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(R.string.home_folder_lost_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.home_folder_lost_body, name),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+            ) {
+                TextButton(onClick = onRemove) { Text(stringResource(R.string.home_folder_lost_remove)) }
+                TextButton(onClick = onChoose) { Text(stringResource(R.string.home_folder_lost_choose)) }
+            }
         }
     }
 }

@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">Keine Spiele gefunden</string>
     <string name="home_empty_subtitle">Wähle deinen Spieleordner, um deine Bibliothek aufzubauen.</string>
+    <string name="home_folder_lost_title">Kein Zugriff auf den Spieleordner</string>
+    <string name="home_folder_lost_body">EmuCoreD kann „%1$s“ nicht öffnen, daher sind die Spiele ausgeblendet. Wähle den Ordner erneut. Liegt er auf einer Speicherkarte oder einem USB-Laufwerk, schließe es an.</string>
+    <string name="home_folder_lost_choose">Erneut wählen</string>
+    <string name="home_folder_lost_remove">Aus der Liste entfernen</string>
     <string name="home_refresh">Aktualisieren</string>
     <string name="home_view_list">Als Liste anzeigen</string>
     <string name="home_view_grid">Als Raster anzeigen</string>

@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">ゲームが見つかりません</string>
     <string name="home_empty_subtitle">ライブラリを作成するには、ゲームフォルダを選択してください。</string>
+    <string name="home_folder_lost_title">ゲームフォルダにアクセスできません</string>
+    <string name="home_folder_lost_body">EmuCoreDは「%1$s」を開けないため、そのゲームは表示されていません。フォルダをもう一度選択してください。メモリーカードやUSBドライブにある場合は接続してください。</string>
+    <string name="home_folder_lost_choose">もう一度選択</string>
+    <string name="home_folder_lost_remove">リストから外す</string>
     <string name="home_refresh">更新</string>
     <string name="home_view_list">リスト表示</string>
     <string name="home_view_grid">グリッド表示</string>

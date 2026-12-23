@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">找不到游戏</string>
     <string name="home_empty_subtitle">请选择您的游戏文件夹以创建游戏库。</string>
+    <string name="home_folder_lost_title">无法访问游戏文件夹</string>
+    <string name="home_folder_lost_body">EmuCoreD 无法打开“%1$s”，因此其中的游戏已隐藏。请重新选择该文件夹。如果它在存储卡或 U 盘上，请连接该设备。</string>
+    <string name="home_folder_lost_choose">重新选择</string>
+    <string name="home_folder_lost_remove">从列表中移除</string>
     <string name="home_refresh">重新整理</string>
     <string name="home_view_list">以清单显示</string>
     <string name="home_view_grid">以网格显示</string>

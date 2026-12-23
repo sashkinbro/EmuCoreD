@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">لم يتم العثور على ألعاب</string>
     <string name="home_empty_subtitle">اختر مجلد الألعاب الخاص بك لإنشاء مكتبتك.</string>
+    <string name="home_folder_lost_title">لا يمكن الوصول إلى مجلد الألعاب</string>
+    <string name="home_folder_lost_body">يتعذر على EmuCoreD فتح «%1$s»، لذلك أُخفيت ألعابه. اختر المجلد مرة أخرى. إذا كان على بطاقة ذاكرة أو وحدة USB، فقم بتوصيلها.</string>
+    <string name="home_folder_lost_choose">اختيار مرة أخرى</string>
+    <string name="home_folder_lost_remove">إزالة من القائمة</string>
     <string name="home_refresh">تحديث</string>
     <string name="home_view_list">عرض كقائمة</string>
     <string name="home_view_grid">عرض كشبكة</string>

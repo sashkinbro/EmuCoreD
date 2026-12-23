@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">Nessun gioco trovato</string>
     <string name="home_empty_subtitle">Seleziona la cartella dei giochi per creare la tua libreria.</string>
+    <string name="home_folder_lost_title">Nessun accesso alla cartella dei giochi</string>
+    <string name="home_folder_lost_body">EmuCoreD non può aprire «%1$s», quindi i suoi giochi sono nascosti. Scegli di nuovo la cartella. Se si trova su una scheda di memoria o un\'unità USB, collegala.</string>
+    <string name="home_folder_lost_choose">Scegli di nuovo</string>
+    <string name="home_folder_lost_remove">Rimuovi dall\'elenco</string>
     <string name="home_refresh">Aggiorna</string>
     <string name="home_view_list">Mostra come elenco</string>
     <string name="home_view_grid">Mostra come griglia</string>

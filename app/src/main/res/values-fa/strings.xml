@@ -17,6 +17,10 @@
     <!-- Home Screen -->
     <string name="home_empty_title">هیچ بازی پیدا نشد</string>
     <string name="home_empty_subtitle">پوشه بازی‌های خود را برای ساخت کتابخانه انتخاب کنید.</string>
+    <string name="home_folder_lost_title">دسترسی به پوشه بازی‌ها ممکن نیست</string>
+    <string name="home_folder_lost_body">EmuCoreD نمی‌تواند «%1$s» را باز کند، بنابراین بازی‌های آن پنهان شده‌اند. پوشه را دوباره انتخاب کنید. اگر روی کارت حافظه یا درایو USB است، آن را وصل کنید.</string>
+    <string name="home_folder_lost_choose">انتخاب دوباره</string>
+    <string name="home_folder_lost_remove">حذف از فهرست</string>
     <string name="home_refresh">تازه‌سازی</string>
     <string name="home_view_list">نمایش به صورت لیست</string>
     <string name="home_view_grid">نمایش به صورت شبکه</string>

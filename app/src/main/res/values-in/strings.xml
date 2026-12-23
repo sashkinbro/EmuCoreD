@@ -17,6 +17,10 @@
     <!-- Home Screen -->
     <string name="home_empty_title">Tidak ada game ditemukan</string>
     <string name="home_empty_subtitle">Pilih folder game Anda untuk membangun pustaka.</string>
+    <string name="home_folder_lost_title">Tidak ada akses ke folder game</string>
+    <string name="home_folder_lost_body">EmuCoreD tidak dapat membuka “%1$s”, jadi game di dalamnya disembunyikan. Pilih folder itu lagi. Jika berada di kartu memori atau drive USB, sambungkan.</string>
+    <string name="home_folder_lost_choose">Pilih lagi</string>
+    <string name="home_folder_lost_remove">Hapus dari daftar</string>
     <string name="home_refresh">Segarkan</string>
     <string name="home_view_list">Tampilkan sebagai daftar</string>
     <string name="home_view_grid">Tampilkan sebagai kisi</string>

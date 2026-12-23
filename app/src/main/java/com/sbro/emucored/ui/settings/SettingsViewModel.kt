@@ -1234,7 +1234,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setGamePath(uri: Uri) {
         val application = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
-            StorageAccess.takePersistableReadPermission(application, uri)
+            StorageAccess.takeGameFolderPermission(application, uri)
             val rawPath = uri.toString()
             preferences.addGamePath(rawPath)
         }

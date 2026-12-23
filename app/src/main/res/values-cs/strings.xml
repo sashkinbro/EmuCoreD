@@ -17,6 +17,10 @@
     <!-- Home Screen -->
     <string name="home_empty_title">Nebyly nalezeny žádné hry</string>
     <string name="home_empty_subtitle">Přidejte složky s hrami a vytvořte si knihovnu.</string>
+    <string name="home_folder_lost_title">Žádný přístup ke složce s hrami</string>
+    <string name="home_folder_lost_body">EmuCoreD nemůže otevřít „%1$s“, proto jsou její hry skryté. Vyberte složku znovu. Pokud je na paměťové kartě nebo USB disku, připojte jej.</string>
+    <string name="home_folder_lost_choose">Vybrat znovu</string>
+    <string name="home_folder_lost_remove">Odebrat ze seznamu</string>
     <string name="home_refresh">Obnovit</string>
     <string name="home_view_list">Zobrazit jako seznam</string>
     <string name="home_view_grid">Zobrazit jako mřížku</string>

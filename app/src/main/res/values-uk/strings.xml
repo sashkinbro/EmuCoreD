@@ -16,6 +16,10 @@
 
     <string name="home_empty_title">Ігор не знайдено</string>
     <string name="home_empty_subtitle">Виберіть папку з іграми, щоб створити свою бібліотеку.</string>
+    <string name="home_folder_lost_title">Немає доступу до папки з іграми</string>
+    <string name="home_folder_lost_body">EmuCoreD не може відкрити «%1$s», тому її ігри приховано. Виберіть папку знову. Якщо вона на карті пам\'яті чи USB-накопичувачі, під\'єднайте його.</string>
+    <string name="home_folder_lost_choose">Вибрати знову</string>
+    <string name="home_folder_lost_remove">Прибрати зі списку</string>
     <string name="home_refresh">Оновити</string>
     <string name="home_view_list">Показати списком</string>
     <string name="home_view_grid">Показати сіткою</string>

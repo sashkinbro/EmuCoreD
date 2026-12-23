@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">Игры не найдены</string>
     <string name="home_empty_subtitle">Выберите папку с играми, чтобы создать свою библиотеку.</string>
+    <string name="home_folder_lost_title">Нет доступа к папке с играми</string>
+    <string name="home_folder_lost_body">EmuCoreD не может открыть «%1$s», поэтому её игры скрыты. Выберите папку снова. Если она на карте памяти или USB-накопителе, подключите его.</string>
+    <string name="home_folder_lost_choose">Выбрать снова</string>
+    <string name="home_folder_lost_remove">Убрать из списка</string>
     <string name="home_refresh">Обновить</string>
     <string name="home_view_list">Показать списком</string>
     <string name="home_view_grid">Показать сеткой</string>

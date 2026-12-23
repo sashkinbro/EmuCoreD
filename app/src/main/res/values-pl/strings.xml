@@ -17,6 +17,10 @@
     <!-- Home Screen -->
     <string name="home_empty_title">Nie znaleziono gier</string>
     <string name="home_empty_subtitle">Dodaj foldery z grami, aby zbudować swoją bibliotekę.</string>
+    <string name="home_folder_lost_title">Brak dostępu do folderu z grami</string>
+    <string name="home_folder_lost_body">EmuCoreD nie może otworzyć „%1$s”, dlatego gry z niego są ukryte. Wybierz folder ponownie. Jeśli jest na karcie pamięci lub dysku USB, podłącz ten nośnik.</string>
+    <string name="home_folder_lost_choose">Wybierz ponownie</string>
+    <string name="home_folder_lost_remove">Usuń z listy</string>
     <string name="home_refresh">Odśwież</string>
     <string name="home_view_list">Pokaż jako listę</string>
     <string name="home_view_grid">Pokaż jako siatkę</string>

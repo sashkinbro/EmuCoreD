@@ -15,6 +15,10 @@
 
     <string name="home_empty_title">Nenhum jogo encontrado</string>
     <string name="home_empty_subtitle">Selecione a pasta de jogos para criar sua biblioteca.</string>
+    <string name="home_folder_lost_title">Sem acesso à pasta de jogos</string>
+    <string name="home_folder_lost_body">O EmuCoreD não consegue abrir “%1$s”, por isso os jogos dela estão ocultos. Escolha a pasta novamente. Se ela estiver num cartão de memória ou unidade USB, conecte-o.</string>
+    <string name="home_folder_lost_choose">Escolher novamente</string>
+    <string name="home_folder_lost_remove">Remover da lista</string>
     <string name="home_refresh">Atualizar</string>
     <string name="home_view_list">Mostrar como lista</string>
     <string name="home_view_grid">Mostrar como grade</string>

@@ -147,6 +147,11 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         private const val AUTO_REFRESH_INTERVAL_MS = 15 * 60 * 1000L
     }
 
+    /** Folders the user added that the app can no longer open: access was taken away or the card is out. */
+    private val _lostGameFolders = MutableStateFlow<List<String>>(emptyList())
+    val lostGameFolders: StateFlow<List<String>> = _lostGameFolders.asStateFlow()
+    private val gameFolderRecheck = MutableStateFlow(0)
+
     private val repository = GameRepository()
     private val libraryCacheRepository = GameLibraryCacheRepository(application)
     private val customGameCoverRepository = CustomGameCoverRepository(application)
@@ -292,9 +297,11 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
             }
         }
         viewModelScope.launch {
-            preferences.gamePaths.distinctUntilChanged().collect { paths ->
-                val context = getApplication<Application>()
-                val effectivePaths = filterAccessibleGamePaths(context, paths)
+            // Choosing a lost folder again does not change its path, so the check has its own trigger.
+            combine(preferences.gamePaths.distinctUntilChanged(), gameFolderRecheck) { paths, _ -> paths }.collect { paths ->
+                val folders = checkGameFolders(paths, STARTUP_PATH_CHECK_ATTEMPTS)
+                _lostGameFolders.value = folders.lost
+                val effectivePaths = folders.open
                 val libraryKey = libraryKey(effectivePaths)
                 if (currentLibraryRoot != libraryKey) {
                     allGames = emptyList()
@@ -433,18 +440,26 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
     fun onFolderSelected(uri: Uri) {
         val context = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
-            StorageAccess.takePersistableReadPermission(context, uri)
-            val rawPath = uri.toString()
-            preferences.addGamePath(rawPath)
+            StorageAccess.takeGameFolderPermission(context, uri)
+            preferences.addGamePath(uri.toString())
+            recheckGameFolders()
         }
     }
 
-    private fun showStoragePermissionError(application: Application) {
-        android.widget.Toast.makeText(
-            application,
-            com.sbro.emucored.R.string.error_storage_permission_not_persisted,
-            android.widget.Toast.LENGTH_LONG
-        ).show()
+    /** Coming back to the library: a card may have been inserted or access may have changed meanwhile. */
+    fun recheckGameFolders() {
+        viewModelScope.launch {
+            if (!libraryInitialized) return@launch
+            val folders = checkGameFolders(preferences.gamePaths.first(), attempts = 1)
+            if (folders.differsFrom(currentLibraryPaths)) gameFolderRecheck.update { it + 1 }
+        }
+    }
+
+    fun removeLostGameFolder(path: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            preferences.removeGamePath(path)
+            StorageAccess.releasePersistedPermission(getApplication(), path)
+        }
     }
 
     fun refreshGames() {
@@ -452,7 +467,12 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
             if (_uiState.value.isLoading || _uiState.value.isRefreshing) return@launch
             val paths = preferences.gamePaths.first()
             if (paths.isEmpty()) return@launch
-            requestLibraryScan(paths, showRefreshIndicator = true)
+            val folders = checkGameFolders(paths, attempts = 1)
+            if (folders.differsFrom(currentLibraryPaths)) {
+                gameFolderRecheck.update { it + 1 }
+            } else {
+                requestLibraryScan(folders.open, showRefreshIndicator = true)
+            }
         }
     }
 
@@ -994,28 +1014,20 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
      * storage finishes mounting at boot. Retry before treating a folder as
      * missing so Home does not ask for a folder that is already configured.
      */
-    private suspend fun filterAccessibleGamePaths(
-        context: Application,
-        paths: List<String>
-    ): List<String> {
-        if (paths.isEmpty()) return paths
-        return buildList {
-            for (path in paths) {
-                if (isGameFolderAccessibleWithRetry(context, path)) add(path)
-            }
-        }
-    }
+    private suspend fun checkGameFolders(paths: List<String>, attempts: Int): GameFolderCheck =
+        GameFolderCheck.of(paths) { isGameFolderAccessibleWithRetry(getApplication(), it, attempts) }
 
     private suspend fun isGameFolderAccessibleWithRetry(
         context: Application,
-        path: String
+        path: String,
+        attempts: Int
     ): Boolean {
-        repeat(STARTUP_PATH_CHECK_ATTEMPTS) { attempt ->
+        repeat(attempts) { attempt ->
             val accessible = withContext(Dispatchers.IO) {
                 SetupValidator.isGameFolderAccessible(context, path)
             }
             if (accessible) return true
-            if (attempt < STARTUP_PATH_CHECK_ATTEMPTS - 1) {
+            if (attempt < attempts - 1) {
                 delay(STARTUP_PATH_CHECK_DELAY_MS shl attempt)
             }
         }
