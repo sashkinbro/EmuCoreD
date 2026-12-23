@@ -182,6 +182,9 @@ void AddMotionDevice(int player) {
   g_controller_interface.AddDevice(std::make_shared<MotionDevice>(player));
 }
 
+// Measured in Super Mario Galaxy 2 and Resident Evil 4.
+constexpr double POINTER_YAW_DEGREES = 19.;
+
 void MapMotionDevice(int player) {
   auto& pad = *Pad::GetConfig()->GetController(player);
   MapMotion(pad, *Pad::GetGroup(player, PadGroup::Rumble), player, {"Motor"});
@@ -195,6 +198,11 @@ void MapMotionDevice(int player) {
   for (auto& setting : Wiimote::GetWiimoteGroup(player, WiimoteGroup::Options)->numeric_settings)
     if (std::string_view(setting->GetININame()) == WiimoteEmu::Wiimote::SIDEWAYS_OPTION)
       static_cast<ControllerEmu::NumericSetting<bool>*>(setting.get())->SetValue(runtime.sideways);
+  // Dolphin's 25 degrees suit a mouse that must reach every edge. A finger points at a place in the
+  // picture, and games put the pointer about a third further from the middle than it is.
+  for (auto& setting : Wiimote::GetWiimoteGroup(player, WiimoteGroup::Point)->numeric_settings)
+    if (std::string_view(setting->GetININame()) == "Total Yaw")
+      static_cast<ControllerEmu::NumericSetting<double>*>(setting.get())->SetValue(POINTER_YAW_DEGREES);
 }
 
 void Post(std::function<void()> work) {
@@ -567,14 +575,6 @@ void ApplySurface() {
   g_presenter->ResizeSurface();
   if (next_window && !user_paused && Core::GetState(system) == Core::State::Paused)
     Core::SetState(system, Core::State::Running);
-  {
-    std::lock_guard lock(runtime.mutex);
-    prev_window = runtime.presented_surface;
-    runtime.presented_surface = next_window;
-    if (seq > runtime.applied_surface_seq) {
-      runtime.applied_surface_seq = seq;
-    }
-  }
   // Behind the open menu the game stands still: a new window needs its last picture again. The job
   // reaches the graphics thread, which is the CPU thread itself when the core runs on one.
   if (next_window && user_paused)
@@ -583,6 +583,14 @@ void ApplySurface() {
         if (g_presenter) g_presenter->Present();
       });
     });
+  {
+    std::lock_guard lock(runtime.mutex);
+    prev_window = runtime.presented_surface;
+    runtime.presented_surface = next_window;
+    if (seq > runtime.applied_surface_seq) {
+      runtime.applied_surface_seq = seq;
+    }
+  }
   if (prev_window) ANativeWindow_release(prev_window);
   runtime.changed.notify_all();
 }
