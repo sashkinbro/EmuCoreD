@@ -60,6 +60,31 @@ emucored_replace_checked(vk_commands "  m_present_semaphores.reserve(swapchain_i
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDCommandBufferManager.cpp" "${vk_commands}")
 emucored_use_source(videovulkan "${vk_commands_path}" "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDCommandBufferManager.cpp")
 
+# The GPU thread saw that new commands had arrived before it could see the commands themselves: ARM may
+# reorder the two reads. It then decoded what the queue held a lap earlier and stopped for good, so the
+# game froze on its next "drawing done" wait (Mario Party 7 on the board). Acquire pairs with the CPU
+# thread's fetch_add and keeps the reads in order.
+set(fifo_path "${CMAKE_SOURCE_DIR}/Source/Core/VideoCommon/Fifo.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${fifo_path}")
+file(READ "${fifo_path}" fifo_source)
+emucored_replace_checked(fifo_source
+  "fifo.bFF_GPReadEnable.load(std::memory_order_relaxed) &&\n                 fifo.CPReadWriteDistance.load(std::memory_order_relaxed) &&\n                 !AtBreakpoint(m_system))"
+  "fifo.bFF_GPReadEnable.load(std::memory_order_acquire) &&\n                 fifo.CPReadWriteDistance.load(std::memory_order_acquire) &&\n                 !AtBreakpoint(m_system))")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDFifo.cpp" "${fifo_source}")
+emucored_use_source(videocommon "${fifo_path}" "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDFifo.cpp")
+# Games that fill a separate buffer hand it over through the registers instead, so those writes release.
+set(cp_path "${CMAKE_SOURCE_DIR}/Source/Core/VideoCommon/CommandProcessor.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${cp_path}")
+file(READ "${cp_path}" cp_source)
+emucored_replace_checked(cp_source
+  "(static_cast<u32>(highbits) << 16),\n            std::memory_order_relaxed);"
+  "(static_cast<u32>(highbits) << 16),\n            std::memory_order_release);")
+emucored_replace_checked(cp_source
+  "m_fifo.bFF_GPReadEnable.store(m_cp_ctrl_reg.GPReadEnable, std::memory_order_relaxed);"
+  "m_fifo.bFF_GPReadEnable.store(m_cp_ctrl_reg.GPReadEnable, std::memory_order_release);")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDCommandProcessor.cpp" "${cp_source}")
+emucored_use_source(videocommon "${cp_path}" "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDCommandProcessor.cpp")
+
 add_library(emucored_dolphin SHARED "${BRIDGE_DIR}/DolphinRuntime.cpp"
   "${BRIDGE_DIR}/../../core-common/android_adpf.cpp")
 target_compile_features(emucored_dolphin PRIVATE cxx_std_23)
