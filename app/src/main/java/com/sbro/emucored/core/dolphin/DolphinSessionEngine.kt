@@ -353,6 +353,7 @@ class DolphinSessionEngine : CoreSessionEngine {
             EngineButton.UP -> 25; EngineButton.DOWN -> 26; EngineButton.LEFT -> 27; EngineButton.RIGHT -> 28
             EngineButton.C, EngineButton.L -> 31; EngineButton.Z, EngineButton.R, EngineButton.L2 -> 32
             EngineButton.R2 -> SHAKE
+            EngineButton.L3, EngineButton.R3, EngineButton.MIC -> -1
         }
     }
 }

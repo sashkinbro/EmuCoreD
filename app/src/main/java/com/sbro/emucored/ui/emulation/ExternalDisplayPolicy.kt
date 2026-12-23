@@ -5,6 +5,9 @@ package com.sbro.emucored.ui.emulation
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.GamePlatform
 
+/** Consoles with a second screen of their own, which gets a window or a display. */
+internal val TWO_SCREEN_PLATFORMS = setOf(GamePlatform.N3DS, GamePlatform.NDS, GamePlatform.WIIU)
+
 internal data class DisplayDescriptor(
     val displayId: Int,
     val isValid: Boolean,
@@ -46,7 +49,7 @@ internal fun resolveExternalDisplayActive(
     platform: GamePlatform,
     externalDisplayMode: Int,
     hasSecondaryDisplay: Boolean
-): Boolean = platform in setOf(GamePlatform.N3DS, GamePlatform.NDS) &&
+): Boolean = platform in TWO_SCREEN_PLATFORMS &&
     externalDisplayMode == AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO &&
     hasSecondaryDisplay
 
@@ -58,7 +61,7 @@ internal fun resolveCompanionDisplayActive(
     platform: GamePlatform,
     companionDisplayMode: Int,
     hasSecondaryDisplay: Boolean
-): Boolean = platform !in setOf(GamePlatform.N3DS, GamePlatform.NDS) &&
+): Boolean = platform !in TWO_SCREEN_PLATFORMS &&
     AppPreferences.normalizeCompanionDisplayMode(companionDisplayMode) !=
     AppPreferences.COMPANION_DISPLAY_MODE_OFF &&
     hasSecondaryDisplay

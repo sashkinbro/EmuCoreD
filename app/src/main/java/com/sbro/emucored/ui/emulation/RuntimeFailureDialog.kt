@@ -16,9 +16,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sbro.emucored.R
 import com.sbro.emucored.core.RuntimeFailure
+import com.sbro.emucored.ui.settings.rememberWiiUKeysPicker
 
 @Composable
-internal fun RuntimeFailureDialog(failure: RuntimeFailure, onExit: () -> Unit) {
+internal fun RuntimeFailureDialog(failure: RuntimeFailure, onExit: () -> Unit, onRetry: (() -> Unit)? = null) {
+    val addKeys = rememberWiiUKeysPicker { onRetry?.invoke() }
     AlertDialog(
         // A failed native device cannot resume by dismissing a dialog. Exit
         // uses the normal owned-session shutdown; it does not auto-save a fault.
@@ -29,7 +31,8 @@ internal fun RuntimeFailureDialog(failure: RuntimeFailure, onExit: () -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(
-                    if (failure.atLaunch) R.string.emulation_launch_failure_description
+                    runtimeFailureHint(failure.detail)
+                        ?: if (failure.atLaunch) R.string.emulation_launch_failure_description
                     else R.string.emulation_runtime_failure_description
                 ))
                 SelectionContainer {
@@ -37,6 +40,9 @@ internal fun RuntimeFailureDialog(failure: RuntimeFailure, onExit: () -> Unit) {
                 }
             }
         },
+        dismissButton = if (failure.detail == "wiiu_missing_disc_key" && onRetry != null) {
+            { TextButton(onClick = addKeys) { Text(stringResource(R.string.wiiu_keys_add)) } }
+        } else null,
         confirmButton = {
             TextButton(onClick = onExit, modifier = Modifier.testTag("runtime-failure-exit")) {
                 Text(stringResource(R.string.emulation_exit))

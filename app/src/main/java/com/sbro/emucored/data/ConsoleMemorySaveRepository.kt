@@ -45,7 +45,8 @@ object ConsoleMemorySaveRepository {
         val consolesDir = File(filesDir, "consoles")
         val excludedPrefixes = listOf(
             File(consolesDir, "states").canonicalPath,
-            File(consolesDir, "dolphin").canonicalPath
+            File(consolesDir, "dolphin").canonicalPath,
+            File(consolesDir, "wiiu").canonicalPath
         )
         if (consolesDir.isDirectory) {
             consolesDir.walkTopDown()
@@ -160,6 +161,22 @@ object ConsoleMemorySaveRepository {
                 }
         }
 
+        // 6. Wii U saves: mlc01/usr/save/00050000/<title>/user/<account>/, named by the games themselves
+        val wiiUDir = File(filesDir, "consoles/wiiu/mlc01/usr/save/00050000")
+        for (title in wiiUDir.listFiles { file -> file.isDirectory }.orEmpty()) {
+            File(title, "user").walkTopDown().filter { it.isFile && it.length() > 0L }.forEach { file ->
+                items += ConsoleMemorySaveItem(
+                    id = file.absolutePath,
+                    filePath = file.absolutePath,
+                    title = "Wii U ${title.name.uppercase(Locale.ROOT)} (${file.name})",
+                    consoleId = "wiiu",
+                    consoleShort = "Wii U",
+                    sizeBytes = file.length(),
+                    lastModified = file.lastModified()
+                )
+            }
+        }
+
         return items
             .distinctBy { it.filePath }
             .sortedByDescending { it.lastModified }
@@ -201,6 +218,7 @@ object ConsoleMemorySaveRepository {
             "/gb/" in norm -> "gb" to "GB"
             "/nds/" in norm || "/ds/" in norm -> "nds" to "DS"
             "/gamecube/" in norm || "/gc/" in norm -> "gamecube" to "GC"
+            "/wiiu/" in norm -> "wiiu" to "Wii U"
             "/wii/" in norm -> "wii" to "WII"
             "/3ds/" in norm -> "3ds" to "3DS"
             else -> "nintendo" to "SAV"

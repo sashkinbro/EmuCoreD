@@ -54,7 +54,7 @@ class ContentLibraryRepository(context: Context) {
                         probe(it.path)
                     }
                 }
-            } else if(game.platform==GamePlatform.N3DS) CheatGameIdentity(game.platform,titleId=serial)
+            } else if(game.platform==GamePlatform.N3DS || game.platform==GamePlatform.WIIU) CheatGameIdentity(game.platform,titleId=serial)
             else {
                 val local=game.path.removePrefix("!").removePrefix("file://")
                 val input=if(game.path.startsWith("content://"))appContext.contentResolver.openInputStream(Uri.parse(game.path))
@@ -83,6 +83,7 @@ internal fun String.normalizeNintendoGameSerial(platform:GamePlatform): String? 
     val compact = trim().uppercase(Locale.US).replace(Regex("[-_ ]"), "")
     return when(platform) {
         GamePlatform.N3DS -> compact.takeIf{it.matches(Regex("[0-9A-F]{16}|(?:CTR|KTR)[PN]?[A-Z0-9]{4}"))}
+        GamePlatform.WIIU -> compact.takeIf{it.matches(Regex("[0-9A-F]{16}"))}
         GamePlatform.NDS -> compact.takeIf{it.matches(Regex("(?:(?:NTR|TWL)P?)?[A-Z0-9]{4}"))}?.takeLast(4)
         GamePlatform.GAMECUBE,GamePlatform.WII -> compact.takeIf{it.matches(Regex("[A-Z0-9]{6}|[0-9A-F]{16}"))}
         else -> compact.takeIf{it.matches(Regex("[A-Z0-9]{4}"))}

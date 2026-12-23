@@ -95,6 +95,7 @@ fun SupportedFormatsScreen(
                     ConsolePlatform.N3DS -> R.string.formats_3ds_body
                     ConsolePlatform.NDS -> R.string.formats_ds_body
                     ConsolePlatform.NES -> R.string.formats_fds_body
+                    ConsolePlatform.WIIU -> R.string.formats_wiiu_body
                     else -> R.string.formats_images_body
                 }
                 FormatGroupCard(

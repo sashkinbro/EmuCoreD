@@ -13,6 +13,7 @@ import android.os.Process
 import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
+import com.sbro.emucored.core.platform.session.PAD_ALL_RELEASED
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicIntegerArray
@@ -136,8 +137,8 @@ internal object CoreRuntime {
         return completed.await(5, TimeUnit.SECONDS)
     }
 
-    private val desiredPadButtons = AtomicIntegerArray(IntArray(4) { 0xFFFF })
-    private val appliedPadButtons = AtomicIntegerArray(IntArray(4) { 0xFFFF })
+    private val desiredPadButtons = AtomicIntegerArray(IntArray(4) { PAD_ALL_RELEASED })
+    private val appliedPadButtons = AtomicIntegerArray(IntArray(4) { PAD_ALL_RELEASED })
     // Four axes of 16 bits each: left x, left y, right x, right y.
     private val desiredPadAnalog = AtomicLongArray(4)
     private val appliedPadAnalog = AtomicLongArray(4)
@@ -519,7 +520,7 @@ internal object CoreRuntime {
 
     fun setPadButtons(port: Int, buttons: Int) {
         if (port !in 0..3) return
-        desiredPadButtons.set(port, buttons and 0xFFFF)
+        desiredPadButtons.set(port, buttons and PAD_ALL_RELEASED)
         if (AdditionalConsoleSession.isActive) { AdditionalConsoleSession.setPadButtons(port, buttons); return }
         if (port == 0) flushPadButtons(port)
     }
@@ -575,6 +576,19 @@ internal object CoreRuntime {
         }
         if (!running) return
         val _ = runCatching { EmuCoreNative.onTouchEvent(0f, 0f, false) }
+    }
+
+    /** A finger on the second screen's own window. True if the core took it. */
+    fun onSecondaryTouch(x: Float, y: Float, pressed: Boolean): Boolean {
+        if (AdditionalConsoleSession.isActive) return AdditionalConsoleSession.session?.setSecondaryTouch(x, y, pressed) == true
+        if (!EmuCoreNative.isLoaded) return false
+        return runCatching { EmuCoreNative.onSecondaryTouchEvent(x, y, pressed) }.getOrDefault(false)
+    }
+
+    fun onSecondaryTouchMoved(x: Float, y: Float) {
+        if (AdditionalConsoleSession.isActive) { AdditionalConsoleSession.session?.setSecondaryTouch(x, y, true); return }
+        if (!EmuCoreNative.isLoaded) return
+        val _ = runCatching { EmuCoreNative.onSecondaryTouchMoved(x, y) }
     }
 
     internal fun replayAdditionalInput() {
@@ -642,8 +656,8 @@ internal object CoreRuntime {
 
     private fun resetPadState() {
         for (port in 0..3) {
-            desiredPadButtons.set(port, 0xFFFF)
-            appliedPadButtons.set(port, 0xFFFF)
+            desiredPadButtons.set(port, PAD_ALL_RELEASED)
+            appliedPadButtons.set(port, PAD_ALL_RELEASED)
             desiredPadAnalog.set(port, 0L)
             appliedPadAnalog.set(port, 0L)
         }

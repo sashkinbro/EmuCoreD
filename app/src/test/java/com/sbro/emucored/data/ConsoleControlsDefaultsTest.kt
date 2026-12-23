@@ -120,7 +120,7 @@ class ConsoleControlsDefaultsTest {
         val stored = ConsoleControlsScope.all.associate { scope ->
             scope.key to ConsoleControlsProfile(ConsoleControlsDefaults.layout(scope), combo)
         }
-        assertEquals(13, stored.size)
+        assertEquals(14, stored.size)
         assertEquals(stored, ConsoleControlsProfiles.decode(ConsoleControlsProfiles.encode(stored)))
         assertTrue(ConsoleControlsProfiles.decode("not json").isEmpty())
     }

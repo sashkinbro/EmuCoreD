@@ -301,10 +301,10 @@ class N3dsCatalogRepository(private val context: Context) {
             val candidates = ArrayList<FuzzyCandidate>(2400)
             db.rawQuery("""
                 SELECT igdb_id, normalized_name, platform FROM games
-                UNION ALL
-                SELECT games.igdb_id, games.normalized_name, 'N64'
-                FROM games JOIN n64_games ON n64_games.igdb_id = games.igdb_id
-                WHERE games.platform != 'N64'
+                ${sharedPlatformTables.entries.joinToString("\n") { (platform, table) ->
+                    "UNION ALL SELECT games.igdb_id, games.normalized_name, '$platform' FROM games " +
+                        "JOIN $table ON $table.igdb_id = games.igdb_id WHERE games.platform != '$platform'"
+                }}
             """.trimIndent(), null).use { cursor ->
                 while (cursor.moveToNext()) {
                     candidates += FuzzyCandidate(cursor.getLong(0), catalogMatchTokens(cursor.getString(1).orEmpty()), cursor.getString(2).orEmpty())
@@ -519,9 +519,8 @@ class N3dsCatalogRepository(private val context: Context) {
             args += it.toString()
         }
         if (!platform.isNullOrBlank()) {
-            where += if (platform == "N64")
-                "(platform = ? OR igdb_id IN (SELECT igdb_id FROM n64_games))"
-            else "platform = ?"
+            where += sharedPlatformTables[platform]
+                ?.let { "(platform = ? OR igdb_id IN (SELECT igdb_id FROM $it))" } ?: "platform = ?"
             args += platform
         }
 
@@ -529,7 +528,7 @@ class N3dsCatalogRepository(private val context: Context) {
         val limitClause = if (includeOffset) "LIMIT ? OFFSET ?" else "LIMIT ?"
         return """
             SELECT igdb_id, name, normalized_name, year, rating, summary, storyline, cover_url, hero_url,
-                ${if (platform == "N64") "'N64'" else "platform"} AS platform
+                ${platform?.takeIf { it in sharedPlatformTables }?.let { "'$it'" } ?: "platform"} AS platform
             FROM games
             $whereClause
             ORDER BY $defaultSortOrder
@@ -806,6 +805,9 @@ private fun android.database.Cursor.getDoubleOrNull(index: Int): Double? {
     return if (isNull(index)) null else getDouble(index)
 }
 
+/** A catalog row names one console; these list the games that are also on another one. */
+private val sharedPlatformTables = mapOf("N64" to "n64_games", "WIIU" to "wiiu_games")
+
 /** Existing single-platform catalog labels; DSi belongs to the DS product family. */
 internal fun catalogPlatformCodes(platform: GamePlatform?): Set<String>? = when (platform) {
     null -> null
@@ -815,8 +817,8 @@ internal fun catalogPlatformCodes(platform: GamePlatform?): Set<String>? = when 
 }
 
 private fun catalogPlatformClause(platform: GamePlatform?): String {
-    if (platform == GamePlatform.N64) {
-        return " AND (platform = 'N64' OR igdb_id IN (SELECT igdb_id FROM n64_games))"
+    sharedPlatformTables[platform?.name]?.let { table ->
+        return " AND (platform = '${platform?.name}' OR igdb_id IN (SELECT igdb_id FROM $table))"
     }
     return catalogPlatformCodes(platform)
         ?.joinToString(prefix = " AND platform IN (", postfix = ")") { "'$it'" }.orEmpty()

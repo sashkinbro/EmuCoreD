@@ -18,6 +18,8 @@ object ConsoleGameFormats {
         ConsolePlatform.N64 -> Profile(setOf("n64", "z64", "v64"))
         ConsolePlatform.GAMECUBE -> Profile(setOf("gcm", "iso", "rvz", "wia", "gcz", "ciso", "tgc"), setOf("dol", "elf"))
         ConsolePlatform.WII -> Profile(setOf("iso", "rvz", "wia", "gcz", "ciso", "wbfs", "wad"), setOf("dol", "elf"))
+        // A game that is a folder is found by the program in its "code" folder.
+        ConsolePlatform.WIIU -> Profile(setOf("wua", "wud", "wux", "wuhb"), setOf("rpx"))
         ConsolePlatform.GBA -> Profile(setOf("gba", "agb"))
         ConsolePlatform.GB -> Profile(setOf("gb", "sgb"))
         ConsolePlatform.GBC -> Profile(setOf("gbc", "cgb"))

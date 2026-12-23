@@ -99,6 +99,34 @@ object CoreOptionSchema {
             option("wii_motion", SettingsCategory.Controls, "shake", "off", "shake", "tilt"),
             toggle("wii_speaker", SettingsCategory.Audio, restart = true)
         )
+        // The same table as in WiiUOptions.kt of the core module; a test compares both.
+        ConsolePlatform.WIIU -> listOf(
+            option("resolution", SettingsCategory.Graphics, "1", "0.5", "0.75", "1", "1.5", "2", "3", "4", restart = true),
+            option("aspect_ratio", SettingsCategory.Graphics, "auto", "auto", "stretch"),
+            option("main_screen", SettingsCategory.Graphics, "tv", "tv", "gamepad"),
+            option("upscale_filter", SettingsCategory.Graphics, "bicubic", "linear", "bicubic", "hermite", "nearest", "fsr", "sgsr", "sgsr_edge"),
+            CoreOptionDefinition("upscale_sharpness", SettingsCategory.Graphics, "100", (0..100 step 10).map(Int::toString)),
+            option("downscale_filter", SettingsCategory.Graphics, "linear", "linear", "bicubic", "hermite", "nearest"),
+            toggle("vsync", SettingsCategory.Graphics, false),
+            toggle("async_shaders", SettingsCategory.Graphics),
+            toggle("accurate_barriers", SettingsCategory.Graphics),
+            option("gpu_sync", SettingsCategory.Graphics, "auto", "auto", "full", "fast", restart = true),
+            option("accurate_shader_math", SettingsCategory.Graphics, "auto", "auto", "true", "false", restart = true),
+            toggle("turnip_sysmem", SettingsCategory.Graphics, restart = true),
+            option("cpu_backend", SettingsCategory.Emulation, "auto", "auto", "multicore", "singlecore", "interpreter", restart = true),
+            option("thread_quantum", SettingsCategory.Emulation, "auto", "auto", "20000", "45000", "60000", "80000", "100000", restart = true),
+            toggle("power_saving", SettingsCategory.Emulation, false),
+            option("language", SettingsCategory.Emulation, "english", "english", "japanese", "french", "german", "italian", "spanish",
+                "chinese", "korean", "dutch", "portuguese", "russian", "taiwanese", restart = true),
+            toggle("boot_sound", SettingsCategory.Audio, false, restart = true),
+            audio,
+            CoreOptionDefinition("volume", SettingsCategory.Audio, "100", (0..100).map(Int::toString)),
+            CoreOptionDefinition("gamepad_volume", SettingsCategory.Audio, "50", (0..100).map(Int::toString)),
+            option("audio_latency", SettingsCategory.Audio, "24", "12", "24", "36", "48", "72", "96"),
+            option("controller", SettingsCategory.Controls, "gamepad", "gamepad", "pro"),
+            toggle("motion", SettingsCategory.Controls),
+            toggle("rumble", SettingsCategory.Controls)
+        )
         ConsolePlatform.GBA -> frame + runAhead + listOf(
             CoreOptionDefinition("frameskip", SettingsCategory.Emulation, "0", (0..10).map(Int::toString)),
             CoreOptionDefinition("volume", SettingsCategory.Audio, "100", (0..100).map(Int::toString)),

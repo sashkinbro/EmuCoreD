@@ -25,7 +25,9 @@ sealed interface EngineStartResult {
 
 enum class EngineButton {
     A, B, X, Y, START, SELECT, L, R, L2, R2,
-    UP, DOWN, LEFT, RIGHT, Z, C, HOME, PLUS, MINUS, ONE, TWO
+    UP, DOWN, LEFT, RIGHT, Z, C, HOME, PLUS, MINUS, ONE, TWO,
+    /** The two sticks pressed in, and blowing into the microphone (Wii U GamePad). */
+    L3, R3, MIC
 }
 
 /**
@@ -43,11 +45,15 @@ interface CoreSessionEngine {
     fun requestStop()
     suspend fun stop()
     fun attachSurface(surface: Surface?, width: Int, height: Int)
+    /** The other screen of a console with two, in a window of its own that may come and go during play. */
+    fun attachSecondarySurface(surface: Surface?, width: Int, height: Int) = Unit
     fun setButton(player: Int, button: EngineButton, pressed: Boolean)
     fun setAnalog(player: Int, x: Float, y: Float, secondary: Boolean = false): Boolean = false
     /** How far an analog L2/R2 is pulled, 0..1; the press itself still comes through [setButton], after this. */
     fun setTrigger(player: Int, right: Boolean, pull: Float) = Unit
     fun setTouch(x: Int, y: Int, pressed: Boolean): Boolean = false
+    /** A touch on the secondary surface, in its pixels. */
+    fun setSecondaryTouch(x: Float, y: Float, pressed: Boolean): Boolean = false
     fun setSpeed(multiplier: Float): Boolean
     /** While held, the game goes back, if its core can and the `rewind` option is on. */
     fun setRewinding(held: Boolean) = Unit

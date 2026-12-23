@@ -14,6 +14,7 @@ enum class GamePlatform {
     N64,
     GAMECUBE,
     WII,
+    WIIU,
     GBA,
     GB,
     GBC,

@@ -646,7 +646,8 @@ fun PerGameSettingsManagerScreen(
                                 if (game.platform.console in setOf(ConsolePlatform.GAMECUBE, ConsolePlatform.WII))
                                     com.sbro.emucored.core.platform.CoreOptionSchema.resolve(game.platform.console,
                                         coreOptionPreferences.globalOptions(game.platform.console), draft.coreOptions)["graphics_backend"] == "vulkan"
-                                else draft.renderer == com.sbro.emucored.core.RendererDefaults.VULKAN,
+                                else game.platform.console == ConsolePlatform.WIIU ||
+                                    draft.renderer == com.sbro.emucored.core.RendererDefaults.VULKAN,
                                 customDriversSupported
                             )) {
                             {

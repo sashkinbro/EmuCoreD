@@ -36,7 +36,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.sbro.emucored.core.EmuCoreNative
+import com.sbro.emucored.core.CoreRuntime
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.ds.DsSession
 
@@ -163,8 +163,8 @@ internal class SecondaryDisplayPresentation(
         if (!hadActive) return
         if (wasNds) {
             val _ = runCatching { DsSession.touch(0, 0, false) }
-        } else if (EmuCoreNative.isLoaded) {
-            val _ = runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
+        } else {
+            val _ = CoreRuntime.onSecondaryTouch(0f, 0f, false)
         }
     }
 
@@ -244,7 +244,6 @@ internal class SecondaryDisplayPresentation(
     }
 
     private fun handle3dsTouch(viewWidth: Int, viewHeight: Int, event: MotionEvent): Boolean {
-        if (!EmuCoreNative.isLoaded) return false
         val targetWidth = if (surfaceWidth > 0) surfaceWidth else viewWidth
         val targetHeight = if (surfaceHeight > 0) surfaceHeight else viewHeight
         val containerBounds = Rect(0f, 0f, viewWidth.toFloat(), viewHeight.toFloat())
@@ -260,7 +259,7 @@ internal class SecondaryDisplayPresentation(
                         surfaceWidth = targetWidth,
                         surfaceHeight = targetHeight
                     ) ?: return@runCatching false
-                    val handled = EmuCoreNative.onSecondaryTouchEvent(mapped.x, mapped.y, true)
+                    val handled = CoreRuntime.onSecondaryTouch(mapped.x, mapped.y, true)
                     if (handled) {
                         activePointerId = event.getPointerId(idx)
                         activeTouchNds = false
@@ -279,7 +278,7 @@ internal class SecondaryDisplayPresentation(
                         surfaceWidth = targetWidth,
                         surfaceHeight = targetHeight
                     ) ?: return@runCatching true
-                    EmuCoreNative.onSecondaryTouchMoved(mapped.x, mapped.y)
+                    CoreRuntime.onSecondaryTouchMoved(mapped.x, mapped.y)
                     true
                 }
                 MotionEvent.ACTION_POINTER_UP -> {

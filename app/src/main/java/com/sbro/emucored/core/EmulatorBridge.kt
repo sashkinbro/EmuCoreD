@@ -265,8 +265,11 @@ object EmulatorBridge {
             if (isVmActive()) return false
             AdditionalConsoleSession.attachSurface(lastSurface, lastSurfaceWidth, lastSurfaceHeight)
             val root = ConsoleSessionStorage.root(context.filesDir)
-            val userDirectory = if (platform.console.core == com.sbro.emucored.core.platform.CoreId.DOLPHIN)
-                File(root, "dolphin") else root
+            val userDirectory = when (platform.console.core) {
+                com.sbro.emucored.core.platform.CoreId.DOLPHIN -> File(root, "dolphin")
+                com.sbro.emucored.core.platform.CoreId.CEMU -> File(root, "wiiu")
+                else -> root
+            }
             return BackupSessionGate.start(active = { AdditionalConsoleSession.isActive }) {
                 AdditionalConsoleSession.start(EngineLaunchRequest(
                     context,
@@ -909,12 +912,13 @@ object EmulatorBridge {
 
     /** Attaches (or replaces) the second screen surface for the bottom screen panel or external display. */
     fun onSecondarySurfaceChanged(surface: Surface, width: Int, height: Int) {
-        if (AdditionalConsoleSession.isActive) return
-        if (!isNativeLoaded) return
         val validSurface = surface.takeIf { it.isValid } ?: return
         lastSecondarySurface = validSurface
         lastSecondarySurfaceWidth = width
         lastSecondarySurfaceHeight = height
+        AdditionalConsoleSession.attachSecondarySurface(validSurface, width, height)
+        if (AdditionalConsoleSession.isActive) return
+        if (!isNativeLoaded) return
         DsSession.setSecondarySurface(validSurface)
         if (DsSession.isActive) return
         Log.i(TAG, "onSecondarySurfaceChanged: width=$width height=$height valid=${validSurface.isValid}")
@@ -938,6 +942,7 @@ object EmulatorBridge {
         lastSecondarySurface = null
         lastSecondarySurfaceWidth = 0
         lastSecondarySurfaceHeight = 0
+        AdditionalConsoleSession.attachSecondarySurface(null, 0, 0)
         if (AdditionalConsoleSession.isActive) return
         if (!isNativeLoaded) return
         DsSession.setSecondarySurface(null)

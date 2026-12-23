@@ -26,6 +26,7 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
     private val presentationLock = Any()
     @Volatile private var current: Session? = null
     @Volatile private var presentation = Presentation(null, 0, 0)
+    @Volatile private var secondaryPresentation = Presentation(null, 0, 0)
     val session: Session? get() = current
 
     suspend fun start(request: EngineLaunchRequest): EngineStartResult =
@@ -46,6 +47,8 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
             synchronized(presentationLock) {
                 val window = presentation
                 engine.attachSurface(window.surface, window.width, window.height)
+                val second = secondaryPresentation
+                if (second.surface != null) engine.attachSecondarySurface(second.surface, second.width, second.height)
             }
             launch(engine).also { currentCoroutineContext().ensureActive() }
         } catch (error: Throwable) {
@@ -69,6 +72,13 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
         }
     }
 
+    fun attachSecondarySurface(surface: Surface?, width: Int, height: Int) {
+        synchronized(presentationLock) {
+            secondaryPresentation = Presentation(surface, width, height)
+            current?.attachSecondarySurface(surface, width, height)
+        }
+    }
+
     fun requestStop() { current?.requestStop() }
 
     suspend fun stop() = lifecycle.withLock { stopLocked() }
@@ -80,6 +90,7 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
             old.engine.requestStop()
             old.engine.stop()
             old.engine.attachSurface(null, 0, 0)
+            old.engine.attachSecondarySurface(null, 0, 0)
             // A throwing teardown retains ownership and blocks the next boot.
             if (current === old) current = null
         }
@@ -98,6 +109,9 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
         fun attachSurface(surface: Surface?, width: Int, height: Int) {
             if (ownsGuest) engine.attachSurface(surface, width, height)
         }
+        fun attachSecondarySurface(surface: Surface?, width: Int, height: Int) {
+            if (ownsGuest) engine.attachSecondarySurface(surface, width, height)
+        }
         fun setButton(player: Int, button: EngineButton, pressed: Boolean) {
             if (ownsGuest && ready) engine.setButton(player, button, pressed)
         }
@@ -108,6 +122,8 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
         }
         fun setTouch(x: Int, y: Int, pressed: Boolean): Boolean =
             ownsGuest && ready && engine.setTouch(x, y, pressed)
+        fun setSecondaryTouch(x: Float, y: Float, pressed: Boolean): Boolean =
+            ownsGuest && ready && engine.setSecondaryTouch(x, y, pressed)
         fun setSpeed(multiplier: Float): Boolean = ownsGuest && ready && engine.setSpeed(multiplier)
         fun setRewinding(held: Boolean) { if (ownsGuest && ready) engine.setRewinding(held) }
         fun frameCount(): Long = if (ownsGuest && ready) engine.frameCount() else 0L

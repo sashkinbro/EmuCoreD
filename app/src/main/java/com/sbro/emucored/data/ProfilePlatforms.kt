@@ -8,7 +8,7 @@ import kotlin.math.max
 internal const val PROFILE_GAME_PLATFORM_KEY = "p"
 
 enum class ProfilePlatformFilter {
-    ALL, NDS, N3DS, N64, GAMECUBE, WII, GBA, GB, GBC, NES, SNES, UNKNOWN;
+    ALL, NDS, N3DS, N64, GAMECUBE, WII, WIIU, GBA, GB, GBC, NES, SNES, UNKNOWN;
 
     val platform: GamePlatform?
         get() = GamePlatform.entries.firstOrNull { it.name == name }
@@ -35,6 +35,7 @@ internal fun resolveProfilePlatform(serial: String?, path: String? = null): Game
     val code = serial.orEmpty().uppercase(Locale.ROOT).replace(Regex("[-_.\\s]"), "")
     return when {
         code.matches(Regex("(?:NTR|TWL)P?[A-Z0-9]{4}")) || code.matches(Regex("[A-Z0-9]{4}")) -> GamePlatform.NDS
+        code.matches(Regex("0005[0-9A-F]{12}")) -> GamePlatform.WIIU
         code.matches(Regex("(?:CTR|KTR)[PN]?[A-Z0-9]{4}")) || code.matches(Regex("[0-9A-F]{16}")) -> GamePlatform.N3DS
         else -> null
     }

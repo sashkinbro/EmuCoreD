@@ -667,7 +667,7 @@ private fun HotkeyRow(label: String, partner: Int?, onSelect: (Int?) -> Unit) {
                         text = { Text(stringResource(R.string.controls_remap_disabled)) },
                         onClick = { expanded = false; onSelect(null) }
                     )
-                    PadKeys.BUTTONS.filter { it != PadKeys.SELECT && it != PadKeys.HOME }.forEach { key ->
+                    (PadKeys.BUTTONS - setOf(PadKeys.SELECT, PadKeys.HOME, PadKeys.L3, PadKeys.R3, PadKeys.MIC)).forEach { key ->
                         DropdownMenuItem(
                             text = { Text("Select + ${PadKeys.label(key)}") },
                             onClick = { expanded = false; onSelect(key) }

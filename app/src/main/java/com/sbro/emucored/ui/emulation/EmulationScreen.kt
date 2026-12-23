@@ -311,6 +311,9 @@ private object PadKey {
     const val ZR = 105
     const val HOME = 106
     const val TOUCH = 107
+    const val L3 = com.sbro.emucored.data.PadKeys.L3
+    const val R3 = com.sbro.emucored.data.PadKeys.R3
+    const val MIC = com.sbro.emucored.data.PadKeys.MIC
     const val LEFT_STICK_UP = 110
     const val LEFT_STICK_RIGHT = 111
     const val LEFT_STICK_DOWN = 112
@@ -491,7 +494,7 @@ fun EmulationScreen(
         initial = AppPreferences.SECOND_SCREEN_MODE_PANEL
     )
     val isNds = uiState.gamePlatform == GamePlatform.NDS
-    val singleScreenConsole = uiState.gamePlatform !in setOf(GamePlatform.N3DS, GamePlatform.NDS)
+    val singleScreenConsole = uiState.gamePlatform !in TWO_SCREEN_PLATFORMS
     val overlayWiiProfile = com.sbro.emucored.core.platform.session.AdditionalConsoleSession.activeWiiControllerProfile
         ?: uiState.perGameCoreOptions["wii_profile"] ?: "nunchuk"
     val overlayPolicy = remember(uiState.gamePlatform, overlayWiiProfile) {
@@ -542,7 +545,7 @@ fun EmulationScreen(
     // True while the second display shows the touch gamepad; the main overlay then steps aside unless kept.
     var companionGamepadShown by remember { mutableStateOf(false) }
     val swapScreens: (() -> Unit)? = when {
-        externalDisplayActive -> { { viewModel.toggleScreenSwap() } }
+        externalDisplayActive || uiState.gamePlatform == GamePlatform.WIIU -> { { viewModel.toggleScreenSwap() } }
         canMoveGameToSecondDisplay -> { { gameOnSecondDisplay = !gameOnSecondDisplay } }
         else -> null
     }
@@ -560,7 +563,7 @@ fun EmulationScreen(
     }
     val gamepadActions = remember(overlayPolicy) {
         val policy = KeyboardMouseConsolePolicy(overlayPolicy)
-        GamepadManager.mappableButtonActions().filter { policy.supportsAction(it.id) }
+        GamepadManager.mappableButtonActions(overlayPolicy.stickClicks).filter { policy.supportsAction(it.id) }
     }
     val scope = rememberCoroutineScope()
     val achievementsRepository = remember(context) { RetroAchievementsRepository.get(context) }
@@ -733,14 +736,14 @@ fun EmulationScreen(
     val toggleControlsClick = rememberDebouncedClick(onClick = { viewModel.toggleControlsVisibility() })
     val togglePauseClick = rememberDebouncedClick(onClick = { viewModel.togglePause() })
     val requestQuickSaveClick = rememberDebouncedClick(onClick = {
-        if (uiState.confirmSaveLoadActions) {
+        if (!uiState.supportsSaveStates) Unit else if (uiState.confirmSaveLoadActions) {
             showQuickSaveDialog = true
         } else {
             viewModel.quickSave()
         }
     })
     val requestQuickLoadClick = rememberDebouncedClick(onClick = {
-        if (uiState.confirmSaveLoadActions) {
+        if (!uiState.supportsSaveStates) Unit else if (uiState.confirmSaveLoadActions) {
             showQuickLoadDialog = true
         } else {
             viewModel.quickLoad()
@@ -955,7 +958,8 @@ fun EmulationScreen(
         uiState.swapScreens,
         uiState.isRunning
     ) {
-        if (!uiState.isRunning || singleScreenConsole) return@LaunchedEffect
+        // The Wii U core has no layouts: its second screen follows the window that shows it.
+        if (!uiState.isRunning || singleScreenConsole || uiState.gamePlatform == GamePlatform.WIIU) return@LaunchedEffect
         if (isNds) {
             EmulatorBridge.setDsScreenLayout(activeDsLayout)
             DsSession.setSwapScreens(uiState.swapScreens)
@@ -1030,18 +1034,18 @@ fun EmulationScreen(
         }
     }
 
-    LaunchedEffect(uiState.confirmSaveLoadActions) {
+    LaunchedEffect(uiState.confirmSaveLoadActions, uiState.supportsSaveStates) {
         GamepadManager.gamepadShortcutActions.collect { action ->
             when (action.actionId) {
                 GamepadManager.ACTION_QUICK_SAVE -> {
-                    if (uiState.confirmSaveLoadActions) {
+                    if (!uiState.supportsSaveStates) Unit else if (uiState.confirmSaveLoadActions) {
                         showQuickSaveDialog = true
                     } else {
                         viewModel.quickSave()
                     }
                 }
                 GamepadManager.ACTION_QUICK_LOAD -> {
-                    if (uiState.confirmSaveLoadActions) {
+                    if (!uiState.supportsSaveStates) Unit else if (uiState.confirmSaveLoadActions) {
                         showQuickLoadDialog = true
                     } else {
                         viewModel.quickLoad()
@@ -1564,7 +1568,14 @@ fun EmulationScreen(
                     val quickDockActions = com.sbro.emucored.data.QuickDockConfig.visible(
                         quickDockConfig,
                         menuReachableOtherwise = gameMenuHandleGestures != AppPreferences.GAME_MENU_HANDLE_GESTURES_DOCK_ONLY
-                    ).filter { it != com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS || swapScreens != null }.map { id ->
+                    ).filter {
+                        when (it) {
+                            com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS -> swapScreens != null
+                            com.sbro.emucored.data.QuickDockActionId.SAVE,
+                            com.sbro.emucored.data.QuickDockActionId.LOAD -> uiState.supportsSaveStates
+                            else -> true
+                        }
+                    }.map { id ->
                         val paused = uiState.isPaused
                         QuickDockAction(
                             icon = quickDockIcon(id, paused),
@@ -1581,7 +1592,7 @@ fun EmulationScreen(
                                 com.sbro.emucored.data.QuickDockActionId.PAUSE -> paused
                                 com.sbro.emucored.data.QuickDockActionId.CONTROLS -> !uiState.controlsVisible
                                 com.sbro.emucored.data.QuickDockActionId.SWAP_SCREENS ->
-                                    if (externalDisplayActive) uiState.swapScreens else gameOnSecondDisplay
+                                    if (!canMoveGameToSecondDisplay) uiState.swapScreens else gameOnSecondDisplay
                                 else -> false
                             },
                             onClick = {
@@ -1653,7 +1664,7 @@ fun EmulationScreen(
         }
         }
 
-        if (floatingQuickActionsEnabled && !uiState.showMenu && !showControlsEditor) {
+        if (floatingQuickActionsEnabled && uiState.supportsSaveStates && !uiState.showMenu && !showControlsEditor) {
             FloatingQuickActionsLayer(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1803,7 +1814,9 @@ fun EmulationScreen(
                 !isNds && !singleScreenConsole && !externalDisplayActive && !showControlsEditor
             },
             panelOpen = secondScreenOpen,
-            revealSignal = secondScreenTabRevealSignal
+            revealSignal = secondScreenTabRevealSignal,
+            // The Wii U GamePad and the TV are both 16:9.
+            screenAspect = if (uiState.gamePlatform == GamePlatform.WIIU) 16f / 9f else 4f / 3f
         )
 
         // The menu is removed from composition while it is closed. Keep its
@@ -1956,7 +1969,7 @@ fun EmulationScreen(
     }
 
     uiState.runtimeFailure?.let { failure ->
-        RuntimeFailureDialog(failure, onExit = confirmExitClick)
+        RuntimeFailureDialog(failure, onExit = confirmExitClick, onRetry = viewModel::retryStart)
     }
 
     if (showExitDialog && uiState.runtimeFailure == null) {
@@ -2149,14 +2162,15 @@ private fun BoxScope.EmulationTopIndicators(
     }
 }
 
-/** The bottom screen of the 3DS beside the game or floating over it. */
+/** The other screen of the 3DS or the Wii U beside the game or floating over it. */
 @Composable
 private fun BoxScope.SecondScreenWindows(
     viewModel: EmulationViewModel,
     preferences: AppPreferences,
     mode: Int?,
     panelOpen: Boolean,
-    revealSignal: Int
+    revealSignal: Int,
+    screenAspect: Float
 ) {
     val scope = rememberCoroutineScope()
     val secondScreenWidth by preferences.secondScreenWidth.collectAsState(
@@ -2197,7 +2211,8 @@ private fun BoxScope.SecondScreenWindows(
             },
             modifier = Modifier
                 .fillMaxSize()
-                .zIndex(22f)
+                .zIndex(22f),
+            screenAspect = screenAspect
         )
     }
 
@@ -2223,7 +2238,8 @@ private fun BoxScope.SecondScreenWindows(
             },
             modifier = Modifier
                 .fillMaxSize()
-                .zIndex(22f)
+                .zIndex(22f),
+            screenAspect = screenAspect
         )
     }
 }
@@ -2636,7 +2652,7 @@ private fun GamepadMappingDialog(
                         val isCustomBinding = selectedBindings.containsKey(action.id)
                         EmulationGamepadBindingRow(
                             title = com.sbro.emucored.ui.common.consoleInputLabel(overlayPolicy, action.id),
-                            value = GamepadManager.bindingLabel(selectedPadIndex, action.id, selectedBindings)
+                            value = GamepadManager.bindingLabel(selectedPadIndex, action.id, selectedBindings, overlayPolicy.stickClicks)
                                 ?: stringResource(R.string.settings_not_set),
                             autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) {
                                 null
@@ -2951,6 +2967,9 @@ internal fun OnScreenControls(
         "home" -> { pressed -> onPadInput(PadKey.HOME, 0, pressed) }
         "swap_screen" -> { pressed -> if (pressed) onSwapScreens() }
         "touch" -> { pressed -> onPadInput(PadKey.TOUCH, 0, pressed) }
+        "l3" -> { pressed -> onPadInput(PadKey.L3, 0, pressed) }
+        "r3" -> { pressed -> onPadInput(PadKey.R3, 0, pressed) }
+        "mic" -> { pressed -> onPadInput(PadKey.MIC, 0, pressed) }
         else -> null
     }
 
@@ -3066,7 +3085,8 @@ internal fun OnScreenControls(
                 // changes. Never fall back to a different text-button skin.
                 val label = consolePolicy.buttonLabel(spec.id)
                 val drawable = when {
-                    label == null -> spec.drawableRes
+                    // Skins have art of their own for the stick buttons.
+                    label == null || spec.id in setOf("l3", "r3", "mic") -> spec.drawableRes
                     spec.id in setOf("a", "b", "x", "y", "home") ->
                         R.drawable.ic_controller_blank_face_button
                     else -> R.drawable.ic_controller_blank_shoulder_button
@@ -4490,7 +4510,7 @@ private fun EmulationSidebarMenu(
                             GameMenuTabId.SESSION,
                             uiState.gameMenuSectionOrder
                         )
-                            .filterNot(uiState.hiddenGameMenuSections::contains)
+                            .filter { it !in uiState.hiddenGameMenuSections && capabilities.supportsGameMenuSection(it) }
                         visibleSessionSections.forEachIndexed { index, section ->
                         val includeFollowingAutoSave = section == GameMenuSectionId.SAVE_STATES &&
                             visibleSessionSections.getOrNull(index + 1) == GameMenuSectionId.AUTO_SAVE
@@ -5355,14 +5375,22 @@ private fun EmulationSidebarMenu(
                     }
                     EmulationMenuTab.Graphics -> {
                         if (usesAdditionalCore) {
-                            if (secondaryDisplay != null) {
+                            val twoScreens = capabilities.supportsScreenSwap
+                            if (twoScreens || secondaryDisplay != null) {
                                 SidebarSectionTitle(
                                     text = stringResource(R.string.settings_dual_screen_tab).uppercase(),
                                     color = sectionTitleColor,
                                     topPadding = sectionLabelTopPadding,
                                     horizontalInset = sectionLabelInset
                                 )
-                                CompanionDisplaySettingsRows(
+                                if (twoScreens) {
+                                    if (secondaryDisplay != null) ExternalDisplaySettingsRows(
+                                        secondaryDisplay = secondaryDisplay,
+                                        externalDisplayMode = externalDisplayMode,
+                                        onModeChange = onSetExternalDisplayMode
+                                    )
+                                    if (!externalDisplayActive) SecondScreenSettingsRows()
+                                } else CompanionDisplaySettingsRows(
                                     secondaryDisplay = secondaryDisplay,
                                     companionDisplayMode = companionDisplayMode,
                                     showPerformance = companionShowPerformance,

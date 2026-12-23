@@ -38,7 +38,7 @@ import com.sbro.emucored.ui.theme.neon.neonShape
 
 val OverlayCustomControlSelectionColor = Color(0xFF7CC8FF).copy(alpha = 0.9f)
 
-private val CreatorExcludedActionIds = setOf("zl", "zr", "home", "touch")
+private val CreatorExcludedActionIds = setOf("zl", "zr", "home", "touch", "l3", "r3", "mic")
 
 fun CustomTouchControl.composeShape(): Shape = when (shape) {
     CustomTouchControlShape.CIRCLE -> CircleShape
@@ -63,6 +63,9 @@ fun actionLabel(actionId: String): String = stringResource(when (actionId) {
     "zr" -> R.string.settings_gamepad_action_zr
     "home" -> R.string.settings_gamepad_action_home
     "touch" -> R.string.settings_gamepad_action_touch
+    "l3" -> R.string.settings_gamepad_action_l3
+    "r3" -> R.string.settings_gamepad_action_r3
+    "mic" -> R.string.ds_blow
     "select" -> R.string.settings_gamepad_action_select
     "start" -> R.string.settings_gamepad_action_start
     "fast_forward" -> R.string.emulation_fast_forward

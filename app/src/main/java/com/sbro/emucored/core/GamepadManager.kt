@@ -355,6 +355,9 @@ object GamepadManager {
         const val RightStickLeft = 123
         const val FastForward = 126
         const val Rewind = 127
+        const val L3 = com.sbro.emucored.data.PadKeys.L3
+        const val R3 = com.sbro.emucored.data.PadKeys.R3
+        const val Mic = com.sbro.emucored.data.PadKeys.MIC
         const val Walk = com.sbro.emucored.data.PadKeys.WALK
     }
 
@@ -371,6 +374,9 @@ object GamepadManager {
         MappableButtonAction("touch", PadKey.TOUCH, listOf(KeyEvent.KEYCODE_BUTTON_THUMBR, KeyEvent.KEYCODE_BUTTON_12)),
         MappableButtonAction("select", PadKey.Select, listOf(KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_9)),
         MappableButtonAction("start", PadKey.Start, listOf(KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_10)),
+        MappableButtonAction("l3", PadKey.L3, emptyList()),
+        MappableButtonAction("r3", PadKey.R3, emptyList()),
+        MappableButtonAction("mic", PadKey.Mic, emptyList()),
         MappableButtonAction("walk", PadKey.Walk, emptyList()),
         MappableButtonAction(ACTION_QUICK_SAVE, null, emptyList()),
         MappableButtonAction(ACTION_QUICK_LOAD, null, emptyList()),
@@ -391,6 +397,23 @@ object GamepadManager {
         MappableButtonAction("right_stick_left", PadKey.RightStickLeft, emptyList()),
         MappableButtonAction("right_stick_right", PadKey.RightStickRight, emptyList())
     )
+    private val stickClickIds = setOf("l3", "r3", "mic")
+
+    /** The defaults for a console whose sticks can be pressed in: the stick buttons do that, not Home and Touch. */
+    private val stickClickActions = mappableActions.map { action ->
+        when (action.id) {
+            "home", "touch" -> action.copy(defaultKeyCodes = emptyList())
+            "l3" -> action.copy(defaultKeyCodes = listOf(KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_11))
+            "r3" -> action.copy(defaultKeyCodes = listOf(KeyEvent.KEYCODE_BUTTON_THUMBR, KeyEvent.KEYCODE_BUTTON_12))
+            else -> action
+        }
+    }
+
+    /** Whether the running game's console has stick buttons. */
+    @Volatile var stickClicks: Boolean = false
+
+    private fun actionsFor(stickClicks: Boolean) = if (stickClicks) stickClickActions else mappableActions
+
     private val actionsById = mappableActions.associateBy { it.id }
     private val shortcutActionIds =
         setOf(ACTION_QUICK_SAVE, ACTION_QUICK_LOAD, ACTION_TOGGLE_SECOND_SCREEN, ACTION_SWAP_SCREENS)
@@ -564,8 +587,8 @@ object GamepadManager {
         refreshConnectedGamepads()
     }
 
-    fun mappableButtonActions(): List<MappableButtonAction> =
-        mappableActions.filterNot { it.id == "touch" }
+    fun mappableButtonActions(stickClicks: Boolean = false): List<MappableButtonAction> =
+        actionsFor(stickClicks).filterNot { it.id == "touch" }
 
     /** Keyboard/mouse mapping exposes every 3DS action with a core input. */
     fun keyboardMouseMappableActions(): List<MappableButtonAction> =
@@ -575,8 +598,8 @@ object GamepadManager {
      * The button that does [actionId], or null if none does. A binding holds the code the pad sends;
      * it is shown as what is printed on the button of the pad that is connected now.
      */
-    fun bindingLabel(padIndex: Int, actionId: String, customBindings: Map<String, Int>): String? {
-        val action = actionsById[actionId]
+    fun bindingLabel(padIndex: Int, actionId: String, customBindings: Map<String, Int>, stickClicks: Boolean = false): String? {
+        val action = actionsFor(stickClicks).firstOrNull { it.id == actionId }
         val sent = customBindings[actionId] ?: return action?.defaultKeyCodes?.firstOrNull()?.let(::keyCodeLabel)
             ?: action?.padKey?.let(STICK_DIRECTION_KEYS::indexOf)?.takeIf { it >= 0 }?.let { keyCodeLabel(stickCode(it)) }
         val deviceId = connectedGamepads().firstOrNull { it.padIndex == normalizePadIndex(padIndex) }?.deviceId
@@ -1495,11 +1518,13 @@ object GamepadManager {
     internal fun resolveMappedActionIdForKeyCode(
         keyCode: Int,
         customBindings: Map<String, Int>,
-        standardKeyCode: Int = keyCode
+        standardKeyCode: Int = keyCode,
+        stickClicks: Boolean = this.stickClicks
     ): String? {
-        customBindings.entries.firstOrNull { (_, mappedKeyCode) -> mappedKeyCode == keyCode }
+        customBindings.entries
+            .firstOrNull { (id, mappedKeyCode) -> mappedKeyCode == keyCode && (stickClicks || id !in stickClickIds) }
             ?.let { return it.key }
-        val defaultAction = mappableActions.firstOrNull { standardKeyCode in it.defaultKeyCodes } ?: return null
+        val defaultAction = actionsFor(stickClicks).firstOrNull { standardKeyCode in it.defaultKeyCodes } ?: return null
         return defaultAction.id.takeUnless { it in customBindings }
     }
 

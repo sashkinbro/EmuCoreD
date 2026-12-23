@@ -2,7 +2,7 @@ package com.sbro.emucored.core.platform
 
 import com.sbro.emucored.data.GamePlatform
 
-enum class CoreId { AZAHAR, MELONDS, DOLPHIN, MGBA, SAMEBOY, NESTOPIA, BSNES, MUPEN64 }
+enum class CoreId { AZAHAR, MELONDS, DOLPHIN, MGBA, SAMEBOY, NESTOPIA, BSNES, MUPEN64, CEMU }
 
 /** Product identities are independent of engines: one engine can emulate several consoles. */
 enum class ConsolePlatform(
@@ -17,6 +17,7 @@ enum class ConsolePlatform(
     N64("n64", CoreId.MUPEN64, 4, true),
     GAMECUBE("gamecube", CoreId.DOLPHIN, 21, true),
     WII("wii", CoreId.DOLPHIN, 5, true),
+    WIIU("wiiu", CoreId.CEMU, 41, true),
     GBA("gba", CoreId.MGBA, 24, true),
     GB("gb", CoreId.SAMEBOY, 33, true),
     GBC("gbc", CoreId.SAMEBOY, 22, true),

@@ -141,7 +141,7 @@ data class CustomTouchControl(
         val ALLOWED_ACTION_IDS = setOf(
             "up", "down", "left", "right",
             "x", "b", "y", "a",
-            "l", "zl", "r", "zr", "home", "touch",
+            "l", "zl", "r", "zr", "home", "touch", "l3", "r3", "mic",
             "select", "start", "fast_forward", "rewind", "swap_screen", "walk"
         )
 
@@ -154,7 +154,7 @@ data class CustomTouchControl(
             "b" -> "B"
             "y" -> "Y"
             "a" -> "A"
-            "l", "zl", "r", "zr", "home", "touch" -> actionId.uppercase()
+            "l", "zl", "r", "zr", "home", "touch", "l3", "r3", "mic" -> actionId.uppercase()
             "select" -> "SEL"
             "start" -> "START"
             "swap_screen" -> "SWAP"

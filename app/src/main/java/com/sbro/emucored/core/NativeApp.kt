@@ -3,6 +3,7 @@
 package com.sbro.emucored.core
 
 import com.sbro.emucored.core.platform.session.ConsoleStickState
+import com.sbro.emucored.core.platform.session.PAD_ALL_RELEASED
 import kotlin.math.roundToInt
 import android.content.Context
 import android.util.Log
@@ -42,13 +43,13 @@ object NativeApp {
     // the writer and every listing agree even when the core needs a prepared
     // (materialized) launch path.
     @Volatile private var saveStateIdentityPath: String? = null
-    private val padButtons = intArrayOf(0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF)
-    private val derivedDpadButtons = intArrayOf(0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF)
+    private val padButtons = IntArray(4) { PAD_ALL_RELEASED }
+    private val derivedDpadButtons = IntArray(4) { PAD_ALL_RELEASED }
     private val padAnalogHalfAxes = Array(4) { IntArray(8) }
     // Keyboard and mouse keep their own active-low masks and analog axes. The core
     // receives the merged state, so releasing one source cannot clear another.
     private val padSourceButtons = Array(4) {
-        IntArray(EXTRA_SOURCE_COUNT) { 0xFFFF }
+        IntArray(EXTRA_SOURCE_COUNT) { PAD_ALL_RELEASED }
     }
     private val padSourceAnalogHalfAxes = Array(4) {
         Array(EXTRA_SOURCE_COUNT) { IntArray(8) }
@@ -219,14 +220,14 @@ object NativeApp {
         timeControlTapPulse[padIndex].fill(false)
         sourceTimeControlHeld[padIndex].forEach { it.fill(false) }
         updateTimeControl()
-        padButtons[padIndex] = 0xFFFF
-        derivedDpadButtons[padIndex] = 0xFFFF
+        padButtons[padIndex] = PAD_ALL_RELEASED
+        derivedDpadButtons[padIndex] = PAD_ALL_RELEASED
         padAnalogHalfAxes[padIndex].fill(0)
-        padSourceButtons[padIndex].fill(0xFFFF)
+        padSourceButtons[padIndex].fill(PAD_ALL_RELEASED)
         padSourceAnalogHalfAxes[padIndex].forEach { it.fill(0) }
         setTrigger(padIndex, false, 0)
         setTrigger(padIndex, true, 0)
-        CoreRuntime.setPadButtons(padIndex, 0xFFFF)
+        CoreRuntime.setPadButtons(padIndex, PAD_ALL_RELEASED)
         CoreRuntime.setPadAnalog(padIndex, 0, 0, 0, 0)
     }
 
@@ -511,6 +512,9 @@ object NativeApp {
         97 -> 13  // B (right) -> A
         96 -> 14  // A (bottom) -> B
         99 -> 15  // X (left) -> Y
+        128 -> 16 // Left stick pressed in
+        129 -> 17 // Right stick pressed in
+        130 -> 18 // Microphone
         else -> null
     }
 
@@ -607,7 +611,7 @@ private const val PAD_START = 108
 private const val PAD_SELECT = 109
 private const val TIME_CONTROL_HOLD_MS = 450L
 private const val TIME_CONTROL_TAP_MS = 60L
-private const val DPAD_ALL_RELEASED = 0xFFFF
+private const val DPAD_ALL_RELEASED = PAD_ALL_RELEASED
 private const val ANALOG_DPAD_THRESHOLD = ConsoleStickState.FULL / 2
 private const val N3DS_BUTTON_UP = 4
 private const val N3DS_BUTTON_RIGHT = 5

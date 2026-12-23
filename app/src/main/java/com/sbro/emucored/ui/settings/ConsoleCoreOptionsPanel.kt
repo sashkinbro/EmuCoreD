@@ -75,7 +75,7 @@ internal fun coreOptionHelpText(platform: ConsolePlatform, option: CoreOptionDef
 }
 
 internal fun coreOptionNumericValue(key: String, value: String): String = when {
-    key == "volume" || key == "interference_volume" || key == "cpu_clock" || key.endsWith("overclock") -> "$value%"
+    key == "volume" || key == "interference_volume" || key == "gamepad_volume" || key == "cpu_clock" || key.endsWith("overclock") -> "$value%"
     key == "speed" -> "${value}×"
     else -> value
 }
@@ -174,6 +174,24 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
     "palette" -> R.string.core_option_palette
     "highpass_filter" -> R.string.core_option_highpass_filter
     "interference_volume" -> R.string.core_option_interference_volume
+    "main_screen" -> R.string.core_option_wiiu_main_screen
+    "upscale_filter" -> R.string.core_option_wiiu_upscale_filter
+    "downscale_filter" -> R.string.core_option_wiiu_downscale_filter
+    "upscale_sharpness" -> R.string.core_option_wiiu_upscale_sharpness
+    "async_shaders" -> R.string.core_option_wiiu_async_shaders
+    "accurate_barriers" -> R.string.core_option_wiiu_accurate_barriers
+    "gpu_sync" -> R.string.core_option_wiiu_gpu_sync
+    "accurate_shader_math" -> R.string.core_option_wiiu_accurate_shader_math
+    "turnip_sysmem" -> R.string.core_option_wiiu_turnip_sysmem
+    "thread_quantum" -> R.string.core_option_wiiu_thread_quantum
+    "power_saving" -> R.string.core_option_wiiu_power_saving
+    "language" -> R.string.core_option_wiiu_language
+    "boot_sound" -> R.string.core_option_wiiu_boot_sound
+    "gamepad_volume" -> R.string.core_option_wiiu_gamepad_volume
+    "audio_latency" -> R.string.core_option_wiiu_audio_latency
+    "controller" -> R.string.core_option_wiiu_controller
+    "motion" -> R.string.core_option_wiiu_motion
+    "rumble" -> R.string.core_option_wiiu_rumble
     else -> error("Missing core option title: ${option.key}")
 })
 
@@ -184,7 +202,8 @@ internal fun coreOptionValue(value: String, key: String): String = when {
     key == "msaa" && value != "1" -> "${value}× MSAA"
     key == "msaa" -> stringResource(R.string.settings_core_choice_disabled)
     key == "anisotropy" && value != "default" -> "${value}×"
-    key == "audio_buffer_size" -> "$value ms"
+    key == "audio_buffer_size" || key == "audio_latency" -> "$value ms"
+    key == "upscale_sharpness" -> "$value%"
     else -> coreOptionChoiceValue(value)
 }
 
@@ -240,6 +259,23 @@ private fun coreOptionChoiceValue(value: String): String = when (value) {
     "interpreter" -> stringResource(R.string.core_option_interpreter)
     "nearest" -> stringResource(R.string.core_option_nearest)
     "linear" -> stringResource(R.string.core_option_linear)
+    "tv" -> stringResource(R.string.core_option_wiiu_screen_tv)
+    "gamepad" -> "GamePad"
+    "pro" -> "Pro Controller"
+    "bicubic" -> "Bicubic"
+    "hermite" -> "Hermite"
+    "fsr" -> "FSR"
+    "sgsr" -> "SGSR"
+    "sgsr_edge" -> stringResource(R.string.core_option_wiiu_sgsr_edge)
+    "full" -> stringResource(R.string.core_option_wiiu_full)
+    "multicore" -> stringResource(R.string.core_option_wiiu_multicore)
+    "singlecore" -> stringResource(R.string.core_option_wiiu_singlecore)
+    "japanese" -> stringResource(R.string.core_option_wiiu_japanese)
+    "chinese" -> stringResource(R.string.core_option_wiiu_chinese)
+    "korean" -> stringResource(R.string.core_option_wiiu_korean)
+    "portuguese" -> stringResource(R.string.core_option_wiiu_portuguese)
+    "russian" -> stringResource(R.string.core_option_wiiu_russian)
+    "taiwanese" -> stringResource(R.string.core_option_wiiu_taiwanese)
     "remote" -> "Wii Remote"
     "sideways" -> stringResource(R.string.core_option_wii_sideways)
     "shake" -> stringResource(R.string.wii_shake)

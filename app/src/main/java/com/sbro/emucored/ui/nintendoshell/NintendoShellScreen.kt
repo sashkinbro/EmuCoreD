@@ -811,8 +811,8 @@ private fun readSystemStatus(context: Context): AndroidSystemSnapshot {
         freeStorage = freeStr,
         deviceName = devName,
         appVersion = BuildConfig.VERSION_NAME,
-        systemsSummary = "3DS · DS · Wii · GC · N64 · SNES · NES · GBA · GBC · GB",
-        coreCount = 8
+        systemsSummary = "3DS · DS · Wii U · Wii · GC · N64 · SNES · NES · GBA · GBC · GB",
+        coreCount = com.sbro.emucored.core.platform.CoreId.entries.size
     )
 }
 
@@ -821,6 +821,7 @@ private fun accentArgb(platform: GamePlatform): Int = when (platform) {
     GamePlatform.N3DS -> 0xFFD6242E.toInt()
     GamePlatform.NDS -> 0xFF427AC7.toInt()
     GamePlatform.WII -> 0xFF009ED6.toInt()
+    GamePlatform.WIIU -> 0xFF0A8C96.toInt()
     GamePlatform.GAMECUBE -> 0xFF6B57DB.toInt()
     GamePlatform.N64 -> 0xFF249952.toInt()
     GamePlatform.SNES -> 0xFF7A59C7.toInt()
@@ -833,6 +834,7 @@ private fun accentArgb(platform: GamePlatform): Int = when (platform) {
 private fun orderedConsoleTabs(context: Context): List<Triple<String, String, Int>> = listOf(
     GamePlatform.N3DS,
     GamePlatform.NDS,
+    GamePlatform.WIIU,
     GamePlatform.WII,
     GamePlatform.GAMECUBE,
     GamePlatform.N64,

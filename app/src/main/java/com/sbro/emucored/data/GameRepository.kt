@@ -16,6 +16,7 @@ import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.PlatformUiCapabilities
 import com.sbro.emucored.core.SetupValidator
 import com.sbro.emucored.core.N3dsGameFormats
+import com.sbro.emucored.core.wiiu.WiiUTitleFolder
 import com.sbro.emucored.core.N3dsGameMetadataReader
 import com.sbro.emucored.data.covers.CoverIndexRepository
 import java.io.File
@@ -216,16 +217,22 @@ class GameRepository {
         context: Context,
         cachedGamesByPath: Map<String, GameItem>,
         shouldAbort: () -> Boolean,
-        preferEnglishTitles: Boolean = false
+        preferEnglishTitles: Boolean = false,
+        wiiUFolder: String? = null
     ): List<GameItem> {
         val items = mutableListOf<GameItem>()
         val children = dir.listFiles().orEmpty()
+        val isWiiUTitle = WiiUTitleFolder.isOne(children.map(File::getName))
         val coverCandidates = buildLocalCoverCandidates(children)
         val coverRepository = CoverArtRepository(context)
         val customCoverRepository = CustomGameCoverRepository(context)
 
         children.forEach { file ->
             if (shouldAbort()) return items
+            // The rest of a Wii U game's folder is its own data, whatever the files there are called.
+            if (isWiiUTitle && !file.name.equals(WiiUTitleFolder.CODE, true)) return@forEach
+            if (wiiUFolder != null && !WiiUTitleFolder.isProgram(file.name)) return@forEach
+            val name = WiiUTitleFolder.libraryName(wiiUFolder, file.name)
             when {
                 file.isDirectory && normalizeBaseName(file.name) !in COVER_DIRECTORY_NAMES -> {
                     items.addAll(
@@ -234,7 +241,8 @@ class GameRepository {
                             context,
                             cachedGamesByPath,
                             shouldAbort,
-                            preferEnglishTitles
+                            preferEnglishTitles,
+                            wiiUFolder = dir.name.takeIf { isWiiUTitle }
                         )
                     )
                 }
@@ -253,7 +261,7 @@ class GameRepository {
                         cachedGame.platform == platform &&
                         cachedGame.fileSize == entrySize &&
                         cachedGame.lastModified == file.lastModified() &&
-                        cachedGame.fileName == file.name
+                        cachedGame.fileName == name
                     val metadata = if (canReuseCachedMetadata) {
                         com.sbro.emucored.core.GameMetadata(cachedGame.title, cachedGame.serial)
                     } else {
@@ -266,22 +274,22 @@ class GameRepository {
                             platform, context, sourcePath
                         )
                         sourceMetadata.copy(
-                            title = containerTitle ?: sourceMetadata.title,
+                            title = containerTitle ?: wiiUFolder ?: sourceMetadata.title,
                             serial = containerSerial ?: sourceMetadata.serial
                         )
                     }
-                    val cleanTitle = EmulatorBridge.cleanGameDisplayTitle(metadata.title, file.name)
+                    val cleanTitle = EmulatorBridge.cleanGameDisplayTitle(metadata.title, name)
                     val serial = metadata.serial
                     val title = cleanTitle
                     val disc = discHeaderFor(context, platform, file.absolutePath, cachedGame, canReuseCachedMetadata)
                     val coverLookupTitles = GameItem.resolveCoverLookupTitles(
-                        platform, title, file.name, disc?.gameId, disc?.internalName
+                        platform, title, name, disc?.gameId, disc?.internalName
                     )
                     val coverLookupTitle = coverLookupTitles.firstOrNull().orEmpty()
                     items += GameItem(
                         title = title,
                         path = file.absolutePath,
-                        fileName = file.name,
+                        fileName = name,
                         fileSize = entrySize,
                         lastModified = file.lastModified(),
                         coverArtPath = if (platform != GamePlatform.N3DS) {
@@ -327,7 +335,8 @@ class GameRepository {
         shouldAbort: () -> Boolean,
         preferEnglishTitles: Boolean = false,
         depth: Int,
-        budget: DocumentScanBudget
+        budget: DocumentScanBudget,
+        wiiUFolder: String? = null
     ): List<GameItem> {
         if (depth > MAX_DOCUMENT_SCAN_DEPTH || !budget.tryEnterDirectory(docFile.uri.toString())) {
             return emptyList()
@@ -340,6 +349,7 @@ class GameRepository {
             if (shouldAbort()) throw kotlinx.coroutines.CancellationException("Library scan cancelled")
             documentDisplayName(context, child) to child.uri.toString()
         } }
+        val isWiiUTitle = WiiUTitleFolder.isOne(children.map { documentDisplayName(context, it) })
         val coverCandidates = buildDocumentCoverCandidates(children)
         val coverRepository = CoverArtRepository(context)
         val customCoverRepository = CustomGameCoverRepository(context)
@@ -347,7 +357,10 @@ class GameRepository {
         for (file in children) {
             if (shouldAbort() || !budget.tryVisitEntry()) return items
             val mimeType = runCatching { file.type }.getOrNull()
-            val name = documentDisplayName(context, file)
+            val storedName = documentDisplayName(context, file)
+            if (isWiiUTitle && !storedName.equals(WiiUTitleFolder.CODE, true)) continue
+            if (wiiUFolder != null && !WiiUTitleFolder.isProgram(storedName)) continue
+            val name = WiiUTitleFolder.libraryName(wiiUFolder, storedName)
             when (SetupValidator.classifyDocumentEntry(mimeType, name)) {
                 SetupValidator.DocumentEntryKind.DIRECTORY,
                 SetupValidator.DocumentEntryKind.UNKNOWN -> {
@@ -360,7 +373,8 @@ class GameRepository {
                                 shouldAbort,
                                 preferEnglishTitles,
                                 depth + 1,
-                                budget
+                                budget,
+                                wiiUFolder = documentDisplayName(context, docFile).takeIf { isWiiUTitle }
                             )
                         )
                     }
@@ -400,7 +414,7 @@ class GameRepository {
                             platform, context, sourcePath
                         )
                         sourceMetadata.copy(
-                            title = containerTitle ?: sourceMetadata.title,
+                            title = containerTitle ?: wiiUFolder ?: sourceMetadata.title,
                             serial = containerSerial ?: sourceMetadata.serial
                         )
                     }

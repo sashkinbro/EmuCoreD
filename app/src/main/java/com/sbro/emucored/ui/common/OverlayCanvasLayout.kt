@@ -478,15 +478,24 @@ fun buildOverlayCanvasLayout(
     val homeLayout = layoutFor("home").let { if (dsMode) it.copy(visible = false) else it }
     val touchLayout = layoutFor("touch").let { if (dsMode) it.copy(visible = false) else it }
     val startLayout = layoutFor("start")
+    val leftClickLayout = layoutFor("l3")
+    val rightClickLayout = layoutFor("r3")
+    val micLayout = layoutFor("mic")
     val selectWidth = wideCenterW * (selectLayout.scale / 100f)
     val homeSize = centerH * (homeLayout.scale / 100f)
     val touchSize = centerH * (touchLayout.scale / 100f)
+    val leftClickSize = centerH * (leftClickLayout.scale / 100f)
+    val rightClickSize = centerH * (rightClickLayout.scale / 100f)
+    val micSize = centerH * (micLayout.scale / 100f)
     val startWidth = wideCenterW * (startLayout.scale / 100f)
     val coreCenterItems = buildList {
+        if (leftClickLayout.visible) add("l3" to leftClickSize)
         if (selectLayout.visible) add("select" to selectWidth)
         if (homeLayout.visible) add("home" to homeSize)
         if (touchLayout.visible) add("touch" to touchSize)
         if (startLayout.visible) add("start" to startWidth)
+        if (rightClickLayout.visible) add("r3" to rightClickSize)
+        if (micLayout.visible) add("mic" to micSize)
     }
     val coreCenterWidths = coreCenterItems.map { it.second }
 
@@ -589,6 +598,9 @@ fun buildOverlayCanvasLayout(
             visible = previewMode || startLayout.visible,
             shape = RoundedCornerShape(8.dp)
         ),
+        centerButtonSpec("l3", leftClickSize, leftClickSize, previewMode || leftClickLayout.visible, CircleShape),
+        centerButtonSpec("r3", rightClickSize, rightClickSize, previewMode || rightClickLayout.visible, CircleShape),
+        centerButtonSpec("mic", micSize, micSize, previewMode || micLayout.visible, CircleShape)
     )
 
     val rightStickSize = analogSize * (rightStickLayout.scale / (stickScaleFactor * 100f).coerceAtLeast(1f))

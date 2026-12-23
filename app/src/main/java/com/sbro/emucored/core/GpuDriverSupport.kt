@@ -12,7 +12,8 @@ internal object GpuDriverHelper {
 object GpuDriverSupport {
     fun canUse(platform: ConsolePlatform, usesVulkan: Boolean, deviceSupported: Boolean): Boolean =
         usesVulkan && deviceSupported && platform in setOf(
-            ConsolePlatform.N3DS, ConsolePlatform.NDS, ConsolePlatform.GAMECUBE, ConsolePlatform.WII
+            ConsolePlatform.N3DS, ConsolePlatform.NDS, ConsolePlatform.GAMECUBE, ConsolePlatform.WII,
+            ConsolePlatform.WIIU
         )
 
     fun deviceSupported(): Boolean = EmuCoreNative.isLoaded &&

@@ -57,6 +57,7 @@ class DriveBackupArchive(
             "console-states" to com.sbro.emucored.core.platform.session.ConsoleSessionStorage.stateRoot(context.filesDir),
             "console-data" to File(context.filesDir, "consoles"),
             "console-dolphin" to File(context.filesDir, "consoles/dolphin"),
+            "console-wiiu" to File(context.filesDir, "consoles/wiiu"),
             "ds-states" to File(context.filesDir, "ds/states"),
             "ds-saves" to File(context.filesDir, "ds/saves"),
             "memory-stick" to EmulatorStorage.sdmcDir(context, path),
@@ -127,7 +128,9 @@ class DriveBackupArchive(
         roots().forEach { (prefix, root) ->
             if (prefix == "textures" && !includeTextures) return@forEach
             if (root.isDirectory) root.walkTopDown().onEnter { directory ->
-                !Files.isSymbolicLink(directory.toPath()) && (prefix != "console-data" || directory == root ||
+                !Files.isSymbolicLink(directory.toPath()) &&
+                    (prefix != "console-wiiu" || directory == root ||
+                        directory.relativeTo(root).invariantSeparatorsPath.let { WIIU_SAVES.startsWith(it) || it.startsWith(WIIU_SAVES) }) && (prefix != "console-data" || directory == root ||
                     directory.relativeTo(root).invariantSeparatorsPath.substringBefore('/') in ConsoleBackupPaths.framePlatforms)
             }.forEach { source ->
                 if (source.isFile && !Files.isSymbolicLink(source.toPath())) {
@@ -407,6 +410,7 @@ class DriveBackupArchive(
         private val OPTIONAL_JSON_FILES = setOf("core-options.json", INPUT_REMAP_JSON)
         private val LOCAL_KEYS = setOf("hiddenGamePaths", "gamePath", "gamePaths", "emulatorDataPath", "customDriverPath", "gpuDriverType", "gpuHardwareProfile", "onboardingCompleted", "coverDownloadBaseUrl", "arcadeCoverDownloadBaseUrl")
         private val STYLE_KEYS = setOf("themeMode", "customTheme", "customThemeLibrary", "appFontChoice", "appFontScale", "customFontName", "homeGridScale", "homeBackgroundDim", "homeBackgroundType", "homeBackgroundPreset", "emulationSideArtworkDim", "emulationSideArtwork", "touchControlVisualStyle", "touchControlPressEffect", "gameMenuLayoutStyle", "drawerVisualStyle", "coverArtStyle")
+        private const val WIIU_SAVES = "mlc01/usr/save"
         private const val MAX_JSON_BYTES = 32L * 1024 * 1024
         private const val SPACE_RESERVE = 32L * 1024 * 1024
         fun hasPendingRecovery(context: Context): Boolean =

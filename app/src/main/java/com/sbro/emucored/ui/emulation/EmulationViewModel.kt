@@ -2,6 +2,7 @@
 package com.sbro.emucored.ui.emulation
 
 import com.sbro.emucored.core.CoreRuntime
+import com.sbro.emucored.ui.common.ConsoleOverlayPolicy
 import kotlinx.coroutines.currentCoroutineContext
 import android.app.Application
 import android.net.Uri
@@ -1199,6 +1200,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    /** Starts the same game again after a failed start, when what was missing is there now. */
+    fun retryStart() = startEmulation(currentGamePath)
+
     fun startEmulation(
         path: String?,
         slotToLoad: Int? = null,
@@ -1269,6 +1273,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 if (resolvedPlatform != null) {
                     GamePlatform.remember(source, resolvedPlatform)
                     _uiState.update { latest -> latest.copy(gamePlatform = resolvedPlatform) }
+                    GamepadManager.stickClicks = ConsoleOverlayPolicy.forPlatform(resolvedPlatform.console).stickClicks
                 } else if (!autotestMode && !bootSmokeProbe) {
                     // Never fall through to the default 3DS core for an image
                     // whose actual console could not be established.
@@ -1882,6 +1887,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     providedKeys = setOf("coreOptions"))
                 perGameSettingsRepository.save(profile)
                 _uiState.update { latest -> latest.copy(gameSettingsProfileActive = true,
+                    swapScreens = if (key == "main_screen") value == "gamepad" else latest.swapScreens,
                     perGameCoreOptions = store.effectiveOptions(selectedPlatform.console, identity)) }
             }
             return
@@ -2456,6 +2462,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     fun toggleScreenSwap() = updateScreenSwap { !it }
 
     private fun updateScreenSwap(transform: (Boolean) -> Boolean) {
+        if (activeGamePlatform() == GamePlatform.WIIU) {
+            // The Wii U core knows it as an option: which screen the main window shows.
+            setCoreOption("main_screen", if (transform(_uiState.value.swapScreens)) "gamepad" else "tv")
+            return
+        }
         viewModelScope.launch {
             lifecycleMutex.withLock {
                 val gameKey = activePerGameKey() ?: return@withLock
@@ -3518,10 +3529,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             ) else if (activeGamePlatform() != GamePlatform.N3DS) {
                 val platform = activeGamePlatform()
                 val options = CoreOptionPreferences(getApplication()).effectiveOptions(platform.console, currentGamePath)
-                config.copy(renderer = if (platform in setOf(GamePlatform.GAMECUBE, GamePlatform.WII))
+                config.copy(renderer = if (platform in setOf(GamePlatform.GAMECUBE, GamePlatform.WII, GamePlatform.WIIU))
                     (if (options["graphics_backend"] == "opengl") 12 else 14) else 13,
                     upscaleMultiplier = options["resolution"]?.toFloatOrNull() ?: 1f,
-                    swapScreens = false, shaderChainEnabled = false)
+                    swapScreens = options["main_screen"] == "gamepad", shaderChainEnabled = false)
             } else config
         }
     }

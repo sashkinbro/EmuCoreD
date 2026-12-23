@@ -51,12 +51,13 @@ object AdditionalConsoleSession {
         pad.reset()
         sticks.reset()
         try {
-            val document = if (launch.platform.core == CoreId.DOLPHIN &&
+            val opensDocuments = launch.platform.core == CoreId.DOLPHIN || launch.platform.core == CoreId.CEMU
+            val document = if (opensDocuments &&
                 !ConsoleImageParts.isMultipart(launch.sourceDisplayName)
             ) DocumentPathResolver.openablePath(launch.context, launch.launchPath).takeIf { it.startsWith("content://") }
             else null
             if (document != null) {
-                // Dolphin owns SAF access through its Android file layer. Keeping
+                // Dolphin and the Wii U core own SAF access through their Android file layer. Keeping
                 // the document URI preserves the grant and avoids a multi-GB copy.
                 image = null
                 request = launch.copy(launchPath = document)
@@ -64,7 +65,7 @@ object AdditionalConsoleSession {
                 val prepared = ConsoleImageAccess.prepare(
                     launch.context,
                     launch.launchPath,
-                    materializeContent = launch.platform.core != CoreId.DOLPHIN
+                    materializeContent = !opensDocuments
                 ) ?: run {
                     startFailure = "image_unreadable"
                     releaseImage(); return@withLock false
@@ -88,6 +89,7 @@ object AdditionalConsoleSession {
         }
     }
     fun attachSurface(surface: Surface?, width: Int, height: Int) = host.attachSurface(surface, width, height)
+    fun attachSecondarySurface(surface: Surface?, width: Int, height: Int) = host.attachSecondarySurface(surface, width, height)
     suspend fun pause() { GuestRumble.shared.setPaused(true); host.session?.pause() }
     suspend fun resume() { host.session?.resume(); GuestRumble.shared.setPaused(false) }
     fun requestStop() { startingJob?.cancel(); host.requestStop() }

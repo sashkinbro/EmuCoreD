@@ -71,6 +71,7 @@ class ProfilePlatformsTest {
     @Test fun legacyPlatformsUseStrongSerialFormsAndNeverTitlesOrHashedPaths() {
         for (serial in listOf("IPKE", "NTR-P-IPKE", "TWL-KAUE"))
             assertEquals(GamePlatform.NDS, resolveProfilePlatform(serial))
+        assertEquals(GamePlatform.WIIU, resolveProfilePlatform("00050000-10101E00"))
         for (serial in listOf("CTR-P-ABCE", "KTR-N-CBRE", "000400000F700100"))
             assertEquals(GamePlatform.N3DS, resolveProfilePlatform(serial))
         for (serial in listOf(null, "", "P_49a0dcfe17771e27", "Mario.nds", "unrecognized"))

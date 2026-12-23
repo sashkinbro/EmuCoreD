@@ -7,7 +7,7 @@ class ConsolePlatformTest {
     @Test fun regionalAndEnhancedCatalogsResolveToTheirActualConsoleFamily() {
         val expected = mapOf(37 to ConsolePlatform.N3DS, 137 to ConsolePlatform.N3DS,
             20 to ConsolePlatform.NDS, 159 to ConsolePlatform.NDS, 4 to ConsolePlatform.N64,
-            21 to ConsolePlatform.GAMECUBE, 5 to ConsolePlatform.WII,
+            21 to ConsolePlatform.GAMECUBE, 5 to ConsolePlatform.WII, 41 to ConsolePlatform.WIIU,
             24 to ConsolePlatform.GBA, 33 to ConsolePlatform.GB, 22 to ConsolePlatform.GBC,
             18 to ConsolePlatform.NES, 99 to ConsolePlatform.NES,
             19 to ConsolePlatform.SNES, 58 to ConsolePlatform.SNES)
@@ -22,7 +22,7 @@ class ConsolePlatformTest {
     }
 
     @Test fun stableIdsCoverAllIntegratedConsoles() {
-        assertEquals(setOf("3ds", "nds", "n64", "gamecube", "wii", "gba", "gb", "gbc", "nes", "snes"),
+        assertEquals(setOf("3ds", "nds", "n64", "gamecube", "wii", "wiiu", "gba", "gb", "gbc", "nes", "snes"),
             ConsolePlatform.entries.map { it.id }.toSet())
         assertEquals(ConsolePlatform.entries.toSet(),
             ConsolePlatform.entries.filter { it.isLaunchable }.toSet())
@@ -34,10 +34,11 @@ class ConsolePlatformTest {
     @Test fun sharedEnginesKeepIndependentConsoleIdentities() {
         assertEquals(CoreId.DOLPHIN, ConsolePlatform.GAMECUBE.core)
         assertEquals(CoreId.DOLPHIN, ConsolePlatform.WII.core)
+        assertEquals(CoreId.CEMU, ConsolePlatform.WIIU.core)
         assertEquals(CoreId.SAMEBOY, ConsolePlatform.GB.core)
         assertEquals(CoreId.SAMEBOY, ConsolePlatform.GBC.core)
         assertEquals(CoreId.MGBA, ConsolePlatform.GBA.core)
-        assertEquals(10, ConsolePlatform.entries.map { it.catalogPlatformId }.toSet().size)
+        assertEquals(11, ConsolePlatform.entries.map { it.catalogPlatformId }.toSet().size)
     }
 
     @Test fun fileCandidatesAreCaseInsensitiveAndDoNotGuessAmbiguousDiscIdentity() {

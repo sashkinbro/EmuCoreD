@@ -20,6 +20,6 @@ object AndroidCoreEngineFactory : CoreEngineFactory {
         CoreId.BSNES -> BsnesSessionEngine()
         CoreId.MUPEN64 -> Mupen64SessionEngine()
         // The tested DS/3DS legacy bridge remains in use until its contract adapters are ready.
-        CoreId.AZAHAR, CoreId.MELONDS -> null
+        CoreId.AZAHAR, CoreId.MELONDS, CoreId.CEMU -> null
     }
 }

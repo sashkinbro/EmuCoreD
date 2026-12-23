@@ -174,8 +174,8 @@ fun overlayDrawableForControl(controlId: String): Int? = when (controlId) {
     "zr" -> R.drawable.ic_controller_r2_button
     "select" -> R.drawable.ic_controller_select_button
     "start" -> R.drawable.ic_controller_start_button
-    "home" -> R.drawable.ic_controller_l3_button
-    "touch" -> R.drawable.ic_controller_r3_button
+    "home", "l3" -> R.drawable.ic_controller_l3_button
+    "touch", "r3", "mic" -> R.drawable.ic_controller_r3_button
     "left_input_toggle" -> R.drawable.ic_controller_analog_button
     else -> null
 }

@@ -34,6 +34,7 @@ object ConsoleControlsDefaults {
                 setOf("x", "y", "l", "r", "zr", "dpad_up", "dpad_down", "dpad_left", "dpad_right")
             ConsolePlatform.N64 -> basic - "select" + setOf("l", "r", "zl", "left_stick", "right_stick")
             ConsolePlatform.GAMECUBE -> basic + setOf("x", "y", "l", "r", "left_stick", "right_stick")
+            ConsolePlatform.WIIU -> basic + setOf("x", "y", "l", "r", "zl", "zr", "home", "l3", "r3", "left_stick", "right_stick")
             ConsolePlatform.WII -> basic + setOf("x", "y", "right_stick") + when (scope.normalizedWiiProfile) {
                 "remote" -> setOf("home", "zr")
                 "classic" -> setOf("home", "l", "r", "zl", "zr", "left_stick")

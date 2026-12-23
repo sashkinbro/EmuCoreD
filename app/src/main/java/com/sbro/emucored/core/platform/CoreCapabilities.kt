@@ -8,7 +8,8 @@ class CoreCapabilities private constructor(
     val supportsAnalogControls: Boolean,
     val screenCount: Int,
     private val internalScaleLimits: Map<Int, Int>,
-    private val mappedActions: Set<String> = dsActions
+    private val mappedActions: Set<String> = dsActions,
+    val supportsSaveStates: Boolean = true
 ) {
     val supportsScreenSwap: Boolean get() = screenCount == 2
 
@@ -32,6 +33,10 @@ class CoreCapabilities private constructor(
             basicActions + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "z"))
         private val wii = CoreCapabilities(listOf(14, 12), 14, false, true, 1, mapOf(14 to 4, 12 to 4),
             basicActions + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "z", "home", "plus", "minus", "one", "two"))
+        // Vulkan only; the resolution comes from the core's own option.
+        private val wiiU = CoreCapabilities(listOf(14), 14, false, true, 2, mapOf(14 to 4),
+            basicActions - setOf("quick_save", "quick_load") + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "home", "l3", "r3", "mic", "swap_screens", "toggle_second_screen"),
+            supportsSaveStates = false)
         private val gba = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions + setOf("l", "r"))
         private val gameBoy = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions)
         private val snes = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions + setOf("x", "y", "l", "r"))
@@ -45,6 +50,7 @@ class CoreCapabilities private constructor(
             ConsolePlatform.N64 -> n64
             ConsolePlatform.GAMECUBE -> gameCube
             ConsolePlatform.WII -> wii
+            ConsolePlatform.WIIU -> wiiU
             ConsolePlatform.GBA -> gba
             ConsolePlatform.GB, ConsolePlatform.GBC, ConsolePlatform.NES -> gameBoy
             ConsolePlatform.SNES -> snes

@@ -101,13 +101,18 @@ object PadKeys {
     /** Virtual: while held, the left stick tilt is scaled to [InputRemapProfile.walkPercent]. Never reaches the core. */
     const val WALK = 131
 
+    /** Wii U GamePad: the sticks pressed in and the microphone. */
+    const val L3 = 128
+    const val R3 = 129
+    const val MIC = 130
+
     val DPAD = listOf(UP, RIGHT, DOWN, LEFT)
     val LEFT_STICK = listOf(LEFT_STICK_UP, LEFT_STICK_RIGHT, LEFT_STICK_DOWN, LEFT_STICK_LEFT)
     val RIGHT_STICK = listOf(RIGHT_STICK_UP, RIGHT_STICK_RIGHT, RIGHT_STICK_DOWN, RIGHT_STICK_LEFT)
     val STICK_DIRECTIONS: Set<Int> = (LEFT_STICK + RIGHT_STICK).toSet()
 
     /** Every button the remap table can offer, in pad order; each console shows its own subset. */
-    val BUTTONS = listOf(A, B, X, Y, L, R, ZL, ZR, START, SELECT, HOME, UP, DOWN, LEFT, RIGHT)
+    val BUTTONS = listOf(A, B, X, Y, L, R, ZL, ZR, START, SELECT, HOME, L3, R3, MIC, UP, DOWN, LEFT, RIGHT)
     val REMAPPABLE: Set<Int> = (BUTTONS + LEFT_STICK + RIGHT_STICK).toSet()
     val TURBO_CAPABLE: Set<Int> = setOf(A, B, X, Y, L, R, ZL, ZR, UP, DOWN, LEFT, RIGHT)
 
@@ -122,6 +127,9 @@ object PadKeys {
         ZL -> "zl"
         ZR -> "zr"
         HOME -> "home"
+        L3 -> "l3"
+        R3 -> "r3"
+        MIC -> "mic"
         START -> "start"
         SELECT -> "select"
         UP -> "dpad_up"
@@ -173,6 +181,9 @@ object PadKeys {
             ZL -> "ZL"
             ZR -> "ZR"
             HOME -> "Home"
+            L3 -> "L3"
+            R3 -> "R3"
+            MIC -> "MIC"
             START -> "Start"
             SELECT -> "Select"
             UP -> "↑"

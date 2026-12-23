@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.sbro.emucored.R
-import com.sbro.emucored.core.EmuCoreNative
+import com.sbro.emucored.core.CoreRuntime
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.data.AppPreferences
 import kotlin.math.abs
@@ -96,7 +96,8 @@ internal fun SecondScreenPanel(
     onWidthPercentChange: (Int) -> Unit,
     onSwapScreens: () -> Unit,
     onPositionChange: (Float, Float) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    screenAspect: Float = 4f / 3f
 ) {
     val density = LocalDensity.current
 
@@ -147,7 +148,7 @@ internal fun SecondScreenPanel(
                 minExtentPx * AppPreferences.SECOND_SCREEN_WIDTH_MAX / 100f
             )
             .coerceAtLeast(1f)
-        val panelHeightPx = panelWidthPx * 3f / 4f
+        val panelHeightPx = panelWidthPx / screenAspect
         val panelWidth = with(density) { panelWidthPx.toDp() }
         val panelHeight = with(density) { panelHeightPx.toDp() }
 
@@ -302,7 +303,8 @@ internal fun FloatingSecondScreen(
     onSwapScreens: () -> Unit,
     onDock: () -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    screenAspect: Float = 4f / 3f
 ) {
     val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier) {
@@ -321,7 +323,7 @@ internal fun FloatingSecondScreen(
             .coerceIn(minWindowWidthPx, maxWindowWidthPx)
         val windowWidth = with(density) { windowWidthPx.toDp() }
         val handleHeight = 30.dp
-        val screenHeight = windowWidth * 3f / 4f
+        val screenHeight = windowWidth / screenAspect
 
         var currentX by remember { mutableFloatStateOf(position.first.coerceIn(0f, 1f)) }
         var currentY by remember { mutableFloatStateOf(position.second.coerceIn(0f, 1f)) }
@@ -612,9 +614,7 @@ private fun SecondaryScreenSurface(
         onDispose {
             if (touchActive.value) {
                 touchActive.value = false
-                if (EmuCoreNative.isLoaded) {
-                    val _ = runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
-                }
+                val _ = CoreRuntime.onSecondaryTouch(0f, 0f, false)
             }
         }
     }
@@ -633,9 +633,7 @@ private fun SecondaryScreenSurface(
                     override fun surfaceDestroyed(holder: SurfaceHolder) {
                         if (touchActive.value) {
                             touchActive.value = false
-                            if (EmuCoreNative.isLoaded) {
-                                val _ = runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
-                            }
+                            val _ = CoreRuntime.onSecondaryTouch(0f, 0f, false)
                         }
                         EmulatorBridge.onSecondarySurfaceDestroyed(holder.surface)
                     }
@@ -664,15 +662,14 @@ private suspend fun PointerInputScope.forwardSecondaryTouches(touchActive: Mutab
                     val x = change.position.x
                     val y = change.position.y
                     when {
-                        !EmuCoreNative.isLoaded -> Unit
                         change.id == finger -> if (change.pressed) {
-                            if (change.positionChanged()) EmuCoreNative.onSecondaryTouchMoved(x, y)
+                            if (change.positionChanged()) CoreRuntime.onSecondaryTouchMoved(x, y)
                         } else {
                             finger = null
                             touchActive.value = false
-                            val _ = EmuCoreNative.onSecondaryTouchEvent(x, y, false)
+                            val _ = CoreRuntime.onSecondaryTouch(x, y, false)
                         }
-                        finger == null && change.changedToDown() && EmuCoreNative.onSecondaryTouchEvent(x, y, true) -> {
+                        finger == null && change.changedToDown() && CoreRuntime.onSecondaryTouch(x, y, true) -> {
                             finger = change.id
                             touchActive.value = true
                         }
@@ -682,9 +679,9 @@ private suspend fun PointerInputScope.forwardSecondaryTouches(touchActive: Mutab
             }
         } finally {
             // The screen goes away or stops taking touches under the finger: the game must not keep it pressed.
-            if (finger != null && EmuCoreNative.isLoaded) {
+            if (finger != null) {
                 touchActive.value = false
-                val _ = EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false)
+                val _ = CoreRuntime.onSecondaryTouch(0f, 0f, false)
             }
         }
     }

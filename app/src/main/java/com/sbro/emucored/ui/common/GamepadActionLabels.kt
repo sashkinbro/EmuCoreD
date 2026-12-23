@@ -18,6 +18,9 @@ fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
     "zr" -> R.string.settings_gamepad_action_zr
     "home" -> R.string.settings_gamepad_action_home
     "touch" -> R.string.settings_gamepad_action_touch
+    "l3" -> R.string.settings_gamepad_action_l3
+    "r3" -> R.string.settings_gamepad_action_r3
+    "mic" -> R.string.ds_blow
     "select" -> R.string.settings_gamepad_action_select
     "start" -> R.string.settings_gamepad_action_start
     "left_input_toggle" -> R.string.settings_gamepad_action_left_input_toggle

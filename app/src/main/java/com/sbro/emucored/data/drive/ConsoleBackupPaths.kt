@@ -9,7 +9,7 @@ internal object ConsoleBackupPaths {
 
     fun category(prefix: String): String = when (prefix) {
         "console-states", "ds-states" -> "save-states"
-        "console-data", "console-dolphin", "ds-saves" -> "memory-cards"
+        "console-data", "console-dolphin", "console-wiiu", "ds-saves" -> "memory-cards"
         else -> prefix
     }
 
@@ -32,6 +32,10 @@ internal object ConsoleBackupPaths {
                     p[4].matches(Regex("[0-9a-fA-F]{8}")) && p[5] == "data" -> !p.last().endsWith(".tmp")
                 else -> false
             }
+            // Saves only: the keys, the console's own files, updates and packs stay on the device.
+            "console-wiiu" -> p.size >= 7 && p[1] == "mlc01" && p[2] == "usr" && p[3] == "save" &&
+                p[4] == "00050000" && p[5].matches(Regex("[0-9a-fA-F]{8}")) && p[6] in setOf("user", "meta") &&
+                p.size >= 8 && !p.last().endsWith(".tmp")
             else -> false
         }
     }

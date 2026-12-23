@@ -588,6 +588,10 @@ class AppPreferences(private val context: Context) {
             "zr" to OverlayControlLayout(),
             "home" to OverlayControlLayout(scale = 80),
             "touch" to OverlayControlLayout(scale = 80),
+            // Buttons of the Wii U GamePad only.
+            "l3" to OverlayControlLayout(scale = 80),
+            "r3" to OverlayControlLayout(scale = 80),
+            "mic" to OverlayControlLayout(scale = 80, visible = false),
             "dpad_up" to OverlayControlLayout(visible = false),
             "dpad_down" to OverlayControlLayout(visible = false),
             "dpad_left" to OverlayControlLayout(visible = false),

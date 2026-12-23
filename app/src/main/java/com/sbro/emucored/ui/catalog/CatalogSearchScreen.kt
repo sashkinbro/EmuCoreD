@@ -67,12 +67,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sbro.emucored.R
 import com.sbro.emucored.core.GamepadManager
 import com.sbro.emucored.core.LocalTvUiEnvironment
+import com.sbro.emucored.data.GamePlatform
 import com.sbro.emucored.data.n3ds.N3dsCatalogSummary
 import com.sbro.emucored.ui.common.GameCoverArt
 import com.sbro.emucored.ui.common.EmuCoreDLoadingAnimation
 import com.sbro.emucored.ui.common.RequestFocusOnResume
 import com.sbro.emucored.ui.common.ScreenTopBar
 import com.sbro.emucored.ui.common.appScreenTopPadding
+import com.sbro.emucored.ui.common.gamePlatformLabelResource
 import com.sbro.emucored.ui.common.gamepadFocusableCard
 import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.rememberDebouncedClick
@@ -515,11 +517,16 @@ private fun platformFilterLabel(platform: String?): String =
         platformDisplayName(platform)
     }
 
-private fun platformDisplayName(platform: String): String = when (platform.uppercase(Locale.ROOT)) {
-    "3DS" -> "Nintendo 3DS"
-    "DS" -> "Nintendo DS"
-    "DSI" -> "Nintendo DSi"
-    else -> platform
+@Composable
+private fun platformDisplayName(platform: String): String {
+    val code = platform.uppercase(Locale.ROOT)
+    return when (code) {
+        "3DS" -> "Nintendo 3DS"
+        "DS" -> "Nintendo DS"
+        "DSI" -> "Nintendo DSi"
+        else -> GamePlatform.entries.firstOrNull { it.name == code }
+            ?.let { stringResource(gamePlatformLabelResource(it)) } ?: platform
+    }
 }
 
 @Composable
@@ -580,8 +587,9 @@ private fun CatalogGameCard(
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                val platformName = platformDisplayName(game.platform)
                 val meta = buildString {
-                    append(platformDisplayName(game.platform))
+                    append(platformName)
                     game.year?.let {
                         if (isNotBlank()) append(" · ")
                         append(it)

@@ -18,6 +18,7 @@ class PlatformUiCapabilities private constructor(val platform: GamePlatform) {
     val rendererIds: List<Int> get() = capabilities.rendererIds
     val screenCount: Int get() = capabilities.screenCount
     val supportsScreenSwap: Boolean get() = capabilities.supportsScreenSwap
+    val supportsSaveStates: Boolean get() = capabilities.supportsSaveStates
     val supportsAudioOptions: Boolean get() = platform != GamePlatform.NDS
     /** The frontend shader chain renders through the Azahar GL presenter only. */
     val supportsShaderChain: Boolean get() = platform == GamePlatform.N3DS
@@ -32,6 +33,7 @@ class PlatformUiCapabilities private constructor(val platform: GamePlatform) {
         supportsGameMenuTab(section.tab) && when (section) {
             GameMenuSectionId.EMULATION_CPU -> supportsAzaharOptions || CoreOptionSchema.options(platform.console).any { it.category == SettingsCategory.Emulation }
             GameMenuSectionId.EMULATION_AUDIO -> supportsAudioOptions
+            GameMenuSectionId.SAVE_STATES, GameMenuSectionId.AUTO_SAVE, GameMenuSectionId.AUTOMATION -> supportsSaveStates
             else -> true
         }
 

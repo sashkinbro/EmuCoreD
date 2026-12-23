@@ -23,6 +23,13 @@ object CoreOptionHelp {
         accurate_nans accurate_fmadds fastmem fast_disc cpu_clock dsp_hle dsp_jit dsp_thread
         audio_backend audio_enabled volume audio_buffer_size audio_preserve_pitch audio_fill_gaps speed
     """)
+    /** Options whose name another console uses too, but which work differently here. */
+    private val wiiUOwn = keys("resolution aspect_ratio vsync cpu_backend volume rumble language motion controller")
+    private val wiiU = wiiUOwn + keys("""
+        main_screen upscale_filter upscale_sharpness downscale_filter async_shaders accurate_barriers gpu_sync
+        accurate_shader_math turnip_sysmem thread_quantum power_saving boot_sound audio_enabled gamepad_volume
+        audio_latency
+    """)
     private val snes = keys("""
         bsnes_ppu_fast bsnes_dsp_fast bsnes_entropy bsnes_blur_emulation bsnes_ppu_no_sprite_limit
         bsnes_ppu_show_overscan bsnes_hotfixes bsnes_mode7_scale bsnes_cpu_overclock bsnes_sa1_overclock
@@ -38,6 +45,7 @@ object CoreOptionHelp {
             ConsolePlatform.N64 -> setOf("n64_resolution", "n64_framebuffer", "n64_rsp", "n64_pak", "aspect_ratio", "audio_enabled", "cpu_backend")
             ConsolePlatform.GAMECUBE -> dolphin + "gc_language"
             ConsolePlatform.WII -> dolphin + setOf("wii_profile", "wii_motion", "wii_speaker")
+            ConsolePlatform.WIIU -> wiiU
             ConsolePlatform.GBA -> frame + runAhead + gba
             ConsolePlatform.GB -> frame + runAhead + handheld + "palette"
             ConsolePlatform.GBC -> frame + runAhead + handheld + "color_correction"
@@ -45,7 +53,7 @@ object CoreOptionHelp {
             ConsolePlatform.SNES -> frame + snes
         }
         if (key !in available) return null
-        val variant = if (key == "aspect_ratio") {
+        val variant = if (platform == ConsolePlatform.WIIU && key != "audio_enabled") "wiiu_$key" else if (key == "aspect_ratio") {
             if (platform == ConsolePlatform.GAMECUBE || platform == ConsolePlatform.WII) "aspect_ratio_dolphin"
             else "aspect_ratio_frame"
         } else if (key == runAhead) "bsnes_run_ahead_frames" else key

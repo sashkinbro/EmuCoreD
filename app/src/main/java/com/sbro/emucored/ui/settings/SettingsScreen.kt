@@ -1168,7 +1168,7 @@ private fun SettingsContent(
     val gamepadActions = remember(gamepadConsolePolicy) {
         val policy = KeyboardMouseConsolePolicy(gamepadConsolePolicy)
         // Start with every bindable input; the selected console/attachment decides visibility.
-        GamepadManager.keyboardMouseMappableActions().filter { policy.supportsAction(it.id) }
+        GamepadManager.mappableButtonActions(gamepadConsolePolicy.stickClicks).filter { policy.supportsAction(it.id) }
     }
     val gamepadDeviceAssignments by GamepadManager.gamepadDeviceAssignmentsState.collectAsState()
     val ignoredGamepadDevices by GamepadManager.ignoredGamepadDevicesState.collectAsState()
@@ -1226,9 +1226,12 @@ private fun SettingsContent(
                 ConsoleCoreOptionsPanel(platform, selectedTab, consoleCoreOptions,
                     onChange = { key, value -> viewModel.setConsoleCoreOption(platform, key, value) },
                     afterOption = { key ->
-                        if (key == "graphics_backend" && selectedTab == SettingsTab.Graphics && onOpenGpuDriver != null &&
+                        val wiiU = platform == ConsolePlatform.WIIU
+                        if (wiiU && key == "resolution") WiiUPacksSettingsItems()
+                        // The Wii U core always draws with Vulkan and has no such option.
+                        if (key == (if (wiiU) "resolution" else "graphics_backend") && selectedTab == SettingsTab.Graphics && onOpenGpuDriver != null &&
                             com.sbro.emucored.core.GpuDriverSupport.canUse(platform,
-                                consoleCoreOptions["graphics_backend"] == "vulkan",
+                                wiiU || consoleCoreOptions["graphics_backend"] == "vulkan",
                                 remember { com.sbro.emucored.core.GpuDriverSupport.deviceSupported() })) {
                             GpuDriverSettingsItem(platform, onOpenGpuDriver)
                         }
@@ -2029,7 +2032,9 @@ private fun SettingsContent(
                             val isCustomBinding = selectedBindings.containsKey(action.id)
                             GamepadBindingRow(
                                 title = com.sbro.emucored.ui.common.consoleInputLabel(gamepadConsolePolicy, action.id),
-                                value = GamepadManager.bindingLabel(selectedGamepadPadIndex, action.id, selectedBindings)
+                                value = GamepadManager.bindingLabel(
+                                    selectedGamepadPadIndex, action.id, selectedBindings, gamepadConsolePolicy.stickClicks
+                                )
                                     ?: stringResource(R.string.settings_not_set),
                                 autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) null else {
                                     stringResource(R.string.settings_gamepad_mapping_auto_format)
@@ -2383,6 +2388,9 @@ private fun SettingsContent(
                 }
 
                 SettingsTab.Emulation -> {
+                    if (platform == ConsolePlatform.WIIU) {
+                        SettingsSection(title = stringResource(R.string.wiiu_files_title)) { WiiUKeysSettingsItems() }
+                    }
                     ConsoleCoreOptionsPanel(platform, SettingsCategory.Emulation, consoleCoreOptions,
                         onChange = { key, value -> viewModel.setConsoleCoreOption(platform, key, value) })
                     SettingsSection(title = stringResource(R.string.emulation_performance_stats)) {
@@ -6224,6 +6232,9 @@ private fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
     "zr" -> R.string.settings_gamepad_action_zr
     "home" -> R.string.settings_gamepad_action_home
     "touch" -> R.string.settings_gamepad_action_touch
+    "l3" -> R.string.settings_gamepad_action_l3
+    "r3" -> R.string.settings_gamepad_action_r3
+    "mic" -> R.string.ds_blow
     "select" -> R.string.settings_gamepad_action_select
     "start" -> R.string.settings_gamepad_action_start
     "left_input_toggle" -> R.string.settings_gamepad_action_left_input_toggle

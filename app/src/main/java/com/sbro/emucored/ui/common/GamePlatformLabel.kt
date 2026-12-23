@@ -13,6 +13,7 @@ fun gamePlatformLabelResource(platform: GamePlatform): Int = when (ConsolePlatfo
     ConsolePlatform.N64 -> R.string.console_n64
     ConsolePlatform.GAMECUBE -> R.string.console_gamecube
     ConsolePlatform.WII -> R.string.console_wii
+    ConsolePlatform.WIIU -> R.string.console_wiiu
     ConsolePlatform.GBA -> R.string.console_gba
     ConsolePlatform.GB -> R.string.console_gb
     ConsolePlatform.GBC -> R.string.console_gbc
