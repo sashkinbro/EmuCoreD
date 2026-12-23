@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.util.Log
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.sbro.emucored.BuildConfig
+import com.sbro.emucored.core.platform.ConsolePlatform
+import com.sbro.emucored.data.DsSettingsPolicy
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -58,17 +60,20 @@ object AppAnalytics {
 
     fun logEmulationStarted(
         launchType: String,
+        console: ConsolePlatform,
         renderer: Int,
-        audioBackend: Int,
         upscaleMultiplier: Float,
         performanceProfile: Int,
         saveStateLoad: Boolean
     ) {
         logEvent("emulation_start") {
             putString("launch_type", AnalyticsDimensions.sanitizeLaunchType(launchType))
-            putString("renderer", AnalyticsDimensions.renderer(renderer))
-            putString("audio_backend", AnalyticsDimensions.audioBackend(audioBackend))
-            putString("upscale", AnalyticsDimensions.upscale(upscaleMultiplier))
+            putString("console", console.name.lowercase())
+            // Only these two take the renderer and scale of the app; the others have their own core options.
+            if (console == ConsolePlatform.N3DS || console == ConsolePlatform.NDS) {
+                putString("renderer", AnalyticsDimensions.renderer(renderer))
+                putString("upscale", AnalyticsDimensions.upscale(upscaleMultiplier))
+            }
             putString("performance_profile", AnalyticsDimensions.performanceProfile(performanceProfile))
             putLong("save_state_load", saveStateLoad.toAnalyticsLong())
         }
@@ -81,13 +86,12 @@ object AppAnalytics {
         }
     }
 
-    fun logEmulationEnded(activePlayTimeMs: Long, renderer: Int, audioBackend: Int) {
+    fun logEmulationEnded(activePlayTimeMs: Long, console: ConsolePlatform) {
         val safeDurationMs = activePlayTimeMs.coerceAtLeast(0L)
         logEvent("emulation_end") {
             putLong("duration_seconds", safeDurationMs / 1_000L)
             putString("duration_bucket", AnalyticsDimensions.durationBucket(safeDurationMs))
-            putString("renderer", AnalyticsDimensions.renderer(renderer))
-            putString("audio_backend", AnalyticsDimensions.audioBackend(audioBackend))
+            putString("console", console.name.lowercase())
         }
     }
 
@@ -114,7 +118,7 @@ object AppAnalytics {
 
 internal object AnalyticsDimensions {
     private val launchTypes = setOf("game", "autotest", "smoke_test")
-    private val failureReasons = setOf("path_unavailable", "native_start")
+    private val failureReasons = setOf("console_not_recognized", "image_unreadable", "core_start_failed")
     private val saveStateActions = setOf("save", "load")
 
     fun sanitizeLaunchType(value: String): String = value.takeIf(launchTypes::contains) ?: "unknown"
@@ -126,12 +130,8 @@ internal object AnalyticsDimensions {
     fun renderer(value: Int): String = when (value) {
         RendererDefaults.OPENGL -> "opengl"
         RendererDefaults.VULKAN -> "vulkan"
+        DsSettingsPolicy.RENDERER_SOFTWARE -> "software"
         else -> "unknown"
-    }
-
-    fun audioBackend(value: Int): String = when (AudioDefaults.coerceBackend(value)) {
-        AudioDefaults.BACKEND_OPENSLES -> "opensles"
-        else -> "aaudio"
     }
 
     fun performanceProfile(value: Int): String = when (PerformanceProfiles.normalize(value)) {

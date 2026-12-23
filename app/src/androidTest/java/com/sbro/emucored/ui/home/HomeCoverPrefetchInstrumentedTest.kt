@@ -87,7 +87,7 @@ class HomeCoverPrefetchInstrumentedTest {
                 LazyVerticalGrid(
                     GridCells.Fixed(1), Modifier.height(300.dp).testTag("library"), state = gridState
                 ) {
-                    homeLibraryItems(games, 1, true) { _, _ ->
+                    homeLibraryItems(listOf(HomeLibrarySection(null, games)), 1, true, header = {}) { _, _ ->
                         Box(Modifier.fillMaxWidth().height(100.dp))
                     }
                 }

@@ -78,7 +78,7 @@ class ConsoleOverlayTouchRoutingInstrumentedTest {
             MaterialTheme {
                 TouchButtonGroup(specs = specs, inputWidth = 200.dp, inputHeight = 200.dp,
                     touchscreenRightStick = false, touchscreenRightStickSensitivity = 1f,
-                    invertRightStick = false, invertRightStickHorizontal = false, onPadInput = { _, _, _ -> },
+                    invertRightStick = false, invertRightStickHorizontal = false, onPadInput = { _, _, _ -> }, onStickInput = { _, _, _ -> },
                     visualStyle = TouchControlVisualStyle.CLASSIC, pressEffect = TouchControlPressEffect.GROW,
                     onTouchHaptic = {}, guestTouchEnabled = profile.value.guestTouch,
                     onGuestTouch = { _, _, phase -> if (phase != GuestTouchPhase.MOVE) guest.add(phase == GuestTouchPhase.DOWN); true }, modifier = Modifier.testTag("console-touch-group"))

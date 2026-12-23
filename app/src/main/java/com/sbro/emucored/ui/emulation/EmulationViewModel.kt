@@ -13,6 +13,7 @@ import com.sbro.emucored.EmuCoreDApp
 import com.sbro.emucored.discord.DiscordIntegration
 import com.sbro.emucored.core.AndroidGamePerformance
 import com.sbro.emucored.core.AndroidGamePhase
+import com.sbro.emucored.core.AppAnalytics
 import com.sbro.emucored.core.AudioDefaults
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.EmulatorBridge
@@ -29,6 +30,7 @@ import com.sbro.emucored.core.AzaharCoreOptions
 import com.sbro.emucored.core.CoreConfig
 import com.sbro.emucored.core.CoreOptionStore
 import com.sbro.emucored.core.PerformanceProfiles
+import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.resolveAndroidGamePhase
 import com.sbro.emucored.core.normalizeUpscale
 import com.sbro.emucored.data.AppPreferences
@@ -252,6 +254,7 @@ data class EmulationUiState(
 
 private data class EmulationLaunchConfig(
     val emulatorDataPath: String?,
+    val performanceProfile: Int,
     val renderer: Int,
     val upscaleMultiplier: Float,
     val gpuHardwareProfile: Int,
@@ -403,7 +406,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private var currentGameTitle: String = ""
     @Volatile
     private var currentGamePath: String? = null
-    private var currentAnalyticsAudioBackend: Int = AudioDefaults.BACKEND_DEFAULT
+    @Volatile
+    private var analyticsLaunchType = "game"
+    /** The console of the running game, until its end is reported. */
+    private val analyticsConsole = java.util.concurrent.atomic.AtomicReference<ConsolePlatform?>()
     @Volatile
     private var currentGameSerial: String = ""
     @Volatile
@@ -1072,6 +1078,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         ) }
         refreshSaveStateMetadata()
         if (success) requestSaveStatePreview(path, AUTO_SAVE_SLOT, awaitCompletion = allowDuringShutdown)
+        if (scheduled) AppAnalytics.logSaveStateAction(action = "save", automatic = true, success = success)
         return success
     }
 
@@ -1200,7 +1207,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         rendererOverride: Int? = null,
         launchPathOverride: String? = null
     ) {
-        val analyticsLaunchType = when {
+        val launchType = when {
             bootSmokeProbe -> "smoke_test"
             autotestMode -> "autotest"
             else -> "game"
@@ -1216,7 +1223,10 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         cancelCoverDownload()
         val normalizedSlotToLoad = slotToLoad?.let { normalizeSaveSlot(it) }
         val hasPendingStateLoad = !bootSmokeProbe && normalizedSlotToLoad != null
-        var analyticsPerformanceProfile = PerformanceProfiles.SAFE
+        analyticsLaunchType = launchType
+        var launchProfile = PerformanceProfiles.SAFE
+        var launchRenderer = RendererDefaults.DEFAULT
+        var launchScale = 1f
         cancelPendingStart = false
         pausedForBackground = false
         if (pendingPlayTimeSyncMs > 0L) {
@@ -1235,7 +1245,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         pendingPlayTimeSyncMs = 0L
         shouldCountCurrentProfileSession = false
         shouldTrackCurrentProfilePlayTime = false
-        playTimeSessionTracker.finish(_activePlayTimeMs.value)
+        finishSessionRecords()
         _activePlayTimeMs.value = 0L
         _uiState.update { latest -> latest.copy(
             currentSlotLastModified = 0L,
@@ -1305,6 +1315,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 val renderer = rendererOverride ?: config.renderer
                 // Preserve DS software (13) before the 3DS config normalizes renderer IDs.
                 dsRenderer = renderer
+                launchProfile = config.performanceProfile
+                launchRenderer = renderer
+                launchScale = config.upscaleMultiplier
                 Log.i(TAG, "Launch config loaded renderer=$renderer override=${rendererOverride != null} platform=${activeGamePlatform()}")
                 _uiState.update { latest -> latest.copy(
                     statusMessage = "status_applying_config"
@@ -1661,6 +1674,18 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             }
             Log.i(TAG, "EmulatorBridge.startEmulation returned $started path=$pathToLaunch")
             if (started) {
+                val console = activeGamePlatform().console
+                analyticsConsole.set(console)
+                AppAnalytics.logEmulationStarted(
+                    launchType = launchType,
+                    console = console,
+                    renderer = launchRenderer,
+                    upscaleMultiplier = launchScale,
+                    performanceProfile = launchProfile,
+                    saveStateLoad = hasPendingStateLoad
+                )
+            }
+            if (started) {
                 val livePlatform = activePerformancePlatform(
                     AdditionalConsoleSession.session?.takeIf { it.isRunning }?.platform,
                     DsSession.isActive, CoreRuntime.isRunning())
@@ -1696,9 +1721,17 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    /** Every way out of a game passes here, some of them twice: the end is reported once. */
+    private fun finishSessionRecords() {
+        val activeMs = _activePlayTimeMs.value
+        playTimeSessionTracker.finish(activeMs)
+        analyticsConsole.getAndSet(null)?.let { AppAnalytics.logEmulationEnded(activeMs, it) }
+    }
+
     /** Stays on screen until the player leaves: nothing runs behind it, only a black picture. */
     private fun showLaunchFailure(reason: String) {
         Log.w(TAG, "Launch failed: $reason")
+        AppAnalytics.logEmulationStartFailed(analyticsLaunchType, reason)
         _uiState.update { it.withRuntimeFailure(RuntimeFailure(reason, atLaunch = true)) }
     }
 
@@ -3455,6 +3488,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         return EmulationLaunchConfig(
             emulatorDataPath = settings.emulatorDataPath,
+            performanceProfile = settings.performanceProfile,
             renderer = settings.renderer,
             upscaleMultiplier = settings.upscaleMultiplier,
             gpuHardwareProfile = settings.gpuHardwareProfile,
@@ -4068,6 +4102,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             // silent failure used to leave the slot looking empty.
             refreshSaveStateMetadata()
             if (success && path != null) requestSaveStatePreview(path, slot)
+            AppAnalytics.logSaveStateAction(action = "save", automatic = false, success = success)
             delay(2000.milliseconds)
             _uiState.update { latest -> latest.copy(toastMessage = null) }
         }
@@ -4089,6 +4124,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     } catch (_: Exception) { false }
                 }
             }
+            AppAnalytics.logSaveStateAction(action = "load", automatic = false, success = success)
             _uiState.update { latest -> latest.copy(
                 isActionInProgress = false,
                 actionLabel = null,
@@ -4115,6 +4151,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     } catch (_: Exception) { false }
                 }
             }
+            AppAnalytics.logSaveStateAction(action = "load", automatic = true, success = success)
             _uiState.update { latest -> latest.copy(
                 isActionInProgress = false,
                 actionLabel = null,
@@ -4147,6 +4184,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
         }
+        AppAnalytics.logSaveStateAction(action = "load", automatic = true, success = success)
         _uiState.update { latest -> latest.copy(
             isActionInProgress = false,
             actionLabel = null,
@@ -4193,7 +4231,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             val shouldStop = lifecycleMutex.withLock {
                 if (isShuttingDown) return@withLock false
                 isShuttingDown = true
-                playTimeSessionTracker.finish(_activePlayTimeMs.value)
+                finishSessionRecords()
                 try {
                     EmulatorBridge.resetKeyStatus()
                 } catch (_: Exception) { }
@@ -4312,11 +4350,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             if (!_uiState.value.isRunning && !_uiState.value.isStarting &&
                 !EmulatorBridge.isVmActive() && EmulatorBridge.runtimeFailure.value == null) return
             if (isShuttingDown) return
-            val analyticsState = _uiState.value
-            val completedRunningSession = analyticsState.isRunning
             isShuttingDown = true
             pausedForBackground = false
-            playTimeSessionTracker.finish(_activePlayTimeMs.value)
+            finishSessionRecords()
             try {
                 try {
                     EmulatorBridge.resetKeyStatus()
@@ -4429,7 +4465,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     override fun onCleared() {
         Log.i(TAG, "onCleared running=${_uiState.value.isRunning} shuttingDown=$isShuttingDown")
-        playTimeSessionTracker.finish(_activePlayTimeMs.value)
+        finishSessionRecords()
         DiscordIntegration.clearGame()
         androidGamePerformance.update(AndroidGamePhase.Idle)
         NativeApp.setPerformanceMetricsEnabled(visible = false, detailed = false)
