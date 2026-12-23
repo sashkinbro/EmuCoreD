@@ -67,6 +67,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1521,13 +1522,9 @@ fun EmulationScreen(
             label = "overlay_auto_dim"
         )
         val gameMenuEdgeHandle by preferences.gameMenuEdgeHandle.collectAsState(initial = true)
-        val gameMenuHandleStyle by preferences.gameMenuHandleStyle.collectAsState(initial = AppPreferences.GAME_MENU_HANDLE_STYLE_PILL)
-        val gameMenuHandleSize by preferences.gameMenuHandleSize.collectAsState(initial = AppPreferences.DEFAULT_GAME_MENU_HANDLE_SIZE)
-        val gameMenuHandleOpacity by preferences.gameMenuHandleOpacity.collectAsState(initial = AppPreferences.DEFAULT_GAME_MENU_HANDLE_OPACITY)
-        val gameMenuHandleLeft by preferences.gameMenuHandleLeft.collectAsState(initial = false)
         val gameMenuHandlePosition by preferences.gameMenuHandlePosition.collectAsState(initial = AppPreferences.DEFAULT_GAME_MENU_HANDLE_POSITION)
         val gameMenuHandleGestures by preferences.gameMenuHandleGestures.collectAsState(initial = AppPreferences.GAME_MENU_HANDLE_GESTURES_TAP_DOCK)
-        val gameMenuHandleSkin = rememberGameMenuHandleSkin(preferences.gameMenuHandleSkin.collectAsState(initial = null).value)
+        val gameMenuHandleLook = rememberGameMenuHandleLook(preferences)
         var quickDockOpen by remember { mutableStateOf(false) }
         SideEffect {
             quickDockTapGuard.open = quickDockOpen
@@ -1579,13 +1576,7 @@ fun EmulationScreen(
             modifier = Modifier.fillMaxSize().zIndex(31f)
         ) {
             GameMenuEdgeHandleHost(
-                look = GameMenuHandleLook(
-                    style = gameMenuHandleStyle,
-                    sizePercent = gameMenuHandleSize,
-                    opacityPercent = gameMenuHandleOpacity,
-                    left = gameMenuHandleLeft,
-                    skin = gameMenuHandleSkin
-                ),
+                look = gameMenuHandleLook,
                 position = gameMenuHandlePosition,
                 dimFactor = { if (shouldShowOverlay) dimFactor.value else 1f },
                 contentDescription = stringResource(R.string.game_menu_edge_handle_open),
@@ -2078,6 +2069,22 @@ fun EmulationScreen(
             onDismiss = { pendingGamepadActionId = null }
         )
     }
+}
+
+@Composable
+private fun rememberGameMenuHandleLook(preferences: AppPreferences): GameMenuHandleLook {
+    val gameMenuHandleStyle by preferences.gameMenuHandleStyle.collectAsState(initial = AppPreferences.GAME_MENU_HANDLE_STYLE_PILL)
+    val gameMenuHandleSize by preferences.gameMenuHandleSize.collectAsState(initial = AppPreferences.DEFAULT_GAME_MENU_HANDLE_SIZE)
+    val gameMenuHandleOpacity by preferences.gameMenuHandleOpacity.collectAsState(initial = AppPreferences.DEFAULT_GAME_MENU_HANDLE_OPACITY)
+    val gameMenuHandleLeft by preferences.gameMenuHandleLeft.collectAsState(initial = false)
+    val gameMenuHandleSkin = rememberGameMenuHandleSkin(preferences.gameMenuHandleSkin.collectAsState(initial = null).value)
+    return GameMenuHandleLook(
+        style = gameMenuHandleStyle,
+        sizePercent = gameMenuHandleSize,
+        opacityPercent = gameMenuHandleOpacity,
+        left = gameMenuHandleLeft,
+        skin = gameMenuHandleSkin
+    )
 }
 
 /** Badges of connected input devices and the button that opens the game menu. */
@@ -6628,10 +6635,13 @@ private fun LiveSelectionRow(
         // extra rows. The row bleeds past the drawer padding while the padding
         // lives on the scrolling content, so chips can be scrolled all the way
         // to the card edges.
+        // A long row opens with the chosen variant in view, not hidden past its end.
+        val chosen = options.indexOfFirst { it.value == currentValue }
         FadingLazyRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalViewportBleed(scrollBleed),
+            state = rememberLazyListState((chosen - 1).coerceAtLeast(0)),
             contentPadding = PaddingValues(horizontal = scrollContentPadding),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
