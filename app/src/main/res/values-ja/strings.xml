@@ -316,10 +316,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">一般的な Android</string>
-    <string name="settings_ee_cycle_disabled">無効</string>
-    <string name="settings_ee_cycle_mild">軽め</string>
-    <string name="settings_ee_cycle_moderate">中程度</string>
-    <string name="settings_ee_cycle_maximum">最大</string>
     <string name="emulation_cheats_title">チート</string>
     <string name="emulation_cheats_empty">このゲームにはまだチートがインストールされていません。</string>
     <string name="emulation_cheats_empty_hint">上でチートパックをインストールするかPNACHファイルをインポートし、使いたいチートを有効にしてください。</string>

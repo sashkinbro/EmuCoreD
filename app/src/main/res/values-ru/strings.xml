@@ -181,10 +181,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">Обычный Android</string>
-    <string name="settings_ee_cycle_disabled">Отключено</string>
-    <string name="settings_ee_cycle_mild">Мягкий</string>
-    <string name="settings_ee_cycle_moderate">Умеренный</string>
-    <string name="settings_ee_cycle_maximum">Максимальный</string>
     <string name="emulation_cheats_title">Читы</string>
     <string name="emulation_cheats_empty">Для этой игры читы ещё не установлены.</string>
     <string name="emulation_cheats_empty_hint">Установите пакет читов выше или импортируйте файл PNACH, затем включите нужные читы.</string>

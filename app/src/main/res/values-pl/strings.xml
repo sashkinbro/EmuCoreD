@@ -405,10 +405,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">Generyczny Android</string>
-    <string name="settings_ee_cycle_disabled">Wyłączone</string>
-    <string name="settings_ee_cycle_mild">Lekkie</string>
-    <string name="settings_ee_cycle_moderate">Umiarkowane</string>
-    <string name="settings_ee_cycle_maximum">Maksymalne</string>
     <string name="emulation_cheats_title">Kody</string>
     <string name="emulation_cheats_empty">Dla tej gry nie zainstalowano jeszcze żadnych kodów.</string>
     <string name="emulation_cheats_empty_hint">Zainstaluj pak kodów powyżej lub zaimportuj plik PNACH, a następnie włącz wybrane kody.</string>

@@ -178,10 +178,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">通用 Android</string>
-    <string name="settings_ee_cycle_disabled">停用</string>
-    <string name="settings_ee_cycle_mild">轻微</string>
-    <string name="settings_ee_cycle_moderate">中等</string>
-    <string name="settings_ee_cycle_maximum">最大</string>
     <string name="emulation_cheats_title">金手指</string>
     <string name="emulation_cheats_empty">此游戏尚未安装金手指.</string>
     <string name="emulation_cheats_empty_hint">请在上方安装金手指包或导入 PNACH 文件，然后启用你想要的金手指。</string>

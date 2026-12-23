@@ -178,10 +178,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">Android Genérico</string>
-    <string name="settings_ee_cycle_disabled">Desativado</string>
-    <string name="settings_ee_cycle_mild">Leve</string>
-    <string name="settings_ee_cycle_moderate">Moderado</string>
-    <string name="settings_ee_cycle_maximum">Máximo</string>
     <string name="emulation_cheats_title">Cheats</string>
     <string name="emulation_cheats_empty">Ainda não há cheats instalados para este jogo.</string>
     <string name="emulation_cheats_empty_hint">Instale um pacote de cheats acima ou importe um arquivo PNACH e ative os cheats desejados.</string>

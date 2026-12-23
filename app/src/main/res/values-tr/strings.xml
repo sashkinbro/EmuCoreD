@@ -316,10 +316,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">Genel Android</string>
-    <string name="settings_ee_cycle_disabled">Devre Dışı</string>
-    <string name="settings_ee_cycle_mild">Hafif</string>
-    <string name="settings_ee_cycle_moderate">Orta</string>
-    <string name="settings_ee_cycle_maximum">Maksimum</string>
     <string name="emulation_cheats_title">Hileler</string>
     <string name="emulation_cheats_empty">Bu oyun için henüz hile yüklenmedi.</string>
     <string name="emulation_cheats_empty_hint">Yukarıdan bir hile paketi kurun veya bir PNACH dosyası içe aktarın, ardından istediğiniz hileleri etkinleştirin.</string>

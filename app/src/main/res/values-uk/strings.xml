@@ -199,10 +199,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">Звичайний Android</string>
-    <string name="settings_ee_cycle_disabled">Вимкнено</string>
-    <string name="settings_ee_cycle_mild">М\'який</string>
-    <string name="settings_ee_cycle_moderate">Помірний</string>
-    <string name="settings_ee_cycle_maximum">Максимальний</string>
     <string name="emulation_cheats_title">Чіти</string>
     <string name="emulation_cheats_empty">Для цієї гри чіти ще не встановлено.</string>
     <string name="emulation_cheats_empty_hint">Встановіть пак читів вище або імпортуйте файл PNACH, а потім увімкніть потрібні чіти.</string>

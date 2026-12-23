@@ -316,10 +316,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">일반 Android</string>
-    <string name="settings_ee_cycle_disabled">비활성화됨</string>
-    <string name="settings_ee_cycle_mild">약간 (Mild)</string>
-    <string name="settings_ee_cycle_moderate">보통 (Moderate)</string>
-    <string name="settings_ee_cycle_maximum">최대 (Maximum)</string>
     <string name="emulation_cheats_title">치트</string>
     <string name="emulation_cheats_empty">이 게임에는 아직 치트가 설치되어 있지 않습니다.</string>
     <string name="emulation_cheats_empty_hint">위에서 치트 팩을 설치하거나 PNACH 파일을 가져온 다음 원하는 치트를 활성화하세요.</string>

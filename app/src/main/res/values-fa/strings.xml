@@ -387,10 +387,6 @@
     <string name="settings_device_profile_family_exynos">اگزینوس</string>
     <string name="settings_device_profile_family_tensor">تنسور</string>
     <string name="settings_device_profile_family_generic">اندروید عمومی</string>
-    <string name="settings_ee_cycle_disabled">غیرفعال</string>
-    <string name="settings_ee_cycle_mild">ملایم</string>
-    <string name="settings_ee_cycle_moderate">متوسط</string>
-    <string name="settings_ee_cycle_maximum">حداکثر</string>
     <string name="emulation_cheats_title">کدهای تقلب</string>
     <string name="emulation_cheats_empty">هنوز هیچ کد تقلبی برای این بازی نصب نشده است.</string>
     <string name="emulation_cheats_empty_hint">یک بسته کد تقلب در بالا نصب کنید یا یک فایل PNACH وارد کنید و سپس کدهای تقلب دلخواه را فعال کنید.</string>

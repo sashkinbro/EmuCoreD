@@ -277,10 +277,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">जेनेरिक एंड्रॉइड</string>
-    <string name="settings_ee_cycle_disabled">अक्षम (Disabled)</string>
-    <string name="settings_ee_cycle_mild">हल्का (Mild)</string>
-    <string name="settings_ee_cycle_moderate">मध्यम (Moderate)</string>
-    <string name="settings_ee_cycle_maximum">अधिकतम (Maximum)</string>
     <string name="emulation_cheats_title">चीट्स</string>
     <string name="emulation_cheats_empty">इस गेम के लिए अभी कोई चीट इंस्टॉल नहीं है।</string>
     <string name="emulation_cheats_empty_hint">ऊपर एक चीट पैक इंस्टॉल करें या PNACH फ़ाइल आयात करें, फिर मनचाही चीट चालू करें।</string>

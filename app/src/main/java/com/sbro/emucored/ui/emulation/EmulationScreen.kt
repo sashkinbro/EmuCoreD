@@ -18,8 +18,6 @@ import android.view.PixelCopy
 import android.view.SurfaceView
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,7 +55,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -70,19 +67,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Keyboard
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Pause
@@ -236,11 +230,8 @@ import com.sbro.emucored.data.gameMenuSectionsForTab
 import com.sbro.emucored.ui.common.CustomControlVisual
 import com.sbro.emucored.ui.common.DpadButtonCross
 import com.sbro.emucored.ui.common.gameCoverAspectRatio
-import com.sbro.emucored.ui.common.gameCoverContentScale
-import com.sbro.emucored.ui.common.isGenerated3dCover
 import com.sbro.emucored.ui.common.actionDrawableRes
 import com.sbro.emucored.ui.common.composeShape
-import com.sbro.emucored.ui.common.BitmapPathImage
 import com.sbro.emucored.ui.common.EmulationSideArtworkOverlay
 import com.sbro.emucored.ui.common.invalidateCoverImage
 import com.sbro.emucored.ui.common.GameCoverArt
@@ -276,7 +267,6 @@ import com.sbro.emucored.core.AzaharCoreOptionLocalization
 import com.sbro.emucored.data.AchievementItem
 import com.sbro.emucored.data.RetroAchievementsEvent
 import com.sbro.emucored.data.RetroAchievementsRepository
-import com.sbro.emucored.data.RetroAchievementsState
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -291,7 +281,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
@@ -410,25 +399,6 @@ private fun fpsOverlayMetricLiveOptions(): List<Pair<Int, String>> = listOf(
     PerformanceOverlayMetrics.RESOLUTION to stringResource(R.string.settings_fps_metric_resolution),
     PerformanceOverlayMetrics.HOST_CPU to stringResource(R.string.settings_fps_metric_host_cpu),
     PerformanceOverlayMetrics.AUDIO to stringResource(R.string.settings_fps_metric_audio)
-)
-
-@Composable
-private fun eeCycleRateLiveOptions(): List<LiveSelectionOption> = listOf(
-    LiveSelectionOption(-3, "50%"),
-    LiveSelectionOption(-2, "60%"),
-    LiveSelectionOption(-1, "75%"),
-    LiveSelectionOption(0, "100%"),
-    LiveSelectionOption(1, "130%"),
-    LiveSelectionOption(2, "180%"),
-    LiveSelectionOption(3, "300%")
-)
-
-@Composable
-private fun eeCycleSkipLiveOptions(): List<LiveSelectionOption> = listOf(
-    LiveSelectionOption(0, stringResource(R.string.settings_ee_cycle_disabled)),
-    LiveSelectionOption(1, stringResource(R.string.settings_ee_cycle_mild)),
-    LiveSelectionOption(2, stringResource(R.string.settings_ee_cycle_moderate)),
-    LiveSelectionOption(3, stringResource(R.string.settings_ee_cycle_maximum))
 )
 
 private fun Int.toOverlayAlignment(): Alignment = when (this) {
@@ -1915,7 +1885,6 @@ fun EmulationScreen(
                     onPrevSlot = { viewModel.setSlot(uiState.currentSlot - 1) },
                     onToggleFps = { viewModel.toggleFpsVisibility() },
                     onSetFrameLimit = { viewModel.toggleFrameLimit() },
-                    onSetFrameSkip = { viewModel.setFrameSkip(it) },
                     onSetFpsOverlayMode = { viewModel.setFpsOverlayMode(it) },
                     onSetFpsOverlayCorner = { viewModel.setFpsOverlayCorner(it) },
                     onSetFpsOverlayScale = { viewModel.setFpsOverlayScale(it) },
@@ -1940,8 +1909,6 @@ fun EmulationScreen(
                     onSetGamepadRightStickAntiDeadzone = { viewModel.setGamepadRightStickAntiDeadzone(it) },
                     onSetGamepadLeftStickCurve = { viewModel.setGamepadLeftStickCurve(it) },
                     onSetGamepadRightStickCurve = { viewModel.setGamepadRightStickCurve(it) },
-                    onSetGamepadRightStickUpToR2 = { viewModel.setGamepadRightStickUpToR2(it) },
-                    onSetGamepadRightStickDownToL2 = { viewModel.setGamepadRightStickDownToL2(it) },
                     onSetTouchscreenRightStick = { viewModel.setTouchscreenRightStick(it) },
                     onSetTouchscreenRightStickSensitivity = { viewModel.setTouchscreenRightStickSensitivity(it) },
                     onSetTouchscreenLeftStick = { viewModel.setTouchscreenLeftStick(it) },
@@ -1953,7 +1920,6 @@ fun EmulationScreen(
                     onSetRenderer = { viewModel.setRenderer(it) },
                     onSetUpscale = { viewModel.setUpscale(it) },
                     onSetAspectRatio = { viewModel.setAspectRatio(it) },
-                    onSetDisplayCrop = { viewModel.setDisplayCrop(it) },
                     onSetEnableCheats = { viewModel.setEnableCheats(it) },
                     onToggleCheat = { id, enabled -> viewModel.setCheatEnabled(id, enabled) },
                     onSetCheatGroupEnabled = { ids, enabled -> viewModel.setCheatGroupEnabled(ids, enabled) },
@@ -4240,7 +4206,6 @@ private fun EmulationSidebarMenu(
     onPrevSlot: () -> Unit,
     onToggleFps: () -> Unit,
     onSetFrameLimit: () -> Unit,
-    onSetFrameSkip: (Int) -> Unit,
     onSetFpsOverlayMode: (Int) -> Unit,
     onSetFpsOverlayCorner: (Int) -> Unit,
     onSetFpsOverlayScale: (Int) -> Unit,
@@ -4265,8 +4230,6 @@ private fun EmulationSidebarMenu(
     onSetGamepadRightStickAntiDeadzone: (Int) -> Unit,
     onSetGamepadLeftStickCurve: (Int) -> Unit,
     onSetGamepadRightStickCurve: (Int) -> Unit,
-    onSetGamepadRightStickUpToR2: (Boolean) -> Unit,
-    onSetGamepadRightStickDownToL2: (Boolean) -> Unit,
     onSetTouchscreenRightStick: (Boolean) -> Unit,
     onSetTouchscreenRightStickSensitivity: (Int) -> Unit,
     onSetTouchscreenLeftStick: (Boolean) -> Unit,
@@ -4278,7 +4241,6 @@ private fun EmulationSidebarMenu(
     onSetRenderer: (Int) -> Unit,
     onSetUpscale: (Float) -> Unit,
     onSetAspectRatio: (Int) -> Unit,
-    onSetDisplayCrop: (DisplayCrop) -> Unit,
     onSetEnableCheats: (Boolean) -> Unit,
     onToggleCheat: (String, Boolean) -> Unit,
     onSetCheatGroupEnabled: (List<String>, Boolean) -> Unit,
@@ -6173,45 +6135,6 @@ private fun EmulationGamepadBindingRow(
 }
 
 @androidx.annotation.StringRes
-private fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
-    "b" -> R.string.settings_gamepad_action_b
-    "a" -> R.string.settings_gamepad_action_a
-    "y" -> R.string.settings_gamepad_action_y
-    "x" -> R.string.settings_gamepad_action_x
-    "l" -> R.string.settings_gamepad_action_l
-    "r" -> R.string.settings_gamepad_action_r
-    "zl" -> R.string.settings_gamepad_action_zl
-    "zr" -> R.string.settings_gamepad_action_zr
-    "home" -> R.string.settings_gamepad_action_home
-    "touch" -> R.string.settings_gamepad_action_touch
-    "select" -> R.string.settings_gamepad_action_select
-    "start" -> R.string.settings_gamepad_action_start
-    "left_input_toggle" -> R.string.settings_gamepad_action_left_input_toggle
-    GamepadManager.ACTION_QUICK_SAVE -> R.string.emulation_quick_save
-    GamepadManager.ACTION_QUICK_LOAD -> R.string.emulation_quick_load
-    GamepadManager.ACTION_TOGGLE_SECOND_SCREEN -> R.string.emulation_second_screen
-    GamepadManager.ACTION_SWAP_SCREENS -> R.string.settings_second_screen_swap_now
-    GamepadManager.ACTION_FAST_FORWARD -> R.string.emulation_fast_forward
-    GamepadManager.ACTION_REWIND -> R.string.emulation_rewind
-    "dpad_up" -> R.string.settings_gamepad_action_dpad_up
-    "dpad_down" -> R.string.settings_gamepad_action_dpad_down
-    "dpad_left" -> R.string.settings_gamepad_action_dpad_left
-    "dpad_right" -> R.string.settings_gamepad_action_dpad_right
-    "left_stick_up" -> R.string.settings_gamepad_action_left_stick_up
-    "left_stick_down" -> R.string.settings_gamepad_action_left_stick_down
-    "left_stick_left" -> R.string.settings_gamepad_action_left_stick_left
-    "left_stick_right" -> R.string.settings_gamepad_action_left_stick_right
-    "right_stick_up" -> R.string.settings_gamepad_action_right_stick_up
-    "right_stick_down" -> R.string.settings_gamepad_action_right_stick_down
-    "right_stick_left" -> R.string.settings_gamepad_action_right_stick_left
-    "right_stick_right" -> R.string.settings_gamepad_action_right_stick_right
-    else -> R.string.settings_gamepad_section
-}
-
-@Composable
-private fun gamepadActionLabel(actionId: String): String =
-    stringResource(gamepadActionLabelRes(actionId))
-
 @Composable
 private fun gamepadPlayerLabel(padIndex: Int): String {
     return stringResource(

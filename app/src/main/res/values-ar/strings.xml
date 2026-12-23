@@ -316,10 +316,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">Android عام</string>
-    <string name="settings_ee_cycle_disabled">معطل</string>
-    <string name="settings_ee_cycle_mild">خفيف</string>
-    <string name="settings_ee_cycle_moderate">معتدل</string>
-    <string name="settings_ee_cycle_maximum">أقصى</string>
     <string name="emulation_cheats_title">الشفرات</string>
     <string name="emulation_cheats_empty">لم تُثبَّت أي شفرات لهذه اللعبة بعد.</string>
     <string name="emulation_cheats_empty_hint">ثبّت حزمة شفرات أعلاه أو استورد ملف PNACH ثم فعّل الشفرات المطلوبة.</string>

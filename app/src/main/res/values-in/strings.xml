@@ -387,10 +387,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">Android Generik</string>
-    <string name="settings_ee_cycle_disabled">Dinonaktifkan</string>
-    <string name="settings_ee_cycle_mild">Ringan</string>
-    <string name="settings_ee_cycle_moderate">Sedang</string>
-    <string name="settings_ee_cycle_maximum">Maksimum</string>
     <string name="emulation_cheats_title">Cheat</string>
     <string name="emulation_cheats_empty">Belum ada cheat yang terinstal untuk game ini.</string>
     <string name="emulation_cheats_empty_hint">Instal pak cheat di atas atau impor file PNACH, lalu aktifkan cheat yang diinginkan.</string>

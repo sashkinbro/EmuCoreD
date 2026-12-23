@@ -408,10 +408,6 @@
     <string name="settings_device_profile_family_exynos">Exynos</string>
     <string name="settings_device_profile_family_tensor">Tensor</string>
     <string name="settings_device_profile_family_generic">Běžný Android</string>
-    <string name="settings_ee_cycle_disabled">Zakázáno</string>
-    <string name="settings_ee_cycle_mild">Mírné</string>
-    <string name="settings_ee_cycle_moderate">Střední</string>
-    <string name="settings_ee_cycle_maximum">Maximální</string>
     <string name="emulation_cheats_title">Cheaty</string>
     <string name="emulation_cheats_empty">Pro tuto hru zatím nejsou nainstalovány žádné cheaty.</string>
     <string name="emulation_cheats_empty_hint">Nainstalujte balíček cheatů výše nebo importujte soubor PNACH a poté zapněte požadované cheaty.</string>
