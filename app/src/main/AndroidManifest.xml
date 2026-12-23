@@ -68,6 +68,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.EmuCoreD"
         tools:ignore="UnusedAttribute">
+        <!-- Lets a developer with a cable measure the released build; other apps see nothing. -->
+        <profileable android:shell="true" />
         <meta-data
             android:name="google_analytics_adid_collection_enabled"
             android:value="false" />

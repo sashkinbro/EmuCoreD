@@ -526,21 +526,7 @@ fun EmulationScreen(
     val effectiveSecondScreenMode = if (isNds || singleScreenConsole) {
         AppPreferences.SECOND_SCREEN_MODE_INTEGRATED
     } else secondScreenMode
-    val secondScreenWidth by preferences.secondScreenWidth.collectAsState(
-        initial = AppPreferences.SECOND_SCREEN_WIDTH_DEFAULT
-    )
     val secondScreenOpen by preferences.secondScreenOpen.collectAsState(initial = false)
-    val secondScreenPanelPosition by preferences.secondScreenPanelPosition.collectAsState(
-        initial = AppPreferences.SECOND_SCREEN_PANEL_X_DEFAULT to
-            AppPreferences.SECOND_SCREEN_PANEL_Y_DEFAULT
-    )
-    val secondScreenFloatPosition by preferences.secondScreenFloatPosition.collectAsState(
-        initial = AppPreferences.SECOND_SCREEN_FLOAT_X_DEFAULT to
-            AppPreferences.SECOND_SCREEN_FLOAT_Y_DEFAULT
-    )
-    val secondScreenFloatSize by preferences.secondScreenFloatSize.collectAsState(
-        initial = AppPreferences.SECOND_SCREEN_FLOAT_SIZE_DEFAULT
-    )
     val externalDisplayMode by preferences.externalDisplayMode.collectAsState(
         initial = AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO
     )
@@ -1460,347 +1446,29 @@ fun EmulationScreen(
         }
 
         if (!showControlsEditor) {
-        // Top systemic gamepad overlay.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp, start = overlayHorizontalSafeInset, end = overlayHorizontalSafeInset),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Connected input indicators
-                AnimatedVisibility(
-                    visible = (gamepadConnected || keyboardConnected || mouseConnected) &&
-                        !uiState.showMenu &&
-                        showGamepadIndicator,
-                    enter = fadeIn(tween(300)),
-                    exit = fadeOut(tween(300))
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (gamepadConnected) {
-                            ConnectedInputBadge(
-                                icon = Icons.Rounded.Gamepad,
-                                contentDescription = stringResource(R.string.gamepad_connected)
-                            )
-                        }
-                        if (keyboardConnected) {
-                            ConnectedInputBadge(
-                                icon = Icons.Rounded.Keyboard,
-                                contentDescription =
-                                    stringResource(R.string.settings_keyboard_connected)
-                            )
-                        }
-                        if (mouseConnected) {
-                            ConnectedInputBadge(
-                                icon = Icons.Rounded.Mouse,
-                                contentDescription =
-                                    stringResource(R.string.settings_mouse_connected)
-                            )
-                        }
-                    }
-                }
+        EmulationTopIndicators(
+            menuOpen = uiState.showMenu,
+            showInputBadges = showGamepadIndicator,
+            gamepadConnected = gamepadConnected,
+            keyboardConnected = keyboardConnected,
+            mouseConnected = mouseConnected,
+            showMenuShortcut = showOverlayShortcut,
+            onMenuShortcut = {
+                showOverlayShortcut = false
+                toggleMenuClick()
+            },
+            overlayTopSafeInset = overlayTopSafeInset,
+            overlayHorizontalSafeInset = overlayHorizontalSafeInset
+        )
 
-            }
-        }
-
-        // The native core owns performance statistics when its OSD is enabled.
-        // Toast notifications
-        AnimatedVisibility(
-            visible = showOverlayShortcut && !uiState.showMenu && !showControlsEditor,
-            enter = fadeIn(tween(160)) + scaleIn(initialScale = 0.88f, animationSpec = tween(180)),
-            exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.88f, animationSpec = tween(160)),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = overlayTopSafeInset + 12.dp)
-        ) {
-            Surface(
-                onClick = {
-                    showOverlayShortcut = false
-                    toggleMenuClick()
-                },
-                shape = neonShape(18.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                tonalElevation = 6.dp,
-                shadowElevation = 10.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Menu,
-                        contentDescription = stringResource(R.string.emulation_settings),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-
-        val toastMessage = uiState.toastMessage?.takeUnless { message ->
-            launchedFromNativeUi && (message == "saved" || message == "loaded")
-        }
-        AnimatedVisibility(
-            visible = toastMessage != null,
-            enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.85f, animationSpec = tween(150)),
-            exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.85f, animationSpec = tween(150)),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 48.dp, start = overlayHorizontalSafeInset, end = overlayHorizontalSafeInset)
-                .zIndex(40f)
-        ) {
-            val message = when (toastMessage) {
-                "saved" -> stringResource(R.string.emulation_saved)
-                "save_failed" -> stringResource(R.string.emulation_save_failed)
-                "loaded" -> stringResource(R.string.emulation_loaded)
-                "load_failed" -> stringResource(R.string.emulation_load_failed)
-                else -> ""
-            }
-            Box(
-                modifier = Modifier
-                    .clip(neonShape(14.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.92f),
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
-                            )
-                        )
-                    )
-                    .padding(horizontal = 24.dp, vertical = 12.dp)
-            ) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-        }
-
-        // RetroAchievements banner: session notification and achievement unlocks
-        achievementUnlockBanner?.let { banner ->
-            val isGameLoaded = banner.type == "game_loaded"
-            val accent = if (isGameLoaded) Color(0xFF7DDFA8) else Color(0xFFFFD35A)
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { height -> -height },
-                exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { height -> -height },
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(
-                        top = overlayTopSafeInset + 18.dp,
-                        start = overlayHorizontalSafeInset + 12.dp,
-                        end = overlayHorizontalSafeInset
-                    )
-                    .zIndex(41f)
-            ) {
-                Surface(
-                    onClick = { achievementUnlockBanner = null },
-                    shape = neonShape(18.dp),
-                    color = Color(0xF214151A),
-                    border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
-                    shadowElevation = 12.dp,
-                    modifier = Modifier.widthIn(min = 300.dp, max = 430.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(neonShape(14.dp))
-                                .background(accent.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (banner.badgeUrl.isNotBlank()) {
-                                AsyncImage(
-                                    model = banner.badgeUrl,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(neonShape(14.dp))
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.EmojiEvents,
-                                    contentDescription = null,
-                                    tint = accent,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = if (isGameLoaded) {
-                                        "RetroAchievements"
-                                    } else {
-                                        stringResource(R.string.achievements_title)
-                                    },
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = accent,
-                                    maxLines = 1
-                                )
-                                if (!isGameLoaded && banner.points > 0) {
-                                    RaBadge(
-                                        text = stringResource(R.string.achievements_points_badge, banner.points),
-                                        containerColor = accent.copy(alpha = 0.18f),
-                                        contentColor = accent
-                                    )
-                                }
-                            }
-                            Text(
-                                text = if (isGameLoaded) {
-                                    stringResource(R.string.achievements_game_loaded, banner.title)
-                                } else {
-                                    banner.title
-                                },
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (banner.description.isNotBlank()) {
-                                Text(
-                                    text = banner.description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.78f),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Keep the scrim and intercept taps while the core restores a state.
-        AnimatedVisibility(
-            visible = (uiState.isActionInProgress && uiState.actionLabel == "loading") || uiState.statusMessage == "status_loading_state",
-            enter = fadeIn(tween(200)),
-            exit = fadeOut(tween(200)),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.85f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (!launchedFromNativeUi) {
-                    Column(
-                        modifier = Modifier
-                            .clip(neonShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
-                            .padding(horizontal = 32.dp, vertical = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            modifier = Modifier.size(48.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 4.dp
-                        )
-                        Text(
-                            text = stringResource(R.string.emulation_status_loading_state),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = !launchedFromNativeUi &&
-                uiState.statusMessage != null &&
-                !uiState.isActionInProgress &&
-                uiState.statusMessage != "status_loading_state",
-            enter = fadeIn(tween(250)) + scaleIn(initialScale = 0.9f, animationSpec = tween(250)),
-            exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.9f, animationSpec = tween(200)),
-            modifier = Modifier
-                .align(Alignment.Center)
-        ) {
-            val statusText = when (uiState.statusMessage) {
-                "status_preparing" -> stringResource(R.string.emulation_status_preparing)
-                "status_checking_bios" -> stringResource(R.string.emulation_status_checking_bios)
-                "status_loading_game" -> stringResource(R.string.emulation_status_loading_game)
-                "status_starting_core" -> stringResource(R.string.emulation_status_starting_core)
-                "status_waiting_vm" -> stringResource(R.string.emulation_status_waiting_vm)
-                "status_running" -> stringResource(R.string.emulation_status_running)
-                "status_applying_config" -> stringResource(R.string.emulation_status_applying_config)
-                "status_saving" -> stringResource(R.string.emulation_status_saving)
-                "status_loading_state" -> stringResource(R.string.emulation_status_loading_state)
-                else -> ""
-            }
-            val isRunningStatus = uiState.statusMessage == "status_running"
-            Box(
-                modifier = Modifier
-                    .clip(neonShape(18.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = if (isRunningStatus) listOf(
-                                Color(0xFF50D9A0).copy(alpha = 0.85f),
-                                Color(0xFF3ABB88).copy(alpha = 0.85f)
-                            ) else listOf(
-                                Color.Black.copy(alpha = 0.7f),
-                                Color.Black.copy(alpha = 0.55f)
-                            )
-                        )
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (isRunningStatus) Color(0xFF50D9A0).copy(alpha = 0.4f)
-                                else Color.White.copy(alpha = 0.12f),
-                        shape = neonShape(18.dp)
-                    )
-                    .padding(horizontal = 28.dp, vertical = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (!isRunningStatus) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = Color.White.copy(alpha = 0.85f),
-                            strokeWidth = 2.dp
-                        )
-                    }
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.3.sp
-                        ),
-                        color = Color.White
-                    )
-                }
-            }
-        }
+        EmulationMessageOverlays(
+            uiState = uiState,
+            launchedFromNativeUi = launchedFromNativeUi,
+            achievementBanner = achievementUnlockBanner,
+            onDismissBanner = { achievementUnlockBanner = null },
+            overlayTopSafeInset = overlayTopSafeInset,
+            overlayHorizontalSafeInset = overlayHorizontalSafeInset
+        )
 
         EmulationPerformanceOverlay(
             viewModel = viewModel,
@@ -2164,64 +1832,15 @@ fun EmulationScreen(
             )
         }
 
-        // Pull-out second screen panel (bottom 3DS screen). Its z-index sits
-        // above the full-screen touch controls layer so the docked tab stays
-        // clickable, while the sidebar menu stays above the panel.
-        if (!isNds && !singleScreenConsole && !externalDisplayActive &&
-            effectiveSecondScreenMode == AppPreferences.SECOND_SCREEN_MODE_PANEL &&
-            !showControlsEditor
-        ) {
-            SecondScreenPanel(
-                widthPercent = secondScreenWidth,
-                position = secondScreenPanelPosition,
-                open = secondScreenOpen,
-                revealSignal = secondScreenTabRevealSignal,
-                onOpenChange = { open ->
-                    scope.launch { preferences.setSecondScreenOpen(open) }
-                },
-                onWidthPercentChange = { width ->
-                    scope.launch { preferences.setSecondScreenWidth(width) }
-                },
-                onSwapScreens = {
-                    viewModel.toggleScreenSwap()
-                },
-                onPositionChange = { x, y ->
-                    scope.launch { preferences.setSecondScreenPanelPosition(x, y) }
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(22f)
-            )
-        }
-
-        // Free-floating bottom screen window.
-        if (!isNds && !singleScreenConsole && !externalDisplayActive &&
-            effectiveSecondScreenMode == AppPreferences.SECOND_SCREEN_MODE_FLOATING &&
-            !showControlsEditor
-        ) {
-            FloatingSecondScreen(
-                position = secondScreenFloatPosition,
-                sizePercent = secondScreenFloatSize,
-                onPositionChange = { x, y ->
-                    scope.launch { preferences.setSecondScreenFloatPosition(x, y) }
-                },
-                onSizePercentChange = { size ->
-                    scope.launch { preferences.setSecondScreenFloatSize(size) }
-                },
-                onSwapScreens = {
-                    viewModel.toggleScreenSwap()
-                },
-                onDock = {
-                    scope.launch { preferences.setSecondScreenMode(AppPreferences.SECOND_SCREEN_MODE_PANEL) }
-                },
-                onClose = {
-                    scope.launch { preferences.setSecondScreenMode(AppPreferences.SECOND_SCREEN_MODE_INTEGRATED) }
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(22f)
-            )
-        }
+        SecondScreenWindows(
+            viewModel = viewModel,
+            preferences = preferences,
+            mode = effectiveSecondScreenMode.takeIf {
+                !isNds && !singleScreenConsole && !externalDisplayActive && !showControlsEditor
+            },
+            panelOpen = secondScreenOpen,
+            revealSignal = secondScreenTabRevealSignal
+        )
 
         // The menu is removed from composition while it is closed. Keep its
         // saveable state (selected tab and per-tab scroll positions) so opening
@@ -2381,134 +2000,36 @@ fun EmulationScreen(
     }
 
     if (showExitDialog && uiState.runtimeFailure == null) {
-        AlertDialog(
-            onDismissRequest = dismissExitClick,
-            icon = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ExitToApp,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                )
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.emulation_exit_confirm),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.emulation_exit_confirm_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = confirmExitClick) {
-                    Text(
-                        text = stringResource(R.string.yes),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = dismissExitClick) {
-                    Text(stringResource(R.string.no))
-                }
-            }
-        )
+        ExitGameDialog(onConfirm = confirmExitClick, onDismiss = dismissExitClick)
     }
 
     if (showQuickSaveDialog && uiState.runtimeFailure == null) {
-        AlertDialog(
-            onDismissRequest = dismissQuickSaveClick,
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = neonShape(24.dp),
-            title = {
-                Text(
-                    stringResource(R.string.emulation_quick_save_confirm_title),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Text(
-                    stringResource(R.string.emulation_quick_save_confirm_desc, uiState.currentSlot),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = confirmQuickSaveClick) {
-                    Text(stringResource(R.string.emulation_quick_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = dismissQuickSaveClick) {
-                    Text(stringResource(R.string.no))
-                }
-            }
+        QuickStateDialog(
+            title = stringResource(R.string.emulation_quick_save_confirm_title),
+            description = stringResource(R.string.emulation_quick_save_confirm_desc, uiState.currentSlot),
+            confirmLabel = stringResource(R.string.emulation_quick_save),
+            onConfirm = confirmQuickSaveClick,
+            onDismiss = dismissQuickSaveClick
         )
     }
 
     if (showQuickLoadDialog && uiState.runtimeFailure == null) {
-        AlertDialog(
-            onDismissRequest = dismissQuickLoadClick,
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = neonShape(24.dp),
-            title = {
-                Text(
-                    stringResource(R.string.emulation_quick_load_confirm_title),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Text(
-                    stringResource(R.string.emulation_quick_load_confirm_desc, uiState.currentSlot),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = confirmQuickLoadClick) {
-                    Text(stringResource(R.string.save_manager_load_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = dismissQuickLoadClick) {
-                    Text(stringResource(R.string.no))
-                }
-            }
+        QuickStateDialog(
+            title = stringResource(R.string.emulation_quick_load_confirm_title),
+            description = stringResource(R.string.emulation_quick_load_confirm_desc, uiState.currentSlot),
+            confirmLabel = stringResource(R.string.save_manager_load_action),
+            onConfirm = confirmQuickLoadClick,
+            onDismiss = dismissQuickLoadClick
         )
     }
 
     if (showAutoSaveLoadDialog && uiState.runtimeFailure == null) {
-        AlertDialog(
-            onDismissRequest = dismissAutoSaveLoadClick,
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = neonShape(24.dp),
-            title = {
-                Text(
-                    stringResource(R.string.emulation_quick_load_confirm_title),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Text(
-                    stringResource(R.string.emulation_quick_load_confirm_desc, 0),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = confirmAutoSaveLoadClick) {
-                    Text(stringResource(R.string.save_manager_load_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = dismissAutoSaveLoadClick) {
-                    Text(stringResource(R.string.no))
-                }
-            }
+        QuickStateDialog(
+            title = stringResource(R.string.emulation_quick_load_confirm_title),
+            description = stringResource(R.string.emulation_quick_load_confirm_desc, 0),
+            confirmLabel = stringResource(R.string.save_manager_load_action),
+            onConfirm = confirmAutoSaveLoadClick,
+            onDismiss = dismissAutoSaveLoadClick
         )
     }
 
@@ -2517,121 +2038,22 @@ fun EmulationScreen(
     }
 
     if (showGamepadMappingDialog && uiState.runtimeFailure == null) {
-        val connectedControllerName = GamepadManager.connectedControllerName(selectedGamepadPadIndex)
-        val selectedBindings = effectiveGamepadBindingsByPad[selectedGamepadPadIndex].orEmpty()
-        SettingsStyledDialog(
-            title = stringResource(R.string.settings_gamepad_mapping_title),
-            eyebrow = stringResource(R.string.app_name),
-            icon = Icons.Rounded.Gamepad,
-            onDismissRequest = dismissGamepadMappingDialog,
-            edgeToEdgeContent = true
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(0, 1).forEach { padIndex ->
-                    FilterChip(
-                        shape = neonChipShape(),
-                        selected = selectedGamepadPadIndex == padIndex,
-                        onClick = { selectedGamepadPadIndex = padIndex },
-                        colors = premiumFilterChipColors(),
-                        label = { Text(gamepadPlayerLabel(padIndex)) }
-                    )
-                }
-            }
-            Text(
-                text = connectedControllerName?.let {
-                    stringResource(
-                        R.string.settings_gamepad_mapping_player_connected,
-                        gamepadPlayerLabel(selectedGamepadPadIndex),
-                        it
-                    )
-                } ?: stringResource(
-                    R.string.settings_gamepad_mapping_player_disconnected,
-                    gamepadPlayerLabel(selectedGamepadPadIndex)
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                        gamepadActions.forEach { action ->
-                            val isCustomBinding = selectedBindings.containsKey(action.id)
-                            EmulationGamepadBindingRow(
-                                title = com.sbro.emucored.ui.common.consoleInputLabel(overlayPolicy, action.id),
-                                value = GamepadManager.bindingLabel(selectedGamepadPadIndex, action.id, selectedBindings)
-                                    ?: stringResource(R.string.settings_not_set),
-                                autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) {
-                                    null
-                                } else {
-                                    stringResource(R.string.settings_gamepad_mapping_auto_format)
-                                },
-                                onBindClick = {
-                                    pendingGamepadPadIndex = selectedGamepadPadIndex
-                                    pendingGamepadActionId = action.id
-                                },
-                                onClearClick = if (isCustomBinding) {
-                                    {
-                                        scope.launch {
-                                            if (uiState.gameSettingsProfileActive) {
-                                                val currentBindings = uiState.gamepadBindingsByPad.toMutableMap()
-                                                val padBindings = currentBindings[selectedGamepadPadIndex].orEmpty().toMutableMap()
-                                                padBindings.remove(action.id)
-                                                if (padBindings.isEmpty()) {
-                                                    currentBindings.remove(selectedGamepadPadIndex)
-                                                } else {
-                                                    currentBindings[selectedGamepadPadIndex] = padBindings
-                                                }
-                                                viewModel.setGamepadBindingsByPad(currentBindings)
-                                            } else {
-                                                preferences.clearGamepadBinding(selectedGamepadPadIndex, action.id)
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    null
-                                }
-                            )
-                        }
-            }
-            EmulationGamepadBindingRow(
-                title = stringResource(R.string.settings_gamepad_mapping_reset_title),
-                value = stringResource(R.string.settings_gamepad_mapping_reset_desc),
-                autoLabel = null,
-                icon = Icons.Rounded.SettingsSuggest,
-                valueColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                onBindClick = {
-                    scope.launch {
-                        if (uiState.gameSettingsProfileActive) {
-                            val currentBindings = uiState.gamepadBindingsByPad.toMutableMap()
-                            currentBindings.remove(selectedGamepadPadIndex)
-                            viewModel.setGamepadBindingsByPad(currentBindings)
-                        } else {
-                            preferences.resetGamepadBindingsForPad(selectedGamepadPadIndex)
-                        }
-                    }
-                },
-                onClearClick = null
-            )
-            Button(
-                onClick = dismissGamepadMappingDialogClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = neonShape(18.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.close),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(vertical = 6.dp)
-                )
-            }
-        }
+        GamepadMappingDialog(
+            uiState = uiState,
+            viewModel = viewModel,
+            preferences = preferences,
+            overlayPolicy = overlayPolicy,
+            gamepadActions = gamepadActions,
+            bindingsByPad = effectiveGamepadBindingsByPad,
+            selectedPadIndex = selectedGamepadPadIndex,
+            onSelectPad = { selectedGamepadPadIndex = it },
+            onBind = { actionId ->
+                pendingGamepadPadIndex = selectedGamepadPadIndex
+                pendingGamepadActionId = actionId
+            },
+            onDismiss = dismissGamepadMappingDialog,
+            onCloseClick = dismissGamepadMappingDialogClick
+        )
     }
 
     if (showKeyboardMouseSettingsDialog) {
@@ -2648,39 +2070,702 @@ fun EmulationScreen(
         )
     }
 
-    if (pendingGamepadActionId != null && uiState.runtimeFailure == null) {
-        val dialogFocusRequester = remember { FocusRequester() }
-
-        LaunchedEffect(Unit) {
-            dialogFocusRequester.requestFocus()
-        }
-
-        AlertDialog(
-            onDismissRequest = { pendingGamepadActionId = null },
-            modifier = Modifier
-                .focusRequester(dialogFocusRequester)
-                .focusable()
-                .onPreviewKeyEvent { keyEvent ->
-                    GamepadManager.handleBindingCapture(keyEvent.nativeKeyEvent)
-                },
-            title = { Text(stringResource(R.string.settings_gamepad_mapping_listening_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.settings_gamepad_mapping_listening_player_desc,
-                        gamepadPlayerLabel(pendingGamepadPadIndex),
-                        com.sbro.emucored.ui.common.consoleInputLabel(overlayPolicy, pendingGamepadActionId.orEmpty())
-                    )
-                )
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { pendingGamepadActionId = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
+    pendingGamepadActionId?.takeIf { uiState.runtimeFailure == null }?.let { actionId ->
+        GamepadBindingListenerDialog(
+            padIndex = pendingGamepadPadIndex,
+            actionId = actionId,
+            overlayPolicy = overlayPolicy,
+            onDismiss = { pendingGamepadActionId = null }
         )
     }
+}
+
+/** Badges of connected input devices and the button that opens the game menu. */
+@Composable
+private fun BoxScope.EmulationTopIndicators(
+    menuOpen: Boolean,
+    showInputBadges: Boolean,
+    gamepadConnected: Boolean,
+    keyboardConnected: Boolean,
+    mouseConnected: Boolean,
+    showMenuShortcut: Boolean,
+    onMenuShortcut: () -> Unit,
+    overlayTopSafeInset: Dp,
+    overlayHorizontalSafeInset: Dp
+) {
+    // Top systemic gamepad overlay.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp, start = overlayHorizontalSafeInset, end = overlayHorizontalSafeInset),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Connected input indicators
+            AnimatedVisibility(
+                visible = (gamepadConnected || keyboardConnected || mouseConnected) &&
+                    !menuOpen &&
+                    showInputBadges,
+                enter = fadeIn(tween(300)),
+                exit = fadeOut(tween(300))
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (gamepadConnected) {
+                        ConnectedInputBadge(
+                            icon = Icons.Rounded.Gamepad,
+                            contentDescription = stringResource(R.string.gamepad_connected)
+                        )
+                    }
+                    if (keyboardConnected) {
+                        ConnectedInputBadge(
+                            icon = Icons.Rounded.Keyboard,
+                            contentDescription =
+                                stringResource(R.string.settings_keyboard_connected)
+                        )
+                    }
+                    if (mouseConnected) {
+                        ConnectedInputBadge(
+                            icon = Icons.Rounded.Mouse,
+                            contentDescription =
+                                stringResource(R.string.settings_mouse_connected)
+                        )
+                    }
+                }
+            }
+
+        }
+    }
+
+    AnimatedVisibility(
+        visible = showMenuShortcut && !menuOpen,
+        enter = fadeIn(tween(160)) + scaleIn(initialScale = 0.88f, animationSpec = tween(180)),
+        exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.88f, animationSpec = tween(160)),
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = overlayTopSafeInset + 12.dp)
+    ) {
+        Surface(
+            onClick = onMenuShortcut,
+            shape = neonShape(18.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            tonalElevation = 6.dp,
+            shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+        ) {
+            Box(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Menu,
+                    contentDescription = stringResource(R.string.emulation_settings),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+/** The bottom screen of the 3DS beside the game or floating over it. */
+@Composable
+private fun BoxScope.SecondScreenWindows(
+    viewModel: EmulationViewModel,
+    preferences: AppPreferences,
+    mode: Int?,
+    panelOpen: Boolean,
+    revealSignal: Int
+) {
+    val scope = rememberCoroutineScope()
+    val secondScreenWidth by preferences.secondScreenWidth.collectAsState(
+        initial = AppPreferences.SECOND_SCREEN_WIDTH_DEFAULT
+    )
+    val secondScreenPanelPosition by preferences.secondScreenPanelPosition.collectAsState(
+        initial = AppPreferences.SECOND_SCREEN_PANEL_X_DEFAULT to
+            AppPreferences.SECOND_SCREEN_PANEL_Y_DEFAULT
+    )
+    val secondScreenFloatPosition by preferences.secondScreenFloatPosition.collectAsState(
+        initial = AppPreferences.SECOND_SCREEN_FLOAT_X_DEFAULT to
+            AppPreferences.SECOND_SCREEN_FLOAT_Y_DEFAULT
+    )
+    val secondScreenFloatSize by preferences.secondScreenFloatSize.collectAsState(
+        initial = AppPreferences.SECOND_SCREEN_FLOAT_SIZE_DEFAULT
+    )
+
+    // Pull-out second screen panel (bottom 3DS screen). Its z-index sits
+    // above the full-screen touch controls layer so the docked tab stays
+    // clickable, while the sidebar menu stays above the panel.
+    if (mode == AppPreferences.SECOND_SCREEN_MODE_PANEL) {
+        SecondScreenPanel(
+            widthPercent = secondScreenWidth,
+            position = secondScreenPanelPosition,
+            open = panelOpen,
+            revealSignal = revealSignal,
+            onOpenChange = { open ->
+                scope.launch { preferences.setSecondScreenOpen(open) }
+            },
+            onWidthPercentChange = { width ->
+                scope.launch { preferences.setSecondScreenWidth(width) }
+            },
+            onSwapScreens = {
+                viewModel.toggleScreenSwap()
+            },
+            onPositionChange = { x, y ->
+                scope.launch { preferences.setSecondScreenPanelPosition(x, y) }
+            },
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(22f)
+        )
+    }
+
+    // Free-floating bottom screen window.
+    if (mode == AppPreferences.SECOND_SCREEN_MODE_FLOATING) {
+        FloatingSecondScreen(
+            position = secondScreenFloatPosition,
+            sizePercent = secondScreenFloatSize,
+            onPositionChange = { x, y ->
+                scope.launch { preferences.setSecondScreenFloatPosition(x, y) }
+            },
+            onSizePercentChange = { size ->
+                scope.launch { preferences.setSecondScreenFloatSize(size) }
+            },
+            onSwapScreens = {
+                viewModel.toggleScreenSwap()
+            },
+            onDock = {
+                scope.launch { preferences.setSecondScreenMode(AppPreferences.SECOND_SCREEN_MODE_PANEL) }
+            },
+            onClose = {
+                scope.launch { preferences.setSecondScreenMode(AppPreferences.SECOND_SCREEN_MODE_INTEGRATED) }
+            },
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(22f)
+        )
+    }
+}
+
+/** Messages over the game: saved and loaded, achievements, loading a state, starting. */
+@Composable
+private fun BoxScope.EmulationMessageOverlays(
+    uiState: EmulationUiState,
+    launchedFromNativeUi: Boolean,
+    achievementBanner: RetroAchievementsEvent?,
+    onDismissBanner: () -> Unit,
+    overlayTopSafeInset: Dp,
+    overlayHorizontalSafeInset: Dp
+) {
+    val toastMessage = uiState.toastMessage?.takeUnless { message ->
+        launchedFromNativeUi && (message == "saved" || message == "loaded")
+    }
+    AnimatedVisibility(
+        visible = toastMessage != null,
+        enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.85f, animationSpec = tween(150)),
+        exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.85f, animationSpec = tween(150)),
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = 48.dp, start = overlayHorizontalSafeInset, end = overlayHorizontalSafeInset)
+            .zIndex(40f)
+    ) {
+        val message = when (toastMessage) {
+            "saved" -> stringResource(R.string.emulation_saved)
+            "save_failed" -> stringResource(R.string.emulation_save_failed)
+            "loaded" -> stringResource(R.string.emulation_loaded)
+            "load_failed" -> stringResource(R.string.emulation_load_failed)
+            else -> ""
+        }
+        Box(
+            modifier = Modifier
+                .clip(neonShape(14.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.92f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
+                        )
+                    )
+                )
+                .padding(horizontal = 24.dp, vertical = 12.dp)
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+        }
+    }
+
+    // RetroAchievements banner: session notification and achievement unlocks
+    achievementBanner?.let { banner ->
+        val isGameLoaded = banner.type == "game_loaded"
+        val accent = if (isGameLoaded) Color(0xFF7DDFA8) else Color(0xFFFFD35A)
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { height -> -height },
+            exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { height -> -height },
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(
+                    top = overlayTopSafeInset + 18.dp,
+                    start = overlayHorizontalSafeInset + 12.dp,
+                    end = overlayHorizontalSafeInset
+                )
+                .zIndex(41f)
+        ) {
+            Surface(
+                onClick = onDismissBanner,
+                shape = neonShape(18.dp),
+                color = Color(0xF214151A),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+                shadowElevation = 12.dp,
+                modifier = Modifier.widthIn(min = 300.dp, max = 430.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(neonShape(14.dp))
+                            .background(accent.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (banner.badgeUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = banner.badgeUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(neonShape(14.dp))
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.EmojiEvents,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = if (isGameLoaded) {
+                                    "RetroAchievements"
+                                } else {
+                                    stringResource(R.string.achievements_title)
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = accent,
+                                maxLines = 1
+                            )
+                            if (!isGameLoaded && banner.points > 0) {
+                                RaBadge(
+                                    text = stringResource(R.string.achievements_points_badge, banner.points),
+                                    containerColor = accent.copy(alpha = 0.18f),
+                                    contentColor = accent
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (isGameLoaded) {
+                                stringResource(R.string.achievements_game_loaded, banner.title)
+                            } else {
+                                banner.title
+                            },
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (banner.description.isNotBlank()) {
+                            Text(
+                                text = banner.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.78f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Keep the scrim and intercept taps while the core restores a state.
+    AnimatedVisibility(
+        visible = (uiState.isActionInProgress && uiState.actionLabel == "loading") || uiState.statusMessage == "status_loading_state",
+        enter = fadeIn(tween(200)),
+        exit = fadeOut(tween(200)),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.85f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!launchedFromNativeUi) {
+                Column(
+                    modifier = Modifier
+                        .clip(neonShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
+                        .padding(horizontal = 32.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(48.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 4.dp
+                    )
+                    Text(
+                        text = stringResource(R.string.emulation_status_loading_state),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+    }
+
+    AnimatedVisibility(
+        visible = !launchedFromNativeUi &&
+            uiState.statusMessage != null &&
+            !uiState.isActionInProgress &&
+            uiState.statusMessage != "status_loading_state",
+        enter = fadeIn(tween(250)) + scaleIn(initialScale = 0.9f, animationSpec = tween(250)),
+        exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.9f, animationSpec = tween(200)),
+        modifier = Modifier
+            .align(Alignment.Center)
+    ) {
+        val statusText = when (uiState.statusMessage) {
+            "status_preparing" -> stringResource(R.string.emulation_status_preparing)
+            "status_checking_bios" -> stringResource(R.string.emulation_status_checking_bios)
+            "status_loading_game" -> stringResource(R.string.emulation_status_loading_game)
+            "status_starting_core" -> stringResource(R.string.emulation_status_starting_core)
+            "status_waiting_vm" -> stringResource(R.string.emulation_status_waiting_vm)
+            "status_running" -> stringResource(R.string.emulation_status_running)
+            "status_applying_config" -> stringResource(R.string.emulation_status_applying_config)
+            "status_saving" -> stringResource(R.string.emulation_status_saving)
+            "status_loading_state" -> stringResource(R.string.emulation_status_loading_state)
+            else -> ""
+        }
+        val isRunningStatus = uiState.statusMessage == "status_running"
+        Box(
+            modifier = Modifier
+                .clip(neonShape(18.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        colors = if (isRunningStatus) listOf(
+                            Color(0xFF50D9A0).copy(alpha = 0.85f),
+                            Color(0xFF3ABB88).copy(alpha = 0.85f)
+                        ) else listOf(
+                            Color.Black.copy(alpha = 0.7f),
+                            Color.Black.copy(alpha = 0.55f)
+                        )
+                    )
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (isRunningStatus) Color(0xFF50D9A0).copy(alpha = 0.4f)
+                            else Color.White.copy(alpha = 0.12f),
+                    shape = neonShape(18.dp)
+                )
+                .padding(horizontal = 28.dp, vertical = 14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (!isRunningStatus) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = Color.White.copy(alpha = 0.85f),
+                        strokeWidth = 2.dp
+                    )
+                }
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.3.sp
+                    ),
+                    color = Color.White
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExitGameDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ExitToApp,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error
+            )
+        },
+        title = {
+            Text(
+                text = stringResource(R.string.emulation_exit_confirm),
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.emulation_exit_confirm_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = stringResource(R.string.yes),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.no))
+            }
+        }
+    )
+}
+
+@Composable
+private fun QuickStateDialog(
+    title: String,
+    description: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = neonShape(24.dp),
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Text(
+                description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.no))
+            }
+        }
+    )
+}
+
+@Composable
+private fun GamepadMappingDialog(
+    uiState: EmulationUiState,
+    viewModel: EmulationViewModel,
+    preferences: AppPreferences,
+    overlayPolicy: com.sbro.emucored.ui.common.ConsoleOverlayPolicy,
+    gamepadActions: List<GamepadManager.MappableButtonAction>,
+    bindingsByPad: Map<Int, Map<String, Int>>,
+    selectedPadIndex: Int,
+    onSelectPad: (Int) -> Unit,
+    onBind: (actionId: String) -> Unit,
+    onDismiss: () -> Unit,
+    onCloseClick: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val connectedControllerName = GamepadManager.connectedControllerName(selectedPadIndex)
+    val selectedBindings = bindingsByPad[selectedPadIndex].orEmpty()
+    SettingsStyledDialog(
+        title = stringResource(R.string.settings_gamepad_mapping_title),
+        eyebrow = stringResource(R.string.app_name),
+        icon = Icons.Rounded.Gamepad,
+        onDismissRequest = onDismiss,
+        edgeToEdgeContent = true
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(0, 1).forEach { padIndex ->
+                FilterChip(
+                    shape = neonChipShape(),
+                    selected = selectedPadIndex == padIndex,
+                    onClick = { onSelectPad(padIndex) },
+                    colors = premiumFilterChipColors(),
+                    label = { Text(gamepadPlayerLabel(padIndex)) }
+                )
+            }
+        }
+        Text(
+            text = connectedControllerName?.let {
+                stringResource(
+                    R.string.settings_gamepad_mapping_player_connected,
+                    gamepadPlayerLabel(selectedPadIndex),
+                    it
+                )
+            } ?: stringResource(
+                R.string.settings_gamepad_mapping_player_disconnected,
+                gamepadPlayerLabel(selectedPadIndex)
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+                    gamepadActions.forEach { action ->
+                        val isCustomBinding = selectedBindings.containsKey(action.id)
+                        EmulationGamepadBindingRow(
+                            title = com.sbro.emucored.ui.common.consoleInputLabel(overlayPolicy, action.id),
+                            value = GamepadManager.bindingLabel(selectedPadIndex, action.id, selectedBindings)
+                                ?: stringResource(R.string.settings_not_set),
+                            autoLabel = if (isCustomBinding || action.defaultKeyCodes.isEmpty()) {
+                                null
+                            } else {
+                                stringResource(R.string.settings_gamepad_mapping_auto_format)
+                            },
+                            onBindClick = { onBind(action.id) },
+                            onClearClick = if (isCustomBinding) {
+                                {
+                                    scope.launch {
+                                        if (uiState.gameSettingsProfileActive) {
+                                            val currentBindings = uiState.gamepadBindingsByPad.toMutableMap()
+                                            val padBindings = currentBindings[selectedPadIndex].orEmpty().toMutableMap()
+                                            padBindings.remove(action.id)
+                                            if (padBindings.isEmpty()) {
+                                                currentBindings.remove(selectedPadIndex)
+                                            } else {
+                                                currentBindings[selectedPadIndex] = padBindings
+                                            }
+                                            viewModel.setGamepadBindingsByPad(currentBindings)
+                                        } else {
+                                            preferences.clearGamepadBinding(selectedPadIndex, action.id)
+                                        }
+                                    }
+                                }
+                            } else {
+                                null
+                            }
+                        )
+                    }
+        }
+        EmulationGamepadBindingRow(
+            title = stringResource(R.string.settings_gamepad_mapping_reset_title),
+            value = stringResource(R.string.settings_gamepad_mapping_reset_desc),
+            autoLabel = null,
+            icon = Icons.Rounded.SettingsSuggest,
+            valueColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            onBindClick = {
+                scope.launch {
+                    if (uiState.gameSettingsProfileActive) {
+                        val currentBindings = uiState.gamepadBindingsByPad.toMutableMap()
+                        currentBindings.remove(selectedPadIndex)
+                        viewModel.setGamepadBindingsByPad(currentBindings)
+                    } else {
+                        preferences.resetGamepadBindingsForPad(selectedPadIndex)
+                    }
+                }
+            },
+            onClearClick = null
+        )
+        Button(
+            onClick = onCloseClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            shape = neonShape(18.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.close),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun GamepadBindingListenerDialog(
+    padIndex: Int,
+    actionId: String,
+    overlayPolicy: com.sbro.emucored.ui.common.ConsoleOverlayPolicy,
+    onDismiss: () -> Unit
+) {
+    val dialogFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        dialogFocusRequester.requestFocus()
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier
+            .focusRequester(dialogFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { keyEvent ->
+                GamepadManager.handleBindingCapture(keyEvent.nativeKeyEvent)
+            },
+        title = { Text(stringResource(R.string.settings_gamepad_mapping_listening_title)) },
+        text = {
+            Text(
+                stringResource(
+                    R.string.settings_gamepad_mapping_listening_player_desc,
+                    gamepadPlayerLabel(padIndex),
+                    com.sbro.emucored.ui.common.consoleInputLabel(overlayPolicy, actionId)
+                )
+            )
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 @Composable
