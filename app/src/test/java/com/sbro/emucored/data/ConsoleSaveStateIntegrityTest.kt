@@ -32,6 +32,31 @@ class ConsoleSaveStateIntegrityTest {
         } finally { directory.deleteRecursively() }
     }
 
+    @Test fun stateHashMatchesTheOneTheCoresWrite() {
+        // Values worked out apart from this code, by the same rule as hashState in android_output.h.
+        val expected = mapOf(0 to -9083945267949616681L, 5 to -2368613621061023711L, 32 to 6748481422134962647L,
+            100 to -4707893471835605763L, 131072 to 8142364067746479018L, 300007 to -6862363926863066188L)
+        expected.forEach { (size, hash) ->
+            val bytes = ByteArray(size) { (it * 7 + it / 251).toByte() }
+            assertEquals("$size bytes", hash, SaveStateFileIntegrity.hashState(bytes.inputStream()))
+        }
+    }
+
+    @Test fun currentEnvelopeIsAcceptedAndADamagedOneIsNot() {
+        val file = File.createTempFile("state", ".ecs")
+        try {
+            val payload = ByteArray(100) { (it * 7).toByte() }
+            val state = ByteBuffer.allocate(132).order(ByteOrder.LITTLE_ENDIAN)
+                .putLong(0x3245544154534345).putLong(42).putLong(-4707893471835605763L).putLong(100).put(payload).array()
+            file.writeBytes(state)
+            assertTrue(SaveStateFileIntegrity.validate(file, GamePlatform.N64))
+            for (at in listOf(32, 77, 131)) {
+                file.writeBytes(state.copyOf().also { it[at] = (it[at].toInt() xor 16).toByte() })
+                assertFalse(SaveStateFileIntegrity.validate(file, GamePlatform.N64))
+            }
+        } finally { file.delete() }
+    }
+
     @Test fun dsStateRequiresCompletedDeclaredLengthAndCurrentMajor() {
         val directory = Files.createTempDirectory("ds-state-integrity").toFile()
         try {

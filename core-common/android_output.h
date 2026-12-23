@@ -660,6 +660,26 @@ static uint64_t hashBytes(const uint8_t *p, size_t n) {
   }
   return h;
 }
+/** Hash of quick saves: eight bytes a step, for an N64 state has 16 MB. SaveStateFileIntegrity.kt has the same. */
+static uint64_t hashState(const uint8_t *p, size_t n) {
+  constexpr uint64_t prime = 1099511628211ULL;
+  uint64_t lanes[4] = {1469598103934665603ULL, 1469598103934665604ULL,
+                       1469598103934665605ULL, 1469598103934665606ULL};
+  for (; n >= 32; p += 32, n -= 32) {
+    uint64_t words[4];
+    memcpy(words, p, sizeof(words));
+    for (int i = 0; i < 4; ++i) {
+      const uint64_t h = lanes[i] ^ words[i];
+      lanes[i] = ((h << 29) | (h >> 35)) * prime;
+    }
+  }
+  uint64_t h = 1469598103934665603ULL;
+  for (const uint64_t lane : lanes)
+    h = (h ^ lane ^ (lane >> 32)) * prime;
+  while (n--)
+    h = (h ^ *p++) * prime;
+  return h;
+}
 /** With background set the write happens later; a failed one is repeated by the next call. */
 static bool writeBytesIfChanged(const std::string &path, const void *bytes,
                                 size_t size, uint64_t &lastHash,
@@ -685,14 +705,16 @@ static bool writeBytesIfChanged(const std::string &path, const void *bytes,
   return true;
 }
 struct StateHeader {
-  uint64_t magic = 0x3145544154534345ULL, rom = 0, checksum = 0, size = 0;
+  // "ECSTATE2". Saves of older versions say "ECSTATE1" and are hashed byte by byte.
+  static constexpr uint64_t FIRST_MAGIC = 0x3145544154534345ULL;
+  uint64_t magic = 0x3245544154534345ULL, rom = 0, checksum = 0, size = 0;
 };
 static bool saveEnvelope(const std::string &p, uint64_t rom,
                          const std::vector<uint8_t> &b) {
   StateHeader h;
   h.rom = rom;
   h.size = b.size();
-  h.checksum = hashBytes(b.data(), b.size());
+  h.checksum = hashState(b.data(), b.size());
   // The app syncs and verifies this staged file on its own thread before it replaces a slot.
   return writeParts(p, &h, sizeof(h), b.data(), b.size(), false);
 }
@@ -702,9 +724,12 @@ static std::vector<uint8_t> loadEnvelope(const std::string &p, uint64_t rom) {
     return {};
   StateHeader h;
   memcpy(&h, b.data(), sizeof(h));
-  if (h.magic != StateHeader{}.magic || h.rom != rom ||
-      h.size != b.size() - sizeof(h) ||
-      h.checksum != hashBytes(b.data() + sizeof(h), h.size))
+  const bool first = h.magic == StateHeader::FIRST_MAGIC;
+  if ((!first && h.magic != StateHeader{}.magic) || h.rom != rom ||
+      h.size != b.size() - sizeof(h))
+    return {};
+  const uint8_t *state = b.data() + sizeof(h);
+  if (h.checksum != (first ? hashBytes(state, h.size) : hashState(state, h.size)))
     return {};
   return {b.begin() + sizeof(h), b.end()};
 }

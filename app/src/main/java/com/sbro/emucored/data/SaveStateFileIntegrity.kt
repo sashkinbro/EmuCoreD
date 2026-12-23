@@ -1,6 +1,7 @@
 package com.sbro.emucored.data
 
 import java.io.File
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
@@ -72,20 +73,16 @@ object SaveStateFileIntegrity {
                     }
                 }
                 else -> {
-                    require(header.size >= 32 && bytes.long == 0x3145544154534345L)
+                    require(header.size >= 32)
+                    val magic = bytes.long
+                    require(magic == FIRST_CONSOLE_STATE || magic == CONSOLE_STATE)
                     bytes.long // Native ROM identity. Native load compares it to the actual loaded ROM.
                     val expectedChecksum = bytes.long
                     val size = bytes.long
                     require(size in 1..67_108_864L && file.length() == size + 32)
-                    var checksum = 1469598103934665603L
-                    file.inputStream().buffered().use { payload ->
+                    val checksum = file.inputStream().use { payload ->
                         require(payload.skip(32) == 32L)
-                        val buffer = ByteArray(128 * 1024)
-                        while (true) {
-                            val n = payload.read(buffer)
-                            if (n < 0) break
-                            for (i in 0 until n) checksum = (checksum xor (buffer[i].toLong() and 255)) * 1099511628211L
-                        }
+                        if (magic == CONSOLE_STATE) hashState(payload) else hashBytes(payload)
                     }
                     require(checksum == expectedChecksum)
                 }
@@ -93,4 +90,45 @@ object SaveStateFileIntegrity {
         }
         true
     }.getOrDefault(false)
+
+    // "ECSTATE1" and "ECSTATE2" in the first eight bytes; the bridges write the second.
+    private const val FIRST_CONSOLE_STATE = 0x3145544154534345L
+    private const val CONSOLE_STATE = 0x3245544154534345L
+    private const val HASH_START = 1469598103934665603L
+    private const val HASH_PRIME = 1099511628211L
+
+    private fun hashBytes(payload: InputStream): Long {
+        var hash = HASH_START
+        val buffer = ByteArray(128 * 1024)
+        while (true) {
+            val n = payload.read(buffer)
+            if (n < 0) return hash
+            for (i in 0 until n) hash = (hash xor (buffer[i].toLong() and 255)) * HASH_PRIME
+        }
+    }
+
+    /** The same as hashState in core-common/android_output.h. */
+    internal fun hashState(payload: InputStream): Long {
+        val lanes = LongArray(4) { HASH_START + it }
+        val buffer = ByteArray(128 * 1024)
+        val words = ByteBuffer.wrap(buffer).order(ByteOrder.LITTLE_ENDIAN)
+        while (true) {
+            var filled = 0
+            while (filled < buffer.size) {
+                val n = payload.read(buffer, filled, buffer.size - filled)
+                if (n < 0) break
+                filled += n
+            }
+            val whole = filled - filled % 32
+            for (at in 0 until whole step 8) {
+                val lane = at / 8 % 4
+                lanes[lane] = (lanes[lane] xor words.getLong(at)).rotateLeft(29) * HASH_PRIME
+            }
+            if (filled == buffer.size) continue
+            var hash = HASH_START
+            for (lane in lanes) hash = (hash xor lane xor (lane ushr 32)) * HASH_PRIME
+            for (at in whole until filled) hash = (hash xor (buffer[at].toLong() and 255)) * HASH_PRIME
+            return hash
+        }
+    }
 }
