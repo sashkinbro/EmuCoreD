@@ -332,9 +332,3 @@ fun Surface(
         content = content
     ) }
 }
-
-/** Shared painters for headers/other files (DrawScope extension helpers are internal). */
-fun drawBevelPublic(scope: DrawScope, sunken: Boolean) =
-    scope.drawBevel(Color.White.copy(alpha = 0.95f), Color(0xFF404040), Color(0xFF808080), sunken)
-
-fun drawPixelFramePublic(scope: DrawScope, color: Color) = scope.drawPixelFrame(color)

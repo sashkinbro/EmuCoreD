@@ -25,7 +25,6 @@ import com.sbro.emucored.ui.common.helppreview.AudioAppKit.bar
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.chip
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.dot
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.ease
-import com.sbro.emucored.ui.common.helppreview.AudioAppKit.fill
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.frac
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.glow
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.label
@@ -473,36 +472,6 @@ private val aaEnglishTitles = PreviewDrawer { c, w, h, t, after, _, d ->
     }
 }
 
-/** BIOS file: without it the slot is empty and nothing boots; with it the chip clicks in and lights up. */
-private val aaBiosPath = PreviewDrawer { c, w, h, t, after, _, d ->
-    AudioAppKit.backdrop(c, w, h, d)
-    val p = frac(t / 4.5f)
-    val fx = w * 0.2f
-    val sx = w * 0.62f
-    val y = h * 0.46f
-    AudioAppKit.folder(c, fx, y + h * 0.06f, h * 0.36f, AMBER)
-    // The console body with a BIOS slot and a power light.
-    rr(c, sx - h * 0.42f, y - h * 0.26f, sx + h * 0.42f, y + h * 0.26f, h * 0.06f, 0xFF1B2330.toInt())
-    rrStroke(c, sx - h * 0.42f, y - h * 0.26f, sx + h * 0.42f, y + h * 0.26f, h * 0.06f, 0xFF334055.toInt(), d)
-    for (i in 0 until 5) line(c, sx - h * 0.36f, y + h * (0.12f + i * 0.025f), sx - h * 0.1f, y + h * (0.12f + i * 0.025f), 0x22FFFFFF, d)
-    val inserted = if (after) ease(smooth(0.1f, 0.42f, p)) else 0f
-    val ok = after && p > 0.42f
-    aaDashed(c, sx - h * 0.14f, y - h * 0.18f, sx + h * 0.14f, y + h * 0.1f, h * 0.03f, if (ok) alpha(TEAL, 0.5f) else MUTED)
-    val led = if (ok) GREEN else RED
-    glow(c, sx + h * 0.32f, y + h * 0.17f, h * 0.06f, led, 0.8f + 0.2f * sin(t * 4f))
-    dot(c, sx + h * 0.32f, y + h * 0.17f, h * 0.018f, led)
-    if (after) {
-        val x = lerp(fx, sx, inserted)
-        val yy = lerp(y - h * 0.02f, y - h * 0.04f, inserted) - sin(inserted * PI.toFloat()) * h * 0.18f
-        if (ok) glow(c, sx, y - h * 0.04f, h * 0.22f, TEAL, 0.6f)
-        AudioAppKit.chipIcon(c, x, yy, h * 0.2f, TEAL)
-        if (ok) AudioAppKit.badge(c, sx + h * 0.42f, y - h * 0.26f, h * 0.05f, true)
-    } else {
-        AudioAppKit.chipIcon(c, fx, y - h * 0.02f, h * 0.2f, alpha(MUTED, 0.5f))
-        label(c, "!", sx, y - h * 0.04f, h * 0.16f, RED)
-    }
-}
-
 /** Game folders: added folders are scanned (sub-folders too) and their games fill the library grid. */
 private val aaGamePath = PreviewDrawer { c, w, h, t, after, _, d ->
     AudioAppKit.backdrop(c, w, h, d)
@@ -545,103 +514,6 @@ private val aaGamePath = PreviewDrawer { c, w, h, t, after, _, d ->
             val cx = l + tw * 0.42f
             val cy = top + th / 2f
             AudioAppKit.cover(c, cx - tw * 0.42f * k, cy - th / 2f * k, cx + tw * 0.42f * k, cy + th / 2f * k, i, tw * 0.1f, 1f - appear)
-        }
-    }
-}
-
-/** An SD card: a slab with a cut corner and contacts. */
-private fun aaSdCard(c: Canvas, x: Float, y: Float, s: Float, color: Int) {
-    path.reset()
-    path.moveTo(x - s * 0.32f, y - s * 0.2f)
-    path.lineTo(x - s * 0.12f, y - s * 0.44f)
-    path.lineTo(x + s * 0.32f, y - s * 0.44f)
-    path.lineTo(x + s * 0.32f, y + s * 0.44f)
-    path.lineTo(x - s * 0.32f, y + s * 0.44f)
-    path.close()
-    fill.color = color
-    c.drawPath(path, fill)
-    for (i in 0 until 4) {
-        val px = x - s * 0.12f + i * s * 0.11f
-        rr(c, px - s * 0.03f, y - s * 0.38f, px + s * 0.03f, y - s * 0.2f, s * 0.02f, mix(color, BLACK, 0.4f))
-    }
-}
-
-/** Data folder: memory cards, states, cheats and logs flow from the app into the chosen place. */
-private val aaDataPath = PreviewDrawer { c, w, h, t, after, _, d ->
-    AudioAppKit.backdrop(c, w, h, d)
-    val ax = w * 0.14f
-    val ay = h * 0.48f
-    val dx = w * 0.82f
-    glow(c, ax, ay, h * 0.2f, TEAL, 0.6f)
-    AudioAppKit.chipIcon(c, ax, ay, h * 0.22f, TEAL)
-    if (after) {
-        glow(c, dx, ay, h * 0.24f, AMBER, 0.6f)
-        aaSdCard(c, dx, ay, h * 0.42f, 0xFF2B3442.toInt())
-        AudioAppKit.folder(c, dx, ay + h * 0.06f, h * 0.2f, AMBER)
-    } else {
-        rr(c, dx - h * 0.13f, ay - h * 0.26f, dx + h * 0.13f, ay + h * 0.26f, h * 0.05f, 0xFF2B3442.toInt())
-        rr(c, dx - h * 0.11f, ay - h * 0.22f, dx + h * 0.11f, ay + h * 0.22f, h * 0.03f, APP_BG)
-        AudioAppKit.folder(c, dx, ay + h * 0.02f, h * 0.16f, TEAL)
-    }
-    val col = if (after) AMBER else TEAL
-    stroke.color = alpha(col, 0.25f)
-    stroke.strokeWidth = d * 1.5f
-    path.reset()
-    path.moveTo(ax + h * 0.15f, ay)
-    path.cubicTo(w * 0.4f, ay - h * 0.35f, w * 0.6f, ay + h * 0.35f, dx - h * 0.16f, ay)
-    c.drawPath(path, stroke)
-    for (i in 0 until 4) {
-        val k = frac(t * 0.3f + i * 0.25f)
-        val x0 = ax + h * 0.15f
-        val x3 = dx - h * 0.16f
-        // Cubic Bézier position along the same curve.
-        val u = 1f - k
-        val x = u * u * u * x0 + 3 * u * u * k * (w * 0.4f) + 3 * u * k * k * (w * 0.6f) + k * k * k * x3
-        val y = u * u * u * ay + 3 * u * u * k * (ay - h * 0.35f) + 3 * u * k * k * (ay + h * 0.35f) + k * k * k * ay
-        val a = smooth(0f, 0.1f, k) * (1f - smooth(0.88f, 1f, k))
-        val s = h * 0.13f
-        dot(c, x, y, s * 0.62f, alpha(0xFF1A2431.toInt(), a))
-        when (i) {
-            0 -> AudioAppKit.memoryCard(c, x, y, s * 0.8f, alpha(BLUE, a))
-            1 -> AudioAppKit.saveLoad(c, x, y, s * 0.8f, alpha(INK, a), true)
-            2 -> AudioAppKit.star(c, x, y, s * 0.8f, alpha(AMBER, a))
-            else -> AudioAppKit.file(c, x, y, s * 0.7f, alpha(MUTED, a))
-        }
-    }
-}
-
-/** Cover style: flat front covers, or angled 3D aaBox renders that sway gently. */
-private val aaCoverStyle = PreviewDrawer { c, w, h, t, after, _, d ->
-    AudioAppKit.backdrop(c, w, h, d)
-    val tw = w * 0.22f
-    val th = tw * 1.38f
-    for (i in 0 until 3) {
-        val cx = w * (0.22f + 0.28f * i)
-        val top = h * 0.5f - th / 2f
-        if (after) {
-            val depth = tw * (0.16f + 0.04f * sin(t * 0.9f + i))
-            val l = cx - tw / 2f + depth / 2f
-            // Shadow, spine, then the front face with a gloss.
-            rr(c, l - depth, top + th - h * 0.01f, l + tw, top + th + h * 0.03f, h * 0.02f, 0x44000000)
-            path.reset()
-            path.moveTo(l, top)
-            path.lineTo(l - depth, top + depth * 0.35f)
-            path.lineTo(l - depth, top + th - depth * 0.35f)
-            path.lineTo(l, top + th)
-            path.close()
-            fill.color = mix(AudioAppKit.coverColor(i * 4 + 2), BLACK, 0.45f)
-            c.drawPath(path, fill)
-            AudioAppKit.cover(c, l, top, l + tw, top + th, i * 4 + 2, tw * 0.03f)
-            fill.color = 0x22FFFFFF
-            path.reset()
-            path.moveTo(l, top)
-            path.lineTo(l + tw * 0.45f, top)
-            path.lineTo(l, top + th * 0.5f)
-            path.close()
-            c.drawPath(path, fill)
-        } else {
-            rr(c, cx - tw / 2f, top + th - h * 0.01f, cx + tw / 2f, top + th + h * 0.03f, h * 0.02f, 0x44000000)
-            AudioAppKit.cover(c, cx - tw / 2f, top, cx + tw / 2f, top + th, i * 4 + 2, tw * 0.06f)
         }
     }
 }
@@ -702,127 +574,6 @@ private fun aaCoverSourceDrawer(arcade: Boolean) = PreviewDrawer { c, w, h, t, a
     }
 }
 
-/** Per-game memory card: all games share the global card; one game gets its own card. */
-private val aaPerGameCards = PreviewDrawer { c, w, h, t, after, _, d ->
-    AudioAppKit.backdrop(c, w, h, d)
-    val tw = w * 0.12f
-    val th = tw * 1.3f
-    val gy = h * 0.12f
-    val gx = w * 0.5f
-    val cardY = h * 0.75f
-    val ownX = w * 0.84f
-    for (i in 0 until 4) {
-        val cx = w * (0.2f + 0.17f * i)
-        val own = after && i == 2
-        val tx = if (own) ownX else gx
-        val col = if (own) AMBER else TEAL
-        // A link from the game to its card, with data running along it.
-        line(c, cx, gy + th, tx, cardY - h * 0.12f, alpha(col, 0.35f), d * 1.5f)
-        val k = frac(t * 0.6f + i * 0.27f)
-        dot(c, lerp(cx, tx, k), lerp(gy + th, cardY - h * 0.12f, k), h * 0.016f, col)
-        if (own) {
-            glow(c, cx, gy + th / 2f, tw, AMBER, 0.7f)
-            rrStroke(c, cx - tw / 2f - d * 3f, gy - d * 3f, cx + tw / 2f + d * 3f, gy + th + d * 3f, tw * 0.12f, AMBER, d * 2f)
-        }
-        AudioAppKit.cover(c, cx - tw / 2f, gy, cx + tw / 2f, gy + th, i * 2 + 1, tw * 0.1f)
-    }
-    glow(c, gx, cardY, h * 0.18f, TEAL, 0.6f)
-    AudioAppKit.memoryCard(c, gx, cardY, h * 0.24f, 0xFF2D6F8F.toInt())
-    if (after) {
-        glow(c, ownX, cardY, h * 0.18f, AMBER, 0.7f)
-        AudioAppKit.memoryCard(c, ownX, cardY, h * 0.24f, 0xFFB07A28.toInt())
-    }
-}
-
-/** Game serial: with the cover's wrong serial nothing is found; the right serial brings cover and data. */
-private val aaSerialEditing = PreviewDrawer { c, w, h, t, after, _, d ->
-    AudioAppKit.backdrop(c, w, h, d)
-    val cl = w * 0.1f
-    val ct = h * 0.12f
-    val cw = h * 0.55f
-    val ch = cw * 1.38f
-    if (after) {
-        glow(c, cl + cw / 2f, ct + ch / 2f, cw, TEAL, 0.5f)
-        AudioAppKit.cover(c, cl, ct, cl + cw, ct + ch, 4, cw * 0.08f)
-    } else {
-        rr(c, cl, ct, cl + cw, ct + ch, cw * 0.08f, 0xFF253041.toInt())
-        label(c, "?", cl + cw / 2f, ct + ch / 2f, cw * 0.5f, MUTED)
-    }
-    // The serial field.
-    val fx = w * 0.42f
-    val fy = h * 0.26f
-    rr(c, fx, fy - h * 0.09f, w * 0.9f, fy + h * 0.09f, h * 0.05f, PANEL_HI)
-    val serial = if (after) "21065" else "20312"
-    val face = AudioAppKit.text.typeface
-    AudioAppKit.text.typeface = Typeface.MONOSPACE
-    label(c, serial, fx + h * 0.08f, fy, h * 0.09f, INK, Paint.Align.LEFT)
-    val caret = fx + h * 0.09f + AudioAppKit.text.measureText(serial)
-    AudioAppKit.text.typeface = face
-    line(c, fx + h * 0.05f, fy + h * 0.065f, w * 0.78f, fy + h * 0.065f, if (after) TEAL else RED, d * 2f)
-    if (after && frac(t * 1.4f) < 0.55f) line(c, caret, fy - h * 0.05f, caret, fy + h * 0.05f, TEAL, d * 2f)
-    AudioAppKit.badge(c, w * 0.85f, fy, h * 0.035f, after)
-    // What the serial unlocks: save states, cheats and the game database entry.
-    for (i in 0 until 3) {
-        val x = w * (0.5f + 0.15f * i)
-        val y = h * 0.62f
-        dot(c, x, y, h * 0.09f, 0xFF1A2431.toInt())
-        val col = if (after) (if (i == 1) AMBER else TEAL) else alpha(MUTED, 0.5f)
-        when (i) {
-            0 -> AudioAppKit.saveLoad(c, x, y, h * 0.1f, col, true)
-            1 -> AudioAppKit.star(c, x, y, h * 0.1f, col)
-            else -> AudioAppKit.chipIcon(c, x, y, h * 0.1f, col)
-        }
-        AudioAppKit.badge(c, x + h * 0.07f, y + h * 0.07f, h * 0.025f, after)
-    }
-}
-
-/** BIOS image: Automatic picks the most compatible image; the user can pick another one. */
-private val aaBiosImage = PreviewDrawer { c, w, h, t, after, _, d ->
-    AudioAppKit.backdrop(c, w, h, d)
-    val p = frac(t / 4f)
-    rr(c, w * 0.08f, h * 0.14f, w * 0.92f, h * 0.86f, h * 0.06f, 0xCC131B26.toInt())
-    val pick = if (after) smooth(0.3f, 0.42f, p) * (1f - smooth(0.9f, 0.98f, p)) else 0f
-    for (i in 0 until 3) {
-        val x = w * (0.25f + 0.25f * i)
-        val y = h * 0.44f
-        val sel = when (i) {
-            0 -> 1f - pick
-            2 -> pick
-            else -> 0f
-        }
-        val col = if (i == 2) AMBER else TEAL
-        if (sel > 0f) {
-            glow(c, x, y, h * 0.2f, col, sel)
-            rrStroke(c, x - h * 0.15f, y - h * 0.17f, x + h * 0.15f, y + h * 0.3f, h * 0.04f, alpha(col, sel), d * 2f)
-        }
-        AudioAppKit.chipIcon(c, x, y, h * 0.2f, mix(MUTED, col, sel))
-        // Region stripes: three colours per image.
-        for (k in 0 until 3) {
-            val c0 = aaREGION[(i * 3 + k) % aaREGION.size]
-            rr(c, x - h * 0.09f + k * h * 0.065f, y + h * 0.17f, x - h * 0.04f + k * h * 0.065f, y + h * 0.22f, h * 0.01f, c0)
-        }
-    }
-    if (!after) aaSparkle(c, w * 0.25f + h * 0.13f, h * 0.27f, h * 0.08f, TEAL, t)
-    else {
-        val f = window(p, 0.15f, 0.22f, 0.5f, 0.6f)
-        if (f > 0f) AudioAppKit.finger(c, w * 0.75f, h * 0.48f, h * 0.06f, smooth(0.28f, 0.5f, p))
-    }
-}
-
-private val aaREGION = intArrayOf(0xFFE8E8E8.toInt(), 0xFFD8433A.toInt(), 0xFF2F6FDE.toInt(), 0xFFF2C86B.toInt(), 0xFF2BA58F.toInt())
-
-private fun aaSparkle(c: Canvas, x: Float, y: Float, s: Float, color: Int, t: Float) {
-    glow(c, x, y, s * 0.9f, color, 0.8f + 0.3f * sin(t * 3f))
-    path.reset()
-    path.moveTo(x, y - s * 0.5f)
-    path.quadTo(x, y, x + s * 0.5f, y)
-    path.quadTo(x, y, x, y + s * 0.5f)
-    path.quadTo(x, y, x - s * 0.5f, y)
-    path.quadTo(x, y, x, y - s * 0.5f)
-    fill.color = color
-    c.drawPath(path, fill)
-}
-
 /** TV interface: a touch layout on the phone, or the big-screen TV layout driven by a moving focus. */
 private val aaTvInterface = PreviewDrawer { c, w, h, t, after, _, d ->
     AudioAppKit.backdrop(c, w, h, d)
@@ -870,80 +621,12 @@ private val aaTvInterface = PreviewDrawer { c, w, h, t, after, _, d ->
 
 // ---- Network hub and profile ----------------------------------------------------------------------
 
-private fun aaGlobe(c: Canvas, x: Float, y: Float, s: Float, color: Int) {
-    ring(c, x, y, s * 0.42f, color, s * 0.08f)
-    aaRect2.set(x - s * 0.18f, y - s * 0.42f, x + s * 0.18f, y + s * 0.42f)
-    stroke.color = color
-    stroke.strokeWidth = s * 0.07f
-    c.drawOval(aaRect2, stroke)
-    line(c, x - s * 0.42f, y, x + s * 0.42f, y, color, s * 0.07f)
-}
-
-private fun aaWifi(c: Canvas, x: Float, y: Float, s: Float, color: Int) {
-    stroke.color = color
-    stroke.strokeWidth = s * 0.09f
-    for (i in 1..3) {
-        val r = s * 0.15f * i
-        aaRect2.set(x - r, y + s * 0.25f - r, x + r, y + s * 0.25f + r)
-        c.drawArc(aaRect2, 225f, 90f, false, stroke)
-    }
-    dot(c, x, y + s * 0.22f, s * 0.07f, color)
-}
-
 private fun aaChain(c: Canvas, x: Float, y: Float, s: Float, color: Int) {
     c.save()
     c.rotate(-40f, x, y)
     rrStroke(c, x - s * 0.45f, y - s * 0.14f, x + s * 0.05f, y + s * 0.14f, s * 0.14f, color, s * 0.08f)
     rrStroke(c, x - s * 0.05f, y - s * 0.14f, x + s * 0.45f, y + s * 0.14f, s * 0.14f, color, s * 0.08f)
     c.restore()
-}
-
-/** Network hub: instead of one long list, a separate screen with a card per connection mode. */
-private val aaNetworkHub = PreviewDrawer { c, w, h, t, after, _, d ->
-    aaPortraitPhone(c, w, h, d)
-    AudioAppKit.beginScreen(c)
-    val s = screen
-    val u = s.width() / 20f
-    AudioAppKit.statusBar(c, s)
-    bar(c, s.left + u * 1.5f, s.top + u * 3.2f, u * 7f, u * 0.8f, INK)
-    if (after) {
-        val open = (t / 1.6f).toInt() % 3
-        val k = ease(smooth(0f, 0.3f, frac(t / 1.6f)))
-        var y = s.top + u * 5f
-        for (i in 0 until 3) {
-            val ext = if (i == open) k else 0f
-            val ch = u * (4.2f + 4.4f * ext)
-            val col = when (i) { 0 -> TEAL; 1 -> BLUE; else -> AMBER }
-            rr(c, s.left + u, y, s.right - u, y + ch, u * 1.2f, if (i == open) 0xFF1D2836.toInt() else PANEL)
-            if (i == open) rrStroke(c, s.left + u, y, s.right - u, y + ch, u * 1.2f, alpha(col, 0.6f * ext), d)
-            dot(c, s.left + u * 3.2f, y + u * 2.1f, u * 1.4f, alpha(col, 0.2f))
-            when (i) {
-                0 -> aaGlobe(c, s.left + u * 3.2f, y + u * 2.1f, u * 2f, col)
-                1 -> aaWifi(c, s.left + u * 3.2f, y + u * 1.8f, u * 2.2f, col)
-                else -> aaChain(c, s.left + u * 3.2f, y + u * 2.1f, u * 2f, col)
-            }
-            bar(c, s.left + u * 5.6f, y + u * 1.6f, u * 7f, u * 0.7f, INK)
-            bar(c, s.left + u * 5.6f, y + u * 2.8f, u * 9f, u * 0.5f, alpha(MUTED, 0.8f))
-            if (ext > 0.05f) {
-                for (r in 0 until 2) {
-                    val ry = y + u * (5.3f + r * 1.7f)
-                    bar(c, s.left + u * 2.5f, ry, u * 8f, u * 0.55f, alpha(INK, 0.7f * ext))
-                    rr(c, s.right - u * 4.5f, ry - u * 0.6f, s.right - u * 2.5f, ry + u * 0.6f, u * 0.6f, alpha(col, ext))
-                }
-            }
-            y += ch + u * 0.8f
-        }
-    } else {
-        // One long settings list with everything in it.
-        for (i in 0 until 12) {
-            val y = s.top + u * (5.5f + i * 2.2f)
-            dot(c, s.left + u * 2f, y, u * 0.6f, FAINT)
-            bar(c, s.left + u * 3.4f, y - u * 0.3f, u * (6f + (i * 37 % 5)), u * 0.5f, alpha(INK, 0.7f))
-            bar(c, s.left + u * 3.4f, y + u * 0.5f, u * (8f + (i * 13 % 4)), u * 0.35f, alpha(MUTED, 0.6f))
-            if (i % 3 != 1) rr(c, s.right - u * 3.8f, y - u * 0.55f, s.right - u * 1.8f, y + u * 0.55f, u * 0.55f, if (i % 2 == 0) TEAL else FAINT)
-        }
-    }
-    AudioAppKit.endScreen(c, false)
 }
 
 private val aaACCENTS = intArrayOf(TEAL, AMBER, ORANGE, BLUE, GREEN)

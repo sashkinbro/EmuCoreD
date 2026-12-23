@@ -6,17 +6,14 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sbro.emucored.core.AppAnalytics
-import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.EmulatorDataLocation
 import com.sbro.emucored.core.EmulatorStorage
-import com.sbro.emucored.core.GpuHardwareProfiles
 import com.sbro.emucored.core.NativeApp
 import com.sbro.emucored.core.ProProductOffer
 import com.sbro.emucored.core.ProPurchaseManager
 import com.sbro.emucored.core.ProPurchaseTier
 import com.sbro.emucored.core.SetupValidator
 import com.sbro.emucored.core.StorageAccess
-import com.sbro.emucored.core.UPSCALE_DEFAULT
 import com.sbro.emucored.data.AppPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

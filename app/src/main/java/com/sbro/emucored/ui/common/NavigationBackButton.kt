@@ -2,11 +2,6 @@ package com.sbro.emucored.ui.common
 
 import com.sbro.emucored.ui.theme.style.HeaderSurface
 import com.sbro.emucored.data.theme.UiStyle
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
 import com.sbro.emucored.ui.theme.LocalThemeExtras
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,7 +41,6 @@ import com.sbro.emucored.core.LocalTvUiEnvironment
 import com.sbro.emucored.ui.theme.neon.LocalNeonTheme
 import com.sbro.emucored.ui.theme.neon.NeonTricolorDivider
 import com.sbro.emucored.ui.theme.neon.neonShape
-import com.sbro.emucored.ui.theme.neon.neonShapeRight
 
 @Composable
 private fun defaultBackContainer(): Color =

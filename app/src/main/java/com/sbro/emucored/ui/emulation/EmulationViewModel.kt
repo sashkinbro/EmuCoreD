@@ -4,7 +4,6 @@ package com.sbro.emucored.ui.emulation
 import com.sbro.emucored.core.CoreRuntime
 import kotlinx.coroutines.currentCoroutineContext
 import android.app.Application
-import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -18,9 +17,7 @@ import com.sbro.emucored.core.AudioDefaults
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.ds.DsSession
-import com.sbro.emucored.core.ds.EmuCoreDsNative
 import com.sbro.emucored.core.RendererDefaults
-import com.sbro.emucored.core.SetupValidator
 import com.sbro.emucored.core.EmulatorStorage
 import com.sbro.emucored.core.GamepadManager
 import com.sbro.emucored.core.GpuHardwareProfiles
@@ -33,7 +30,6 @@ import com.sbro.emucored.core.CoreConfig
 import com.sbro.emucored.core.CoreOptionStore
 import com.sbro.emucored.core.PerformanceProfiles
 import com.sbro.emucored.core.resolveAndroidGamePhase
-import com.sbro.emucored.core.normalizeUpscale
 import com.sbro.emucored.core.normalizeUpscale
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.CustomTouchControl
@@ -79,7 +75,6 @@ import com.sbro.emucored.data.resolveShaderChain
 import com.sbro.emucored.data.TouchControlsLayoutProfile
 import com.sbro.emucored.data.PER_GAME_CUSTOM_TOUCH_CONTROLS_KEY
 import com.sbro.emucored.data.PER_GAME_TOUCH_CONTROLS_LAYOUT_KEY
-import com.sbro.emucored.data.saveTouchControlsLayout
 import com.sbro.emucored.data.ConsoleControlsScope
 import com.sbro.emucored.data.ConsoleControlsProfile
 import com.sbro.emucored.data.forConsoleControls
@@ -112,7 +107,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
@@ -2959,15 +2953,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             EmulatorBridge.setFrameLimitEnabled(enabled)
             updateCrashContext()
         }
-    }
-
-    private fun isShadeBoostActive(
-        brightness: Int,
-        contrast: Int,
-        saturation: Int,
-        gamma: Int
-    ): Boolean {
-        return brightness != 50 || contrast != 50 || saturation != 50 || gamma != 50
     }
 
     fun setAudioVolume(value: Int) {

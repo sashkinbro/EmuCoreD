@@ -46,7 +46,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sbro.emucored.R
 import com.sbro.emucored.data.GameItem
-import com.sbro.emucored.data.GamePlatform
 import com.sbro.emucored.data.InstalledRemoteTexture
 import com.sbro.emucored.data.RemoteContentCatalogRepository
 import com.sbro.emucored.data.RemoteContentInstallState

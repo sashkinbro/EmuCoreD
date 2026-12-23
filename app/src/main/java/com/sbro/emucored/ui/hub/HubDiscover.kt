@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -59,10 +58,8 @@ import com.sbro.emucored.ui.common.gamepadFocusableCard
 import com.sbro.emucored.ui.common.rememberDebouncedClick
 import com.sbro.emucored.ui.common.shimmer
 import com.sbro.emucored.ui.store.StoreShelfCard
-import com.sbro.emucored.ui.theme.neon.neonChipShape
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.style.Surface
-import com.sbro.emucored.ui.theme.style.TextButton
 
 /** Content of the Discover shelves, derived once from the synced items. */
 internal class DiscoverFeed(

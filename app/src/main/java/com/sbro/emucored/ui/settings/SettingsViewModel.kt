@@ -12,20 +12,17 @@ import com.sbro.emucored.core.AudioDefaults
 import com.sbro.emucored.core.AppUpdateRelease
 import com.sbro.emucored.core.AppUpdateRepository
 import com.sbro.emucored.core.CoreConfig
-import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.EmulatorDataLocation
 import com.sbro.emucored.core.EmulatorStorage
 import com.sbro.emucored.core.GpuHardwareProfiles
 import com.sbro.emucored.core.RendererDefaults
 import com.sbro.emucored.core.GamepadManager
-import com.sbro.emucored.core.PerformanceProfiles
 import com.sbro.emucored.core.ProProductOffer
 import com.sbro.emucored.core.ProPurchaseManager
 import com.sbro.emucored.core.ProPurchaseState
 import com.sbro.emucored.core.ProPurchaseTier
 import com.sbro.emucored.core.NativeApp
-import com.sbro.emucored.core.SetupValidator
 import com.sbro.emucored.core.ds.DsSession
 import com.sbro.emucored.core.ds.EmuCoreDsNative
 import com.sbro.emucored.core.StorageAccess
@@ -76,7 +73,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
@@ -164,12 +160,8 @@ data class SettingsUiState(
     val coreName: String = "Azahar",
     val coreVersion: String = "",
     // Extended settings
-    val enableFastBoot: Boolean = true,
     val enableCheats: Boolean = false,
     val frameSkip: Int = 0,
-    val enableWidescreenPatches: Boolean = false,
-    val enableNoInterlacingPatches: Boolean = false,
-    val anisotropicFiltering: Int = 0,
     // Overlay
     val overlayScale: Int = 100,
     val overlayOpacity: Int = AppPreferences.DEFAULT_OVERLAY_OPACITY,
@@ -484,10 +476,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferences.applyThemePackage(id, requiresPro)
     }
 
-    fun saveCustomTheme(config: CustomThemeConfig, activate: Boolean) = viewModelScope.launch {
-        if (!_uiState.value.isProUnlocked) return@launch
-        if (activate) preferences.applyCustomTheme(config) else preferences.setCustomTheme(config)
-    }
     fun saveCustomThemeLibrary(library: CustomThemeLibrary, activate: Boolean) {
         if (!_uiState.value.isProUnlocked) return
 

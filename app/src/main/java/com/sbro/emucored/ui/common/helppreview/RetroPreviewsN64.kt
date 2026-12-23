@@ -6,16 +6,13 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
-import com.sbro.emucored.ui.common.helppreview.EmuKit.AMBER
 import com.sbro.emucored.ui.common.helppreview.EmuKit.BLUE
-import com.sbro.emucored.ui.common.helppreview.EmuKit.GREEN
 import com.sbro.emucored.ui.common.helppreview.EmuKit.TEAL
 import com.sbro.emucored.ui.common.helppreview.EmuKit.alpha
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 

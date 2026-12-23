@@ -22,7 +22,6 @@ import com.sbro.emucored.ui.common.helppreview.RetroKit.frac
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 // SNES processors and cartridge chips: clock speeds, the multiply unit, coprocessor sync and emulation level,

@@ -28,7 +28,6 @@ internal object EmuKit {
     const val GOLD = 0xFFFFD36B.toInt()
     const val INK = 0xFFEAF0F7.toInt()
     const val MUTED = 0xFF7D8B9D.toInt()
-    const val SURFACE = 0xFF152131.toInt()
     const val SURFACE_HI = 0xFF22334A.toInt()
     private const val BG_TOP = 0xFF121D2B.toInt()
     private const val BG_BOTTOM = 0xFF070B11.toInt()

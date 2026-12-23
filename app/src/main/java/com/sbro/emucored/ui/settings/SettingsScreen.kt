@@ -14,7 +14,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.FlowRow
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.view.Display
@@ -57,21 +56,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -109,7 +103,6 @@ import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.SaveAs
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SettingsSuggest
@@ -125,20 +118,7 @@ import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Waves
-import androidx.compose.material.icons.rounded.SyncAlt
-import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.Texture
-import androidx.compose.material.icons.rounded.CropFree
-import androidx.compose.material.icons.rounded.ArrowLeft
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.OndemandVideo
-import androidx.compose.material.icons.rounded.ColorLens
-import androidx.compose.material.icons.rounded.ZoomOutMap
-import androidx.compose.material.icons.rounded.Timelapse
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucored.ui.theme.style.DropdownMenu
@@ -217,7 +197,6 @@ import com.sbro.emucored.core.CameraSettingsStore
 import com.sbro.emucored.core.azaharCoreOptionHelpRes
 import com.sbro.emucored.core.AzaharCoreOptionLocalization
 import com.sbro.emucored.core.LocalTvUiEnvironment
-import com.sbro.emucored.core.PerformanceProfiles
 import com.sbro.emucored.core.ProPurchaseTier
 import com.sbro.emucored.core.availableProSupportOffers
 import com.sbro.emucored.core.RendererDefaults
@@ -232,7 +211,6 @@ import com.sbro.emucored.core.platform.CoreSourceInfo
 import com.sbro.emucored.core.platform.SettingsCategory
 import com.sbro.emucored.core.TvInterfaceMode
 import com.sbro.emucored.core.TvUiPolicy
-import com.sbro.emucored.data.AppFontChoice
 import com.sbro.emucored.data.DsSettingsPolicy
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.UiSoundKind
@@ -241,7 +219,6 @@ import com.sbro.emucored.data.UiSoundSettings
 import com.sbro.emucored.data.AppPreferences.Companion.FPS_OVERLAY_MODE_DETAILED
 import com.sbro.emucored.data.AppPreferences.Companion.FPS_OVERLAY_MODE_SIMPLE
 import com.sbro.emucored.data.CheatRepository
-import com.sbro.emucored.data.CoverArtRepository
 import com.sbro.emucored.data.CustomThemeConfig
 import com.sbro.emucored.data.CustomThemeLibrary
 import com.sbro.emucored.data.CustomTouchControlLibrary
@@ -265,7 +242,6 @@ import com.sbro.emucored.data.SettingsSnapshot
 import com.sbro.emucored.data.ShaderPackInstallProgress
 import com.sbro.emucored.data.ShaderPackInstallStage
 import com.sbro.emucored.data.TouchControlPressEffect
-import com.sbro.emucored.data.TouchControlVisualStyle
 import com.sbro.emucored.ui.common.EmulationSideArtworkOverlay
 import com.sbro.emucored.ui.common.EmulationSideArtworkThumbnail
 import com.sbro.emucored.ui.common.EmulatorDataLocationDialog
@@ -323,7 +299,6 @@ import com.sbro.emucored.ui.theme.neon.neonChipShape
 import com.sbro.emucored.ui.theme.neon.neonCornerAccent
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.neon.neonShapeCorners
-import java.util.Locale
 import com.sbro.emucored.ui.common.FadingLazyColumn
 import com.sbro.emucored.ui.common.fadingVerticalScroll
 
@@ -1178,7 +1153,6 @@ private fun SettingsContent(
     topInset: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     onOpenMemoryCardManager: (() -> Unit)? = null,
-    onOpenGameDbBrowser: (() -> Unit)? = null,
     onOpenControlsLayoutEditor: (() -> Unit)? = null,
     onOpenGpuDriver: (() -> Unit)? = null,
     onOpenThemeManager: (() -> Unit)? = null,
@@ -6232,20 +6206,6 @@ private fun resolveManualTargetFps(currentTargetFps: Int, defaultTargetFps: Int)
     }
 }
 
-private fun formatFramerateHz(value: Float): String {
-    val rounded = kotlin.math.round(value * 100f) / 100f
-    val whole = rounded.toInt()
-    return if (rounded == whole.toFloat()) {
-        "$whole Hz"
-    } else {
-        "$rounded Hz"
-    }
-}
-
-private fun formatSpeedMultiplier(value: Float): String {
-    return "%.2fx".format(java.util.Locale.US, value)
-}
-
 @Composable
 private fun fpsOverlayCornerOptions(): List<Pair<Int, String>> = listOf(
     AppPreferences.FPS_OVERLAY_CORNER_TOP_LEFT to stringResource(R.string.settings_fps_overlay_corner_top_left),
@@ -6253,11 +6213,6 @@ private fun fpsOverlayCornerOptions(): List<Pair<Int, String>> = listOf(
     AppPreferences.FPS_OVERLAY_CORNER_BOTTOM_LEFT to stringResource(R.string.settings_fps_overlay_corner_bottom_left),
     AppPreferences.FPS_OVERLAY_CORNER_BOTTOM_RIGHT to stringResource(R.string.settings_fps_overlay_corner_bottom_right)
 )
-
-@Composable
-private fun cpuSpriteRenderSizeOptions(): List<Pair<Int, String>> = (0..10).map { value ->
-    value to if (value == 0) stringResource(R.string.settings_disabled_short) else value.toString()
-}
 
 @Composable
 private fun fpsOverlayMetricOptions(): List<Pair<Int, String>> = listOf(

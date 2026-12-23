@@ -49,7 +49,6 @@ internal object AudioAppKit {
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
     val path = Path()
-    val path2 = Path()
     val clip = Path()
     val rect = RectF()
     val rect2 = RectF()
@@ -256,19 +255,6 @@ internal object AudioAppKit {
         c.drawPath(path, fill)
     }
 
-    /** A BIOS / processor chip with pins on both sides. */
-    fun chipIcon(c: Canvas, x: Float, y: Float, s: Float, color: Int) {
-        val pin = s * 0.06f
-        for (i in 0 until 4) {
-            val py = y - s * 0.27f + i * s * 0.18f
-            rr(c, x - s * 0.48f, py - pin, x + s * 0.48f, py + pin, pin, mix(color, WHITE, 0.35f))
-        }
-        rr(c, x - s * 0.36f, y - s * 0.42f, x + s * 0.36f, y + s * 0.42f, s * 0.08f, mix(color, BLACK, 0.55f))
-        rrStroke(c, x - s * 0.36f, y - s * 0.42f, x + s * 0.36f, y + s * 0.42f, s * 0.08f, color, s * 0.05f)
-        dot(c, x - s * 0.2f, y - s * 0.26f, s * 0.05f, color)
-        rr(c, x - s * 0.16f, y - s * 0.12f, x + s * 0.16f, y + s * 0.2f, s * 0.04f, alpha(color, 0.5f))
-    }
-
     fun lock(c: Canvas, x: Float, y: Float, s: Float, color: Int) {
         stroke.color = color
         stroke.strokeWidth = s * 0.12f
@@ -278,16 +264,6 @@ internal object AudioAppKit {
         line(c, x + s * 0.22f, y - s * 0.25f, x + s * 0.22f, y - s * 0.05f, color, s * 0.12f)
         rr(c, x - s * 0.36f, y - s * 0.1f, x + s * 0.36f, y + s * 0.42f, s * 0.08f, color)
         dot(c, x, y + s * 0.14f, s * 0.06f, BLACK)
-    }
-
-    /** A memory card: a small rounded slab with a label window and contacts. */
-    fun memoryCard(c: Canvas, x: Float, y: Float, s: Float, color: Int) {
-        rr(c, x - s * 0.3f, y - s * 0.45f, x + s * 0.3f, y + s * 0.45f, s * 0.07f, color)
-        rr(c, x - s * 0.2f, y - s * 0.3f, x + s * 0.2f, y + s * 0.05f, s * 0.04f, mix(color, WHITE, 0.45f))
-        for (i in 0 until 4) {
-            val px = x - s * 0.18f + i * s * 0.12f
-            rr(c, px - s * 0.035f, y + s * 0.22f, px + s * 0.035f, y + s * 0.38f, s * 0.02f, mix(color, BLACK, 0.4f))
-        }
     }
 
     fun cloud(c: Canvas, x: Float, y: Float, s: Float, color: Int) {
@@ -767,12 +743,10 @@ internal object AudioAppKit {
         check(c, rx, by, bh * 0.6f, alpha(0xFF08201D.toInt(), appear))
         buttonY = by
         confirmX = rx
-        cancelX = lx
     }
 
     var buttonY = 0f
     var confirmX = 0f
-    var cancelX = 0f
 
     /** Draws a TV set on a stand centred at (cx, cy); sets [screen] to its picture area. */
     fun tv(c: Canvas, cx: Float, cy: Float, width: Float) {

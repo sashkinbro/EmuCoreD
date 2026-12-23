@@ -56,7 +56,6 @@ import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.KeyboardMouseSettings
 import com.sbro.emucored.ui.common.AppAlertDialog
 import com.sbro.emucored.ui.common.SettingsStyledDialog
-import com.sbro.emucored.ui.common.gamepadActionLabel
 import com.sbro.emucored.ui.common.premiumFilterChipColors
 import com.sbro.emucored.ui.theme.neon.neonChipShape
 import com.sbro.emucored.ui.theme.neon.neonShape

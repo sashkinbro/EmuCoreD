@@ -462,46 +462,6 @@ internal class TriggerToStickDrawer(private val up: Boolean) : PreviewDrawer {
     }
 }
 
-/** Pressure modifier: while it is held, a press sends only the set share of full pressure. */
-internal val pressureDrawer = PreviewDrawer { c, w, h, t, after, _, density ->
-    Ck.begin(c, w, h, density, panel = true)
-    val amount = if (after) 0.7f else 0.3f
-    val p = Ck.frac(t / 1.8f) * 1.8f
-    val press = Ck.window(p, 0.25f, 1.3f, 0.2f)
-    // The modifier, held.
-    val mx = w * 0.12f
-    val my = h * 0.28f
-    val mr = h * 0.085f
-    Ck.glow(c, mx, my, mr, Ck.AMBER, 0.8f)
-    Ck.fill.color = 0xFF151A22.toInt()
-    c.drawCircle(mx, my, mr, Ck.fill)
-    Ck.stroke.color = Ck.AMBER
-    Ck.stroke.strokeWidth = 1.6f * Ck.d
-    c.drawCircle(mx, my, mr, Ck.stroke)
-    Ck.icon(c, Ck.ICON_GAUGE, mx, my, mr * 0.55f, Ck.AMBER)
-    Ck.finger(c, mx + mr * 0.15f, my + mr * 0.1f, mr * 0.8f, 1f)
-    // ✕ pressed again and again.
-    val bx = w * 0.32f
-    val by = h * 0.62f
-    val br = h * 0.13f
-    Ck.faceButton(c, bx, by, br, Ck.CROSS, 1f, press)
-    Ck.finger(c, bx + br * 0.1f, by + br * 0.15f - (1f - press) * br * 0.35f, br * 0.7f, press)
-    Ck.arrow(c, bx + br * 1.3f, by, w * 0.56f, by, 0x55FFFFFF, 2f * Ck.d)
-    // Pressure gauge: full press would reach the dashed 100% line.
-    val gx = w * 0.66f
-    val top = h * 0.12f
-    val bottom = h * 0.88f
-    gauge(c, gx, top, bottom, h * 0.11f, amount * press, 0f, Ck.mixColor(Ck.TEAL, Ck.AMBER, amount))
-    Ck.stroke.pathEffect = Ck.dashed()
-    Ck.stroke.color = 0x88FFFFFF.toInt()
-    Ck.stroke.strokeWidth = 1.4f * Ck.d
-    c.drawLine(gx - h * 0.1f, top + h * 0.02f, gx + h * 0.1f, top + h * 0.02f, Ck.stroke)
-    Ck.stroke.pathEffect = null
-    Ck.label(c, "100%", gx + h * 0.2f, top + h * 0.02f, h * 0.05f, Ck.MUTED)
-    val level = bottom - (bottom - top) * amount
-    Ck.tag(c, if (after) "70%" else "30%", gx + h * 0.22f, level, h * 0.06f, Ck.AMBER)
-}
-
 /** Left stick as D-pad: the same circling thumb gives a smooth analog path, or snaps to eight D-pad directions. */
 internal class DpadStickDrawer : PreviewDrawer {
     override fun draw(c: Canvas, w: Float, h: Float, t: Float, after: Boolean, scene: MiniScene, density: Float) {

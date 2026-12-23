@@ -17,7 +17,6 @@ import com.sbro.emucored.ui.common.helppreview.AudioAppKit.fill
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.frac
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.glow
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.label
-import com.sbro.emucored.ui.common.helppreview.AudioAppKit.lerp
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.line
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.mix
 import com.sbro.emucored.ui.common.helppreview.AudioAppKit.ring
@@ -109,92 +108,6 @@ private val xuTheme = PreviewDrawer { c, w, h, t, second, _, d ->
 }
 
 // ---- Theme manager -----------------------------------------------------------------------------------
-
-/** The Theme Manager presets (primary, background, surface) and a corner rounding for each. */
-private val xuPresets = arrayOf(
-    XaPalette(0xFF061018.toInt(), 0xFF0D1B25.toInt(), 0xFF16283A.toInt(), 0xFF36A9FF.toInt(), 0xFF36A9FF.toInt(), INK, 0xFF6F8296.toInt(), 1f, 0f),
-    XaPalette(0xFF07110C.toInt(), 0xFF101D15.toInt(), 0xFF1A2C21.toInt(), 0xFF73D998.toInt(), 0xFF73D998.toInt(), INK, 0xFF6E8A78.toInt(), 0.45f, 0f),
-    XaPalette(0xFF160B11.toInt(), 0xFF24131B.toInt(), 0xFF331C27.toInt(), 0xFFFF7B72.toInt(), 0xFFFF7B72.toInt(), INK, 0xFF8E7380.toInt(), 1.5f, 0f),
-    XaPalette(0xFF090909.toInt(), 0xFF151515.toInt(), 0xFF232323.toInt(), 0xFFF1F1F1.toInt(), 0xFFF1F1F1.toInt(), INK, 0xFF7A7A7A.toInt(), 0.2f, 0f)
-)
-private const val XU_PRESET_STEP = 2.2f
-
-/**
- * Theme Manager. Left: the stock Dark theme. Right: an editor card picks the accent, background, surface and
- * corner rounding, and the app beside it is repainted live with every pick.
- */
-private val xuThemeManager = PreviewDrawer { c, w, h, t, second, _, d ->
-    AudioAppKit.backdrop(c, w, h, d)
-    if (!second) {
-        XaKit.closePhone(c, h, w / 2f)
-        AudioAppKit.beginScreen(c)
-        XaKit.themedHome(c, screen, t, XA_DARK)
-        AudioAppKit.endScreen(c, false)
-        return@PreviewDrawer
-    }
-    val cx = w * 0.31f
-    XaKit.closePhone(c, h, cx)
-    val k = t / XU_PRESET_STEP
-    val i = k.toInt() % xuPresets.size
-    val next = (i + 1) % xuPresets.size
-    val f = frac(k)
-    val blend = smooth(0.62f, 0.9f, f)
-    val pal = xuPal.set(xuPresets[i], xuPresets[next], blend)
-    AudioAppKit.beginScreen(c)
-    XaKit.themedHome(c, screen, t, pal)
-    AudioAppKit.endScreen(c, false)
-
-    // The editor card.
-    val l = cx + XaKit.closePhoneHalf(h) + h * 0.06f
-    val r = w - h * 0.05f
-    val top = h * 0.1f
-    val bottom = h * 0.9f
-    rr(c, l, top + d * 3f, r, bottom + d * 3f, h * 0.05f, 0x55000000)
-    rr(c, l, top, r, bottom, h * 0.05f, 0xFF1A2230.toInt())
-    rrStroke(c, l, top, r, bottom, h * 0.05f, 0xFF35425A.toInt(), d)
-    val rowH = (bottom - top) / 4.2f
-    val sw = (r - l) * 0.13f
-    var tapX = 0f
-    var tapY = 0f
-    for (row in 0 until 3) {
-        val y = top + rowH * (0.7f + row)
-        // Row marker: a dot for the accent, a filled square for the background, an outlined card for the surface.
-        val mx = l + (r - l) * 0.1f
-        when (row) {
-            0 -> dot(c, mx, y, sw * 0.32f, pal.primary)
-            1 -> rr(c, mx - sw * 0.32f, y - sw * 0.32f, mx + sw * 0.32f, y + sw * 0.32f, sw * 0.06f, mix(pal.bg, WHITE, 0.15f))
-            else -> rrStroke(c, mx - sw * 0.34f, y - sw * 0.26f, mx + sw * 0.34f, y + sw * 0.26f, sw * 0.1f, MUTED, d * 1.2f)
-        }
-        for (j in xuPresets.indices) {
-            val x = l + (r - l) * (0.3f + 0.19f * j)
-            val col = when (row) {
-                0 -> xuPresets[j].primary
-                1 -> mix(xuPresets[j].bg, WHITE, 0.12f)
-                else -> mix(xuPresets[j].surface, WHITE, 0.12f)
-            }
-            dot(c, x, y, sw * 0.42f, col)
-            ring(c, x, y, sw * 0.42f, alpha(WHITE, 0.25f), d)
-            val selA = if (j == next) blend else if (j == i) 1f - blend else 0f
-            if (selA > 0.01f) ring(c, x, y, sw * 0.62f, alpha(INK, selA), d * 2f)
-            if (row == 0 && j == next) { tapX = x; tapY = y }
-        }
-    }
-    // Corner rounding slider.
-    val sy = top + rowH * 3.7f
-    val sl = l + (r - l) * 0.12f
-    val sr = r - (r - l) * 0.1f
-    rr(c, sl - sw * 0.25f, sy - sw * 0.25f, sl + sw * 0.25f, sy + sw * 0.25f, sw * 0.04f * pal.round * 2f, MUTED)
-    rr(c, sl + sw * 0.6f, sy - d, sr, sy + d, d, 0xFF3A4656.toInt())
-    val kx = lerp(sl + sw * 0.6f, sr, (pal.round / 1.5f).coerceIn(0f, 1f))
-    rr(c, sl + sw * 0.6f, sy - d, kx, sy + d, d, pal.primary)
-    dot(c, kx, sy, sw * 0.26f, INK)
-    // A finger taps the next accent just before the app repaints.
-    val tap = window(f, 0.42f, 0.5f, 0.72f, 0.82f)
-    if (tap > 0.01f) {
-        val press = smooth(0.5f, 0.64f, f)
-        AudioAppKit.finger(c, tapX + sw * 0.15f, tapY + sw * 0.2f, sw * 0.45f, press * tap)
-    }
-}
 
 // ---- Language ----------------------------------------------------------------------------------------
 

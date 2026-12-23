@@ -1,6 +1,5 @@
 package com.sbro.emucored.ui.common.helppreview
 
-import android.graphics.Canvas
 import com.sbro.emucored.ui.common.helppreview.Dsk.CPU_C
 import com.sbro.emucored.ui.common.helppreview.Dsk.GPU_C
 import com.sbro.emucored.ui.common.helppreview.Dsk.PANEL

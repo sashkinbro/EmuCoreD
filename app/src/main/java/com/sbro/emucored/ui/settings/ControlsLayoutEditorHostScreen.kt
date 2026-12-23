@@ -37,8 +37,6 @@ import com.sbro.emucored.data.GamePlatform
 import com.sbro.emucored.data.OverlayControlLayout
 import com.sbro.emucored.data.PerGameSettingsRepository
 import com.sbro.emucored.data.SettingsSnapshot
-import com.sbro.emucored.data.TouchControlsLayoutProfile
-import com.sbro.emucored.data.saveTouchControlsLayout
 import com.sbro.emucored.data.toTouchControlsLayoutProfile
 import com.sbro.emucored.data.withCustomTouchControls
 import com.sbro.emucored.data.withTouchControlsLayout

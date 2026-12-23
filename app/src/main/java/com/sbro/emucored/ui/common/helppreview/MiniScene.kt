@@ -6,13 +6,11 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
-import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sin
 
 /** How far-away floor texture is filtered, the part of the scene texture-filtering settings change. */
@@ -442,46 +440,6 @@ internal class MiniScene {
         return Bitmap.createBitmap(px, tw, th, Bitmap.Config.ARGB_8888)
     }
 
-    /** The dusk sky at a low colour depth: hard bands, or the same few colours spread by a dither pattern. */
-    fun drawSkyCloseup(c: Canvas, w: Float, h: Float, t: Float, dithered: Boolean) {
-        val bw = max(8, (w / 5f).toInt())
-        val bh = max(8, (h / 5f).toInt())
-        val key = (bw.toLong() shl 20) or (bh.toLong() shl 1) or (if (dithered) 1L else 0L)
-        val bmp = if (skyKey[if (dithered) 1 else 0] == key) skyBitmaps[if (dithered) 1 else 0]!! else {
-            buildSky(bw, bh, dithered).also {
-                skyBitmaps[if (dithered) 1 else 0] = it
-                skyKey[if (dithered) 1 else 0] = key
-            }
-        }
-        skySrc.set(0, 0, bmp.width, bmp.height)
-        texRect.set(0f, 0f, w, h)
-        texPaint.isFilterBitmap = false
-        c.drawBitmap(bmp, skySrc, texRect, texPaint)
-        fill.isAntiAlias = true
-        fill.style = Paint.Style.FILL
-        drawMountains(c, w, h, h * 0.86f, t * w * 0.05f)
-        fill.color = 0xFF19222F.toInt()
-        c.drawRect(0f, h * 0.86f, w, h, fill)
-    }
-
-    private val skyBitmaps = arrayOfNulls<Bitmap>(2)
-    private val skyKey = longArrayOf(-1L, -1L)
-    private val skySrc = Rect()
-
-    private fun buildSky(bw: Int, bh: Int, dithered: Boolean): Bitmap {
-        val px = IntArray(bw * bh)
-        val levels = 6f
-        for (y in 0 until bh) {
-            val v = y / (bh - 1f)
-            for (x in 0 until bw) {
-                val threshold = if (dithered) (BAYER[(y and 3) * 4 + (x and 3)] + 0.5f) / 16f else 0.5f
-                val q = (floor(v * levels + threshold - 0.5f + 0.5f) / levels).coerceIn(0f, 1f)
-                px[y * bw + x] = mix3(SKY_TOP, SKY_MID, SKY_LOW, q)
-            }
-        }
-        return Bitmap.createBitmap(px, bw, bh, Bitmap.Config.ARGB_8888)
-    }
-
     /** How much a floor row at depth [mid] is washed out towards its average colour. */
     internal fun blurFor(blur: FloorBlur, mid: Float): Float = when (blur) {
         FloorBlur.None -> 0f
@@ -528,13 +486,9 @@ internal class MiniScene {
         val DASH_AVERAGE = mix(0xFFF4EFE3.toInt(), 0xFF3A3F48.toInt(), 0.5f)
         const val LIGHT = 0xFFCBBF9F.toInt()
         const val DARK = 0xFF2E3440.toInt()
-        val AVERAGE = mix(LIGHT, DARK, 0.5f)
         const val HAZE = 0xFFB58C72.toInt()
         const val ASPHALT = 0xFF3A3F48.toInt()
         const val ASPHALT_2 = 0xFF353A42.toInt()
-        const val KERB_RED = 0xFFD8433A.toInt()
-        const val KERB_WHITE = 0xFFEDE7DA.toInt()
-        val KERB_AVERAGE = mix(KERB_RED, KERB_WHITE, 0.5f)
         const val LINE = 0xFFF4EFE3.toInt()
         const val SKY_TOP = 0xFF0D1B2A.toInt()
         const val SKY_MID = 0xFF3A4E6B.toInt()
@@ -553,8 +507,5 @@ internal class MiniScene {
             fun ch(s: Int) = (((a shr s) and 0xFF) * (1f - k) + ((b shr s) and 0xFF) * k).toInt()
             return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
         }
-
-        fun mix3(a: Int, b: Int, c: Int, f: Float): Int =
-            if (f < 0.58f) mix(a, b, f / 0.58f) else mix(b, c, min(1f, (f - 0.58f) / 0.42f))
     }
 }
