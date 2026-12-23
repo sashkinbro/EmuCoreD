@@ -20,3 +20,7 @@
 	path = coreN64/mupen64plus
 	url = https://github.com/libretro/mupen64plus-libretro-nx.git
 	branch = develop
+[submodule "coreWiiU/fractal"]
+	path = coreWiiU/fractal
+	url = https://github.com/dfdx047/Fractal
+	shallow = true

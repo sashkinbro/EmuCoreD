@@ -25,6 +25,10 @@
 /coreSNES/.cxx/
 /core-dolphin/build/
 /core-dolphin/.cxx/
+/coreWiiU/build/
+/coreWiiU/.cxx/
+/core-wiiu/build/
+/core-wiiu/.cxx/
 /core-gba/build/
 /core-gba/.cxx/
 /core-gb/build/

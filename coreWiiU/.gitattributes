@@ -1,0 +1,2 @@
+# The build compares hashes of the recipe: keep its line endings.
+bridge/** text eol=lf

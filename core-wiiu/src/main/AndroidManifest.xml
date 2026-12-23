@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The core cannot free everything it takes, and it ends its process on fatal errors: it gets one of its own. -->
+        <service
+            android:name="com.sbro.emucored.core.wiiu.WiiUService"
+            android:exported="false"
+            android:process=":wiiu" />
+    </application>
+</manifest>
