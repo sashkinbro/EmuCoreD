@@ -284,7 +284,8 @@ class SaveStateRepository(private val context: Context) {
                     entry.copy(
                         gamePath = match.path,
                         gameTitle = match.title,
-                        platform = match.platform,
+                        // The save knows its console; a recent game may only guess it.
+                        platform = entry.platform ?: match.platform,
                         coverArtPath = match.coverArtPath ?: entry.coverArtPath
                     )
                 }

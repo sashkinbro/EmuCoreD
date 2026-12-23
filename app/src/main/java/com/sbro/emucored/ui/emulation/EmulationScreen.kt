@@ -4716,7 +4716,7 @@ private fun EmulationSidebarMenu(
                                     icon = Icons.Rounded.Restore,
                                     contentDescription = stringResource(R.string.emulation_quick_load_desc),
                                     onClick = onQuickLoad,
-                                    enabled = !uiState.isActionInProgress,
+                                    enabled = !uiState.isActionInProgress && uiState.currentSlotLastModified > 0L,
                                     showProgress = uiState.actionLabel == "loading",
                                     containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
                                 )

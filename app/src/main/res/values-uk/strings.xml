@@ -5,7 +5,7 @@
     <string name="emulation_runtime_failure_title">Емуляцію зупинено</string>
     <string name="emulation_runtime_failure_description">Під час роботи виникла помилка, і коректно продовжити сеанс неможливо. Вийдіть із сеансу та запустіть гру знову. Рендерер не змінювався автоматично.\n\nПодробиці:\n</string>
     <string name="app_name">EmuCoreD</string>
-    <string name="onboarding_core_card_title">Девʼять вбудованих ядер емуляції</string>
+    <string name="onboarding_core_card_title">Дев\'ять вбудованих ядер емуляції</string>
     <string name="onboarding_core_card_cpu">Кожна підтримувана консоль Nintendo має окреме ядро з динамічною ARM64-рекомпіляцією для плавної роботи.</string>
     <string name="onboarding_core_card_gpu">Рендеринг Vulkan і OpenGL доступний там, де його підтримує ядро.</string>
     <string name="onboarding_core_card_reference">Усі можливості ядра доступні без платної підписки.</string>
@@ -301,7 +301,7 @@
     <string name="home_search_clear">Очистити пошук</string>
     <string name="settings_backup_section_title">Резервна копія</string>
     <string name="settings_backup_export_title">Зберегти всі налаштування</string>
-    <string name="settings_backup_export_desc">Експортує налаштування емулятора, профілі ігор, вибрані чіти та карти пам’яті.</string>
+    <string name="settings_backup_export_desc">Експортує налаштування емулятора, профілі ігор, вибрані чіти та карти пам\'яті.</string>
     <string name="settings_backup_restore_title">Відновити всі налаштування</string>
     <string name="settings_backup_restore_desc">Відновлює раніше експортовану резервну копію налаштувань EmuCoreD.</string>
     <string name="settings_backup_export_success">Резервну копію налаштувань успішно створено.</string>
@@ -330,7 +330,7 @@
     <string name="save_manager_backup_failed">Не вдалося створити резервну копію збережень.</string>
     <string name="save_manager_restore_failed">Не вдалося відновити збереження.</string>
     <string name="save_manager_empty_title">Збережень ще немає</string>
-    <string name="save_manager_empty_body_all">Спершу створіть збереження у грі, після чого воно з’явиться тут.</string>
+    <string name="save_manager_empty_body_all">Спершу створіть збереження у грі, після чого воно з\'явиться тут.</string>
     <string name="save_manager_empty_body_game">Для цієї гри збережень поки немає.</string>
     <string name="save_manager_unknown_game">Невідома гра</string>
     <string name="save_manager_entry_meta">%1$s • Слот %2$d</string>
@@ -875,8 +875,8 @@
     <string name="feedback_discard_action">Скинути</string>
     <string name="emulator_data_location_title">Місце зберігання даних емулятора</string>
     <string name="emulator_data_location_description">Оберіть стандартну приватну папку застосунку. Розширені дозволи на сховище не потрібні.</string>
-    <string name="emulator_data_location_internal">Внутрішня пам’ять</string>
-    <string name="emulator_data_location_internal_description">Приватна папка застосунку в основній пам’яті пристрою.</string>
+    <string name="emulator_data_location_internal">Внутрішня пам\'ять</string>
+    <string name="emulator_data_location_internal_description">Приватна папка застосунку в основній пам\'яті пристрою.</string>
     <string name="emulator_data_location_sd_card">SD-картка</string>
     <string name="emulator_data_location_sd_card_description">Приватна папка застосунку на SD-картці.</string>
     <string name="emulator_data_location_sd_card_unavailable">На цьому пристрої не знайдено доступної SD-картки.</string>
@@ -886,19 +886,19 @@
     <string name="settings_backup_export_action">Експортувати</string>
     <string name="settings_touchscreen_left_stick">Лівий стік на сенсорному екрані</string>
     <string name="settings_touchscreen_left_stick_desc">Проводьте пальцем по вільній частині екрана, щоб керувати віртуальним лівим стіком.</string>
-    <string name="settings_help_touchscreen_left_stick">Прив’язує жести перетягування у вільних ділянках ігрового екрана до осей віртуального лівого стіка. Сенсорні кнопки та видимі стіки працюють як зазвичай.</string>
+    <string name="settings_help_touchscreen_left_stick">Прив\'язує жести перетягування у вільних ділянках ігрового екрана до осей віртуального лівого стіка. Сенсорні кнопки та видимі стіки працюють як зазвичай.</string>
     <string name="settings_touchscreen_left_stick_sensitivity">Чутливість лівого стіка на сенсорному екрані</string>
     <string name="settings_help_touchscreen_left_stick_sensitivity">Регулює, наскільки сильно відстань перетягування на екрані впливає на віртуальний лівий стік. Це не змінює чутливість видимого лівого стіка.</string>
     <string name="settings_touchscreen_right_stick">Правий стік на сенсорному екрані</string>
     <string name="settings_touchscreen_right_stick_desc">Проводьте пальцем по вільній частині екрана, щоб керувати віртуальним правим стіком.</string>
-    <string name="settings_help_touchscreen_right_stick">Прив’язує жести перетягування у вільних ділянках ігрового екрана до осей віртуального правого стіка, щоб рухати камерою без торкання видимого стіка. Сенсорні кнопки та видимі стіки працюють як зазвичай.</string>
+    <string name="settings_help_touchscreen_right_stick">Прив\'язує жести перетягування у вільних ділянках ігрового екрана до осей віртуального правого стіка, щоб рухати камерою без торкання видимого стіка. Сенсорні кнопки та видимі стіки працюють як зазвичай.</string>
     <string name="settings_touchscreen_right_stick_sensitivity">Чутливість правого стіка на сенсорному екрані</string>
     <string name="settings_help_touchscreen_right_stick_sensitivity">Визначає, наскільки сильно відстань перетягування по екрану відхиляє віртуальний правий стік. Не змінює чутливість видимого правого стіка.</string>
     <string name="shell_cheat_manager">Менеджер чітів</string>
     <string name="content_library_empty">У бібліотеці не знайдено сумісних ігор.</string>
     <string name="content_serial_unknown">Серійник невідомий</string>
     <string name="content_catalog_loading">Завантаження онлайн-каталогу…</string>
-    <string name="content_catalog_failed">Не вдалося завантажити онлайн-каталог. Перевірте з’єднання та повторіть спробу.</string>
+    <string name="content_catalog_failed">Не вдалося завантажити онлайн-каталог. Перевірте з\'єднання та повторіть спробу.</string>
     <string name="content_catalog_cached">Показано останній збережений каталог, оскільки мережева версія недоступна.</string>
     <string name="content_installed">Встановлено</string>
     <string name="content_reinstall">Перевстановити</string>
@@ -1250,7 +1250,7 @@
     <string name="settings_help_retroarch_shaders">Підтримує пресети RetroArch Slang у Vulkan та OpenGL ES. Складні пресети можуть знизити продуктивність.</string>
     <string name="settings_shader_preset">Пресет шейдера</string>
     <string name="settings_shader_preset_none">Немає</string>
-    <string name="settings_help_shader_preset">Встановіть пакет шейдерів, а потім виберіть пресет .slangp. Пов’язані файли шейдерів зберігаються разом.</string>
+    <string name="settings_help_shader_preset">Встановіть пакет шейдерів, а потім виберіть пресет .slangp. Пов\'язані файли шейдерів зберігаються разом.</string>
     <string name="settings_shader_pack_download">Завантажити офіційний пакет</string>
     <string name="settings_shader_pack_download_desc">RetroArch Slang Shaders · близько 51 МБ · рекомендовано Wi‑Fi</string>
     <string name="settings_shader_pack_working">Встановлення пакета шейдерів…</string>
@@ -1273,7 +1273,7 @@
     <string name="emulation_shaders_enable">Увімкнути шейдери</string>
     <string name="emulation_shaders_help_enable">Застосовує вибраний пресет Slang до фінального зображення гри. Складні пресети можуть знизити продуктивність.</string>
     <string name="settings_customization_background_presets">Вбудовані фони</string>
-    <string name="settings_customization_background_preset_olympus">Полум’я Олімпу</string>
+    <string name="settings_customization_background_preset_olympus">Полум\'я Олімпу</string>
     <string name="settings_customization_background_preset_neon_racing">Неоновий ривок</string>
     <string name="settings_customization_background_preset_tropical_ruins">Тропічні руїни</string>
     <string name="settings_customization_background_preset_colossus_valley">Долина велетнів</string>
@@ -1388,7 +1388,7 @@
     <string name="psp_memstick_create_success">SD-карта готова.</string>
     <string name="psp_memstick_create_failure">Не вдалося створити SD-карту.</string>
     <string name="achievements_unsupported_image">RetroAchievements не розпізнає цей образ гри. Перевірте підтримувані хеші гри: може знадобитися інший регіон або версія.</string>
-    <string name="achievements_library_error">Не вдалося завантажити повний список ігор із досягненнями. Перевірте з’єднання та повторіть спробу.</string>
+    <string name="achievements_library_error">Не вдалося завантажити повний список ігор із досягненнями. Перевірте з\'єднання та повторіть спробу.</string>
 
 
     <!-- Ported from EmuCoreD: Pro, profile, achievements and cloud backup -->
@@ -1442,22 +1442,22 @@
     <string name="drive_category_textures">Текстурні пакети</string>
     <string name="drive_charging">Лише під час заряджання</string>
     <string name="drive_connect">Підключити Google Drive</string>
-    <string name="drive_core_warning">Копію створено іншою версією ядра. Швидкі збереження можуть бути несумісними; карти пам’яті — безпечніший варіант.</string>
+    <string name="drive_core_warning">Копію створено іншою версією ядра. Швидкі збереження можуть бути несумісними; карти пам\'яті — безпечніший варіант.</string>
     <string name="drive_delete">Видалити</string>
     <string name="drive_delete_warning">Перемістити цю копію в кошик Google Drive? Локальні збереження не зміняться.</string>
-    <string name="drive_description">Копії налаштувань, карт пам’яті, збережень, читів та оформлення на вашому Диску. Ігри, BIOS, кеші й дані входу не копіюються.</string>
+    <string name="drive_description">Копії налаштувань, карт пам\'яті, збережень, читів та оформлення на вашому Диску. Ігри, BIOS, кеші й дані входу не копіюються.</string>
     <string name="drive_disconnect">Відключити</string>
     <string name="drive_disconnect_warning">Автокопіювання припиниться. Наявні копії на Google Drive залишаться. Виходу з профілю EmuCoreD не буде.</string>
     <string name="drive_downloading">Завантаження копії з Диска…</string>
     <string name="drive_empty">Завершених копій ще немає.</string>
-    <string name="drive_empty_description">Тут з’являтимуться готові резервні копії. Створіть першу, щоб зберегти ігрові збереження та налаштування на своєму Google Диску.</string>
+    <string name="drive_empty_description">Тут з\'являтимуться готові резервні копії. Створіть першу, щоб зберегти ігрові збереження та налаштування на своєму Google Диску.</string>
     <string name="drive_error_auth">Доступ до Google Drive недоступний. Повторно підключіть акаунт.</string>
     <string name="drive_error_busy">Гра працює або запускається. Копіювання зачекає; відновлюйте лише після закриття гри.</string>
     <string name="drive_error_configuration">Google Drive тимчасово недоступний. Спробуйте пізніше.</string>
     <string name="drive_error_failed">Не вдалося завершити операцію. Перевірте мережу й Google-акаунт та спробуйте ще раз.</string>
     <string name="drive_error_invalid">Копія пошкоджена або не підтримується. Її не відновлено.</string>
     <string name="drive_error_missing">Копію видалено або вона більше недоступна.</string>
-    <string name="drive_error_network">З’єднання перервано. Завантаження можна продовжити після відновлення мережі.</string>
+    <string name="drive_error_network">З\'єднання перервано. Завантаження можна продовжити після відновлення мережі.</string>
     <string name="drive_error_quota">Ваш Google Drive заповнено. Звільніть місце та спробуйте ще раз.</string>
     <string name="drive_error_space">На пристрої недостатньо доступного місця для запису. Звільніть місце або перевірте вибране сховище.</string>
     <string name="drive_history">Історія копій</string>
@@ -1518,10 +1518,10 @@
     <string name="profile_cloud_count">Хмара · %1$d</string>
     <string name="profile_cloud_delete">Видалити хмарний профіль</string>
     <string name="profile_cloud_deleted">Хмарний профіль видалено.</string>
-    <string name="profile_cloud_description">Збережіть до 5 іменованих профілів. Синхронізуються лише налаштування емулятора та ігор. Самі ігри, файли BIOS, швидкі збереження (save states), файли карт пам’яті та власні драйвери не переносяться — вони залишаються лише на цьому пристрої.</string>
+    <string name="profile_cloud_description">Збережіть до 5 іменованих профілів. Синхронізуються лише налаштування емулятора та ігор. Самі ігри, файли BIOS, швидкі збереження (save states), файли карт пам\'яті та власні драйвери не переносяться — вони залишаються лише на цьому пристрої.</string>
     <string name="profile_cloud_name">Назва профілю</string>
     <string name="profile_cloud_restore">Відновити</string>
-    <string name="profile_cloud_restore_warning">Це замінить налаштування емулятора та ігор на цьому пристрої. Ігри, файли BIOS, швидкі збереження та карти пам’яті не зміняться.</string>
+    <string name="profile_cloud_restore_warning">Це замінить налаштування емулятора та ігор на цьому пристрої. Ігри, файли BIOS, швидкі збереження та карти пам\'яті не зміняться.</string>
     <string name="profile_cloud_restored">Налаштування емулятора відновлено. Перезапустіть активну гру, щоб застосувати їх.</string>
     <string name="profile_cloud_save_current">Зберегти поточні налаштування</string>
     <string name="profile_cloud_saved">Налаштування емулятора збережено у профілі.</string>
@@ -1544,14 +1544,14 @@
     <string name="profile_device_make_public">Показувати у профілі</string>
     <string name="profile_device_private_done">Пристрій приховано з вашого профілю.</string>
     <string name="profile_device_public_done">Пристрій тепер видно у вашому профілі.</string>
-    <string name="profile_device_ram">Пам’ять</string>
+    <string name="profile_device_ram">Пам\'ять</string>
     <string name="profile_device_show">Показати пристрій</string>
     <string name="profile_device_soc">Процесор</string>
     <string name="profile_devices_count">Пристрої · %1$d</string>
     <string name="profile_devices_description">Для пристрою використовується випадковий ID застосунку, а не апаратний ідентифікатор. Ви самі обираєте, чи показувати один пристрій у профілі.</string>
     <string name="profile_devices_empty">Зареєстрованих пристроїв ще немає.</string>
     <string name="profile_devices_title">Ваші пристрої</string>
-    <string name="profile_display_name">Ім’я для відображення</string>
+    <string name="profile_display_name">Ім\'я для відображення</string>
     <string name="profile_done">Готово.</string>
     <string name="profile_edit_name">Змінити</string>
     <string name="profile_edit_name_description">Виберіть ім\'я, яке інші гравці бачитимуть у пошуку та таблицях лідерів.</string>
@@ -1584,7 +1584,7 @@
     <string name="profile_leaderboard_no_results">Відповідних гравців не знайдено.</string>
     <string name="profile_leaderboard_refresh">Оновити рейтинг</string>
     <string name="profile_leaderboard_search_help">Введіть щонайменше 2 символи або повний ID, наприклад EX-A7K4P2.</string>
-    <string name="profile_leaderboard_search_hint">Ім’я або ID</string>
+    <string name="profile_leaderboard_search_hint">Ім\'я або ID</string>
     <string name="profile_name_character_count">%1$d/32 символів</string>
     <string name="profile_name_updated">Імя для відображення оновлено.</string>
     <string name="profile_need_account">Створити акаунт</string>
@@ -1658,7 +1658,7 @@
     <string name="profile_top_games_label_players">гравців</string>
     <string name="profile_top_games_players_format">%1$s гравців</string>
     <string name="profile_top_games_your_time_format">Твій час: %1$s</string>
-    <string name="profile_top_games_empty">Ще немає даних — пограй у гру, і топ з’явиться.</string>
+    <string name="profile_top_games_empty">Ще немає даних — пограй у гру, і топ з\'явиться.</string>
     <string name="profile_top_games_load_failed">Не вдалося завантажити топ ігор спільноти.</string>
     <string name="profile_top_games_refresh">Оновити</string>
     <string name="profile_top_games_search_hint">Пошук у топі</string>
@@ -1687,7 +1687,7 @@
     <string name="settings_pro_feature_stats_title">Розширена статистика гри</string>
     <string name="settings_pro_feature_support_desc">Допомагає фінансувати виправлення помилок, роботу над сумісністю та нові вдосконалення застосунку.</string>
     <string name="settings_pro_feature_support_title">Підтримка розробки</string>
-    <string name="settings_pro_feature_theme_manager_desc">Створюйте й зберігайте кілька повних тем із живим прев’ю кольорів, поверхонь, контрасту та заокруглень.</string>
+    <string name="settings_pro_feature_theme_manager_desc">Створюйте й зберігайте кілька повних тем із живим прев\'ю кольорів, поверхонь, контрасту та заокруглень.</string>
     <string name="settings_pro_feature_theme_manager_title">Менеджер власних тем</string>
     <string name="settings_pro_included_title">Включено у Pro</string>
     <string name="settings_pro_locked_body">Pro-версія розблоковує менеджер тем, тему Crimson, золоту іконку лаунчера, налаштування профілю, розширену статистику й картки гравця та підтримує подальшу розробку EmuCoreD.</string>
@@ -1732,7 +1732,7 @@
     <string name="touch_control_creator_unlock">Розблокувати PRO</string>
     <string name="core_update_reset_title">Оновлення ядра</string>
     <string name="core_update_reset_body">Це оновлення містить зміни в ядрі емулятора. Скиньте кеш і конфігурацію емулятора, щоб нове ядро працювало без збоїв.</string>
-    <string name="core_update_reset_kept">BIOS, папки ігор, керування, збереження, карти пам’яті та обкладинки залишаться.</string>
+    <string name="core_update_reset_kept">BIOS, папки ігор, керування, збереження, карти пам\'яті та обкладинки залишаться.</string>
     <string name="core_update_reset_action">Скинути налаштування</string>
     <string name="core_update_reset_keep">Залишити як є</string>
     <string name="core_update_reset_done">Налаштування скинуто</string>
@@ -1957,53 +1957,53 @@
 
     <!-- Consolidated core, format, cheat and manager strings -->
         <string name="cheat_catalog_browse_all">Переглянути всі чіти для цієї консолі</string>
-        <string name="cheat_catalog_manual_attach">Прив’язати</string>
+        <string name="cheat_catalog_manual_attach">Прив\'язати</string>
         <string name="cheat_catalog_manual_warning">Відповідність цього набору грі не підтверджена. Перед увімкненням кодів перевірте регіон, ревізію та формат.</string>
         <string name="cheat_format_unsupported">Вибране ядро не підтримує цей формат чітів.</string>
         <string name="core_option_help_recommended_default">Рекомендоване початкове значення: %1$s.</string>
-        <string name="core_option_help_video_filter" formatted="false">Визначає спосіб збільшення готового зображення: найближчий сусід зберігає чіткі межі пікселів, а лінійний фільтр змішує сусідні пікселі. Лінійний фільтр може розмивати текст і піксельну графіку, не додаючи деталей. Виберіть найближчого сусіда для чітких пікселів або лінійний фільтр для м’якшого зображення.</string>
+        <string name="core_option_help_video_filter" formatted="false">Визначає спосіб збільшення готового зображення: найближчий сусід зберігає чіткі межі пікселів, а лінійний фільтр змішує сусідні пікселі. Лінійний фільтр може розмивати текст і піксельну графіку, не додаючи деталей. Виберіть найближчого сусіда для чітких пікселів або лінійний фільтр для м\'якшого зображення.</string>
         <string name="core_option_help_audio_enabled" formatted="false">Вмикає або вимикає виведення звуку гри. Вимкнення звуку не підвищує емульовану частоту й не гарантує прискорення гри. Зазвичай залишайте звук увімкненим і вимикайте його для беззвучної гри.</string>
         <string name="core_option_help_aspect_ratio_frame" formatted="false">Визначає пропорції зображення: автоматичний режим використовує пропорції ядра, піксельний — квадратні вихідні пікселі, а інші варіанти примусово задають формат. Примусові 4:3 або 16:9 можуть розтягнути персонажів і не відкривають додаткового простору сцени. Почніть з автоматичного режиму, а піксельний вибирайте для нескоригованих пропорцій пікселів.</string>
         <string name="core_option_help_aspect_ratio_dolphin" formatted="false">Вибирає автоматичне визначення формату гри, примусові 4:3 чи 16:9, розтягнення на всю область або вихідні пропорції. Примусова зміна пропорцій може спотворити зображення й сама собою не розширює огляд 3D-камери. Почніть з автоматичного режиму та змінюйте його лише під потреби конкретної гри чи екрана.</string>
         <string name="core_option_help_graphics_backend" formatted="false">Вибирає Vulkan або OpenGL для графічного рендерингу Dolphin. Сумісність драйвера, затримки компіляції шейдерів і навантаження на GPU залежать від гри та пристрою, тому один бекенд не найшвидший усюди. Почніть із Vulkan і порівняйте з OpenGL, якщо бачите помилки графіки або нерівномірність кадрів.</string>
-        <string name="core_option_help_resolution" formatted="false">Збільшує внутрішню роздільну здатність 3D-рендерингу перед виведенням на екран. Вищі значення роблять геометрію чіткішою, але збільшують навантаження на GPU та використання пам’яті; оригінальні текстури не отримують нових деталей. Почніть з 1x і підвищуйте значення лише зі збереженням повної швидкості гри.</string>
-        <string name="core_option_help_widescreen_hack" formatted="false">Розширює 3D-проєкцію ігор, розрахованих на вужчий екран. Об’єкти біля країв можуть зникати, а інтерфейс та ефекти — зміщуватися, бо гра очікує початковий огляд. Залишайте вимкненим, доки не перевірите правильність зображення саме в цій грі.</string>
-        <string name="core_option_help_msaa" formatted="false">Згладжує краї полігонів завдяки кільком вибіркам для кожного пікселя. Більша кількість вибірок потребує пропускної здатності GPU та пам’яті й може не підтримуватися бекендом. Почніть з 1x, що вимикає MSAA, і збільшуйте значення лише за помітних зубчастих країв та стабільної швидкості.</string>
+        <string name="core_option_help_resolution" formatted="false">Збільшує внутрішню роздільну здатність 3D-рендерингу перед виведенням на екран. Вищі значення роблять геометрію чіткішою, але збільшують навантаження на GPU та використання пам\'яті; оригінальні текстури не отримують нових деталей. Почніть з 1x і підвищуйте значення лише зі збереженням повної швидкості гри.</string>
+        <string name="core_option_help_widescreen_hack" formatted="false">Розширює 3D-проєкцію ігор, розрахованих на вужчий екран. Об\'єкти біля країв можуть зникати, а інтерфейс та ефекти — зміщуватися, бо гра очікує початковий огляд. Залишайте вимкненим, доки не перевірите правильність зображення саме в цій грі.</string>
+        <string name="core_option_help_msaa" formatted="false">Згладжує краї полігонів завдяки кільком вибіркам для кожного пікселя. Більша кількість вибірок потребує пропускної здатності GPU та пам\'яті й може не підтримуватися бекендом. Почніть з 1x, що вимикає MSAA, і збільшуйте значення лише за помітних зубчастих країв та стабільної швидкості.</string>
         <string name="core_option_help_anisotropy" formatted="false">Покращує чіткість текстур на поверхнях під гострим кутом, наприклад дорогах і підлозі. Вищі рівні додають роботи GPU, а примусова фільтрація може змінити задуманий вигляд текстур. Спочатку залиште типовий режим і спробуйте вищий рівень, якщо похилі текстури розмиті.</string>
         <string name="core_option_help_texture_filtering" formatted="false">Зберігає фільтрацію текстур, вибрану грою, або примусово задає найближчого сусіда чи лінійну фільтрацію. Найближчий сусід робить текселі чіткими, а лінійний фільтр змішує їх і може розмити інтерфейс або змінити ефекти. Для сумісності використовуйте типовий режим, а примусовий фільтр вибирайте після перевірки вигляду в грі.</string>
-        <string name="core_option_help_shader_compilation" formatted="false">Вибирає спеціалізовані шейдери, гібридні чи виключні убершейдери або пропуск малювання під час компіляції. Спеціалізовані шейдери можуть спричиняти паузи на нових ефектах, убершейдерам потрібен потужніший GPU, а пропуск малювання приховує об’єкти. Почніть зі спеціалізованих, спробуйте гібридні проти пауз компіляції та уникайте пропуску, якщо важлива повнота зображення.</string>
-        <string name="core_option_help_shader_cache" formatted="false">Зберігає скомпільовані шейдери для повторного використання між запусками. Кеш займає місце й може скоротити повторну компіляцію, але нові ефекти або зміна драйвера все одно можуть вимагати її. Залишайте ввімкненим, якщо не діагностуєте проблему рендерингу, пов’язану з кешем.</string>
+        <string name="core_option_help_shader_compilation" formatted="false">Вибирає спеціалізовані шейдери, гібридні чи виключні убершейдери або пропуск малювання під час компіляції. Спеціалізовані шейдери можуть спричиняти паузи на нових ефектах, убершейдерам потрібен потужніший GPU, а пропуск малювання приховує об\'єкти. Почніть зі спеціалізованих, спробуйте гібридні проти пауз компіляції та уникайте пропуску, якщо важлива повнота зображення.</string>
+        <string name="core_option_help_shader_cache" formatted="false">Зберігає скомпільовані шейдери для повторного використання між запусками. Кеш займає місце й може скоротити повторну компіляцію, але нові ефекти або зміна драйвера все одно можуть вимагати її. Залишайте ввімкненим, якщо не діагностуєте проблему рендерингу, пов\'язану з кешем.</string>
         <string name="core_option_help_wait_for_shaders" formatted="false">Очікує завершення компіляції кешованих шейдерів перед початком гри. Це може зменшити початкові посмикування, але подовжує завантаження й не усуває всі паузи на нових шейдерах. Увімкніть, якщо плавний початок важливіший за найкоротший час запуску.</string>
         <string name="core_option_help_vsync" formatted="false">Узгоджує показ кадрів з оновленням екрана. Це може зменшити розриви зображення, але додати затримку або нерівномірність кадрів, якщо гра не встигає. Спробуйте за видимих розривів і вимкніть, якщо реакція керування чи плавність погіршуються.</string>
         <string name="core_option_help_backend_multithreading" formatted="false">Переносить підтримувану роботу графічного бекенда в додатковий потік. Це може зменшити обмеження з боку CPU, але додає синхронізацію та залежить від драйвера. Зазвичай залишайте ввімкненим і вимикайте для діагностики збоїв драйвера чи нестабільної графіки.</string>
-        <string name="core_option_help_skip_efb_access" formatted="false">Пропускає читання або запис вбудованого буфера кадру з боку CPU, потрібні деяким ефектам гри. Це дозволяє уникнути дорогої синхронізації з GPU, але може порушити вибір об’єктів, зіткнення, перевірки видимості чи іншу логіку. Почніть із типового значення для швидкості та вимкніть пропуск, якщо грі потрібні ці звернення.</string>
+        <string name="core_option_help_skip_efb_access" formatted="false">Пропускає читання або запис вбудованого буфера кадру з боку CPU, потрібні деяким ефектам гри. Це дозволяє уникнути дорогої синхронізації з GPU, але може порушити вибір об\'єктів, зіткнення, перевірки видимості чи іншу логіку. Почніть із типового значення для швидкості та вимкніть пропуск, якщо грі потрібні ці звернення.</string>
         <string name="core_option_help_efb_texture_only" formatted="false">Зберігає копії вбудованого буфера кадру як текстури GPU без додаткового запису в емульовану RAM. Зазвичай це прибирає витрати зчитування, але деяким іграм потрібні копії в RAM для ефектів або логіки. Почніть з увімкненого стану та вимкніть за відсутніх ефектів чи відомої вимоги конкретної гри.</string>
         <string name="core_option_help_xfb_texture_only" formatted="false">Зберігає копії зовнішнього буфера кадру на GPU без копіювання пікселів в емульовану RAM. Це зменшує передавання даних, але може зламати ігри, що читають або змінюють ці зображення в RAM. Почніть з увімкненого стану та вимкніть за відсутнього відео чи неправильних ефектів буфера кадру.</string>
         <string name="core_option_help_defer_efb_copies" formatted="false">Відкладає запис копій буфера кадру в RAM до моменту потреби. Це може зменшити паузи, але спирається на припущення щодо часу, неприйнятні для деяких ігор. Спочатку залиште ввімкненим і вимкніть, якщо ефекти буфера кадру чи логіка гри працюють неправильно.</string>
         <string name="core_option_help_immediate_xfb" formatted="false">Показує копії зовнішнього буфера кадру одразу, не чекаючи звичайної розгортки. Це може зменшити затримку, але показати проміжні зображення чи мерехтіння, а також пропускає повторні покази кадру. Залишайте вимкненим, доки не перевірите правильність зображення гри з негайним показом.</string>
         <string name="core_option_help_skip_duplicate_xfbs" formatted="false">Не показує повторно однакові копії зовнішнього буфера кадру. Це може зменшити навантаження в іграх із частотою нижчою за частоту екрана, але інтервали між кадрами можуть стати менш рівномірними. Залиште ввімкненим для економії ресурсів і вимкніть, якщо повторний показ кадрів виглядає плавніше.</string>
-        <string name="core_option_help_scaled_efb_copy" formatted="false">Створює копії вбудованого буфера кадру з вибраною внутрішньою роздільною здатністю. Ефекти з такими копіями можуть стати чіткішими, але споживання пам’яті зростає, а деякі ігри очікують початкові розміри. Залиште ввімкненим і вимкніть, якщо після підвищення роздільної здатності ефект працює неправильно.</string>
+        <string name="core_option_help_scaled_efb_copy" formatted="false">Створює копії вбудованого буфера кадру з вибраною внутрішньою роздільною здатністю. Ефекти з такими копіями можуть стати чіткішими, але споживання пам\'яті зростає, а деякі ігри очікують початкові розміри. Залиште ввімкненим і вимкніть, якщо після підвищення роздільної здатності ефект працює неправильно.</string>
         <string name="core_option_help_ignore_format_changes" formatted="false">Ігнорує зміни формату пікселів вбудованого буфера кадру. Це дозволяє уникнути перетворень, але може надати ефектам неправильні кольори чи точність. Почніть із типового значення та вимкніть, якщо гра потребує точного відтворення змін формату.</string>
         <string name="core_option_help_texture_cache_accuracy" formatted="false">Визначає ретельність перевірки змін текстур перед повторним використанням кешу. Безпечний режим перевіряє більше даних і навантажує CPU, а швидкий може пропускати оновлення та показувати застарілі або мерехтливі текстури. Почніть зі збалансованого й виберіть безпечний, якщо текстури оновлюються неправильно.</string>
         <string name="core_option_help_gpu_texture_decoding" formatted="false">Переносить декодування підтримуваних текстур консолі з CPU на GPU. Це може допомогти за перевантаженого CPU, але підвищити навантаження на GPU й потребує підтримки бекенда. Спочатку залиште вимкненим і порівняйте ту саму сцену перед остаточним увімкненням.</string>
         <string name="core_option_help_fast_depth" formatted="false">Використовує швидше наближення для обчислення глибини. Це може зменшити графічне навантаження, але неправильно розмістити ефекти чи поверхні, що залежать від точної глибини. Зазвичай залишайте ввімкненим і вимикайте за відповідних візуальних помилок.</string>
         <string name="core_option_help_disable_bbox" formatted="false">Вимикає емуляцію обмежувальної рамки GPU. Це може зменшити навантаження на GPU, але ігри, що використовують її результати, можуть втратити ефекти або працювати неправильно. Для звичайних ігор залиште типове значення, а для ігор, яким потрібна ця функція, вимкніть цю опцію.</string>
         <string name="core_option_help_vertex_rounding" formatted="false">Округлює координати 2D-вершин і розміри області перегляду до цілих пікселів за підвищеної внутрішньої роздільної здатності. Це може виправити шви чи зміщені спрайти, але змінює позиціювання та не діє за початкової роздільної здатності. Вмикайте лише за помітних проблем вирівнювання 2D після збільшення роздільної здатності.</string>
-        <string name="core_option_help_disable_fog" formatted="false">Прибирає туман зі сцен гри. Віддалені об’єкти стають помітнішими, але змінюється атмосфера й можуть відкритися приховані межі сцени. Залишайте вимкненим для оригінального вигляду та вмикайте лише за власними візуальними вподобаннями.</string>
-        <string name="core_option_help_disable_copy_filter" formatted="false">Прибирає консольний фільтр копіювання, який зазвичай пом’якшує готове зображення. Картинка стає чіткішою, але можуть посилитися зубчасті краї або зникнути задумане розмиття. Залиште ввімкненим для чіткості або вимкніть, щоб зберегти оригінальний фільтр.</string>
+        <string name="core_option_help_disable_fog" formatted="false">Прибирає туман зі сцен гри. Віддалені об\'єкти стають помітнішими, але змінюється атмосфера й можуть відкритися приховані межі сцени. Залишайте вимкненим для оригінального вигляду та вмикайте лише за власними візуальними вподобаннями.</string>
+        <string name="core_option_help_disable_copy_filter" formatted="false">Прибирає консольний фільтр копіювання, який зазвичай пом\'якшує готове зображення. Картинка стає чіткішою, але можуть посилитися зубчасті краї або зникнути задумане розмиття. Залиште ввімкненим для чіткості або вимкніть, щоб зберегти оригінальний фільтр.</string>
         <string name="core_option_help_force_true_color" formatted="false">Використовує вищу точність кольору замість початкового рендерингу зі зниженою точністю. Це може зменшити смуги на градієнтах, але змінює дизеринг і ефекти, що залежать від консольної точності. Залиште ввімкненим для чистіших градієнтів і вимкніть, якщо ефект потребує оригінальної поведінки кольору.</string>
         <string name="core_option_help_per_pixel_lighting" formatted="false">Обчислює підтримуване освітлення для кожного пікселя замість початкового результату на основі вершин. Освітлення може виглядати плавніше, але навантаження на GPU зростає, а вигляд відрізняється від консолі. Залишайте вимкненим, якщо не віддаєте перевагу цьому ефекту та не маєте запасу продуктивності GPU.</string>
-        <string name="core_option_help_hires_textures" formatted="false">Завантажує встановлені заміни текстур високої роздільної здатності для цієї гри. Пакети можуть додати деталей, але потребують місця, пам’яті й часу завантаження, а неправильний пакет може показувати чужі зображення. Вмикайте лише після встановлення сумісного пакета текстур.</string>
-        <string name="core_option_help_cache_hires_textures" formatted="false">Попередньо завантажує замінені текстури в пам’ять замість читання кожної за першої потреби. Це може зменшити посмикування під час гри, але підвищує споживання пам’яті та подовжує запуск. Залишайте вимкненим на пристроях з обмеженою пам’яттю й вмикайте лише для пакета, що вільно вміщується.</string>
+        <string name="core_option_help_hires_textures" formatted="false">Завантажує встановлені заміни текстур високої роздільної здатності для цієї гри. Пакети можуть додати деталей, але потребують місця, пам\'яті й часу завантаження, а неправильний пакет може показувати чужі зображення. Вмикайте лише після встановлення сумісного пакета текстур.</string>
+        <string name="core_option_help_cache_hires_textures" formatted="false">Попередньо завантажує замінені текстури в пам\'ять замість читання кожної за першої потреби. Це може зменшити посмикування під час гри, але підвищує споживання пам\'яті та подовжує запуск. Залишайте вимкненим на пристроях з обмеженою пам\'яттю й вмикайте лише для пакета, що вільно вміщується.</string>
         <string name="core_option_help_save_texture_cache" formatted="false">Додає дані текстур буфера кадру до швидких збережень. Це допомагає відновити відсутні чи масштабовані ефекти після завантаження, але збільшує розмір стану та час запису чи читання. Залишайте ввімкненим, якщо точне відновлення зображення важливіше за менші файли.</string>
         <string name="core_option_help_cpu_backend" formatted="false">Вибирає ARM64 JIT, кешований або звичайний інтерпретатор для емульованого CPU. Інтерпретатори корисні для діагностики, але зазвичай значно повільніші та можуть не забезпечити повної швидкості гри. Зазвичай використовуйте JIT, а інтерпретатор пробуйте лише для конкретної перевірки сумісності.</string>
         <string name="core_option_help_dual_core" formatted="false">Виконує роботу емульованих CPU і GPU в окремих потоках пристрою. Це може підвищити продуктивність, але змінює синхронізацію, неприйнятну для деяких ігор. Залишайте ввімкненим для звичайної гри та вимикайте за специфічних проблем стабільності чи часу виконання.</string>
-        <string name="core_option_help_mmu" formatted="false">Вмикає повнішу емуляцію трансляції віртуальної пам’яті CPU. Деяким іграм це потрібно для правильної роботи, а інші не отримують візуальної користі й можуть працювати повільніше. Залишайте вимкненим, якщо гра не потребує підтримки MMU.</string>
-        <string name="core_option_help_accurate_cpu_cache" formatted="false">Точніше емулює поведінку кешу CPU. Це може виправити ігри, залежні від деталей кешу, але збільшує навантаження на CPU без покращення звичайної якості зображення. Залишайте вимкненим, якщо не розв’язує відому проблему сумісності.</string>
+        <string name="core_option_help_mmu" formatted="false">Вмикає повнішу емуляцію трансляції віртуальної пам\'яті CPU. Деяким іграм це потрібно для правильної роботи, а інші не отримують візуальної користі й можуть працювати повільніше. Залишайте вимкненим, якщо гра не потребує підтримки MMU.</string>
+        <string name="core_option_help_accurate_cpu_cache" formatted="false">Точніше емулює поведінку кешу CPU. Це може виправити ігри, залежні від деталей кешу, але збільшує навантаження на CPU без покращення звичайної якості зображення. Залишайте вимкненим, якщо не розв\'язує відому проблему сумісності.</string>
         <string name="core_option_help_fprf" formatted="false">Емулює прапорці результату операцій з рухомою комою для певних інструкцій CPU. Це може виправити обчислення гри, але додає роботи, коли потрібні ці прапорці. Залишайте вимкненим, якщо гра не має відомої вимоги точного відтворення прапорців результату.</string>
         <string name="core_option_help_accurate_nans" formatted="false">Точніше відтворює поведінку значень NaN у розрахунках емульованого CPU. Це стосується незвичних обчислень гри, а не чіткості зображення, та може збільшити витрати виконання. Залишайте вимкненим, якщо грі не потрібне це виправлення сумісності обчислень.</string>
         <string name="core_option_help_accurate_fmadds" formatted="false">Точніше відтворює результат злитого множення-додавання з рухомою комою. Це може усунути відмінності обчислень, але потребувати часу CPU та безпосередньо не підвищує роздільну здатність. Залишайте вимкненим, якщо неправильну поведінку гри не виправляє точне виконання цих операцій.</string>
-        <string name="core_option_help_fastmem" formatted="false">Використовує швидші шляхи доступу до пам’яті пристрою для емульованого CPU. Це може зменшити накладні витрати CPU, але вимкнення іноді допомагає діагностувати несумісність доступу до пам’яті. Залишайте ввімкненим, якщо перевірка не визначила цю опцію причиною проблеми.</string>
+        <string name="core_option_help_fastmem" formatted="false">Використовує швидші шляхи доступу до пам\'яті пристрою для емульованого CPU. Це може зменшити накладні витрати CPU, але вимкнення іноді допомагає діагностувати несумісність доступу до пам\'яті. Залишайте ввімкненим, якщо перевірка не визначила цю опцію причиною проблеми.</string>
         <string name="core_option_help_fast_disc" formatted="false">Прибирає звичайні часові обмеження читання диска. Завантаження може завершитися швидше, але ігри, залежні від оригінального часу читання, можуть працювати неправильно. Для сумісності залишайте вимкненим і вмикайте лише після перевірки переходів із завантаженням.</string>
         <string name="core_option_help_cpu_clock" formatted="false">Змінює частоту емульованого CPU відносно оригінальної консолі. Підвищення може зменшити початкові уповільнення гри, але збільшити навантаження на CPU пристрою, а зниження — змінити часові співвідношення чи сповільнити логіку. Почніть зі 100 відсотків і змінюйте лише для перевіреної потреби конкретної гри.</string>
         <string name="core_option_help_dsp_hle" formatted="false">Використовує високорівневу емуляцію аудіопроцесора замість низькорівневої емуляції DSP. HLE зазвичай потребує менше ресурсів, а LLE може допомогти з незвичною поведінкою звуку та вимагає більше обчислень. Залишайте HLE ввімкненим, якщо гра не потребує низькорівневого звукового шляху.</string>
@@ -2019,7 +2019,7 @@
         <string name="core_option_help_wii_profile" formatted="false">Вибирає емульований Wii Remote, Remote з Nunchuk або підключений Classic Controller. Вибір змінює кнопки та стіки, які отримує гра, а непідтримуваний контролер може не працювати. Вибирайте тип контролера, зазначений грою, замість увімкнення всіх розширень. Пульт боком потрібен для ігор, де його тримають як геймпад: хрестовина тоді вже повернута правильно. GameCube Controller вибирайте для ігор, які його теж підтримують; Wii Remote тоді не підключено.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Вмикає функцію динаміка емульованого Wii Remote. Ігри можуть використовувати її для додаткових звукових підказок, а вимкнення — прибрати ці сигнали чи зробити звук неповним. Залишайте ввімкненим, якщо звук динаміка пульта не спричиняє проблем у грі.</string>
         <string name="core_option_help_wii_motion" formatted="false">Струсіть пристрій, і гра отримає струс Wii Remote та Nunchuk. Режим «Струс і нахил» ще й повертає пульт разом із пристроєм; рівним вважається те положення, у якому ви тримали пристрій на старті або після паузи. На геймпаді струс робить R2, а без приставки лівий стік нахиляє пульт.</string>
-        <string name="core_option_help_n64_pak" formatted="false">Controller Pak зберігає прогрес ігор, у картриджі яких немає пам’яті. Rumble Pak натомість вмикає вібрацію геймпада або телефона, але такі ігри з ним не збережуться. Як і на консолі, працює лише один із них, а зміна діє після перезапуску.</string>
+        <string name="core_option_help_n64_pak" formatted="false">Controller Pak зберігає прогрес ігор, у картриджі яких немає пам\'яті. Rumble Pak натомість вмикає вібрацію геймпада або телефона, але такі ігри з ним не збережуться. Як і на консолі, працює лише один із них, а зміна діє після перезапуску.</string>
         <string name="core_option_help_frameskip" formatted="false">Пропускає вибрану кількість відмальованих кадрів між показаними кадрами. Це може зменшити роботу рендерингу на повільному пристрої, але робить рух менш плавним і не підвищує точність логіки гри. Залишайте нуль і збільшуйте лише тоді, коли гра інакше не підтримує швидкість.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Визначає, чи mGBA виявляє або прибирає цикли очікування емульованого CPU, чи залишає їх без змін. Усунення зайвої роботи може допомогти швидкості, але примусове прибирання здатне вплинути на ігри з незвичними часовими вимогами. Почніть із виявлення та виберіть ігнорування для діагностики часових проблем чи сумісності.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">Дозволяє одночасно передавати грі протилежні напрямки, наприклад ліворуч і праворуч. Оригінальні органи керування зазвичай унеможливлюють такі комбінації, а деякі ігри реагують на них непередбачувано. Залишайте вимкненим, якщо конкретній саморобній програмі чи тесту введення не потрібні протилежні напрямки.</string>
@@ -2030,23 +2030,23 @@
         <string name="core_option_help_unlimited_sprites" formatted="false">Прибирає обмеження NES на кількість спрайтів у рядку. Це може зменшити апаратне мерехтіння спрайтів, але показати навмисно приховані спрайти чи змінити ефекти. Залишайте вимкненим для оригінальної поведінки та вмикайте лише після перевірки сцен із багатьма спрайтами.</string>
         <string name="core_option_help_bsnes_ppu_fast" formatted="false">Використовує швидшу реалізацію графічного процесора SNES замість точнішого шляху. Це зменшує обсяг емуляції та дозволяє HD Mode 7, але деякі ефекти з точними часовими вимогами можуть виглядати інакше. Почніть з увімкненого стану та вимкніть за проблем графіки, що потребують точного PPU.</string>
         <string name="core_option_help_bsnes_dsp_fast" formatted="false">Використовує швидшу реалізацію звукового DSP SNES. Це може зменшити роботу CPU, але відрізнятися від точного шляху в чутливій до часу поведінці звуку. Почніть з увімкненого стану та вимкніть за відтворюваних звукових помилок гри.</string>
-        <string name="core_option_help_bsnes_entropy" formatted="false">Керує випадковим заповненням пам’яті та регістрів під час запуску. Низький рівень нагадує звичайний запуск SNES, високий перевіряє припущення щодо неініціалізованої пам’яті, а відсутність випадковості задає сталі значення для деяких старих саморобних ігор. Для ігор використовуйте низький рівень і змінюйте лише для розробки чи відомої несумісності запуску.</string>
-        <string name="core_option_help_bsnes_blur_emulation" formatted="false">Емулює горизонтальне змішування в графічному шляху SNES, зокрема підтримувані ефекти псевдопрозорості. Змішування може правильно відтворити ці ефекти, але пом’якшує межі пікселів. Залишайте вимкненим для чітких пікселів або ввімкніть, якщо гра покладається на змішану прозорість.</string>
-        <string name="core_option_help_bsnes_ppu_no_sprite_limit" formatted="false">Прибирає обмеження спрайтів SNES у швидкому PPU. Це може зменшити мерехтіння чи зникнення спрайтів, але відкрити приховані об’єкти або змінити ефекти, що залежать від апаратних обмежень. Залишайте вимкненим для оригінальної графіки та вмикайте після перевірки насичених сцен.</string>
+        <string name="core_option_help_bsnes_entropy" formatted="false">Керує випадковим заповненням пам\'яті та регістрів під час запуску. Низький рівень нагадує звичайний запуск SNES, високий перевіряє припущення щодо неініціалізованої пам\'яті, а відсутність випадковості задає сталі значення для деяких старих саморобних ігор. Для ігор використовуйте низький рівень і змінюйте лише для розробки чи відомої несумісності запуску.</string>
+        <string name="core_option_help_bsnes_blur_emulation" formatted="false">Емулює горизонтальне змішування в графічному шляху SNES, зокрема підтримувані ефекти псевдопрозорості. Змішування може правильно відтворити ці ефекти, але пом\'якшує межі пікселів. Залишайте вимкненим для чітких пікселів або ввімкніть, якщо гра покладається на змішану прозорість.</string>
+        <string name="core_option_help_bsnes_ppu_no_sprite_limit" formatted="false">Прибирає обмеження спрайтів SNES у швидкому PPU. Це може зменшити мерехтіння чи зникнення спрайтів, але відкрити приховані об\'єкти або змінити ефекти, що залежать від апаратних обмежень. Залишайте вимкненим для оригінальної графіки та вмикайте після перевірки насичених сцен.</string>
         <string name="core_option_help_bsnes_ppu_show_overscan" formatted="false">Додає рядки зображення, зазвичай приховані областю overscan SNES. Видно більше вмісту по краях, але деякі ігри розміщують там порожні рядки чи зайві дані. Залишайте вимкненим для звичного обрізаного зображення та вмикайте, коли потрібні додаткові рядки.</string>
         <string name="core_option_help_bsnes_hotfixes" formatted="false">Застосовує виправлення ядра для вибраних помилок, які існували й в оригінальних іграх. Вони можуть покращити ігровий процес, але навмисно змінюють поведінку порівняно з незміненим виконанням на консолі. Залишайте вимкненим для точного відтворення або ввімкніть заради підтримуваних виправлень помилок гри.</string>
-        <string name="core_option_help_bsnes_mode7_scale" formatted="false">Підвищує роздільну здатність фонів Mode 7 у швидкому PPU. Дороги й обертові площини можуть стати чіткішими, але більший масштаб додає роботи CPU та пам’яті й не підвищує роздільну здатність усіх спрайтів. Почніть з 1x і збільшуйте лише за повної швидкості гри.</string>
+        <string name="core_option_help_bsnes_mode7_scale" formatted="false">Підвищує роздільну здатність фонів Mode 7 у швидкому PPU. Дороги й обертові площини можуть стати чіткішими, але більший масштаб додає роботи CPU та пам\'яті й не підвищує роздільну здатність усіх спрайтів. Почніть з 1x і збільшуйте лише за повної швидкості гри.</string>
         <string name="core_option_help_bsnes_cpu_overclock" formatted="false">Змінює швидкість емульованого головного CPU SNES відносно звичайної консолі. Вищі значення можуть зменшити початкові уповільнення гри, але потребують більше роботи пристрою та здатні порушити часові співвідношення. Почніть зі 100 відсотків і змінюйте лише для гри, перевіреної в різних сценах.</string>
         <string name="core_option_help_bsnes_sa1_overclock" formatted="false">Змінює емульовану частоту співпроцесора SA-1 у картриджах, що його містять. Вищі значення можуть зменшити уповільнення цих ігор, але додають навантаження CPU та змінюють часові співвідношення; інші картриджі не отримують користі. Почніть зі 100 відсотків і підвищуйте лише для перевіреної гри SA-1.</string>
         <string name="core_option_help_bsnes_sfx_overclock" formatted="false">Змінює емульовану частоту співпроцесора Super FX у картриджах, що його містять. Вищі значення можуть зробити підтримувані 3D-сцени плавнішими, але додають роботи CPU та здатні змінити час виконання чи швидкість гри. Почніть зі 100 відсотків і обережно підвищуйте лише для ігор Super FX.</string>
         <string name="core_option_help_bsnes_cpu_fastmath" formatted="false">Надає результати множення та ділення CPU SNES без початкової затримки. Це підтримує деякі старі модифікації ROM, але змінює апаратні часові співвідношення, а не загалом прискорює емуляцію. Залишайте вимкненим, якщо конкретна модифікація ROM не потребує негайних результатів обчислень.</string>
-        <string name="core_option_help_bsnes_ppu_deinterlace" formatted="false">Змінює спосіб показу черезрядкових зображень SNES швидким PPU. Це може зменшити мерехтіння черезрядкової розгортки, але змінює вигляд чергування полів і може пом’якшити дрібні деталі. Спочатку залиште ввімкненим і вимкніть, якщо віддаєте перевагу оригінальному черезрядковому показу.</string>
-        <string name="core_option_help_bsnes_ppu_no_vram_blocking" formatted="false">Дозволяє звернення до відеопам’яті, коли справжня SNES їх блокує. Деякі старі модифікації ROM потребують цієї неточної поведінки, яка також може зменшити продуктивність швидкого PPU. Залишайте вимкненим, якщо відома несумісна модифікація ROM не потребує необмеженого доступу до VRAM.</string>
+        <string name="core_option_help_bsnes_ppu_deinterlace" formatted="false">Змінює спосіб показу черезрядкових зображень SNES швидким PPU. Це може зменшити мерехтіння черезрядкової розгортки, але змінює вигляд чергування полів і може пом\'якшити дрібні деталі. Спочатку залиште ввімкненим і вимкніть, якщо віддаєте перевагу оригінальному черезрядковому показу.</string>
+        <string name="core_option_help_bsnes_ppu_no_vram_blocking" formatted="false">Дозволяє звернення до відеопам\'яті, коли справжня SNES їх блокує. Деякі старі модифікації ROM потребують цієї неточної поведінки, яка також може зменшити продуктивність швидкого PPU. Залишайте вимкненим, якщо відома несумісна модифікація ROM не потребує необмеженого доступу до VRAM.</string>
         <string name="core_option_help_bsnes_mode7_perspective" formatted="false">Застосовує корекцію перспективи до фонів Mode 7 високої роздільної здатності у швидкому PPU. Похилі площини можуть виглядати цілісніше, але змінюється початкова вибірка й це стосується лише підтримуваних сцен Mode 7. Залиште ввімкненим разом із HD Mode 7 і вимкніть, якщо сцена виглядає неправильно.</string>
         <string name="core_option_help_bsnes_mode7_supersample" formatted="false">Додає вибірки під час рендерингу фонів Mode 7 високої роздільної здатності. Це може зменшити мерехтіння, але підвищує навантаження на CPU та не є загальним згладжуванням усієї графіки SNES. Спочатку залиште вимкненим і вмикайте лише за помітного мерехтіння Mode 7 та стабільної швидкості.</string>
         <string name="core_option_help_bsnes_mode7_mosaic" formatted="false">Зменшує виведення HD Mode 7 до початкового масштабу, коли гра застосовує мозаїку. Це зберігає навмисно блокові переходи, а вимкнення може змінити ці ефекти за вищого масштабу. Залишайте ввімкненим, якщо навмисно не бажаєте зміненого вигляду мозаїки високої роздільної здатності.</string>
         <string name="core_option_help_bsnes_dsp_cubic" formatted="false">Використовує кубічну інтерполяцію для підтримуваного відтворення семплів DSP SNES. Це змінює тембр семпльованої музики порівняно з оригінальною гаусовою інтерполяцією та не є покращенням точності. Залишайте вимкненим для оригінального звуку або ввімкніть, якщо подобається інше звучання.</string>
-        <string name="core_option_help_bsnes_dsp_echo_shadow" formatted="false">Використовує окрему тіньову пам’ять для буфера відлуння DSP SNES. Це може підтримати старі модифікації ROM, що неправильно використовують RAM відлуння, але змінює взаємодію звукових записів зі звичайною пам’яттю. Залишайте вимкненим, якщо конкретна модифікація не потребує цієї сумісної поведінки.</string>
+        <string name="core_option_help_bsnes_dsp_echo_shadow" formatted="false">Використовує окрему тіньову пам\'ять для буфера відлуння DSP SNES. Це може підтримати старі модифікації ROM, що неправильно використовують RAM відлуння, але змінює взаємодію звукових записів зі звичайною пам\'яттю. Залишайте вимкненим, якщо конкретна модифікація не потребує цієї сумісної поведінки.</string>
         <string name="core_option_help_bsnes_coprocessor_delayed_sync" formatted="false">Відкладає синхронізацію з підтримуваними співпроцесорами картриджа SNES до потрібного моменту. Це може зменшити накладні витрати CPU, але послаблює часову узгодженість і здатне вплинути на незвичну поведінку співпроцесорів. Спочатку залиште ввімкненим і вимкніть за відтворюваної проблеми сумісності співпроцесора.</string>
         <string name="core_option_help_bsnes_coprocessor_prefer_hle" formatted="false">Віддає перевагу високорівневій емуляції співпроцесорів картриджа, коли вона доступна. Це може зменшити роботу CPU, але є менш точним; вимкнення використовує низькорівневу емуляцію за наявності потрібної прошивки. Зазвичай залишайте ввімкненим і пробуйте низькорівневу емуляцію за відомої проблеми сумісності.</string>
         <string name="core_option_help_bsnes_run_ahead_frames" formatted="false">Обчислює додаткові кадри з відкатом стану, щоб зменшити видиму затримку введення. Більше кадрів потребує значно більше роботи CPU та може спричинити уповільнення чи несумісність відновлення стану. Спочатку залиште вимкненим і спробуйте один кадр лише за достатнього запасу продуктивності пристрою.</string>
@@ -2067,7 +2067,7 @@
         <string name="core_option_unlimited_sprites">Зняти обмеження спрайтів</string>
         <string name="core_option_ppu_fast">Швидкий PPU</string>
         <string name="core_option_dsp_fast">Швидкий DSP</string>
-        <string name="core_option_entropy">Випадкове заповнення пам’яті</string>
+        <string name="core_option_entropy">Випадкове заповнення пам\'яті</string>
         <string name="core_option_blur">Емуляція розмиття</string>
         <string name="core_option_overscan">Показувати краї кадру</string>
         <string name="core_option_hotfixes">Виправлення сумісності ігор</string>
@@ -2081,7 +2081,7 @@
         <string name="core_option_mode7_supersample">Суперсемплінг Mode 7</string>
         <string name="core_option_mode7_mosaic">Мозаїка Mode 7</string>
         <string name="core_option_dsp_cubic">Кубічна інтерполяція DSP</string>
-        <string name="core_option_dsp_echo_shadow">Тіньова пам’ять відлуння DSP</string>
+        <string name="core_option_dsp_echo_shadow">Тіньова пам\'ять відлуння DSP</string>
         <string name="core_option_delayed_sync">Відкладена синхронізація співпроцесорів</string>
         <string name="core_option_prefer_hle">Надавати перевагу HLE співпроцесорів</string>
         <string name="core_option_run_ahead">Кадри випередження</string>
@@ -2247,7 +2247,7 @@
     <string name="texture_catalog_pack_meta">Версія %1$s • %2$s • файлів: %3$d</string>
     <string name="texture_manager_summary_meta">%1$d паків • %2$d текстур • %3$s</string>
     <string name="texture_manager_delete_confirm">Видалити всі текстури для заміни гри %1$s?</string>
-    <string name="texture_manager_empty_body">Імпортуйте ZIP-пак текстур для Nintendo 3DS, GameCube або Wii. Встановлені паки з’являться тут.</string>
+    <string name="texture_manager_empty_body">Імпортуйте ZIP-пак текстур для Nintendo 3DS, GameCube або Wii. Встановлені паки з\'являться тут.</string>
     <string name="texture_manager_platform_note">Для Nintendo 3DS заміна текстур діє глобально. Для GameCube і Wii вона вмикається окремо для кожної гри в налаштуваннях.</string>
     <string name="cheat_manager_delete_pack_title">Видалити пак чітів?</string>
     <string name="cheat_manager_delete_pack_confirm">Видалити «%1$s» з цієї гри? Інші встановлені паки залишаться.</string>
@@ -2555,7 +2555,7 @@
     <string name="controls_feel_title">Екранний стік і приглушення</string>
     <string name="controls_floating_left_stick">Плаваючий лівий стік</string>
     <string name="controls_floating_right_stick">Плаваючий правий стік</string>
-    <string name="controls_floating_stick_desc">Стік з’являється там, куди лягає палець у його зоні.</string>
+    <string name="controls_floating_stick_desc">Стік з\'являється там, куди лягає палець у його зоні.</string>
     <string name="controls_hotkeys">Гарячі клавіші геймпада</string>
     <string name="controls_hotkeys_configure">Налаштувати гарячі клавіші</string>
     <string name="controls_hotkeys_configure_desc">Виберіть кнопку в парі з Select для кожної дії</string>
