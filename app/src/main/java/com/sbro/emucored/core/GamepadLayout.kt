@@ -72,6 +72,14 @@ internal class GamepadLayout(private val lowest: Map<Int, Float>, private val ke
         }
     }
 
+    /** How far the right stick was from rest in an earlier sample of a batched [event], whichever pair it is on. */
+    fun rightStickAt(event: MotionEvent, sample: Int, vertical: Boolean): Float {
+        val onZ = if (vertical) MotionEvent.AXIS_RZ else MotionEvent.AXIS_Z
+        val onRx = if (vertical) MotionEvent.AXIS_RY else MotionEvent.AXIS_RX
+        val first = event.getHistoricalAxisValue(if (stickOnRx || !hasZ) onRx else onZ, sample)
+        return if (first == 0f && hasOwnTriggerAxes && hasZ && hasRx) event.getHistoricalAxisValue(onRx, sample) else first
+    }
+
     private fun stick(event: MotionEvent, onZ: Int, onRx: Int): Float = when {
         hasZ || hasRx -> event.getAxisValue(if (stickOnRx) onRx else onZ)
         onZ in lowest -> event.getAxisValue(onZ)

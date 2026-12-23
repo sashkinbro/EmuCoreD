@@ -3,11 +3,13 @@ package com.sbro.emucored.core
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.input.InputManager
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.CombinedVibration
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -130,6 +132,7 @@ object GamepadManager {
     private const val AXIS_BUTTON_RELEASE = 0.35f
     private const val AXIS_BUTTON_MIN_DELTA = 0.5f
     private const val AXIS_REST_MAX = 0.35f
+    private val gameVibration by lazy { AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build() }
     private const val STICK_CAPTURE_PUSH = 0.7f
     private const val STICK_CAPTURE_REST = 0.5f
     private val BINDABLE_BUTTON_AXES =
@@ -595,6 +598,12 @@ object GamepadManager {
 
     private fun isStickCode(code: Int): Boolean = code - STICK_CODE_BASE in STICK_DIRECTION_KEYS.indices
 
+    /** True when the key code is bound to some action for the pad that owns the event's device. */
+    fun isKeyBound(event: KeyEvent): Boolean {
+        val padIndex = resolvePadIndexForDevice(event.deviceId) ?: return false
+        return isKeyBoundForPad(padIndex, physicalKeyCode(event))
+    }
+
     private fun isKeyBoundForPad(padIndex: Int, code: Int): Boolean =
         customBindingsByPad[normalizePadIndex(padIndex)]?.values?.contains(code) == true
 
@@ -749,10 +758,21 @@ object GamepadManager {
         val pushes = stickPushes(
             event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y), layout.rightX, layout.rightY
         )
+        // A quick push may come whole in one event: its start is only in the samples before the last one.
+        for (sample in 0 until event.historySize) {
+            noteRestedStick(event.deviceId, stickPushes(
+                event.getHistoricalAxisValue(MotionEvent.AXIS_X, sample), event.getHistoricalAxisValue(MotionEvent.AXIS_Y, sample),
+                layout.rightStickAt(event, sample, vertical = false), layout.rightStickAt(event, sample, vertical = true)
+            ))
+        }
         val strongest = pushes.indices.maxByOrNull { pushes[it] } ?: return null
         val captured = strongest.takeIf { pushes[it] > STICK_CAPTURE_PUSH && (event.deviceId to it) in stickCaptureRested }
-        pushes.forEachIndexed { index, push -> if (push < STICK_CAPTURE_REST) stickCaptureRested += event.deviceId to index }
+        noteRestedStick(event.deviceId, pushes)
         return captured?.let(::stickCode)
+    }
+
+    private fun noteRestedStick(deviceId: Int, pushes: FloatArray) {
+        pushes.forEachIndexed { index, push -> if (push < STICK_CAPTURE_REST) stickCaptureRested += deviceId to index }
     }
 
     internal fun axisButtonPressed(baseline: Float, value: Float): Boolean =
@@ -1803,6 +1823,7 @@ object GamepadManager {
         }
     }
 
+    /** Without a usage Android files rumble under touch feedback, which many people switch off. */
     @Suppress("DEPRECATION")
     private fun vibrate(target: VibrationTarget, amplitude: Int, durationMs: Long) {
         when (target) {
@@ -1812,12 +1833,17 @@ object GamepadManager {
                 } else {
                     VibrationEffect.DEFAULT_AMPLITUDE
                 }
-                target.vibrator.vibrate(VibrationEffect.createOneShot(durationMs, resolvedAmplitude))
+                target.vibrator.vibrate(VibrationEffect.createOneShot(durationMs, resolvedAmplitude), gameVibration)
             }
             is VibrationTarget.Managed -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     val effect = VibrationEffect.createOneShot(durationMs, amplitude)
-                    target.manager.vibrate(CombinedVibration.createParallel(effect))
+                    val vibration = CombinedVibration.createParallel(effect)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        target.manager.vibrate(vibration, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
+                    } else {
+                        target.manager.vibrate(vibration)
+                    }
                 }
             }
         }
