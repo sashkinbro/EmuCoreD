@@ -242,7 +242,16 @@ emucored_replace_checked(source "\tVKRObjectTexture* srcVkObj = srcVk->GetImageO
     "\tEmuCoreD_NoteTextureUse(src->physAddress);\n\tVKRObjectTexture* srcVkObj = srcVk->GetImageObjUntracked();\n\tVKRObjectTexture* dstVkObj = dstVk->GetImageObjUntracked();\n")
 emucored_replace_checked(source "\tauto* result = new LatteTextureReadbackInfoVk(m_logicalDevice, textureView);\n"
     "\tEmuCoreD_NoteTextureUse(textureView->baseTexture->physAddress);\n\tauto* result = new LatteTextureReadbackInfoVk(m_logicalDevice, textureView);\n")
-emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\nvoid EmuCoreD_NotePresent();\n${source}")
+# Clears wait for the render pass that draws on the picture, see PendingClears.h.
+emucored_replace_checked(source "\tClearColorImage(vkTexture, sliceIndex, mipIndex, {r, g, b, a}, vkTexture->GetDefaultLayout());\n"
+    "\tdraw_endRenderPass(PerfLog::RenderPassEnd::Clear);\n\tif (EmuCoreD_DeferColorClear(vkTexture, sliceIndex, mipIndex, {r, g, b, a}))\n\t\treturn;\n\tClearColorImage(vkTexture, sliceIndex, mipIndex, {r, g, b, a}, vkTexture->GetDefaultLayout());\n")
+emucored_replace_checked(source "uint32 mipIndex, const VkClearColorValue& color, VkImageLayout outputLayout)\n{\n\tif(vkTexture->isDepth)\n"
+    "uint32 mipIndex, const VkClearColorValue& color, VkImageLayout outputLayout)\n{\n\tEmuCoreD_FlushClearsOf(vkTexture);\n\tif(vkTexture->isDepth)\n")
+emucored_replace_checked(source "\tauto imageObj = vkTexture->GetImageObj();\n\timageObj->flagForCurrentCommandBuffer();\n\n\tVkImageSubresourceLayers subresourceRange{};\n\tsubresourceRange.aspectMask = vkTexture->GetImageAspect();\n"
+    "\tif (EmuCoreD_DeferDepthClear(vkTexture, sliceIndex, mipIndex, aspectMask, depthValue, stencilValue))\n\t\treturn;\n\tEmuCoreD_FlushClearsOf(vkTexture);\n\tauto imageObj = vkTexture->GetImageObj();\n\timageObj->flagForCurrentCommandBuffer();\n\n\tVkImageSubresourceLayers subresourceRange{};\n\tsubresourceRange.aspectMask = vkTexture->GetImageAspect();\n")
+emucored_replace_checked(source "\t\tentry.loadOp = discardLoad ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VkDiagAttachmentOps::Get().colorLoad;\n"
+    "\t\tentry.loadOp = discardLoad ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VkDiagAttachmentOps::Get().colorLoad;\n\t\tif (t_emucoredClearedColors & (1u << i))\n\t\t\tentry.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n#include \"${BRIDGE_DIR}/PendingClears.h\"\nextern thread_local uint8 t_emucoredClearedColors;\nvoid EmuCoreD_NotePresent();\n${source}")
 # A new window would stay black while the game is paused: the last pictures are shown on it once more.
 emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteRenderTarget.cpp)
 emucored_replace_checked(source "\tcemu_assert_debug(colorBufferSliceIndex == 0); // todo - support for non-zero slice\n\tLatteTextureView* texView = LatteTC_GetTextureSliceViewOrTryCreate(colorBufferPtr,"
@@ -269,11 +278,15 @@ emucored_replace_checked(source "\tauto newSurface = VulkanRenderer::CreateFrame
 emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/SwapchainInfoVk.cpp "${source}")
 
 # --- The picture nobody sees is not drawn, see HiddenScreen.h ----------------------------------------------
-target_sources(CemuCafe PRIVATE "${BRIDGE_DIR}/HiddenScreen.cpp")
+target_sources(CemuCafe PRIVATE "${BRIDGE_DIR}/HiddenScreen.cpp" "${BRIDGE_DIR}/PendingClears.cpp")
 emucored_wiiu_read(source Cafe/HW/Latte/Renderer/Vulkan/VulkanSurfaceCopy.cpp)
 emucored_replace_checked(source "\t// scale copy size to effective size\n\tsint32 effectiveCopyWidth = width;\n"
     "\tEmuCoreD_NoteTextureUse(sourceTexture->physAddress);\n\t// scale copy size to effective size\n\tsint32 effectiveCopyWidth = width;\n")
-emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanSurfaceCopy.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n${source}")
+emucored_replace_checked(source "void VulkanRenderer::surfaceCopy_notifyTextureRelease(LatteTextureVk* hostTexture)\n{\n"
+    "void VulkanRenderer::surfaceCopy_notifyTextureRelease(LatteTextureVk* hostTexture)\n{\n\tEmuCoreD_ForgetClears(hostTexture);\n")
+emucored_replace_checked(source "void VulkanRenderer::surfaceCopy_cleanup()\n{\n"
+    "void VulkanRenderer::surfaceCopy_cleanup()\n{\n\tEmuCoreD_ReleaseClearPasses();\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanSurfaceCopy.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n#include \"${BRIDGE_DIR}/PendingClears.h\"\n${source}")
 emucored_wiiu_read(source Cafe/HW/Latte/Renderer/Vulkan/VulkanRendererCore.cpp)
 emucored_replace_checked(source "\t\t\tdebug_printf(\"Drawcall with no color buffer or depth buffer attached\\n\");\n\t\t\tm_state.drawSequenceSkip = true;\n\t\t\treturn; // no render target\n\t\t}\n"
     "\t\t\tdebug_printf(\"Drawcall with no color buffer or depth buffer attached\\n\");\n\t\t\tm_state.drawSequenceSkip = true;\n\t\t\treturn; // no render target\n\t\t}\n\t\tif (EmuCoreD_SkipDraws(streamoutEnable || !m_occlusionQueries.list_currentlyActiveQueries.empty(), g_emucoredFirstDrawVertices))\n\t\t{\n\t\t\tm_state.drawSequenceSkip = s_emucoredLeftOut = true;\n\t\t\treturn;\n\t\t}\n")
@@ -285,7 +298,25 @@ emucored_replace_checked(source "\tif (pixelShader)\n\t\tLatteRenderTarget_track
     "\tif (pixelShader && !s_emucoredLeftOut)\n\t\tLatteRenderTarget_trackUpdates();\n")
 emucored_replace_checked(source "\tm_state.descriptorSetsChanged = true;\n\n\tif (!m_pendingSoCopies.empty())\n\t\tstreamout_flushPendingCopiesIfRead();\n\tdraw_setRenderPass();\n\t// the set that samples the copies is for this draw only"
     "\tm_state.descriptorSetsChanged = true;\n\tfor (VkDescriptorSetInfo* ds : {vertexDS, pixelDS, geometryDS})\n\t\tif (ds)\n\t\t\tfor (LatteTextureVk* texture : ds->list_fboCandidates)\n\t\t\t\tEmuCoreD_NoteTextureUse(texture->physAddress);\n\n\tif (!m_pendingSoCopies.empty())\n\t\tstreamout_flushPendingCopiesIfRead();\n\tdraw_setRenderPass();\n\t// the set that samples the copies is for this draw only")
-emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRendererCore.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n${source}")
+emucored_replace_checked(source "\tif (!m_state.activeRenderpassFBO)\n\t\treturn;\n\tPerfLog::RenderPassEnded(reason);\n"
+    "\tif (!m_state.activeRenderpassFBO)\n\t{\n\t\tEmuCoreD_FlushClears(reason);\n\t\treturn;\n\t}\n\tPerfLog::RenderPassEnded(reason);\n")
+emucored_replace_checked(source "\tsync_RenderPassStoreTextures(m_state.activeRenderpassFBO);\n\tm_state.activeRenderpassFBO = nullptr;\n"
+    "\tsync_RenderPassStoreTextures(m_state.activeRenderpassFBO);\n\tm_state.activeRenderpassFBO = nullptr;\n\tEmuCoreD_FlushClears(reason);\n")
+emucored_replace_checked(source "void VulkanRenderer::draw_setRenderPass()\n{\n\tCachedFBOVk* fboVk = m_state.activeFBO;\n"
+    "static EmuCoreDClearPass s_emucoredClears; // what the last render pass started with\n\nvoid VulkanRenderer::draw_setRenderPass()\n{\n\tCachedFBOVk* fboVk = m_state.activeFBO;\n\tif ((m_state.descriptorSetsChanged || !m_state.activeRenderpassFBO) && EmuCoreD_SamplesWaitingClear({m_state.activeVertexDS, m_state.activeGeometryDS, m_state.activePixelDS}))\n\t\tdraw_endRenderPass(PerfLog::RenderPassEnd::Other);\n")
+emucored_replace_checked(source "\t// the active pass skips the depth/stencil store, but this draw writes them: restart it with the store\n"
+    "\t// the draw samples what this pass has cleared: only the end of the pass puts the clear where it can be read\n\tif (selfDependencyNeedsPassSplit && m_state.activeRenderpassFBO == fboVk && s_emucoredClears.Covers(currentSelfDependencyInfo.GetAspectMask(), currentSelfDependencyInfo.colorAttachmentMask))\n\t{\n\t\toverridePassReuse = true;\n\t\tkeptForSelfDependency = false;\n\t}\n\t// the active pass skips the depth/stencil store, but this draw writes them: restart it with the store\n")
+emucored_replace_checked(source "PerfLog::RenderPassEnd::SelfDependency : PerfLog::RenderPassEnd::Fbo);\n"
+    "PerfLog::RenderPassEnd::SelfDependency : PerfLog::RenderPassEnd::Fbo);\n\ts_emucoredClears = EmuCoreD_TakeClears(fboVk, m_state.currentCommandBuffer);\n")
+emucored_replace_checked(source "\tm_state.renderPassDepthStoreNone = canSkipDepthStore && "
+    "\tm_state.renderPassDepthStoreNone = canSkipDepthStore && !(s_emucoredClears.aspects & kDepthStencil) && ")
+emucored_replace_checked(source "\t\tVkRenderPass renderPass = vkObjRenderPass->m_renderPass;\n"
+    "\t\tif (s_emucoredClears.renderPass)\n\t\t\tvkObjRenderPass = s_emucoredClears.renderPass;\n\t\tVkRenderPass renderPass = vkObjRenderPass->m_renderPass;\n")
+emucored_replace_checked(source "\t\trenderPassInfo.clearValueCount = 0;\n"
+    "\t\trenderPassInfo.clearValueCount = s_emucoredClears.count;\n\t\trenderPassInfo.pClearValues = s_emucoredClears.values.data();\n")
+emucored_replace_checked(source "\tm_state.renderPassWrittenAspects = 0;\n\tm_state.renderPassDepthTested = false;\n\tm_state.renderPassWrittenColorMask = 0;\n"
+    "\tm_state.renderPassWrittenAspects = s_emucoredClears.aspects;\n\tm_state.renderPassDepthTested = false;\n\tm_state.renderPassWrittenColorMask = s_emucoredClears.colors;\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRendererCore.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n#include \"${BRIDGE_DIR}/PendingClears.h\"\n${source}")
 
 emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteCommandProcessor.cpp)
 foreach(packet "INDEX_2;3" "INDEX_AUTO;0" "INDEX_IMMD;0")
