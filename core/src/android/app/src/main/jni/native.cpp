@@ -106,6 +106,8 @@ std::unique_ptr<PlayTime::PlayTimeManager> play_time_manager;
 jlong ptm_current_title_id = std::numeric_limits<jlong>::max(); // Arbitrary default value
 
 std::atomic<bool> stop_run{true};
+// Settings changed during play are applied by the emulation thread, which uses what they replace.
+std::atomic<bool> settings_requested{false};
 std::atomic<bool> stop_requested{false};
 std::atomic<bool> pause_emulation{false};
 
@@ -528,8 +530,19 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
     emucored::adpf::LoopThreadHint frame_hint;
     u64 hinted_frame = system.GPU().Renderer().GetCurrentFrame();
 
+    // Settings arrive from the frontend at any moment, also while the game loads. The layout of the
+    // screens is only drawn again when it is asked for.
+    const auto update_layout = [&system] {
+        system.GPU().Renderer().UpdateCurrentFramebufferLayout(AndroidUtils::IsPortraitMode());
+    };
+    update_layout();
+
     // Start running emulation
     while (!stop_run) {
+        if (settings_requested.exchange(false)) {
+            system.ApplySettings();
+            update_layout();
+        }
         if (HasTemporaryStateRequest() && !system.HasPendingSaveStateRequest()) {
             ProcessTemporaryStateRequest(system);
             if (HasTemporaryStateRequest()) {
@@ -549,7 +562,8 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
                         hinted_frame = frame;
                         frame_hint.Frame(emucored::adpf::MonotonicNs(),
                                          emucored::adpf::TargetFrameNs(
-                                             SCREEN_REFRESH_RATE, Settings::GetFrameLimit() / 100.0));
+                                             SCREEN_REFRESH_RATE, Settings::GetFrameLimit() / 100.0),
+                                         system.perf_stats->GetLastSystemFrameTimeNs());
                     }
                 } else {
                     frame_hint.Pause();
@@ -587,7 +601,7 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
                 std::unique_lock pause_lock{paused_mutex};
                 running_cv.wait(pause_lock, [&system] {
                     return !pause_emulation || stop_run || system.HasPendingSaveStateRequest() ||
-                           HasTemporaryStateRequest();
+                           HasTemporaryStateRequest() || settings_requested;
                 });
             }
             system.DSP().SetOutputPaused(false);
@@ -1352,7 +1366,15 @@ void Java_com_sbro_emucored_core_EmuCoreNative_reloadSettings([[maybe_unused]] J
         multiplayer->UpdateCredentials();
     }
 
-    system.ApplySettings();
+    if (stop_run) {
+        system.ApplySettings();
+        return;
+    }
+    {
+        std::scoped_lock pause_lock{paused_mutex};
+        settings_requested = true;
+    }
+    running_cv.notify_all();
 }
 
 jdoubleArray Java_com_sbro_emucored_core_EmuCoreNative_getPerfStats(JNIEnv* env,
@@ -1598,12 +1620,28 @@ void Java_com_sbro_emucored_core_EmuCoreNative_saveState([[maybe_unused]] JNIEnv
     }
 }
 
-void Java_com_sbro_emucored_core_EmuCoreNative_loadState([[maybe_unused]] JNIEnv* env,
-                                                       [[maybe_unused]] jobject obj, jint slot) {
-    std::scoped_lock pause_lock{paused_mutex};
-    if (Core::System::GetInstance().SendSignal(Core::System::Signal::Load, slot)) {
-        running_cv.notify_all();
+jboolean Java_com_sbro_emucored_core_EmuCoreNative_loadState([[maybe_unused]] JNIEnv* env,
+                                                           [[maybe_unused]] jobject obj,
+                                                           jint slot) {
+    // A failed load ends the session, so a slot this version cannot read is refused beforehand.
+    Core::System& system{Core::System::GetInstance()};
+    if (!system.IsPoweredOn()) {
+        return JNI_FALSE;
     }
+    u64 title_id{};
+    system.GetAppLoader().ReadProgramId(title_id);
+    const auto info =
+        Core::GetSaveStateInfo(title_id, system.Movie().GetCurrentMovieID(), static_cast<u32>(slot));
+    if (info.slot != static_cast<u32>(slot) ||
+        info.status == Core::SaveStateInfo::ValidationStatus::BuildMismatch) {
+        return JNI_FALSE;
+    }
+    std::scoped_lock pause_lock{paused_mutex};
+    if (!system.SendSignal(Core::System::Signal::Load, slot)) {
+        return JNI_FALSE;
+    }
+    running_cv.notify_all();
+    return JNI_TRUE;
 }
 
 void Java_com_sbro_emucored_core_EmuCoreNative_logDeviceInfo([[maybe_unused]] JNIEnv* env,

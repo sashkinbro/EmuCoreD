@@ -106,8 +106,10 @@ class LoopThreadHint {
    * Call once per emulated frame. Opens the session for the calling thread on
    * the first frame, follows target changes and reports the frame interval.
    * A target of 0 (unthrottled) closes the session.
+   * [work_ns] is what the frame took without the limiter's sleep, when the core knows it:
+   * reported instead of the interval, it lets the clocks drop while the game keeps up.
    */
-  void Frame(int64_t now_ns, int64_t target_ns);
+  void Frame(int64_t now_ns, int64_t target_ns, int64_t work_ns = 0);
   /** Closes the session while the guest is paused or stopping. */
   void Pause();
 

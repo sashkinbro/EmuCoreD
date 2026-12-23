@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <android/native_window_jni.h>
@@ -34,9 +35,22 @@ bool EmuWindow_Android::OnSurfaceChanged(ANativeWindow* surface) {
     return true;
 }
 
+std::pair<unsigned, unsigned> EmuWindow_Android::ToLayout(int x, int y) const {
+    // A window below the minimum size gets a larger layout, which is then drawn smaller.
+    const auto& layout = GetFramebufferLayout();
+    const auto scaled = [](int value, unsigned from, unsigned to) {
+        const auto position = static_cast<unsigned>(std::max(value, 0));
+        return from == 0 || from == to
+                   ? position
+                   : static_cast<unsigned>(static_cast<std::uint64_t>(position) * to / from);
+    };
+    return {scaled(x, window_width, layout.width), scaled(y, window_height, layout.height)};
+}
+
 bool EmuWindow_Android::OnTouchEvent(int x, int y, bool pressed) {
     if (pressed) {
-        return TouchPressed((unsigned)std::max(x, 0), (unsigned)std::max(y, 0));
+        const auto [layout_x, layout_y] = ToLayout(x, y);
+        return TouchPressed(layout_x, layout_y);
     }
 
     TouchReleased();
@@ -44,7 +58,8 @@ bool EmuWindow_Android::OnTouchEvent(int x, int y, bool pressed) {
 }
 
 void EmuWindow_Android::OnTouchMoved(int x, int y) {
-    TouchMoved((unsigned)std::max(x, 0), (unsigned)std::max(y, 0));
+    const auto [layout_x, layout_y] = ToLayout(x, y);
+    TouchMoved(layout_x, layout_y);
 }
 
 void EmuWindow_Android::OnFramebufferSizeChanged() {

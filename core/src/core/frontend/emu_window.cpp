@@ -198,8 +198,18 @@ void EmuWindow::UpdateCurrentFramebufferLayout(u32 width, u32 height, bool is_po
                               : Layout::GetMinimumSizeFromLayout(
                                     layout_option, Settings::values.upright_screen.GetValue());
 
-    width = std::max(width, min_size.first);
-    height = std::max(height, min_size.second);
+#ifdef ANDROID
+    // The second screen shows one picture in a window of any size. The minimum of both screens
+    // squeezed that picture on a small window and put the touches beside it.
+    if (is_secondary) {
+        width = std::max(width, 1u);
+        height = std::max(height, 1u);
+    } else
+#endif
+    {
+        width = std::max(width, min_size.first);
+        height = std::max(height, min_size.second);
+    }
     if (render_full_stereo) {
         width = width / 2;
     }

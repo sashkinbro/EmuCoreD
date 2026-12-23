@@ -98,6 +98,8 @@ void PerfStats::EndSystemFrame() {
             std::chrono::duration<double, std::milli>(frame_time).count();
     }
     accumulated_frametime += frame_time;
+    last_frame_time_ns =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(frame_time).count();
     system_frames += 1;
 
     // TODO: Track previous frame times in a less stupid way. -OS
@@ -125,6 +127,11 @@ double PerfStats::GetMeanFrametime() const {
     const double sum = std::accumulate(perf_history.begin() + IgnoreFrames,
                                        perf_history.begin() + current_index, 0.0);
     return sum / static_cast<double>(current_index - IgnoreFrames);
+}
+
+s64 PerfStats::GetLastSystemFrameTimeNs() const {
+    std::scoped_lock lock{object_mutex};
+    return last_frame_time_ns;
 }
 
 u64 PerfStats::GetGameFrameCount() const {

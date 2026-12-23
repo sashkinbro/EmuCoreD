@@ -105,7 +105,8 @@ object EmuCoreNative {
     // ---------------------------------------------------------------------
     external fun getSavestateInfo(): Array<SaveStateInfo>?
     external fun saveState(slot: Int)
-    external fun loadState(slot: Int)
+    /** False when the slot is missing or was made by a version this core cannot read; the game goes on. */
+    external fun loadState(slot: Int): Boolean
     /** Acknowledged core-thread recovery operations; never touch user slots. */
     external fun saveTemporaryState(path: String): Boolean
     external fun loadTemporaryState(path: String): Boolean
@@ -302,8 +303,9 @@ object EmuCoreNative {
     @Keep
     @JvmStatic
     fun isPortraitMode(): Boolean {
-        val context = EmuCoreDApp.instance ?: return false
-        return context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        return CoreRuntime.isPortraitWindow {
+            EmuCoreDApp.instance?.resources?.configuration?.orientation == Configuration.ORIENTATION_PORTRAIT
+        }
     }
 
     @Keep

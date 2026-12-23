@@ -167,7 +167,7 @@ HelperThread::~HelperThread() {
   s_helpers_changes.fetch_add(1, std::memory_order_release);
 }
 
-void LoopThreadHint::Frame(int64_t now_ns, int64_t target_ns) {
+void LoopThreadHint::Frame(int64_t now_ns, int64_t target_ns, int64_t work_ns) {
   const int64_t interval = tracker_.Sample(now_ns);
   if (target_ns <= 0) {
     // Unthrottled (fast-forward without a limit): no meaningful frame budget.
@@ -191,7 +191,7 @@ void LoopThreadHint::Frame(int64_t now_ns, int64_t target_ns) {
     tid_ = tid;
     target_ns_ = target_ns;
   }
-  ReportActualDuration(interval);
+  ReportActualDuration(interval > 0 && work_ns > 0 ? work_ns : interval);
 }
 
 void LoopThreadHint::Pause() {

@@ -95,6 +95,9 @@ public:
     /// Gets the number of game frames since the emulation started.
     u64 GetGameFrameCount() const;
 
+    /// Nanoseconds the last system frame took, without the frame limiter's sleep.
+    s64 GetLastSystemFrameTimeNs() const;
+
     /**
      * Returns the arithmetic mean of all frametime values stored in the performance history.
      */
@@ -128,6 +131,7 @@ public:
     static bool game_frames_updated;
 
 private:
+    s64 last_frame_time_ns = 0;
     mutable std::mutex object_mutex;
 
     /// Title ID for the game that is running. 0 if there is no game running yet

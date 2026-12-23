@@ -42,10 +42,15 @@ struct CSTHeader {
     std::array<u8, 20> build_version{}; /// Latest build version, used as compatibility.
     u32_le zero_2{};                    /// Should be zero, just in case.
 
-    std::array<u8, 168> reserved{}; /// Make heading 256 bytes so it has consistent size
+    u32_le state_format{};              /// Layout of the state, 0 before the DSP followed the firmware.
+
+    std::array<u8, 164> reserved{}; /// Make heading 256 bytes so it has consistent size
 };
 static_assert(sizeof(CSTHeader) == 256, "CSTHeader should be 256 bytes");
 #pragma pack(pop)
+
+/// Raised whenever states of the previous layout cannot be read any more.
+constexpr u32 CurrentStateFormat = 1;
 
 constexpr std::array<u8, 4> header_magic_bytes{{'C', 'S', 'T', 0x1B}};
 
@@ -94,6 +99,10 @@ static bool ValidateSaveState(const CSTHeader& header, SaveStateInfo& info, u64 
 
     if (header.program_id != program_id) {
         LOG_WARNING(Core, "Save state file isn't for the current game {}", path);
+        return false;
+    }
+    if (header.state_format != CurrentStateFormat) {
+        LOG_WARNING(Core, "Save state file is from an older version {}", path);
         return false;
     }
     const std::string build_name =
@@ -182,6 +191,7 @@ static CSTHeader MakeHeader(u64 title_id) {
     CSTHeader header{};
     header.filetype = header_magic_bytes;
     header.program_id = title_id;
+    header.state_format = CurrentStateFormat;
     header.revision = CurrentStateRevision();
     header.time = std::chrono::duration_cast<std::chrono::seconds>(
                       std::chrono::system_clock::now().time_since_epoch())
@@ -349,6 +359,10 @@ bool System::LoadStateBuffer(std::vector<u8> buffer) {
 
     if (header.program_id != title_id) {
         LOG_ERROR(Core, "Save state isn't for the current game");
+        return false;
+    }
+    if (header.state_format != CurrentStateFormat) {
+        LOG_ERROR(Core, "Save state is from an older version");
         return false;
     }
     std::string revision = fmt::format("{:02x}", fmt::join(header.revision, ""));

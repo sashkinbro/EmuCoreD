@@ -62,6 +62,9 @@ protected:
     ANativeWindow* render_window{};
     ANativeWindow* host_window{};
 
+    /// A point of the surface as the current layout counts it.
+    std::pair<unsigned, unsigned> ToLayout(int x, int y) const;
+
     int window_width{};
     int window_height{};
 

@@ -487,6 +487,13 @@ internal object CoreRuntime {
         return width to height
     }
 
+    /**
+     * Whether the game window is taller than wide. The configuration of the application may still say
+     * portrait when a game opens in landscape, and the core then ignored the chosen layout.
+     */
+    fun isPortraitWindow(fallback: () -> Boolean): Boolean =
+        surfaceSize()?.let { (width, height) -> height > width } ?: fallback()
+
     fun setDisplayAspectRatio(type: Int) {
         // Aspect handling belongs to the core layout; keep the preference so a
         // later config write can translate it into layout_option.
@@ -644,7 +651,7 @@ internal object CoreRuntime {
     fun loadState(slot: Int): Boolean {
         if (!running) return false
         return runCatching {
-            EmuCoreNative.loadState(slot)
+            if (!EmuCoreNative.loadState(slot)) return false
             attachSurface(surface, surfaceWidth, surfaceHeight)
             true
         }.getOrDefault(false)
