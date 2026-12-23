@@ -216,6 +216,20 @@ fun HubScreen(
         focusRequester = selectedTabFocusRequester,
         enabled = shouldRequestGamepadFocus
     )
+    // The article lies over this screen and takes the focus; closing it gives the focus back to its card.
+    val openedCard = remember { HubOpenedCard() }
+    val openArticle: (String) -> Unit = { id ->
+        openedCard.id = id
+        onOpenArticle(id)
+    }
+    var articleWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(backEnabled) {
+        if (backEnabled && articleWasOpen && GamepadManager.isGamepadConnected()) {
+            withFrameNanos { }
+            val _ = runCatching { openedCard.focus.requestFocus() }
+        }
+        articleWasOpen = !backEnabled
+    }
 
     Box(
         modifier = Modifier
@@ -225,7 +239,7 @@ fun HubScreen(
     ) {
         // Text without an explicit color must read on the screen background, not default to black.
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-        val gridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
+        val gridState = rememberHubGridState()
         val hubTabsPinned = rememberStickyTabHeaderPinned(gridState, "hub-tabs")
         val listMode = "${uiState.mode.name}:${section?.name}:${uiState.sortOrder.name}:${uiState.productFilter.name}:${uiState.featuredOnly}:${storeFilters.modeKey}"
         var lastListMode by rememberSaveable { mutableStateOf(listMode) }
@@ -261,7 +275,7 @@ fun HubScreen(
                 )
             }
         ) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalHubMotion provides motionState) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalHubMotion provides motionState, LocalHubOpenedCard provides openedCard) {
             FadingLazyVerticalGrid(
                 columns = if (storeActive) {
                     GridCells.Fixed(
@@ -397,7 +411,7 @@ fun HubScreen(
                         } else {
                             val openItem: (HubItem) -> Unit = { item ->
                                 if (item.kind == HubKind.VIDEOS && item.providerId != null) playingVideo = item
-                                else onOpenArticle(item.id)
+                                else openArticle(item.id)
                             }
                             discoverContent(
                                 feed = discoverFeed,
@@ -432,7 +446,7 @@ fun HubScreen(
                                     compact = compact,
                                     onOpen = {
                                         if (item.kind == HubKind.VIDEOS && item.providerId != null) playingVideo = item
-                                        else onOpenArticle(item.id)
+                                        else openArticle(item.id)
                                     },
                                     onToggleFavorite = { viewModel.toggleFavorite(item) }
                                 )
@@ -616,6 +630,7 @@ private fun HubCard(item: HubItem, compact: Boolean, onOpen: () -> Unit, onToggl
         modifier = Modifier
             .widthIn(max = 560.dp)
             .fillMaxWidth()
+            .focusedOnReturn(item)
             .pressScale(interactionSource)
             .gamepadFocusableCard(shape = shape, interactionSource = interactionSource, addFocusTarget = false),
         shape = shape,
@@ -881,3 +896,15 @@ internal fun HubItem.displayDate(): String = runCatching {
             .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))
     }
 }.getOrDefault(eventDate ?: publishedAt.substringBefore('T'))
+
+/**
+ * Compose 1.13 keeps rows around the visible ones, and counts a pinned sticky header as row -1: scrolling
+ * the focus into view with only the header above it threw. The older prefetch does not look at the header.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Suppress("DEPRECATION")
+@Composable
+private fun rememberHubGridState(): LazyGridState =
+    androidx.compose.foundation.lazy.grid.rememberLazyGridState(
+        prefetchStrategy = remember { androidx.compose.foundation.lazy.grid.LazyGridPrefetchStrategy() }
+    )

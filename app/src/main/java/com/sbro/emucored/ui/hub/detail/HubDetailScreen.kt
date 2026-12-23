@@ -42,6 +42,13 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WarningAmber
+import com.sbro.emucored.ui.common.gamepadFocusableCard
+import com.sbro.emucored.core.GamepadManager
+import androidx.compose.foundation.focusGroup
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import com.sbro.emucored.ui.theme.style.Button
 import com.sbro.emucored.ui.theme.style.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -124,11 +131,24 @@ fun HubDetailScreen(
         minimumSkeletonVisible = false
     }
 
+    // The screen lies over the Hub: the gamepad focus comes in with it and does not go behind it.
+    val articleFocus = remember { FocusRequester() }
+    val loaded = !minimumSkeletonVisible && !uiState.isLoading
+    LaunchedEffect(contentId, loaded) {
+        if (GamepadManager.isGamepadConnected()) {
+            withFrameNanos { }
+            val _ = runCatching { articleFocus.requestFocus() }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(navigationBarsHorizontalPaddingValues())
+            .focusRequester(articleFocus)
+            .focusProperties { onExit = { cancelFocusChange() } }
+            .focusGroup()
     ) {
         when {
             minimumSkeletonVisible || uiState.isLoading -> HubDetailStateScreen(
@@ -474,6 +494,11 @@ private fun HubRelatedMaterialCard(
     }
 }
 
+/** Text is a stop for the gamepad too: moving down is how it scrolls through the article. */
+@Composable
+private fun Modifier.articleStop(corner: androidx.compose.ui.unit.Dp): Modifier =
+    gamepadFocusableCard(showIdleBorder = false, shape = neonShape(corner))
+
 @Composable
 private fun HubArticleBlock(
     block: JsonObject,
@@ -487,17 +512,17 @@ private fun HubArticleBlock(
             text = block.string("text"),
             style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp)
+            modifier = Modifier.fillMaxWidth().articleStop(8.dp).padding(vertical = 9.dp)
         )
         "heading" -> Text(
             text = block.string("text"),
             style = if (block.int("level") >= 2) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 7.dp)
+            modifier = Modifier.fillMaxWidth().articleStop(8.dp).padding(top = 22.dp, bottom = 7.dp)
         )
         "quote" -> Surface(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).articleStop(18.dp),
             shape = neonShape(18.dp),
             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -512,7 +537,7 @@ private fun HubArticleBlock(
                 }
             }
         }
-        "list" -> Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        "list" -> Column(modifier = Modifier.fillMaxWidth().articleStop(8.dp).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             block.array("items").forEach { element ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("\u2022", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
@@ -523,7 +548,7 @@ private fun HubArticleBlock(
         "callout" -> {
             val warning = block.string("style") == "warning"
             Surface(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).articleStop(18.dp),
                 shape = neonShape(18.dp),
                 color = if (warning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                 contentColor = if (warning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer

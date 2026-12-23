@@ -756,6 +756,9 @@ fun EmulationScreen(
             ?: TouchStickFeel(floatingLeftStick, floatingRightStick, touchStickDeadzone, touchStickResponse, touchStickSnap8)
     }
     SideEffect { TouchStickFeel.current = touchStickFeel }
+    // Here, not in the overlay: the overlay goes away for the menu and the controls editor, and would
+    // load the skin again, first showing the ordinary controls, each time it comes back.
+    val controlSkin = com.sbro.emucored.ui.common.rememberAppliedControlSkin()
     val hotkeysEnabled by preferences.gamepadHotkeysEnabled.collectAsState(initial = false)
     val hotkeys by preferences.gamepadHotkeys.collectAsState(initial = AppPreferences.DEFAULT_HOTKEYS)
     LaunchedEffect(hotkeysEnabled, hotkeys) { GamepadManager.setHotkeys(hotkeysEnabled, hotkeys) }
@@ -1387,9 +1390,9 @@ fun EmulationScreen(
             // the app's RTL locale. The touch hit boxes use absolute screen coordinates;
             // keeping the visual overlay LTR guarantees that visible and logical buttons
             // stay aligned in Arabic, Persian, and every other RTL language.
-            CompositionLocalProvider(
+            if (controlSkin.loaded) CompositionLocalProvider(
                 LocalLayoutDirection provides LayoutDirection.Ltr,
-                com.sbro.emucored.ui.common.LocalControlSkin provides com.sbro.emucored.ui.common.rememberAppliedControlSkin(),
+                com.sbro.emucored.ui.common.LocalControlSkin provides controlSkin.bitmaps,
                 LocalTouchStickFeel provides touchStickFeel
             ) {
                 OnScreenControls(
@@ -2053,6 +2056,7 @@ fun EmulationScreen(
         }
 
         if (showControlsEditor) {
+            CompositionLocalProvider(com.sbro.emucored.ui.common.LocalControlSkin provides controlSkin.bitmaps) {
             ControlsEditorScreen(
                 state = uiState.toControlsEditorState(),
                 onBackClick = { showControlsEditor = false },
@@ -2075,6 +2079,7 @@ fun EmulationScreen(
                 dsMode = isNds,
                 consolePolicy = overlayPolicy
             )
+            }
         }
 
         // The game picture itself on the second display (single-screen consoles, Swap screens).
@@ -2705,11 +2710,12 @@ private fun BoxScope.EmulationPerformanceOverlay(
         if (uiState.fpsOverlayMode == FPS_OVERLAY_MODE_SIMPLE) {
             SimpleFpsCounter(
                 fps = performance.fps,
+                speedLevel = performance.speedLevel,
                 fontScale = uiState.fpsOverlayScale / 100f
             )
         } else {
             SystemPerformanceHud(
-                speedPercent = performance.speedPercent,
+                speedLevel = performance.speedLevel,
                 text = performance.overlayText,
                 fixedHeaderLine = uiState.performanceOverlayHeader,
                 isRightCorner = uiState.fpsOverlayCorner.isRightOverlayCorner(),
@@ -6193,7 +6199,11 @@ private fun SettingsToggle(
                     helpText = helpText,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier.weight(1f),
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNAVAILABLE_CONTENT_ALPHA)
+                    }
                 )
             }
             Switch(
@@ -6934,6 +6944,7 @@ private fun TransportStatusOverlay(mode: EmulationTransportMode) {
 @Composable
 private fun SimpleFpsCounter(
     fps: String,
+    speedLevel: EmulationSpeedLevel,
     fontScale: Float
 ) {
     val safeScale = fontScale.coerceIn(0.75f, 2f)
@@ -6970,10 +6981,10 @@ private fun SimpleFpsCounter(
                     fontSize = 14.sp * safeScale,
                     lineHeight = 18.sp * safeScale
                 ),
-                color = if (fps.toFloatOrNull()?.let { it >= 55f } == true) {
-                    Color(0xFF50D9A0)
-                } else {
-                    Color(0xFFFFB85C)
+                color = when (speedLevel) {
+                    EmulationSpeedLevel.Low -> Color(0xFFFF5A5A)
+                    EmulationSpeedLevel.Reduced -> Color(0xFFFFB85C)
+                    else -> Color(0xFF50D9A0)
                 }
             )
         }
@@ -6982,7 +6993,7 @@ private fun SimpleFpsCounter(
 
 @Composable
 private fun SystemPerformanceHud(
-    speedPercent: Float,
+    speedLevel: EmulationSpeedLevel,
     text: String,
     fixedHeaderLine: String,
     isRightCorner: Boolean = false,
@@ -7004,7 +7015,7 @@ private fun SystemPerformanceHud(
     ) {
         mainLines.forEach { line ->
             Text(
-                text = buildPerformanceAnnotatedText(line, speedPercent),
+                text = remember(line, speedLevel) { buildPerformanceAnnotatedText(line, speedLevel) },
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = FontFamily.Monospace,
@@ -7029,7 +7040,7 @@ private fun SystemPerformanceHud(
             }
             bottomLines.forEach { line ->
                 Text(
-                    text = buildPerformanceAnnotatedText(line, speedPercent),
+                    text = remember(line) { buildPerformanceAnnotatedText(line, EmulationSpeedLevel.Full) },
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = FontFamily.Monospace,
@@ -7052,13 +7063,13 @@ private fun SystemPerformanceHud(
     }
 }
 
-private fun buildPerformanceAnnotatedText(text: String, speedPercent: Float): AnnotatedString {
-    val speedColor = when {
-        speedPercent < 90f -> Color(0xFFFF5A5A)
-        speedPercent < 99f -> Color(0xFFFFC04D)
-        speedPercent <= 101f -> Color(0xFF7CFF7C)
-        speedPercent <= 110f -> Color(0xFF9BE870)
-        else -> Color(0xFF59D2FF)
+private fun buildPerformanceAnnotatedText(text: String, speedLevel: EmulationSpeedLevel): AnnotatedString {
+    val speedColor = when (speedLevel) {
+        EmulationSpeedLevel.Low -> Color(0xFFFF5A5A)
+        EmulationSpeedLevel.Reduced -> Color(0xFFFFC04D)
+        EmulationSpeedLevel.Full -> Color(0xFF7CFF7C)
+        EmulationSpeedLevel.Fast -> Color(0xFF9BE870)
+        EmulationSpeedLevel.Turbo -> Color(0xFF59D2FF)
     }
     return buildAnnotatedString {
         append(text)
@@ -7401,7 +7412,7 @@ private fun LiveSliderRow(
                     color = if (enabled) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f)
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNAVAILABLE_CONTENT_ALPHA)
                     },
                     modifier = Modifier.weight(1f)
                 )
@@ -7436,6 +7447,9 @@ private fun LiveSliderRow(
         )
     }
 }
+
+/** Text and icons of a row that cannot be used now, such as gamepad options without a gamepad. */
+private const val UNAVAILABLE_CONTENT_ALPHA = 0.48f
 
 @Composable
 private fun MenuButton(

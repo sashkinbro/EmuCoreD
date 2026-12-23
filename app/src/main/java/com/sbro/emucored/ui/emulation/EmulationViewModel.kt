@@ -1134,7 +1134,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             _performanceState.value = EmulationPerformanceState(
                 fps = "%.1f".format(measuredFps),
                 speedPercent = measured.speedPercent?.toFloat() ?: 0f,
-                overlayText = details
+                overlayText = details,
+                speedLevel = emulationSpeedLevel(
+                    measured.speedPercent?.toFloat() ?: 0f,
+                    measuredFps.toFloat(),
+                    _performanceState.value.speedLevel
+                )
             )
             return
         }
@@ -1153,7 +1158,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         _performanceState.value = EmulationPerformanceState(
             fps = "%.1f".format(fps),
             speedPercent = speedPercent,
-            overlayText = overlayText
+            overlayText = overlayText,
+            speedLevel = emulationSpeedLevel(speedPercent, null, _performanceState.value.speedLevel)
         )
     }
 

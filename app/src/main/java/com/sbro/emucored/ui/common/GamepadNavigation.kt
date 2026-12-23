@@ -1,8 +1,10 @@
 package com.sbro.emucored.ui.common
 
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,9 +19,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -236,15 +242,18 @@ fun ProvideGamepadUiNavigation(
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
+    val inputModeManager = LocalInputModeManager.current
     val token = remember { Any() }
 
-    DisposableEffect(enabled, focusManager, keyboardController, onBack) {
+    DisposableEffect(enabled, focusManager, keyboardController, view, inputModeManager, onBack) {
         if (enabled) {
             GamepadUiInputRouter.registerNavigation(
                 token = token,
                 onMove = { direction ->
                     keyboardController?.hide()
-                    focusManager.moveFocus(direction.toFocusDirection())
+                    inputModeManager.leaveTouchMode()
+                    focusManager.moveFocus(direction.toFocusDirection()) || view.scrollPage(direction)
                 },
                 onBack = onBack
             )
@@ -253,6 +262,40 @@ fun ProvideGamepadUiNavigation(
             GamepadUiInputRouter.unregisterNavigation(token)
         }
     }
+}
+
+/**
+ * With nothing further to stop at, up and down scroll the page, or what lies past its last button
+ * could not be seen. Done as a mouse wheel would, in the middle of the screen.
+ */
+private fun View.scrollPage(direction: GamepadUiDirection): Boolean {
+    val ticks = when (direction) {
+        GamepadUiDirection.Up -> SCROLL_TICKS
+        GamepadUiDirection.Down -> -SCROLL_TICKS
+        else -> return false
+    }
+    val now = SystemClock.uptimeMillis()
+    val pointer = MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_MOUSE }
+    val place = MotionEvent.PointerCoords().apply {
+        x = width * 0.6f
+        y = height * 0.5f
+        setAxisValue(MotionEvent.AXIS_VSCROLL, ticks)
+    }
+    val event = MotionEvent.obtain(
+        now, now, MotionEvent.ACTION_SCROLL, 1, arrayOf(pointer), arrayOf(place),
+        0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0
+    )
+    return dispatchGenericMotionEvent(event).also { event.recycle() }
+}
+
+private const val SCROLL_TICKS = 3f
+
+/**
+ * A press the app handles itself is not a key to Android: after a touch it would stay in touch
+ * mode, where buttons and rows refuse the focus.
+ */
+private fun InputModeManager.leaveTouchMode() {
+    if (inputMode == InputMode.Touch) requestInputMode(InputMode.Keyboard)
 }
 
 @Composable
