@@ -212,7 +212,7 @@ bool applyOptionValue(Session& s, const std::string& k, const std::string& v) {
     if(s.output.setOutputOption(k,v)) return true;
     if(k=="aspect_ratio") return s.output.setAspectOption(v);
     if(k=="audio_enabled" && (v=="true" || v=="false")) { s.output.muted=v=="false"; return true; }
-    if(k=="video_filter" && (v=="nearest" || v=="linear")) { s.output.linear=v=="linear"; return true; }
+    if(k=="video_filter" && (v=="nearest" || v=="linear")) { s.output.linear=v=="linear"; s.output.redrawPaused(); return true; }
     static const std::map<std::string,std::vector<std::string>> allowed={
         {"bsnes_ppu_fast",{"ON","OFF"}},
         {"bsnes_dsp_fast",{"ON","OFF"}},

@@ -147,8 +147,16 @@ struct Session {
             }
         }
         if (makeCurrent()) eglSwapInterval(display, 0);
+        redrawPaused();
     }
+    /** Behind the open menu the game stands still: a new window or look needs its last picture again. */
+    void redrawPaused() {
+        if (audio.paused && last_width && last_height) present(last_width, last_height);
+    }
+    unsigned last_width = 0, last_height = 0;
     void present(unsigned frameWidth, unsigned frameHeight) {
+        last_width = frameWidth;
+        last_height = frameHeight;
         if (window_surface == EGL_NO_SURFACE || !audio.presentDue() || !makeCurrent()) return;
         audio.guestRate = av.timing.fps;
         audio.syncFrameRate(window);
@@ -226,7 +234,7 @@ bool applyOption(Session& session, const std::string& key, const std::string& va
         session.audio.muted = value == "false"; return true;
     }
     if (key == "aspect_ratio" && (value == "auto" || value == "4:3" || value == "16:9")) {
-        session.aspect = value == "16:9" ? 16.0 / 9.0 : 4.0 / 3.0; return true;
+        session.aspect = value == "16:9" ? 16.0 / 9.0 : 4.0 / 3.0; session.redrawPaused(); return true;
     }
     std::string upstream, setting;
     if (key == "n64_resolution" && (value == "320x240" || value == "640x480" ||

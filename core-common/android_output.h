@@ -130,6 +130,7 @@ struct AndroidOutput {
     else if (value == "4:3") displayAspect = 4.0 / 3;
     else if (value == "16:9") displayAspect = 16.0 / 9;
     else return false;
+    redrawPaused();
     return true;
   }
   static constexpr uint32_t audioCapacity = 16384;
@@ -252,11 +253,16 @@ struct AndroidOutput {
     if (next == window) {
       if (next)
         ANativeWindow_release(next);
-      return;
+    } else {
+      releaseSurface();
+      releaseWindow();
+      window = next;
     }
-    releaseSurface();
-    releaseWindow();
-    window = next;
+    redrawPaused();
+  }
+  /** Behind the open menu the game stands still: a new window or look needs its last picture again. */
+  void redrawPaused() {
+    if (paused) present(lastPixels, lastWidth, lastHeight, lastBgra);
   }
   void setInputSampleRate(int rate) {
     if (rate > 0 && rate != inputSampleRate) {
@@ -546,7 +552,15 @@ struct AndroidOutput {
     texIndex = 0;
     return true;
   }
+  // The core's own picture, which it keeps until its next frame.
+  const uint32_t *lastPixels = nullptr;
+  int lastWidth = 0, lastHeight = 0;
+  bool lastBgra = false;
   void present(const uint32_t *pixels, int w, int h, bool bgra = false) {
+    lastPixels = pixels;
+    lastWidth = w;
+    lastHeight = h;
+    lastBgra = bgra;
     if (!window || !pixels || w <= 0 || h <= 0)
       return;
     if (!presentDue()) return;

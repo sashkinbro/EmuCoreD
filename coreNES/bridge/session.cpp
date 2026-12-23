@@ -437,6 +437,7 @@ extern "C" JNIEXPORT jboolean JNICALL JNI(nativeOption)(JNIEnv *e, jobject,
   }
   if (k == "video_filter" && (v == "nearest" || v == "linear")) {
     s->output.linear = v == "linear";
+    s->output.redrawPaused();
     return true;
   }
   if (k == "unlimited_sprites" && (v == "true" || v == "false")) {
