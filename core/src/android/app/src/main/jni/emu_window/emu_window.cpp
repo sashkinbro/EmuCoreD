@@ -83,6 +83,10 @@ EmuWindow_Android::EmuWindow_Android(ANativeWindow* surface, bool is_secondary)
 
     window_width = ANativeWindow_getWidth(surface);
     window_height = ANativeWindow_getHeight(surface);
+    // The renderer draws the second screen only when its surface is known here. Without this the
+    // panel stayed empty whenever it was ready before the game started.
+    window_info.type = Frontend::WindowSystemType::Android;
+    window_info.render_surface = surface;
 }
 
 EmuWindow_Android::~EmuWindow_Android() {
