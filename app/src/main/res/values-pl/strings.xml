@@ -2045,7 +2045,7 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Wypełnia krótkie przerwy w wyjściu audio zamiast pozostawiać ciszę. Może łagodzić odczuwanie chwilowych spowolnień, ale nie przywraca utraconej szybkości gry i może zmieniać dźwięk podczas zatrzymania. Zwykle pozostaw włączone; wyłącz podczas porównywania synchronizacji lub zakłóceń dźwięku.</string>
         <string name="core_option_help_speed" formatted="false">Ustawia docelową prędkość emulacji w stosunku do normalnej rozgrywki. Szybsze cele wymagają większej wydajności urządzenia i zmieniają tempo gry oraz dźwięk; wolniejsze cele celowo spowalniają grę. Używaj wersji 1.0 do normalnej gry i zmieniaj ją tylko do celowego szybkiego lub zwolnionego ruchu.</string>
         <string name="core_option_help_gc_language" formatted="false">Wybiera język raportowany przez emulowaną konsolę GameCube. Dostępne są tylko języki zawarte w grze, a niektóre wydania ignorują tę preferencję. Wybierz preferowany obsługiwany język i skorzystaj z menu gry, jeśli oferuje ono własny wybór.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Wybiera emulowany Wii Remote, Wii Remote z Nunchukiem albo Classic Controller. Zmienia przyciski i drążki dostępne dla gry; nieobsługiwany typ kontrolera może w niej nie działać. Wybierz kontroler wymagany przez grę zamiast włączania wszystkich rozszerzeń naraz. Pilot poziomo jest dla gier, w których trzyma się go jak pada: krzyżak jest wtedy już dobrze obrócony.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Wybiera emulowany Wii Remote, Wii Remote z Nunchukiem albo Classic Controller. Zmienia przyciski i drążki dostępne dla gry; nieobsługiwany typ kontrolera może w niej nie działać. Wybierz kontroler wymagany przez grę zamiast włączania wszystkich rozszerzeń naraz. Pilot poziomo jest dla gier, w których trzyma się go jak pada: krzyżak jest wtedy już dobrze obrócony. GameCube Controller wybierz w grach, które także go obsługują; Wii Remote nie jest wtedy podłączony.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Włącza funkcję emulowanego głośnika Wii Remote. Gry mogą go używać do dodatkowych sygnałów dźwiękowych, a wyłączenie tej opcji może wyciszyć te sygnały lub sprawić, że miks będzie mniej kompletny. Pozostaw tę opcję włączoną, chyba że dźwięk z głośników zdalnych powoduje problemy w grze.</string>
         <string name="core_option_help_wii_motion" formatted="false">Potrząśnięcie urządzeniem potrząsa pilotem Wii i Nunchukiem. „Potrząsanie i przechylanie” obraca też pilota razem z urządzeniem; za poziom przyjmowane jest położenie z chwili startu lub wznowienia gry. Na padzie potrząsa R2, a bez rozszerzenia lewy drążek przechyla pilota.</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak zapisuje postępy gier, które nie mają pamięci w kartridżu. Rumble Pak zamiast tego uruchamia wibracje pada lub telefonu, ale takie gry nie zapiszą się z nim. Tak jak na konsoli działa tylko jeden z nich, a zmiana obowiązuje po ponownym uruchomieniu.</string>
@@ -2794,9 +2794,7 @@
     <string name="settings_core_choice_layout_single">Tylko jeden ekran</string>
     <string name="settings_core_choice_layout_large">Duży i mały ekran</string>
     <string name="settings_core_choice_layout_side_by_side">Obok siebie</string>
-    <string name="settings_core_choice_layout_side_by_side_full">Obok siebie (pełny)</string>
-    <string name="settings_core_choice_layout_hybrid">Hybrydowy (własny)</string>
-    <string name="settings_core_choice_layout_hybrid_large">Hybrydowy (własny, duży)</string>
+    <string name="settings_core_choice_layout_hybrid">Hybrydowy</string>
     <string name="settings_core_choice_stretch">Rozciągnij</string>
     <string name="settings_core_choice_aspect_auto">Automatycznie 4:3/3:2</string>
     <string name="settings_core_choice_emulated">Emulowany</string>

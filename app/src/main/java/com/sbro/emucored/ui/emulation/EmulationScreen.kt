@@ -584,11 +584,11 @@ fun EmulationScreen(
         canMoveGameToSecondDisplay -> { { gameOnSecondDisplay = !gameOnSecondDisplay } }
         else -> null
     }
-    val storedDsLayout = when (CoreOptionStore.value("layout_option")?.toIntOrNull() ?: 0) {
-        1 -> DsSession.LAYOUT_TOP_ONLY
-        3 -> DsSession.LAYOUT_SIDE_BY_SIDE
-        else -> DsSession.LAYOUT_STACKED
-    }
+    val dsLayoutChoice by DsSession.layoutChoiceChanges.collectAsState()
+    val storedDsLayout = remember(dsLayoutChoice) { DsSession.chosenLayout() }
+    // The choice of this game wins over the one for every game.
+    val screenLayoutOption = (uiState.perGameCoreOptions["layout_option"] ?: CoreOptionStore.value("layout_option"))
+        ?.toIntOrNull() ?: 0
     val dsFramebufferHeight = if (uiState.renderer == 13) 384 else 386
     val activeDsLayout = if (externalDisplayActive) DsSession.LAYOUT_SEPARATE else storedDsLayout
     val effectiveGamepadBindingsByPad = if (uiState.gameSettingsProfileActive) {
@@ -730,6 +730,9 @@ fun EmulationScreen(
     val dsLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val dsControlsScale = (uiState.overlayScale / 100f).coerceIn(0.8f, 1.4f)
     val dsControlsHeight = 260.dp * dsControlsScale
+    val touchscreenInMiddle = dsLandscape && (isNds || uiState.gamePlatform == GamePlatform.N3DS &&
+        screenLayoutOption == 0 && !externalDisplayActive &&
+        effectiveSecondScreenMode == AppPreferences.SECOND_SCREEN_MODE_INTEGRATED)
     val viewportControls = emulationViewportControls(
         dsMode = isNds,
         controlsVisible = uiState.controlsVisible,
@@ -988,6 +991,7 @@ fun EmulationScreen(
         activeDsLayout,
         uiState.swapScreens,
         uiState.isRunning
+        screenLayoutOption,
     ) {
         if (!uiState.isRunning || singleScreenConsole) return@LaunchedEffect
         if (isNds) {
@@ -999,8 +1003,7 @@ fun EmulationScreen(
             EmulatorBridge.setScreenLayout(AppPreferences.SECOND_SCREEN_PANEL_LAYOUT)
             EmulatorBridge.setSwapScreens(uiState.swapScreens)
         } else {
-            val storedLayout = CoreOptionStore.value("layout_option")?.toIntOrNull() ?: 0
-            EmulatorBridge.setScreenLayout(storedLayout)
+            EmulatorBridge.setScreenLayout(screenLayoutOption)
             EmulatorBridge.setSwapScreens(uiState.swapScreens)
         }
     }
@@ -1450,6 +1453,7 @@ fun EmulationScreen(
                     } else null,
                     consolePolicy = overlayPolicy
                 )
+                    touchscreenInMiddle = touchscreenInMiddle && !onSecondDisplay,
             }
         }
 
@@ -2058,7 +2062,7 @@ fun EmulationScreen(
         if (showControlsEditor) {
             CompositionLocalProvider(com.sbro.emucored.ui.common.LocalControlSkin provides controlSkin.bitmaps) {
             ControlsEditorScreen(
-                state = uiState.toControlsEditorState(),
+                state = uiState.toControlsEditorState().copy(touchscreenInMiddle = touchscreenInMiddle),
                 onBackClick = { showControlsEditor = false },
                 manageActivityOrientation = false,
                 overlayLeftSafeInset = overlayLeftSafeInset,
@@ -2788,6 +2792,8 @@ internal fun OnScreenControls(
     dsTouchTarget: DsOverlayTouchTarget? = null,
     consolePolicy: ConsoleOverlayPolicy = ConsoleOverlayPolicy.forPlatform(com.sbro.emucored.core.platform.ConsolePlatform.N3DS)
 ) {
+    /** The game's touchscreen is in the middle of the landscape screen, under these controls. */
+    touchscreenInMiddle: Boolean = dsTouchTarget != null,
     val currentDsTouchTarget by rememberUpdatedState(dsTouchTarget)
     val currentSurfaceBoundsInContainer by rememberUpdatedState(surfaceBoundsInContainer)
     val density = LocalDensity.current
@@ -2913,6 +2919,7 @@ internal fun OnScreenControls(
             dsMode = dsMode,
             consolePolicy = consolePolicy
         )
+            touchscreenInMiddle = touchscreenInMiddle,
         // Plain holders, not Compose state: a direction change must not rebuild the controls.
         val held = remember { HeldDirections() }
 
@@ -5335,6 +5342,8 @@ private fun EmulationSidebarMenu(
                             },
                             currentValue = capabilities.normalizeRenderer(uiState.renderer),
                             onValueChange = onSetRenderer,
+                        if (uiState.gamePlatform == GamePlatform.NDS && !externalDisplayActive) DsScreenLayoutRow()
+
                             helpText = stringResource(if (uiState.gamePlatform == GamePlatform.NDS) R.string.legacy_help_ds_renderer else R.string.settings_help_renderer),
                             onResetToDefault = {
                                 onSetRenderer(capabilities.normalizeRenderer(globalDefaults.renderer))
@@ -5357,7 +5366,7 @@ private fun EmulationSidebarMenu(
                             onValueChange = { onSetUpscale(upscaleKeyToMultiplier(it)) },
                             helpText = stringResource(if (uiState.gamePlatform == GamePlatform.NDS) R.string.legacy_help_ds_upscale else R.string.settings_help_upscale),
                             onResetToDefault = { onSetUpscale(globalDefaults.upscaleMultiplier.coerceIn(1f, capabilities.maxUpscaleMultiplier(10).toFloat())) }
-                        ) else Text(stringResource(R.string.settings_ds_software_native_resolution))
+                        ) else SettingsInlineStatusNote(stringResource(R.string.settings_ds_software_native_resolution))
 
                         if (capabilities.supportsAzaharOptions) {
                             LiveSelectionRow(
@@ -5383,7 +5392,10 @@ private fun EmulationSidebarMenu(
 
                         if (capabilities.supportsAzaharOptions) {
                             CoreOptionRows(
-                                options = AzaharCoreOptions.gameMenuGraphicsOptions().filterNot { it.key == "swap_screen" },
+                                options = AzaharCoreOptions.gameMenuGraphicsOptions().filterNot {
+                                    // A panel shows one screen in each window: there is nothing to arrange.
+                                    it.key == "swap_screen" || (it.key == "layout_option" && !bothScreensInOneWindow)
+                                },
                                 version = coreOptionsVersion,
                                 perGameOverrides = uiState.perGameCoreOptions,
                                 onValueChange = onCoreOptionChange
@@ -5393,6 +5405,11 @@ private fun EmulationSidebarMenu(
                                     }
 
                                     else -> Unit
+                            val menuContext = LocalContext.current
+                            val secondScreenMode by remember(menuContext) { AppPreferences(menuContext).secondScreenMode }
+                                .collectAsState(initial = AppPreferences.SECOND_SCREEN_MODE_PANEL)
+                            val bothScreensInOneWindow =
+                                secondScreenMode == AppPreferences.SECOND_SCREEN_MODE_INTEGRATED
                                 }
                             }
                         }
@@ -6416,6 +6433,24 @@ private fun SecondScreenSettingsRows() {
     val width by preferences.secondScreenWidth.collectAsState(
         initial = AppPreferences.SECOND_SCREEN_WIDTH_DEFAULT
     )
+@Composable
+private fun DsScreenLayoutRow() {
+    val changed by DsSession.layoutChoiceChanges.collectAsState()
+    LiveSelectionRow(
+        title = stringResource(R.string.settings_core_label_layout_option),
+        options = DsSession.LAYOUT_CHOICES.map { LiveSelectionOption(it, stringResource(dsScreenLayoutLabel(it))) },
+        currentValue = remember(changed) { DsSession.layoutChoice() },
+        onValueChange = DsSession::chooseLayout,
+        onResetToDefault = { DsSession.chooseLayout(0) }
+    )
+}
+
+internal fun dsScreenLayoutLabel(choice: Int): Int = when (choice) {
+    1 -> R.string.settings_core_choice_layout_single
+    3 -> R.string.settings_core_choice_layout_side_by_side
+    else -> R.string.settings_core_choice_layout_default
+}
+
 
     LiveSelectionRow(
         title = stringResource(R.string.settings_second_screen),

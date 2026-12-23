@@ -8,11 +8,15 @@ import android.util.Log
 import android.view.Surface
 import androidx.core.net.toUri
 import com.sbro.emucored.core.ConsoleImageAccess
+import com.sbro.emucored.core.CoreOptionStore
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.NdsGameMetadataReader
 import com.sbro.emucored.core.platform.session.GuestRumble
 import com.sbro.emucored.data.DsSettingsPolicy
 import com.sbro.emucored.data.GamePlatform
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -317,6 +321,30 @@ object DsSession {
 
     /** R2 of a gamepad and ZR of the touch layout, which a DS does not have, blow into the microphone. */
     private const val BLOW_KEY = 105
+
+    /** The screen layouts a player can choose; the numbers are those of the same 3DS layouts. */
+    val LAYOUT_CHOICES = listOf(0, 3, 1)
+    private const val LAYOUT_KEY = "ds_screen_layout"
+    private val layoutChoiceState = MutableStateFlow<Int?>(null)
+    val layoutChoiceChanges: StateFlow<Int?> = layoutChoiceState.asStateFlow()
+
+    /**
+     * The chosen layout. Until there is a choice for the DS, screens placed side by side for the 3DS stay so
+     * here as well; its single screen does not, for that left DS games without the touchscreen.
+     */
+    fun layoutChoice(): Int = CoreOptionStore.value(LAYOUT_KEY)?.toIntOrNull()?.takeIf { it in LAYOUT_CHOICES }
+        ?: if (CoreOptionStore.value("layout_option") == "3") 3 else 0
+
+    fun chooseLayout(choice: Int) {
+        CoreOptionStore.set(LAYOUT_KEY, choice.toString())
+        layoutChoiceState.value = choice
+    }
+
+    fun chosenLayout(): Int = when (layoutChoice()) {
+        1 -> LAYOUT_TOP_ONLY
+        3 -> LAYOUT_SIDE_BY_SIDE
+        else -> LAYOUT_STACKED
+    }
 
     const val LAYOUT_STACKED = 0
     const val LAYOUT_SEPARATE = 1

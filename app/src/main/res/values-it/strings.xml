@@ -2024,7 +2024,7 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Riempie brevi vuoti audio anziché lasciarli silenziosi. Rende meno fastidiosi piccoli rallentamenti ma non ripristina velocità persa e può alterare il suono durante un blocco. Mantienilo attivo normalmente e disattiva per confrontare tempi o artefatti audio.</string>
         <string name="core_option_help_speed" formatted="false">Imposta la velocità obiettivo rispetto al gioco normale. Velocità maggiori richiedono più prestazioni e cambiano ritmo e audio; valori inferiori rallentano intenzionalmente. Usa 1,0 normalmente e cambia solo per accelerazioni o rallentamenti voluti.</string>
         <string name="core_option_help_gc_language" formatted="false">Seleziona la lingua comunicata dalla GameCube emulata. Sono disponibili solo lingue presenti nel gioco e alcune edizioni ignorano questa preferenza. Scegli la lingua supportata preferita o usa il menu del gioco se offre una selezione propria.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Seleziona telecomando Wii, telecomando con Nunchuk o Classic Controller. Cambia pulsanti e stick ricevuti e i controller non supportati possono non funzionare. Scegli il tipo previsto dal gioco anziché tutte le espansioni. Il telecomando di lato è per i giochi in cui si impugna come un gamepad: la croce è già orientata bene.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Seleziona telecomando Wii, telecomando con Nunchuk o Classic Controller. Cambia pulsanti e stick ricevuti e i controller non supportati possono non funzionare. Scegli il tipo previsto dal gioco anziché tutte le espansioni. Il telecomando di lato è per i giochi in cui si impugna come un gamepad: la croce è già orientata bene. Scegli GameCube Controller per i giochi che lo accettano; in quel caso nessun telecomando Wii è collegato.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Attiva l’altoparlante del telecomando Wii emulato. I giochi possono usarlo per segnali aggiuntivi che disattivandolo mancano al mix. Mantienilo attivo salvo problemi causati dall’audio del telecomando.</string>
         <string name="core_option_help_wii_motion" formatted="false">Scuotendo il dispositivo si scuotono il telecomando Wii e il Nunchuk. «Scuoti e inclina» ruota anche il telecomando insieme al dispositivo; vale come dritta la posizione tenuta all\'avvio o alla ripresa del gioco. Su un gamepad scuote R2 e, senza estensione, lo stick sinistro inclina il telecomando.</string>
         <string name="core_option_help_n64_pak" formatted="false">Il Controller Pak salva i progressi dei giochi senza memoria nella cartuccia. Il Rumble Pak invece fa vibrare il gamepad o il telefono, ma quei giochi non potranno salvare. Come sulla console ne entra uno solo e la modifica vale dopo il riavvio.</string>
@@ -2773,9 +2773,7 @@
     <string name="settings_core_choice_layout_single">Solo uno schermo</string>
     <string name="settings_core_choice_layout_large">Schermo grande e schermo piccolo</string>
     <string name="settings_core_choice_layout_side_by_side">Affiancati</string>
-    <string name="settings_core_choice_layout_side_by_side_full">Affiancati (pieno)</string>
-    <string name="settings_core_choice_layout_hybrid">Ibrido (personalizzato)</string>
-    <string name="settings_core_choice_layout_hybrid_large">Ibrido (personalizzato, grande)</string>
+    <string name="settings_core_choice_layout_hybrid">Ibrido</string>
     <string name="settings_core_choice_stretch">Allunga</string>
     <string name="settings_core_choice_aspect_auto">Automatico 4:3/3:2</string>
     <string name="settings_core_choice_emulated">Emulato</string>

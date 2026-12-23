@@ -286,11 +286,7 @@ object EmulatorBridge {
             val dsConfig = dsLaunchConfiguration(dsRenderer, dsRenderScale)
             lastSurface?.takeIf { it.isValid }?.let { DsSession.setSurface(it) }
             lastSecondarySurface?.takeIf { it.isValid }?.let { DsSession.setSecondarySurface(it) }
-            val requestedLayout = dsLayout ?: when (CoreOptionStore.value("layout_option")?.toIntOrNull() ?: 0) {
-                1 -> DsSession.LAYOUT_TOP_ONLY
-                3 -> DsSession.LAYOUT_SIDE_BY_SIDE
-                else -> DsSession.LAYOUT_STACKED
-            }
+            val requestedLayout = dsLayout ?: DsSession.chosenLayout()
             return BackupSessionGate.start(active = { DsSession.isActive }) {
                 withContext(Dispatchers.IO) {
                     DsSession.start(
@@ -1010,9 +1006,10 @@ object EmulatorBridge {
     }
 
     private fun isPortraitDisplay(): Boolean {
-        val context = getContext() ?: return false
-        return context.resources.configuration.orientation ==
-            android.content.res.Configuration.ORIENTATION_PORTRAIT
+        return CoreRuntime.isPortraitWindow {
+            getContext()?.resources?.configuration?.orientation ==
+                android.content.res.Configuration.ORIENTATION_PORTRAIT
+        }
     }
 
     fun onSurfaceDestroyed(generation: Long) {

@@ -2032,7 +2032,7 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">يملأ الفجوات القصيرة في إخراج الصوت بدلاً من تركها صامتة. يمكن أن يجعل فترات التباطؤ القصيرة أقل إزعاجًا ولكن لا يمكنه استعادة سرعة اللعبة المفقودة وقد يغير الصوت أثناء التوقف. أبقِه ممكّنًا بشكل طبيعي وقم بتعطيله عند مقارنة توقيت الصوت أو التشوهات الصوتية.</string>
         <string name="core_option_help_speed" formatted="false">يضبط سرعة المحاكاة المستهدفة بالنسبة للعبة العادية. تتطلب الأهداف الأسرع المزيد من أداء الجهاز وتغيير وتيرة اللعبة والصوت؛ الأهداف الأبطأ تبطئ اللعبة عمدًا. استخدم 1.0 للعب العادي وقم بتغييره فقط للحركة السريعة أو البطيئة المتعمدة.</string>
         <string name="core_option_help_gc_language" formatted="false">يحدد اللغة التي تم الإبلاغ عنها بواسطة وحدة تحكم GameCube التي تمت محاكاتها. تتوفر فقط اللغات المضمنة في اللعبة، وتتجاهل بعض الإصدارات هذا التفضيل. اختر اللغة المدعومة المفضلة لديك واستخدم قائمة اللعبة إذا كانت توفر اختيارًا خاصًا بها.</string>
-        <string name="core_option_help_wii_profile" formatted="false">تحديد جهاز Wii Remote الذي تمت محاكاته، أو جهاز التحكم عن بعد المزود بـ Nunchuk، أو مرفق وحدة التحكم الكلاسيكية. يغير الاختيار الأزرار والعصي التي تستقبلها اللعبة، وقد لا تعمل وحدات التحكم غير المدعومة في تلك اللعبة. اختر نوع وحدة التحكم المدرجة في اللعبة بدلاً من تمكين كل المرفقات. الوضع الأفقي مخصص للألعاب التي يُمسك فيها جهاز التحكم مثل يد التحكم، فتكون الأسهم في الاتجاه الصحيح.</string>
+        <string name="core_option_help_wii_profile" formatted="false">تحديد جهاز Wii Remote الذي تمت محاكاته، أو جهاز التحكم عن بعد المزود بـ Nunchuk، أو مرفق وحدة التحكم الكلاسيكية. يغير الاختيار الأزرار والعصي التي تستقبلها اللعبة، وقد لا تعمل وحدات التحكم غير المدعومة في تلك اللعبة. اختر نوع وحدة التحكم المدرجة في اللعبة بدلاً من تمكين كل المرفقات. الوضع الأفقي مخصص للألعاب التي يُمسك فيها جهاز التحكم مثل يد التحكم، فتكون الأسهم في الاتجاه الصحيح. اختر GameCube Controller للألعاب التي تقبله أيضًا؛ وعندها لا يكون Wii Remote متصلاً.</string>
         <string name="core_option_help_wii_speaker" formatted="false">لتمكين ميزة مكبر صوت Wii Remote التي تمت محاكاتها. يمكن للألعاب استخدامه للحصول على إشارات صوتية إضافية، بينما قد يؤدي تعطيله إلى إسكات تلك الإشارات أو جعل المزيج أقل اكتمالًا. أبقِه ممكّنًا ما لم يتسبب صوت مكبر الصوت عن بعد في حدوث مشكلة في اللعبة.</string>
         <string name="core_option_help_wii_motion" formatted="false">هز الجهاز يهز Wii Remote وNunchuk. خيار «الهز والإمالة» يدير جهاز التحكم أيضاً مع حركة جهازك، ويُعد وضعه عند بدء اللعبة أو استئنافها مستوياً. على يد التحكم يقوم R2 بالهز، ومن دون ملحق تميل العصا اليسرى جهاز التحكم.</string>
         <string name="core_option_help_n64_pak" formatted="false">يحفظ Controller Pak تقدم الألعاب التي لا تحتوي خرطوشتها على ذاكرة. أما Rumble Pak فيجعل يد التحكم أو الهاتف يهتز، لكن هذه الألعاب لا تستطيع الحفظ معه. وكما في الجهاز الأصلي يمكن تركيب واحد فقط، ويسري التغيير بعد إعادة التشغيل.</string>
@@ -2781,9 +2781,7 @@
     <string name="settings_core_choice_layout_single">شاشة واحدة فقط</string>
     <string name="settings_core_choice_layout_large">شاشة كبيرة وشاشة صغيرة</string>
     <string name="settings_core_choice_layout_side_by_side">جنبًا إلى جنب</string>
-    <string name="settings_core_choice_layout_side_by_side_full">جنبًا إلى جنب (كامل)</string>
-    <string name="settings_core_choice_layout_hybrid">مختلط (مخصص)</string>
-    <string name="settings_core_choice_layout_hybrid_large">مختلط (مخصص، كبير)</string>
+    <string name="settings_core_choice_layout_hybrid">مختلط</string>
     <string name="settings_core_choice_stretch">تمديد</string>
     <string name="settings_core_choice_aspect_auto">تلقائي 4:3/3:2</string>
     <string name="settings_core_choice_emulated">محاكاة</string>

@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.sbro.emucored.R
 import com.sbro.emucored.core.DocumentPathResolver
+import com.sbro.emucored.core.CoreOptionStore
 import com.sbro.emucored.core.PlatformUiCapabilities
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.CoreOptionPreferences
@@ -221,9 +223,12 @@ fun ControlsLayoutEditorHostScreen(
     }
 
     val dsMode = platform == ConsolePlatform.NDS
+    val secondScreenMode by preferences.secondScreenMode.collectAsState(initial = AppPreferences.SECOND_SCREEN_MODE_PANEL)
+    val touchscreenInMiddle = dsMode || platform == ConsolePlatform.N3DS &&
+        secondScreenMode == AppPreferences.SECOND_SCREEN_MODE_INTEGRATED && CoreOptionStore.int("layout_option", 0) == 0
     CompositionLocalProvider(LocalControlSkin provides controlSkin.bitmaps) {
     ControlsEditorScreen(
-        state = state,
+        state = state.copy(touchscreenInMiddle = touchscreenInMiddle),
         subtitle = subtitle,
         manageActivityOrientation = !dsMode,
         matchGameSystemBars = true,

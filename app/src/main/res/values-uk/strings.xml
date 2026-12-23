@@ -2041,7 +2041,7 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Заповнює короткі прогалини у виведенні звуку замість тиші. Це може зробити нетривалі уповільнення менш помітними, але не відновлює швидкість гри та здатне змінити звучання під час паузи. Зазвичай залишайте ввімкненим і вимикайте для порівняння звукових артефактів чи синхронізації.</string>
         <string name="core_option_help_speed" formatted="false">Задає цільову швидкість емуляції відносно звичайної гри. Вищі значення потребують більшої продуктивності пристрою та змінюють темп і звук, а нижчі навмисно сповільнюють гру. Для звичайної гри використовуйте 1.0 і змінюйте лише для прискореного чи сповільненого проходження.</string>
         <string name="core_option_help_gc_language" formatted="false">Вибирає мову, яку повідомляє емульована консоль GameCube. Доступні лише мови, включені в гру, а деякі випуски ігнорують цю перевагу. Виберіть бажану підтримувану мову та використовуйте меню гри, якщо вона має власний вибір.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Вибирає емульований Wii Remote, Remote з Nunchuk або підключений Classic Controller. Вибір змінює кнопки та стіки, які отримує гра, а непідтримуваний контролер може не працювати. Вибирайте тип контролера, зазначений грою, замість увімкнення всіх розширень. Пульт боком потрібен для ігор, де його тримають як геймпад: хрестовина тоді вже повернута правильно.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Вибирає емульований Wii Remote, Remote з Nunchuk або підключений Classic Controller. Вибір змінює кнопки та стіки, які отримує гра, а непідтримуваний контролер може не працювати. Вибирайте тип контролера, зазначений грою, замість увімкнення всіх розширень. Пульт боком потрібен для ігор, де його тримають як геймпад: хрестовина тоді вже повернута правильно. GameCube Controller вибирайте для ігор, які його теж підтримують; Wii Remote тоді не підключено.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Вмикає функцію динаміка емульованого Wii Remote. Ігри можуть використовувати її для додаткових звукових підказок, а вимкнення — прибрати ці сигнали чи зробити звук неповним. Залишайте ввімкненим, якщо звук динаміка пульта не спричиняє проблем у грі.</string>
         <string name="core_option_help_wii_motion" formatted="false">Струсіть пристрій, і гра отримає струс Wii Remote та Nunchuk. Режим «Струс і нахил» ще й повертає пульт разом із пристроєм; рівним вважається те положення, у якому ви тримали пристрій на старті або після паузи. На геймпаді струс робить R2, а без приставки лівий стік нахиляє пульт.</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak зберігає прогрес ігор, у картриджі яких немає пам’яті. Rumble Pak натомість вмикає вібрацію геймпада або телефона, але такі ігри з ним не збережуться. Як і на консолі, працює лише один із них, а зміна діє після перезапуску.</string>
@@ -2778,9 +2778,7 @@
     <string name="settings_core_choice_layout_single">Лише один екран</string>
     <string name="settings_core_choice_layout_large">Великий і малий екрани</string>
     <string name="settings_core_choice_layout_side_by_side">Поруч</string>
-    <string name="settings_core_choice_layout_side_by_side_full">Поруч (на весь екран)</string>
-    <string name="settings_core_choice_layout_hybrid">Гібридний (власний)</string>
-    <string name="settings_core_choice_layout_hybrid_large">Гібридний (власний, великий)</string>
+    <string name="settings_core_choice_layout_hybrid">Гібридний</string>
     <string name="settings_core_choice_stretch">Розтягнути</string>
     <string name="settings_core_choice_aspect_auto">Авто 4:3/3:2</string>
     <string name="settings_core_choice_emulated">Емуляція</string>

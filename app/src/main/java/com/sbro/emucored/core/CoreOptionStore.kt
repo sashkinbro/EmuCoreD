@@ -30,8 +30,9 @@ object CoreOptionStore {
     fun int(key: String, fallback: Int): Int = cache[key]?.toIntOrNull() ?: fallback
 
     fun set(key: String, value: String) {
-        cache[key] = value
-        prefs?.edit()?.putString(key, value)?.apply()
+        val current = AzaharCoreOptions.currentValue(key, value)
+        cache[key] = current
+        prefs?.edit()?.putString(key, current)?.apply()
     }
 
     fun remove(key: String) {
@@ -42,6 +43,6 @@ object CoreOptionStore {
     fun initialize(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         cache.clear()
-        prefs?.all?.forEach { (key, value) -> (value as? String)?.let { cache[key] = it } }
+        prefs?.all?.forEach { (key, value) -> (value as? String)?.let { cache[key] = AzaharCoreOptions.currentValue(key, it) } }
     }
 }

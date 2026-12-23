@@ -2026,7 +2026,7 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Comble les brèves lacunes audio au lieu de laisser du silence. Cela rend les petits ralentissements moins gênants mais ne rétablit pas la vitesse perdue et peut modifier le son pendant un blocage. Gardez activé normalement et désactivez pour comparer timing ou artefacts audio.</string>
         <string name="core_option_help_speed" formatted="false">Fixe la vitesse d’émulation cible par rapport au jeu normal. Accélérer exige plus de puissance et modifie rythme et son ; ralentir réduit volontairement la vitesse du jeu. Utilisez 1,0 normalement et changez uniquement pour une accélération ou un ralenti souhaité.</string>
         <string name="core_option_help_gc_language" formatted="false">Choisit la langue annoncée par la GameCube émulée. Seules les langues incluses dans le jeu sont disponibles et certaines éditions ignorent ce choix. Sélectionnez votre langue compatible préférée ou le menu du jeu s’il propose sa propre sélection.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Choisit une télécommande Wii seule, avec Nunchuk, ou une manette classique. Cela change les boutons et sticks reçus par le jeu, et un contrôleur incompatible peut ne pas fonctionner. Choisissez le type prévu par le jeu plutôt que toutes les extensions. La télécommande à l\'horizontale sert aux jeux où on la tient comme une manette : la croix est alors déjà dans le bon sens.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Choisit une télécommande Wii seule, avec Nunchuk, ou une manette classique. Cela change les boutons et sticks reçus par le jeu, et un contrôleur incompatible peut ne pas fonctionner. Choisissez le type prévu par le jeu plutôt que toutes les extensions. La télécommande à l\'horizontale sert aux jeux où on la tient comme une manette : la croix est alors déjà dans le bon sens. Choisissez GameCube Controller pour les jeux qui l\'acceptent aussi ; aucune télécommande Wii n\'est alors connectée.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Active le haut-parleur de la télécommande Wii émulée. Les jeux l’utilisent pour des sons supplémentaires qui peuvent manquer si vous le coupez. Gardez activé sauf si ces sons provoquent un problème dans le jeu.</string>
         <string name="core_option_help_wii_motion" formatted="false">Secouer l\'appareil secoue la télécommande Wii et le Nunchuk. « Secouer et incliner » tourne aussi la télécommande avec l\'appareil ; sa position au lancement ou à la reprise du jeu compte comme droite. Sur une manette, R2 secoue et, sans extension, le stick gauche incline la télécommande.</string>
         <string name="core_option_help_n64_pak" formatted="false">Le Controller Pak enregistre la progression des jeux dont la cartouche n\'a pas de mémoire. Le Rumble Pak fait plutôt vibrer la manette ou le téléphone, mais ces jeux ne peuvent alors pas sauvegarder. Comme sur la console, un seul est branché ; le changement prend effet après un redémarrage.</string>
@@ -2775,9 +2775,7 @@
     <string name="settings_core_choice_layout_single">Un seul écran</string>
     <string name="settings_core_choice_layout_large">Grand écran et petit écran</string>
     <string name="settings_core_choice_layout_side_by_side">Côte à côte</string>
-    <string name="settings_core_choice_layout_side_by_side_full">Côte à côte (plein)</string>
-    <string name="settings_core_choice_layout_hybrid">Hybride (personnalisé)</string>
-    <string name="settings_core_choice_layout_hybrid_large">Hybride (personnalisé, grand)</string>
+    <string name="settings_core_choice_layout_hybrid">Hybride</string>
     <string name="settings_core_choice_stretch">Étirer</string>
     <string name="settings_core_choice_aspect_auto">Automatique 4:3/3:2</string>
     <string name="settings_core_choice_emulated">Émulé</string>

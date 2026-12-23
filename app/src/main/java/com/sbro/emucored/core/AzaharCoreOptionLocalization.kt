@@ -116,9 +116,7 @@ object AzaharCoreOptionLocalization {
             "1" -> R.string.settings_core_choice_layout_single
             "2" -> R.string.settings_core_choice_layout_large
             "3" -> R.string.settings_core_choice_layout_side_by_side
-            "4" -> R.string.settings_core_choice_layout_side_by_side_full
-            "5" -> R.string.settings_core_choice_layout_hybrid
-            "6" -> R.string.settings_core_choice_layout_hybrid_large
+            "4" -> R.string.settings_core_choice_layout_hybrid
             else -> null
         }
         "aspect_ratio" -> when (value) {

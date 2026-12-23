@@ -212,7 +212,9 @@ data class ControlsEditorState(
     val stickScale: Int = 100,
     val stickToggleTarget: Int = AppPreferences.DEFAULT_STICK_TOGGLE_TARGET,
     val controlLayouts: Map<String, OverlayControlLayout> = AppPreferences.defaultOverlayControlLayouts(),
-    val customControls: CustomTouchControlLibrary = CustomTouchControlLibrary.Empty
+    val customControls: CustomTouchControlLibrary = CustomTouchControlLibrary.Empty,
+    /** See the parameter of the same name of the overlay layout. */
+    val touchscreenInMiddle: Boolean = false
 )
 
 fun EmulationUiState.toControlsEditorState(): ControlsEditorState = ControlsEditorState(
@@ -2228,6 +2230,7 @@ private fun PreviewLayout(
             safeBottomInset = safeBottom,
             previewMode = true,
             dsMode = dsMode,
+            touchscreenInMiddle = state.touchscreenInMiddle && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE,
             consolePolicy = consolePolicy,
             stickToggleTarget = state.stickToggleTarget
         )

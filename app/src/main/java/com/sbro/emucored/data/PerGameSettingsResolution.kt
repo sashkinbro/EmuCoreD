@@ -19,6 +19,7 @@ internal fun PerGameSettings.resolveAgainst(defaultProfile: PerGameSettings): Pe
         upscaleMultiplier = pick("upscaleMultiplier", upscaleMultiplier, defaultProfile.upscaleMultiplier),
         aspectRatio = pick("aspectRatio", aspectRatio, defaultProfile.aspectRatio),
         swapScreens = pick("swapScreens", swapScreens, defaultProfile.swapScreens),
+        dsSwapScreens = pick("dsSwapScreens", dsSwapScreens, defaultProfile.dsSwapScreens),
         coreOptions = pick("coreOptions", coreOptions, defaultProfile.coreOptions),
         displayCrop = pick("displayCrop", displayCrop, defaultProfile.displayCrop),
         showFps = pick("showFps", showFps, defaultProfile.showFps),

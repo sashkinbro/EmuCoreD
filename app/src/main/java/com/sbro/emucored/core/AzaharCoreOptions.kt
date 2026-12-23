@@ -260,9 +260,7 @@ object AzaharCoreOptions {
                 Choice("1", "Single Screen Only"),
                 Choice("2", "Large Screen, Small Screen"),
                 Choice("3", "Side by Side"),
-                Choice("4", "Side by Side (Full)"),
-                Choice("5", "Hybrid (Custom)"),
-                Choice("6", "Hybrid (Custom, Large)"),
+                Choice("4", "Hybrid"),
             ),
             defaultValue = "0",
         ),
@@ -350,6 +348,13 @@ object AzaharCoreOptions {
     fun option(key: String): Option? = optionsByKey[key]
 
     fun isManagedKey(key: String): Boolean = key in managedKeys
+
+    /**
+     * The list of layouts once offered "Hybrid" under two numbers of its own. The core has it under 4
+     * and drew an unfinished custom layout for 5: both screens in a corner of the picture.
+     */
+    fun currentValue(key: String, stored: String): String =
+        if (key == "layout_option" && (stored == "5" || stored == "6")) "4" else stored
 
     fun categoryLabel(categoryKey: String): String =
         categoryList.firstOrNull { it.key == categoryKey }?.label ?: categoryKey

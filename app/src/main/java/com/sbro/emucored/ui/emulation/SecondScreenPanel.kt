@@ -2,11 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-EmuCoreD-Proprietary
 package com.sbro.emucored.ui.emulation
 
-import android.graphics.PixelFormat
-import android.graphics.SurfaceTexture
-import android.view.MotionEvent
-import android.view.Surface
-import android.view.TextureView
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,8 +54,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.pointerInteropFilter
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -200,7 +200,9 @@ internal fun SecondScreenPanel(
             ) {
                 SecondScreenBody(
                     modifier = Modifier.fillMaxSize(),
-                    interactive = open
+                    interactive = open,
+                    // The surface neither fades nor slides smoothly: it joins once the panel stands.
+                    showScreen = open && progress.value >= 1f
                 )
                 if (open) {
                     Box(
@@ -577,7 +579,8 @@ private fun TabActionIcon(
 @Composable
 private fun SecondScreenBody(
     modifier: Modifier = Modifier,
-    interactive: Boolean
+    interactive: Boolean,
+    showScreen: Boolean
 ) {
     val shape = RoundedCornerShape(16.dp)
     Surface(
@@ -586,7 +589,7 @@ private fun SecondScreenBody(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
         modifier = modifier
     ) {
-        SecondaryScreenSurface(
+        if (showScreen) SecondaryScreenSurface(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(shape),
@@ -596,16 +599,15 @@ private fun SecondScreenBody(
 }
 
 /**
- * The core presents its secondary window into this view. A TextureView is
- * used instead of a SurfaceView so the panel animates and clips with the rest
- * of the Compose UI.
+ * The core presents its secondary window into this view. The surface goes to the
+ * screen by itself: the window with the controls is not redrawn for every frame
+ * of the game, and the picture is not one frame late.
  */
 @Composable
 private fun SecondaryScreenSurface(
     modifier: Modifier = Modifier,
     interactive: Boolean = true
 ) {
-    val holder = remember { mutableStateOf<Surface?>(null) }
     val touchActive = remember { mutableStateOf(false) }
     DisposableEffect(interactive) {
         onDispose {
@@ -619,82 +621,72 @@ private fun SecondaryScreenSurface(
     }
     AndroidView(
         factory = { ctx ->
-            TextureView(ctx).apply {
-                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                    override fun onSurfaceTextureAvailable(
-                        texture: SurfaceTexture,
-                        width: Int,
-                        height: Int
-                    ) {
-                        texture.setDefaultBufferSize(width, height)
-                        val surface = Surface(texture)
-                        holder.value = surface
-                        EmulatorBridge.onSecondarySurfaceChanged(surface, width, height)
+            SurfaceView(ctx).apply {
+                // Above the game's own surface, below the window with the controls.
+                setZOrderMediaOverlay(true)
+                holder.addCallback(object : SurfaceHolder.Callback {
+                    override fun surfaceCreated(holder: SurfaceHolder) = Unit
+
+                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                        EmulatorBridge.onSecondarySurfaceChanged(holder.surface, width, height)
                     }
 
-                    override fun onSurfaceTextureSizeChanged(
-                        texture: SurfaceTexture,
-                        width: Int,
-                        height: Int
-                    ) {
-                        texture.setDefaultBufferSize(width, height)
-                        holder.value?.let { surface ->
-                            EmulatorBridge.onSecondarySurfaceChanged(surface, width, height)
-                        }
-                    }
-
-                    override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
+                    override fun surfaceDestroyed(holder: SurfaceHolder) {
                         if (touchActive.value) {
                             touchActive.value = false
                             if (EmuCoreNative.isLoaded) {
                                 val _ = runCatching { EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false) }
                             }
                         }
-                        EmulatorBridge.onSecondarySurfaceDestroyed(holder.value)
-                        holder.value?.let { surface ->
-                            holder.value = null
-                            val _ = runCatching { surface.release() }
-                        }
-                        return true
+                        EmulatorBridge.onSecondarySurfaceDestroyed(holder.surface)
                     }
-
-                    override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
-                }
+                })
             }
         },
         modifier = if (interactive) {
-            modifier.pointerInteropFilter { event -> forwardSecondaryTouch(event, touchActive) }
+            modifier.pointerInput(touchActive) { forwardSecondaryTouches(touchActive) }
         } else {
             modifier
         }
     )
 }
 
-private fun forwardSecondaryTouch(
-    event: MotionEvent,
-    touchActive: MutableState<Boolean>
-): Boolean {
-    if (!EmuCoreNative.isLoaded) return true
-    return runCatching {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN ->
-                touchActive.value = EmuCoreNative.onSecondaryTouchEvent(event.x, event.y, true)
-            // Id 0 belongs to the finger that started the gesture. Without this check the touch
-            // would jump to another finger once the first one is lifted.
-            MotionEvent.ACTION_MOVE -> if (touchActive.value) {
-                val index = event.findPointerIndex(0)
-                if (index >= 0) EmuCoreNative.onSecondaryTouchMoved(event.getX(index), event.getY(index))
+/**
+ * Gives the core the finger that touches this screen. The finger is told apart from the others: while a
+ * button or the stick is held, a touch here is the second one, and whole motion events would hide it.
+ */
+private suspend fun PointerInputScope.forwardSecondaryTouches(touchActive: MutableState<Boolean>) {
+    awaitPointerEventScope {
+        var finger: PointerId? = null
+        try {
+            while (true) {
+                val changes = awaitPointerEvent().changes
+                for (change in changes) {
+                    val x = change.position.x
+                    val y = change.position.y
+                    when {
+                        !EmuCoreNative.isLoaded -> Unit
+                        change.id == finger -> if (change.pressed) {
+                            if (change.positionChanged()) EmuCoreNative.onSecondaryTouchMoved(x, y)
+                        } else {
+                            finger = null
+                            touchActive.value = false
+                            val _ = EmuCoreNative.onSecondaryTouchEvent(x, y, false)
+                        }
+                        finger == null && change.changedToDown() && EmuCoreNative.onSecondaryTouchEvent(x, y, true) -> {
+                            finger = change.id
+                            touchActive.value = true
+                        }
+                    }
+                    change.consume()
+                }
             }
-            MotionEvent.ACTION_POINTER_UP -> if (touchActive.value && event.getPointerId(event.actionIndex) == 0) {
+        } finally {
+            // The screen goes away or stops taking touches under the finger: the game must not keep it pressed.
+            if (finger != null && EmuCoreNative.isLoaded) {
                 touchActive.value = false
-                EmuCoreNative.onSecondaryTouchEvent(event.getX(event.actionIndex), event.getY(event.actionIndex), false)
+                val _ = EmuCoreNative.onSecondaryTouchEvent(0f, 0f, false)
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (touchActive.value) {
-                touchActive.value = false
-                EmuCoreNative.onSecondaryTouchEvent(event.x, event.y, false)
-            }
-            else -> Unit
         }
-        true
-    }.getOrDefault(true)
+    }
 }

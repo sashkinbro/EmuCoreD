@@ -55,15 +55,15 @@ class DsScreenSwapInstrumentedTest {
                     assertTrue("Start failed renderer=$renderer scale=$scale", DsSession.start(
                         context, rom.absolutePath, renderScale = scale, renderer = renderer
                     ))
-                    awaitColors("Default bottom-first renderer=$renderer scale=$scale", samples, redOnTop = false)
+                    awaitColors("Default top-first renderer=$renderer scale=$scale", samples, redOnTop = true)
                     DsSession.pause()
                     Thread.sleep(200) // Finish an in-flight frame before checking guest stability.
                     val pausedFrame = EmuCoreDsNative.nativeGetFrameCount()
                     DsSession.setSwapScreens(true)
-                    awaitColors("Swapped top-first renderer=$renderer scale=$scale", samples, redOnTop = true)
+                    awaitColors("Swapped bottom-first renderer=$renderer scale=$scale", samples, redOnTop = false)
                     assertEquals("Swap advanced the paused guest", pausedFrame, EmuCoreDsNative.nativeGetFrameCount())
                     DsSession.setSwapScreens(false)
-                    awaitColors("Restored bottom-first renderer=$renderer scale=$scale", samples, redOnTop = false)
+                    awaitColors("Restored top-first renderer=$renderer scale=$scale", samples, redOnTop = true)
                     assertEquals("Restore advanced the paused guest", pausedFrame, EmuCoreDsNative.nativeGetFrameCount())
                     DsSession.resume()
                     DsSession.stop()

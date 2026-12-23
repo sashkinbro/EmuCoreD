@@ -2023,7 +2023,7 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">오디오 출력을 무음으로 두는 대신 짧은 간격을 채웁니다. 일시적인 속도 저하로 인해 방해가 덜 되지만 누락된 게임 속도를 복원할 수 없으며 정지 중에 소리가 변경될 수 있습니다. 정상적으로 활성화된 상태를 유지하고 오디오 타이밍이나 아티팩트를 비교할 때는 비활성화하십시오.</string>
         <string name="core_option_help_speed" formatted="false">일반 게임플레이를 기준으로 목표 에뮬레이션 속도를 설정합니다. 더 빠른 타겟에는 더 많은 장치 성능이 필요하고 게임 속도와 오디오가 변경됩니다. 느린 대상은 의도적으로 게임 속도를 늦춥니다. 일반 재생에는 1.0을 사용하고 의도적인 빠른 동작이나 느린 동작에만 변경하십시오.</string>
         <string name="core_option_help_gc_language" formatted="false">에뮬레이트된 GameCube 콘솔에서 보고되는 언어를 선택합니다. 게임에 포함된 언어만 사용할 수 있으며 일부 릴리스에서는 이 기본 설정을 무시합니다. 선호하는 지원 언어를 선택하고 게임 메뉴에서 자체 선택 항목이 제공되는 경우 이를 사용하세요.</string>
-        <string name="core_option_help_wii_profile" formatted="false">에뮬레이션할 Wii 리모컨, 눈차크를 연결한 Wii 리모컨, 클래식 컨트롤러 중에서 선택합니다. 게임에 전달되는 버튼과 스틱이 달라지며, 지원하지 않는 컨트롤러는 해당 게임에서 작동하지 않을 수 있습니다. 모든 확장 기기를 켜기보다는 게임이 지원하는 컨트롤러 종류를 선택하세요. 가로 리모컨은 게임패드처럼 쥐는 게임용입니다. 방향 버튼이 이미 올바른 방향을 향합니다.</string>
+        <string name="core_option_help_wii_profile" formatted="false">에뮬레이션할 Wii 리모컨, 눈차크를 연결한 Wii 리모컨, 클래식 컨트롤러 중에서 선택합니다. 게임에 전달되는 버튼과 스틱이 달라지며, 지원하지 않는 컨트롤러는 해당 게임에서 작동하지 않을 수 있습니다. 모든 확장 기기를 켜기보다는 게임이 지원하는 컨트롤러 종류를 선택하세요. 가로 리모컨은 게임패드처럼 쥐는 게임용입니다. 방향 버튼이 이미 올바른 방향을 향합니다. GameCube Controller는 이를 지원하는 게임에서 선택하세요. 이때 Wii 리모컨은 연결되지 않습니다.</string>
         <string name="core_option_help_wii_speaker" formatted="false">에뮬레이트된 Wii 원격 스피커 기능을 활성화합니다. 게임에서는 추가 사운드 신호를 위해 이를 사용할 수 있지만, 비활성화하면 해당 신호가 조용해지거나 믹스가 덜 완성될 수 있습니다. 원격 스피커 오디오로 인해 게임에서 문제가 발생하지 않는 한 활성화된 상태로 유지하세요.</string>
         <string name="core_option_help_wii_motion" formatted="false">기기를 흔들면 Wii 리모컨과 눈차크가 흔들립니다. ‘흔들기와 기울이기’는 기기와 함께 리모컨도 기울이며, 게임을 시작하거나 다시 시작할 때 기기를 든 자세를 수평으로 봅니다. 게임패드에서는 R2로 흔들고, 확장 컨트롤러가 없으면 왼쪽 스틱으로 리모컨을 기울입니다.</string>
         <string name="core_option_help_n64_pak" formatted="false">컨트롤러 팩은 카트리지에 메모리가 없는 게임의 진행 상황을 저장합니다. 진동 팩은 대신 게임패드나 휴대전화를 진동시키지만, 그런 게임은 저장할 수 없습니다. 실제 콘솔처럼 하나만 꽂을 수 있으며 변경 사항은 다시 시작한 후 적용됩니다.</string>
@@ -2772,9 +2772,7 @@
     <string name="settings_core_choice_layout_single">한 화면만</string>
     <string name="settings_core_choice_layout_large">큰 화면과 작은 화면</string>
     <string name="settings_core_choice_layout_side_by_side">나란히</string>
-    <string name="settings_core_choice_layout_side_by_side_full">나란히 (전체)</string>
-    <string name="settings_core_choice_layout_hybrid">하이브리드 (사용자 지정)</string>
-    <string name="settings_core_choice_layout_hybrid_large">하이브리드 (사용자 지정, 크게)</string>
+    <string name="settings_core_choice_layout_hybrid">하이브리드</string>
     <string name="settings_core_choice_stretch">늘리기</string>
     <string name="settings_core_choice_aspect_auto">자동 4:3/3:2</string>
     <string name="settings_core_choice_emulated">에뮬레이션</string>

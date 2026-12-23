@@ -2440,7 +2440,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     gameSerial = currentGameSerial.takeIf { it.isNotBlank() },
                     providedKeys = emptySet()
                 )
-                withContext(Dispatchers.IO) { perGameSettingsRepository.save(profile.withScreenSwap(swapped)) }
+                withContext(Dispatchers.IO) { perGameSettingsRepository.save(profile.withScreenSwap(activeGamePlatform() == GamePlatform.NDS, swapped)) }
                 _uiState.update { latest -> latest.copy(
                     swapScreens = swapped,
                     gameSettingsProfileActive = true,
@@ -3276,6 +3276,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 addAll(visualOverrideKeys)
                 addAll(audioOverrideKeys)
                 if (existingProfile?.swapScreens != null) add("swapScreens")
+                if (existingProfile?.dsSwapScreens != null) add("dsSwapScreens")
                 if (existingProfile?.keyboardMouse != null) add("keyboardMouse")
                 if (touchControlsLayout != null) add(PER_GAME_TOUCH_CONTROLS_LAYOUT_KEY)
                 if (customTouchControls != null) add(PER_GAME_CUSTOM_TOUCH_CONTROLS_KEY)
@@ -3288,6 +3289,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         return runtimeProfile.copy(
                 swapScreens = existingProfile?.swapScreens,
+                dsSwapScreens = existingProfile?.dsSwapScreens,
                 keyboardMouse = existingProfile?.keyboardMouse,
                 touchControlsLayout = touchControlsLayout,
                 customTouchControls = customTouchControls,
@@ -3489,7 +3491,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             textureReplacementsEnabled = settings.textureReplacementsEnabled,
             enableCheats = settings.enableCheats,
             layoutOption = if (detachedSecondScreen) AppPreferences.SECOND_SCREEN_PANEL_LAYOUT else -1,
-            swapScreens = profile?.resolveScreenSwap(fallbackSwap) ?: fallbackSwap
+            swapScreens = profile?.resolveScreenSwap(activeGamePlatform() == GamePlatform.NDS, fallbackSwap) ?: fallbackSwap
         ).applyProfile(profile).let { config ->
             if (activeGamePlatform() == GamePlatform.NDS) config.copy(
                 renderer = DsSettingsPolicy.normalizeRenderer(config.renderer),

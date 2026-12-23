@@ -5,14 +5,14 @@ import org.junit.Test
 
 class PerGameSettingsResolutionTest {
     @Test fun managerEditRetainsExplicitSwapWithoutAddingUnrelatedOverrides() {
-        for (path in listOf("game.nds", "game.3ds")) {
+        for ((path, ds) in listOf("game.nds" to true, "game.3ds" to false)) {
             for (swapped in listOf(false, true)) {
                 val defaults = PerGameSettings(gameKey = path, gameTitle = "Game", renderer = 14)
-                val saved = defaults.copy(providedKeys = emptySet()).withScreenSwap(swapped)
+                val saved = defaults.copy(providedKeys = emptySet()).withScreenSwap(ds, swapped)
                 val managerEdited = saved.resolveAgainst(defaults).copy(showFps = true, providedKeys = null)
                 val reloaded = managerEdited.toJson().toPerGameSettings()
-                assertEquals(swapped, reloaded.swapScreens)
-                assertEquals(swapped, reloaded.resolveScreenSwap(!swapped))
+                assertEquals(swapped, if (ds) reloaded.dsSwapScreens else reloaded.swapScreens)
+                assertEquals(swapped, reloaded.resolveScreenSwap(ds, !swapped))
                 assertEquals(14, reloaded.renderer)
             }
         }
@@ -64,7 +64,7 @@ class PerGameSettingsResolutionTest {
     @Test fun managerEditRetainsLegacySwapAndKeepsMissingChoiceInherited() {
         val defaults = PerGameSettings(gameKey = "game.3ds", gameTitle = "Game")
         val legacy = defaults.copy(coreOptions = mapOf("swap_screen" to "true"), providedKeys = setOf("coreOptions"))
-        assertTrue(legacy.resolveAgainst(defaults).copy(showFps = true).resolveScreenSwap(false))
+        assertTrue(legacy.resolveAgainst(defaults).copy(showFps = true).resolveScreenSwap(ds = false, fallback = false))
         assertNull(defaults.copy(providedKeys = emptySet()).resolveAgainst(defaults).swapScreens)
     }
 }

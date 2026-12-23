@@ -26,6 +26,8 @@ data class PerGameSettings(
     val upscaleMultiplier: Float = UPSCALE_DEFAULT,
     val aspectRatio: Int = 1,
     val swapScreens: Boolean? = null,
+    /** The swap of a DS game. It used to be [swapScreens], where "not swapped" had the touchscreen above. */
+    val dsSwapScreens: Boolean? = null,
     val displayCrop: DisplayCrop = DisplayCrop.None,
     val showFps: Boolean = false,
     val fpsOverlayMode: Int = AppPreferences.FPS_OVERLAY_MODE_DETAILED,
@@ -284,6 +286,7 @@ internal fun JSONObject.toPerGameSettings(): PerGameSettings {
         upscaleMultiplier = readUpscaleMultiplier(),
         aspectRatio = optInt("aspectRatio", 1).let(::sanitizeAspectRatioValue),
         swapScreens = if (has("swapScreens")) optBoolean("swapScreens") else null,
+        dsSwapScreens = if (has("dsSwapScreens")) optBoolean("dsSwapScreens") else null,
         displayCrop = optJSONObject("displayCrop")?.let { crop ->
             DisplayCrop(
                 left = crop.optInt("left", 0),
@@ -394,7 +397,9 @@ internal fun JSONObject.toPerGameSettings(): PerGameSettings {
         coreOptions = optJSONObject("coreOptions")?.let { obj ->
             buildMap {
                 obj.keys().forEach { optionKey ->
-                    obj.optString(optionKey).takeIf { it.isNotBlank() }?.let { put(optionKey, it) }
+                    obj.optString(optionKey).takeIf { it.isNotBlank() }?.let {
+                        put(optionKey, com.sbro.emucored.core.AzaharCoreOptions.currentValue(optionKey, it))
+                    }
                 }
             }
         } ?: emptyMap(),
@@ -419,6 +424,7 @@ internal fun PerGameSettings.toJson(): JSONObject {
         if (shouldWrite("upscaleMultiplier")) put("upscaleMultiplier", upscaleMultiplier.toDouble())
         if (shouldWrite("aspectRatio")) put("aspectRatio", sanitizeAspectRatioValue(aspectRatio))
         if (shouldWrite("swapScreens") && swapScreens != null) put("swapScreens", swapScreens)
+        if (shouldWrite("dsSwapScreens") && dsSwapScreens != null) put("dsSwapScreens", dsSwapScreens)
         if (shouldWrite("displayCrop")) put("displayCrop", JSONObject().apply {
             val crop = displayCrop.sanitized()
             put("left", crop.left)

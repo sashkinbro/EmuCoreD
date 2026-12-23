@@ -305,6 +305,7 @@ import com.sbro.emucored.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucored.ui.common.tvFocusGroup
 import com.sbro.emucored.ui.common.tvGamepadFocusableCard
 import com.sbro.emucored.ui.customization.HomeBackgroundMedia
+import com.sbro.emucored.ui.emulation.dsScreenLayoutLabel
 import com.sbro.emucored.ui.emulation.formatSecondaryDisplaySummary
 import com.sbro.emucored.ui.emulation.rememberSecondaryDisplay
 import com.sbro.emucored.ui.home.calculateHomeGridColumnCount
@@ -2209,6 +2210,14 @@ private fun SettingsContent(
 
                 SettingsTab.Graphics -> if (platform == ConsolePlatform.NDS) {
                     SettingsSection(title = stringResource(R.string.profile_platform_ds)) {
+                        val dsLayoutChange by DsSession.layoutChoiceChanges.collectAsState()
+                        ChoiceSection(
+                            title = stringResource(R.string.settings_core_label_layout_option),
+                            options = DsSession.LAYOUT_CHOICES.map { it to stringResource(dsScreenLayoutLabel(it)) },
+                            selectedValue = remember(dsLayoutChange) { DsSession.layoutChoice() },
+                            onSelect = DsSession::chooseLayout,
+                            onResetToDefault = { DsSession.chooseLayout(0) }
+                        )
                         ChoiceSection(
                             title = stringResource(R.string.settings_renderer),
                             options = listOf(

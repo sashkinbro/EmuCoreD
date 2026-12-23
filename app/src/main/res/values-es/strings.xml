@@ -2026,7 +2026,7 @@
         <string name="core_option_help_audio_fill_gaps" formatted="false">Rellena huecos breves de sonido en vez de dejarlos silenciosos. Reduce molestias de pequeñas caídas pero no recupera velocidad perdida y puede alterar el sonido durante un bloqueo. Mantén activo normalmente y desactiva para comparar tiempos o artefactos de audio.</string>
         <string name="core_option_help_speed" formatted="false">Establece la velocidad objetivo respecto al juego normal. Acelerar exige más rendimiento y cambia ritmo y sonido; velocidades inferiores ralentizan deliberadamente. Usa 1,0 normalmente y cambia solo para cámara rápida o lenta deseada.</string>
         <string name="core_option_help_gc_language" formatted="false">Selecciona el idioma comunicado por la GameCube emulada. Solo hay idiomas incluidos en el juego y algunas ediciones ignoran la preferencia. Elige tu idioma compatible preferido o usa la selección propia del juego.</string>
-        <string name="core_option_help_wii_profile" formatted="false">Selecciona mando Wii, mando con Nunchuk o mando clásico. Cambia botones y palancas recibidos por el juego y los controladores incompatibles pueden no funcionar. Elige el tipo indicado por el juego en vez de todas las extensiones. El mando en horizontal es para juegos que se sujetan como un mando clásico: la cruceta ya apunta bien.</string>
+        <string name="core_option_help_wii_profile" formatted="false">Selecciona mando Wii, mando con Nunchuk o mando clásico. Cambia botones y palancas recibidos por el juego y los controladores incompatibles pueden no funcionar. Elige el tipo indicado por el juego en vez de todas las extensiones. El mando en horizontal es para juegos que se sujetan como un mando clásico: la cruceta ya apunta bien. Elige GameCube Controller en los juegos que también lo admiten; en ese caso no hay ningún mando de Wii conectado.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Activa el altavoz del mando Wii emulado. Los juegos pueden usarlo para señales adicionales que al apagarlo desaparecen de la mezcla. Mantén activo salvo que ese audio cause problemas en el juego.</string>
         <string name="core_option_help_wii_motion" formatted="false">Al agitar el dispositivo se agitan el mando de Wii y el Nunchuk. «Agitar e inclinar» además gira el mando junto con el dispositivo; se toma como recta la posición que tenía al iniciar o reanudar el juego. En un mando, R2 agita y, sin extensión, el stick izquierdo inclina el mando de Wii.</string>
         <string name="core_option_help_n64_pak" formatted="false">El Controller Pak guarda el progreso de los juegos sin memoria en el cartucho. El Rumble Pak hace vibrar el mando o el teléfono, pero esos juegos no podrán guardar. Como en la consola, solo cabe uno, y el cambio se aplica al reiniciar.</string>
@@ -2775,9 +2775,7 @@
     <string name="settings_core_choice_layout_single">Solo una pantalla</string>
     <string name="settings_core_choice_layout_large">Pantalla grande y pantalla pequeña</string>
     <string name="settings_core_choice_layout_side_by_side">Lado a lado</string>
-    <string name="settings_core_choice_layout_side_by_side_full">Lado a lado (completo)</string>
-    <string name="settings_core_choice_layout_hybrid">Híbrido (personalizado)</string>
-    <string name="settings_core_choice_layout_hybrid_large">Híbrido (personalizado, grande)</string>
+    <string name="settings_core_choice_layout_hybrid">Híbrido</string>
     <string name="settings_core_choice_stretch">Estirar</string>
     <string name="settings_core_choice_aspect_auto">Automático 4:3/3:2</string>
     <string name="settings_core_choice_emulated">Emulado</string>

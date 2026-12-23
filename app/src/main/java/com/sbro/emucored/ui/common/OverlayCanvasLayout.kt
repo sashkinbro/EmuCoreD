@@ -101,6 +101,8 @@ fun buildOverlayCanvasLayout(
     previewMode: Boolean = false,
     stickToggleTarget: Int = AppPreferences.DEFAULT_STICK_TOGGLE_TARGET,
     dsMode: Boolean = false,
+    /** The controls lie over a landscape picture with the game's touchscreen in its middle. */
+    touchscreenInMiddle: Boolean = false,
     consolePolicy: ConsoleOverlayPolicy = ConsoleOverlayPolicy.forPlatform(com.sbro.emucored.core.platform.ConsolePlatform.N3DS)
 ): OverlayCanvasLayout {
     fun pxToDp(value: Float): Dp = with(density) { value.toDp() }
@@ -505,6 +507,9 @@ fun buildOverlayCanvasLayout(
         }
     }
 
+    // Two screens one above the other, as high as the canvas: a touchscreen of 4:3 takes the lower half.
+    val touchscreenLeft = (canvasWidth - canvasHeight * (2f / 3f)) / 2f
+
     val fallbackCoreWidths = listOf(selectWidth, homeSize, touchSize, startWidth)
 
     fun fallbackCenterX(id: String): Dp {
@@ -525,7 +530,20 @@ fun buildOverlayCanvasLayout(
         shape: Shape
     ): OverlayCanvasButtonSpec {
         val layout = layoutFor(id)
-        val baseX = coreCenterBaseX(id) ?: fallbackCenterX(id)
+        val baseX = when {
+            // A finger in the middle of the screen is for the game.
+            touchscreenInMiddle && dsMode && id == "select" ->
+                minOf(edgePadStart + dpadClusterExtent, touchscreenLeft - width) + centerAdjustment.first
+            touchscreenInMiddle && dsMode && id == "start" ->
+                maxOf(canvasWidth - edgePadEnd - actionClusterExtent - width, canvasWidth - touchscreenLeft) + centerAdjustment.first
+            touchscreenInMiddle && !dsMode -> centerAdjustment.first + when (id) {
+                "select" -> touchscreenLeft - width - if (homeLayout.visible) homeSize + centerInlineGap else 0.dp
+                "home" -> touchscreenLeft - width
+                "touch" -> canvasWidth - touchscreenLeft
+                else -> canvasWidth - touchscreenLeft + if (touchLayout.visible) touchSize + centerInlineGap else 0.dp
+            }
+            else -> coreCenterBaseX(id) ?: fallbackCenterX(id)
+        }
         val baseY = centerBaseY + centerNudgeY(id)
         return OverlayCanvasButtonSpec(
             id = id,

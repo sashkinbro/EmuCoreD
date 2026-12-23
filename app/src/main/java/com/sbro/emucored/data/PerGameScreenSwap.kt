@@ -1,10 +1,13 @@
 package com.sbro.emucored.data
 
-fun PerGameSettings.resolveScreenSwap(fallback: Boolean): Boolean =
-    swapScreens ?: coreOptions["swap_screen"]?.toBooleanStrictOrNull() ?: fallback
+fun PerGameSettings.resolveScreenSwap(ds: Boolean, fallback: Boolean): Boolean =
+    if (ds) dsSwapScreens ?: fallback
+    else swapScreens ?: coreOptions["swap_screen"]?.toBooleanStrictOrNull() ?: fallback
 
-fun PerGameSettings.withScreenSwap(swapped: Boolean): PerGameSettings = copy(
-    swapScreens = swapped,
-    coreOptions = coreOptions - "swap_screen",
-    providedKeys = providedKeys?.plus("swapScreens")
-)
+fun PerGameSettings.withScreenSwap(ds: Boolean, swapped: Boolean): PerGameSettings =
+    if (ds) copy(dsSwapScreens = swapped, providedKeys = providedKeys?.plus("dsSwapScreens"))
+    else copy(
+        swapScreens = swapped,
+        coreOptions = coreOptions - "swap_screen",
+        providedKeys = providedKeys?.plus("swapScreens")
+    )

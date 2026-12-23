@@ -710,8 +710,8 @@ void DsEmulator::PresentFrame() {
     switch (screen_layout_.load()) {
     case 0: {
         composite_.resize(kScreenPixels * 2);
-        std::memcpy(composite_.data(), second, kScreenPixels * sizeof(uint32_t));
-        std::memcpy(composite_.data() + kScreenPixels, first,
+        std::memcpy(composite_.data(), first, kScreenPixels * sizeof(uint32_t));
+        std::memcpy(composite_.data() + kScreenPixels, second,
                     kScreenPixels * sizeof(uint32_t));
         presenter_->Present(composite_.data(), kWidth, kHeight * 2, DsPixelFormat::Bgra8);
         break;
@@ -919,8 +919,8 @@ void DsEmulator::PresentVulkanFrame() {
                             (unsigned long long)frame->frameId, scale,
                             vulkan_readback_.empty() ? 0u : vulkan_readback_[0]));
     }
-    if (!swap_screens_.load()) {
-        // The composed atlas is top-first; match the main presenter's bottom-first default.
+    if (swap_screens_.load()) {
+        // The composed atlas is top-first, like the main presenter without the swap.
         // Preserve the native atlas's two scaled gap rows between the screens.
         const size_t screen_pixels = static_cast<size_t>(frame_width) * 192u * scale;
         const size_t second_screen = static_cast<size_t>(frame_width) * 194u * scale;
@@ -1082,8 +1082,8 @@ void DsEmulator::ConfigureVulkanSurfaceWithPresentLock() {
         fitRect(256.0f / 386.0f, x, y, w, h);
         const int top_height = h / 2;
         const int bottom_height = h - top_height;
-        config.bottomScreen = {true, x, y, w, top_height};
-        config.topScreen = {true, x, y + top_height, w, bottom_height};
+        config.topScreen = {true, x, y, w, top_height};
+        config.bottomScreen = {true, x, y + top_height, w, bottom_height};
         if (swap) std::swap(config.topScreen, config.bottomScreen);
     }
     config.filtering = MelonDSAndroid::VulkanFilterMode::Linear;

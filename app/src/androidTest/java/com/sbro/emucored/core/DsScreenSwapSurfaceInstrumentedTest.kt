@@ -106,7 +106,7 @@ class DsScreenSwapSurfaceInstrumentedTest {
                     fun red(color: Int) = Color.red(color) > 200 && Color.green(color) < 40 && Color.blue(color) < 40
                     fun cyan(color: Int) = Color.red(color) < 40 && Color.green(color) > 200 && Color.blue(color) > 200
                     last = "upper=%08X lower=%08X".format(upper, lower)
-                    if (if (swapped) red(upper) && cyan(lower) else cyan(upper) && red(lower)) return
+                    if (if (swapped) cyan(upper) && red(lower) else red(upper) && cyan(lower)) return
                 } else last = "PixelCopy result=$result"
             } finally {
                 bitmap.recycle()
