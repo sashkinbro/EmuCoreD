@@ -77,6 +77,11 @@ void video(const void* data, unsigned width, unsigned height, size_t pitch) {
     active->output.present(active->rgba.data(), static_cast<int>(width), static_cast<int>(height), true);
 }
 size_t audio(const int16_t* samples, size_t frames) { if(active && !active->rewind.active()) active->output.audioWrite(samples,frames); return frames; }
+// Asking for the size makes a whole state each time, and it is the same for the whole game.
+size_t stateSize(Session& session) {
+    if(!session.stateSize) session.stateSize=retro_serialize_size();
+    return session.stateSize;
+}
 void poll() {}
 int16_t input(unsigned player, unsigned device, unsigned, unsigned button) {
     return active && player<4 && device==RETRO_DEVICE_JOYPAD && button<16 && (active->buttons[player]&(1u<<button)) ? 1 : 0;
@@ -153,9 +158,7 @@ JNI(jboolean) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeFrame(JN
     }
     retro_run();
     active->rewind.capture([] {
-        // Asking for the size makes a whole state each time, and it is the same for the whole game.
-        if(!active->stateSize) active->stateSize=retro_serialize_size();
-        std::vector<uint8_t> state(active->stateSize);
+        std::vector<uint8_t> state(stateSize(*active));
         if(state.empty() || !retro_serialize(state.data(),state.size())) state.clear();
         return state;
     });
@@ -181,11 +184,11 @@ JNI(void) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeButton(JNIEn
 JNI(jboolean) Java_com_sbro_emucored_core_snes_BsnesSessionEngine_nativeStateFile(JNIEnv* env,jobject,jlong handle,jstring path,jboolean save) {
     auto* s=reinterpret_cast<Session*>(handle); if(!s || s!=active) return false;
     const auto file=utf(env,path);
-    if(save) { const auto size=retro_serialize_size(); if(size==0 || size>64*1024*1024) return false;
+    if(save) { const auto size=stateSize(*s); if(size==0 || size>64*1024*1024) return false;
         std::vector<uint8_t> bytes(size); return retro_serialize(bytes.data(),bytes.size()) && saveEnvelope(file,s->romHash,bytes); }
     auto bytes=loadEnvelope(file,s->romHash);
     if(bytes.empty()) return false;
-    const auto size=retro_serialize_size();
+    const auto size=stateSize(*s);
     std::vector<uint8_t> previous;
     if(size>0 && size<=64*1024*1024) {
         previous.resize(size);
