@@ -62,7 +62,6 @@ import com.sbro.emucored.core.GameLaunchShortcut
 import com.sbro.emucored.core.SetupValidator
 import com.sbro.emucored.core.StorageAccess
 import com.sbro.emucored.data.AppPreferences
-import com.sbro.emucored.data.PerGameSettingsRepository
 import com.sbro.emucored.data.SaveStateRepository
 import com.sbro.emucored.ui.catalog.CatalogSearchScreen
 import com.sbro.emucored.ui.achievements.AchievementsScreen
@@ -108,6 +107,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -1369,6 +1369,24 @@ fun AppNavigation(
             // even before onboarding has been finished.
             if (startupDestination != StartupDestination.HOME && launchRequest.gamePath.isNullOrBlank()) {
                 return@LaunchedEffect
+            }
+            val runningRoute = navController.currentBackStackEntry
+                ?.takeIf { it.destination.hasRoute<EmulationRoute>() }
+                ?.toRoute<EmulationRoute>()
+            if (runningRoute != null && runningRoute.gamePath == launchRequest.gamePath) {
+                // The same game is already running: just return to it.
+                GameLaunchShortcut.clearLaunchRequest(activity?.intent)
+                return@LaunchedEffect
+            }
+            if (runningRoute != null) {
+                // Leave the other game first and wait until its screen is gone, so that its old
+                // surface is not destroyed after the new one was created.
+                navController.popBackStack()
+                withTimeoutOrNull(3_000L) {
+                    navController.visibleEntries.first { entries ->
+                        entries.none { it.destination.hasRoute<EmulationRoute>() }
+                    }
+                }
             }
             navController.navigate(
                 EmulationRoute(
