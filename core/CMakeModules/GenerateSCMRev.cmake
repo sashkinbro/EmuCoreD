@@ -48,9 +48,4 @@ foreach (F IN LISTS HASH_FILES)
     set(COMBINED "${COMBINED}${TMP}")
 endforeach()
 string(MD5 SHADER_CACHE_VERSION "${COMBINED}")
-# These sources write the driver's cache more often, but what the caches hold is the same as before.
-# Players keep the shaders they already have. Any other edit changes the version as usual.
-if (SHADER_CACHE_VERSION STREQUAL "61ab91cc023108bb488fd58e9a4be7a4")
-    set(SHADER_CACHE_VERSION "8cda7aae85f681cb8cd93147b55c1aae")
-endif()
 configure_file("${CMAKE_SOURCE_DIR}/src/common/scm_rev.cpp.in" "scm_rev.cpp" @ONLY)

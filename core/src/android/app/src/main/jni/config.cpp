@@ -157,6 +157,7 @@ void Config::ReadValues() {
     Settings::values.use_gles = android_config->GetBoolean("Renderer", "use_gles", true);
     Settings::values.shaders_accurate_mul =
         android_config->GetBoolean("Renderer", "shaders_accurate_mul", false);
+    ReadSetting("Renderer", Settings::values.shaders_fast_precision);
     ReadSetting("Renderer", Settings::values.graphics_api);
     ReadSetting("Renderer", Settings::values.async_presentation);
     ReadSetting("Renderer", Settings::values.async_shader_compilation);
