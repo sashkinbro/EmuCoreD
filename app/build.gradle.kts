@@ -62,8 +62,8 @@ android {
         applicationId = "com.sbro.emucored"
         minSdk = 26
         targetSdk = 37
-        versionCode = 43
-        versionName = "0.0.9"
+        versionCode = 44
+        versionName = "0.1.0"
 
         buildConfigField("String", "FEEDBACK_ENDPOINT", buildConfigString(feedbackEndpoint))
         buildConfigField("String", "FEEDBACK_API_KEY", buildConfigString(feedbackApiKey))
