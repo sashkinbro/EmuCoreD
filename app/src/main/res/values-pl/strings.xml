@@ -236,10 +236,7 @@
     <string name="settings_about_app_source_desc">Otwórz repozytorium GitHub EmuCoreD, aby uzyskać dostęp do kodów źródłowych aplikacji i projektu.</string>
     <string name="settings_about_app_source_link">Otwórz EmuCoreD na GitHubie</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source">Jądro emulacji</string>
-    <string name="settings_about_core_source_desc">Rdzenie: Azahar (Nintendo 3DS) i melonDS (Nintendo DS).</string>
     <string name="settings_about_core_source_link">Zobacz źródło jądra na GitHub</string>
-    <string name="settings_about_core_source_url">https://github.com/hrydgard/azahar</string>
     <string name="settings_about_support_project">Wesprzyj projekt</string>
     <string name="settings_about_support_project_desc">Wesprzyj ciągły rozwój i przyszłe aktualizacje dla EmuCoreD.</string>
     <string name="settings_about_support_project_link">Wesprzyj projekt</string>
@@ -423,7 +420,6 @@
     <string name="emulation_cheat_packs_show">Pokaż paki kodów</string>
     <string name="emulation_cheat_packs_hide">Ukryj paki kodów</string>
     <string name="emulation_cheats_group_enable">Włącz wszystko w grupie</string>
-    <string name="settings_disabled_short">Wył.</string>
     <string name="settings_more_options">Więcej opcji</string>
     <string name="settings_reset_all_title">Zresetuj wszystkie ustawienia</string>
     <string name="settings_reset_all_action">Zresetuj wszystkie ustawienia</string>
@@ -473,7 +469,6 @@
     <string name="onboarding_page_2_subtitle">Graj w ulubione gry Nintendo z zaawansowanymi opcjami graficznymi, konfigurowalnym sterowaniem i optymalizacją wydajności.</string>
     <string name="onboarding_page_3_title">Buduj okładki i Twoją Bibliotekę Gier (Biblioteka)</string>
     <string name="onboarding_page_3_subtitle">Zbuduj własną bibliotekę gier z pięknymi okładkami, szczegółowymi informacjami i szybkim dostępem do ulubionych.</string>
-    <string name="onboarding_page_4_title">Gotowy?</string>
     <string name="onboarding_page_4_subtitle">Wybierz foldery z grami oraz miejsce przechowywania danych emulatora, aby rozpocząć.</string>
     <string name="onboarding_profile_title">Wybierz początkowy profil emulacji wydajności z optymalnym dla układu Android ujęciem na klatki.</string>
     <string name="onboarding_profile_subtitle">Profil \"Bezpieczny\" zapewnia solidną wspieraną w większości na rynkowych wyższych sprzętach dobrą bezbłędną współpracę w emulacji układu gier od Sony / PSP. W przypadku sprzętów z dolnej półki wykorzystaj domyślne przydzielenie hacków i odepnij parę blokad dla wyższej ilości FPS.</string>
@@ -872,7 +867,6 @@
     <string name="settings_touchscreen_right_stick_sensitivity">Czułość prawej gałki na ekranie dotykowym</string>
     <string name="settings_help_touchscreen_right_stick_sensitivity">Reguluje intensywność działania przesunięcia palcem na wirtualną prawą gałkę. Opcja ta nie wpływa na czułość widocznej gałki.</string>
     <string name="shell_cheat_manager">Menedżer kodów</string>
-    <string name="content_select_game">Wybierz grę ze swojej biblioteki</string>
     <string name="content_library_empty">Nie znaleziono kompatybilnych gier w bibliotece.</string>
     <string name="content_serial_unknown">Nieznany numer seryjny</string>
     <string name="content_catalog_loading">Ładowanie katalogu online…</string>
@@ -928,7 +922,6 @@
     <string name="cheat_manager_category_stats">Punkty doświadczeń i rekordy</string>
     <string name="cheat_manager_category_hotkeys">Makra przypisywane pod sterownik</string>
     <string name="cheat_manager_category_other">Opcje pozostałe</string>
-    <string name="content_select_game_named">Wybrana gra: %1$s</string>
     <string name="settings_theme_manager">Menedżer motywów</string>
     <string name="settings_theme_manager_desc">Buduj i sprawdzaj w pełni niestandardowe motywy interfejsu</string>
 
@@ -1137,25 +1130,17 @@
     <string name="hub_tab_videos">Wideo</string>
     <string name="hub_tab_history">Historia</string>
     <string name="hub_tab_manuals">Instrukcje</string>
-    <string name="hub_tab_themes">Motywy</string>
-    <string name="hub_empty_themes">Nie ma jeszcze motywów do pobrania.</string>
     <string name="hub_theme_filter_all">Wszystkie</string>
     <string name="hub_theme_filter_free">Darmowe</string>
     <string name="hub_theme_filter_pro">Pro</string>
-    <string name="hub_theme_filter_dark">Ciemne</string>
-    <string name="hub_theme_filter_light">Jasne</string>
     <string name="hub_theme_installed">Zainstalowano</string>
     <string name="hub_theme_applied">Zastosowano</string>
     <string name="hub_theme_update_available">Dostępna aktualizacja</string>
     <string name="hub_theme_requires_newer_app">Wymaga nowszej wersji aplikacji</string>
     <string name="hub_theme_action_install">Zainstaluj</string>
-    <string name="hub_theme_action_install_apply">Zainstaluj i zastosuj</string>
     <string name="hub_theme_action_update">Aktualizuj</string>
     <string name="hub_theme_action_apply">Zastosuj</string>
     <string name="hub_theme_action_remove">Usuń</string>
-    <string name="hub_theme_install_failed">Nie udało się zainstalować motywu</string>
-    <string name="hub_theme_installed_message">Motyw zainstalowany</string>
-    <string name="hub_theme_requires_pro">Ten motyw wymaga Pro</string>
     <string name="hub_related_materials">Powiązane materiały</string>
     <string name="hub_tab_favorites">Zapisane</string>
     <string name="hub_mode_discover">Odkrywaj</string>
@@ -1187,7 +1172,6 @@
     <string name="hub_image_save_failed">Nie udało się zapisać obrazu.</string>
     <string name="hub_source_count">%1$d źródeł</string>
     <string name="hub_image_counter">%1$d z %2$d</string>
-    <string name="hub_sort_and_filter">Sortowanie i filtry</string>
     <string name="hub_sort_by">Sortuj według</string>
     <string name="hub_filter_by">Filtruj według</string>
     <string name="hub_featured_only">Tylko polecane</string>
@@ -1357,12 +1341,7 @@
     <string name="achievements_locked_header">Zablokowane</string>
     <string name="achievements_unavailable">Ta wersja nie obsługuje RetroAchievements.</string>
     <string name="shell_achievements">Osiągnięcia</string>
-    <string name="formats_psp_supported_title">Obsługiwane formaty DS/3DS</string>
-    <string name="formats_psp_supported_body">Rdzeń melonDS otwiera pliki DS .nds i .srl. Azahar otwiera odszyfrowane pliki .3ds, .cci, .cxi, .app, .cia oraz pliki homebrew .3dsx.</string>
-    <string name="formats_psp_recommended_title">Obrazy kartridży</string>
-    <string name="formats_psp_recommended_body">Używaj odszyfrowanych zrzutów .3ds lub .cci własnych kartridży. Skompresowane .zcci i .zcxi nie są obsługiwane.</string>
     <string name="formats_psp_homebrew_title">Homebrew i pliki wykonywalne</string>
-<string name="formats_psp_homebrew_body">Można też otwierać homebrew .3dsx oraz pliki wykonywalne ELF i AXF.</string>
     <string name="settings_network_tab">Sieć</string>
     <string name="emulation_fast_forward">Przewijanie do przodu (przytrzymaj)</string>
     <string name="emulation_transport_fast_forward">Przewijanie do przodu</string>

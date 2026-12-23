@@ -259,10 +259,7 @@
     <string name="settings_about_app_source_desc">Open the EmuCoreD GitHub repository for the app and project source.</string>
     <string name="settings_about_app_source_link">Open EmuCoreD on GitHub</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source">Emulation Core</string>
-    <string name="settings_about_core_source_desc">Cores: Azahar (Nintendo 3DS) and melonDS (Nintendo DS).</string>
     <string name="settings_about_core_source_link">View core source on GitHub</string>
-    <string name="settings_about_core_source_url">https://github.com/azahar-emu/azahar</string>
     <string name="settings_about_support_project">Support The Project</string>
     <string name="settings_about_support_project_desc">Support ongoing development and future updates for EmuCoreD.</string>
     <string name="settings_about_support_project_link">Support the project</string>
@@ -453,7 +450,6 @@
     <string name="emulation_cheat_packs_show">Show cheat packs</string>
     <string name="emulation_cheat_packs_hide">Hide cheat packs</string>
     <string name="emulation_cheats_group_enable">Enable all in group</string>
-    <string name="settings_disabled_short">Disabled</string>
     <string name="settings_more_options">More options</string>
     <string name="settings_reset_all_title">Reset all settings</string>
     <string name="settings_reset_all_action">Reset all settings</string>
@@ -503,7 +499,6 @@
     <string name="onboarding_page_2_subtitle">Experience your favourite Nintendo games with advanced graphics options, customizable controls, and performance optimizations.</string>
     <string name="onboarding_page_3_title">Your Games Library</string>
     <string name="onboarding_page_3_subtitle">Build your personal game library with beautiful covers, detailed information, and quick access to your favorites.</string>
-    <string name="onboarding_page_4_title">Ready to Play</string>
     <string name="onboarding_page_4_subtitle">Choose one or more game folders and where emulator data is stored to get started.</string>
     <string name="onboarding_profile_title">Choose your startup profile</string>
     <string name="onboarding_profile_subtitle">Safe is recommended for most devices and games. Fast can improve speed on weaker phones, but it may reduce compatibility and stability.</string>
@@ -567,12 +562,7 @@
     <string name="catalog_empty_title">No matches found</string>
     <string name="catalog_empty_body">Try a different game name or a shorter search phrase.</string>
     <string name="formats_title">Supported Formats</string>
-    <string name="formats_psp_supported_title">Supported DS/3DS formats</string>
-    <string name="formats_psp_supported_body">The melonDS core opens DS .nds and .srl files. Azahar opens decrypted .3ds, .cci, .cxi, .app, .cia and homebrew .3dsx files.</string>
-    <string name="formats_psp_recommended_title">Game card images</string>
-    <string name="formats_psp_recommended_body">Use decrypted .3ds or .cci dumps of your own game cards. Compressed .zcci and .zcxi archives are not accepted by the core.</string>
     <string name="formats_psp_homebrew_title">Homebrew and executables</string>
-<string name="formats_psp_homebrew_body">Homebrew .3dsx packages and ELF or AXF executables can also be opened.</string>
 
     <!-- Controls Layout Editor -->
     <string name="settings_edit_controls">Edit Touch Layout</string>
@@ -995,7 +985,6 @@
     <string name="settings_touchscreen_right_stick_sensitivity">Touchscreen right-stick sensitivity</string>
     <string name="settings_help_touchscreen_right_stick_sensitivity">Adjusts how strongly drag distance on the screen drives the virtual right stick. This does not change the sensitivity of the visible right stick.</string>
     <string name="shell_cheat_manager">Cheat manager</string>
-    <string name="content_select_game">Select a game from your library</string>
     <string name="content_library_empty">No compatible games were found in the library.</string>
     <string name="content_serial_unknown">Serial unknown</string>
     <string name="content_catalog_loading">Loading online catalog…</string>
@@ -1051,7 +1040,6 @@
     <string name="cheat_manager_category_stats">Stats &amp; records</string>
     <string name="cheat_manager_category_hotkeys">Button combinations</string>
     <string name="cheat_manager_category_other">Other</string>
-    <string name="content_select_game_named">Selected game: %1$s</string>
     <string name="game_picker_search_hint">Search games…</string>
     <string name="game_picker_no_results">No games match your search</string>
     <string name="game_picker_tap_to_select">Tap to select a game</string>
@@ -1269,25 +1257,17 @@
     <string name="hub_tab_videos">Videos</string>
     <string name="hub_tab_history">History</string>
     <string name="hub_tab_manuals">Manuals</string>
-    <string name="hub_tab_themes">Themes</string>
-    <string name="hub_empty_themes">No downloadable themes are available yet.</string>
     <string name="hub_theme_filter_all">All</string>
     <string name="hub_theme_filter_free">Free</string>
     <string name="hub_theme_filter_pro">Pro</string>
-    <string name="hub_theme_filter_dark">Dark</string>
-    <string name="hub_theme_filter_light">Light</string>
     <string name="hub_theme_installed">Installed</string>
     <string name="hub_theme_applied">Applied</string>
     <string name="hub_theme_update_available">Update available</string>
     <string name="hub_theme_requires_newer_app">Requires a newer app version</string>
     <string name="hub_theme_action_install">Install</string>
-    <string name="hub_theme_action_install_apply">Install and apply</string>
     <string name="hub_theme_action_update">Update</string>
     <string name="hub_theme_action_apply">Apply</string>
     <string name="hub_theme_action_remove">Remove</string>
-    <string name="hub_theme_install_failed">Theme installation failed</string>
-    <string name="hub_theme_installed_message">Theme installed</string>
-    <string name="hub_theme_requires_pro">This theme requires Pro</string>
     <string name="hub_related_materials">Related materials</string>
     <string name="hub_tab_favorites">Saved</string>
     <string name="hub_mode_discover">Discover</string>
@@ -1319,7 +1299,6 @@
     <string name="hub_image_save_failed">The image could not be saved.</string>
     <string name="hub_source_count">%1$d sources</string>
     <string name="hub_image_counter">%1$d of %2$d</string>
-    <string name="hub_sort_and_filter">Sort &amp; filter</string>
     <string name="hub_sort_by">Sort by</string>
     <string name="hub_filter_by">Filter by</string>
     <string name="hub_featured_only">Featured only</string>

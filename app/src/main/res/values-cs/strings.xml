@@ -239,10 +239,7 @@
     <string name="settings_about_app_source_desc">Otevřít repozitář EmuCoreD na GitHubu pro zdrojové kódy aplikace a projektu.</string>
     <string name="settings_about_app_source_link">Otevřít EmuCoreD na GitHubu</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source">Emulační jádro</string>
-    <string name="settings_about_core_source_desc">Jádra: Azahar (Nintendo 3DS) a melonDS (Nintendo DS).</string>
     <string name="settings_about_core_source_link">Zobrazit zdroj jádra na GitHub</string>
-    <string name="settings_about_core_source_url">https://github.com/hrydgard/azahar</string>
     <string name="settings_about_support_project">Podpořit projekt</string>
     <string name="settings_about_support_project_desc">Podpořte probíhající vývoj a budoucí aktualizace EmuCoreD.</string>
     <string name="settings_about_support_project_link">Podpořit projekt</string>
@@ -426,7 +423,6 @@
     <string name="emulation_cheat_packs_show">Zobrazit balíčky cheatů</string>
     <string name="emulation_cheat_packs_hide">Skrýt balíčky cheatů</string>
     <string name="emulation_cheats_group_enable">Zapnout vše ve skupině</string>
-    <string name="settings_disabled_short">Zakázáno</string>
     <string name="settings_more_options">Další možnosti</string>
     <string name="settings_reset_all_title">Obnovit všechna nastavení</string>
     <string name="settings_reset_all_action">Obnovit všechna nastavení</string>
@@ -476,7 +472,6 @@
     <string name="onboarding_page_2_subtitle">Hrajte oblíbené hry Nintendo s pokročilými grafickými možnostmi, nastavitelným ovládáním a optimalizací výkonu.</string>
     <string name="onboarding_page_3_title">Vaše Herní Knihovna</string>
     <string name="onboarding_page_3_subtitle">Vytvořte si knihovnu her s krásnými obaly, podrobnými informacemi a rychlým přístupem k oblíbeným.</string>
-    <string name="onboarding_page_4_title">Připraveno ke Hraní (Ready to Play)</string>
     <string name="onboarding_page_4_subtitle">Vyberte jednu či více herních složek a umístění dat emulátoru a můžete začít.</string>
     <string name="onboarding_profile_title">Vyberte si startovací profil</string>
     <string name="onboarding_profile_subtitle">Možnost "Bezpečný" (Safe) je doporučena pro většinu zařízení a her. "Rychlý" (Fast) může zvýšit rychlost na slabších telefonech, ale může snížit kompatibilitu a stabilitu.</string>
@@ -874,7 +869,6 @@
     <string name="settings_touchscreen_right_stick_sensitivity">Citlivost pravé páčky na dotykové obrazovce</string>
     <string name="settings_help_touchscreen_right_stick_sensitivity">Upravuje, jak silně vzdálenost tažení po obrazovce ovládá virtuální pravou páčku. Toto nemění citlivost viditelné pravé páčky.</string>
     <string name="shell_cheat_manager">Správce cheatů</string>
-    <string name="content_select_game">Vyberte hru z vaší knihovny</string>
     <string name="content_library_empty">V knihovně nebyly nalezeny žádné kompatibilní hry.</string>
     <string name="content_serial_unknown">Neznámé sériové číslo</string>
     <string name="content_catalog_loading">Načítání online katalogu…</string>
@@ -930,7 +924,6 @@
     <string name="cheat_manager_category_stats">Statistiky &amp; rekordy</string>
     <string name="cheat_manager_category_hotkeys">Kombinace tlačítek</string>
     <string name="cheat_manager_category_other">Ostatní</string>
-    <string name="content_select_game_named">Vybraná hra: %1$s</string>
     <string name="settings_theme_manager">Správce motivů</string>
     <string name="settings_theme_manager_desc">Vytvořte si a prohlédněte kompletní vlastní motiv rozhraní</string>
 
@@ -1137,25 +1130,17 @@
     <string name="hub_tab_videos">Videa</string>
     <string name="hub_tab_history">Historie</string>
     <string name="hub_tab_manuals">Manuály</string>
-    <string name="hub_tab_themes">Motivy</string>
-    <string name="hub_empty_themes">Zatím nejsou k dispozici žádné motivy ke stažení.</string>
     <string name="hub_theme_filter_all">Vše</string>
     <string name="hub_theme_filter_free">Zdarma</string>
     <string name="hub_theme_filter_pro">Pro</string>
-    <string name="hub_theme_filter_dark">Tmavé</string>
-    <string name="hub_theme_filter_light">Světlé</string>
     <string name="hub_theme_installed">Nainstalováno</string>
     <string name="hub_theme_applied">Použito</string>
     <string name="hub_theme_update_available">K dispozici je aktualizace</string>
     <string name="hub_theme_requires_newer_app">Vyžaduje novější verzi aplikace</string>
     <string name="hub_theme_action_install">Nainstalovat</string>
-    <string name="hub_theme_action_install_apply">Nainstalovat a použít</string>
     <string name="hub_theme_action_update">Aktualizovat</string>
     <string name="hub_theme_action_apply">Použít</string>
     <string name="hub_theme_action_remove">Odebrat</string>
-    <string name="hub_theme_install_failed">Instalace motivu selhala</string>
-    <string name="hub_theme_installed_message">Motiv byl nainstalován</string>
-    <string name="hub_theme_requires_pro">Tento motiv vyžaduje Pro</string>
     <string name="hub_related_materials">Související materiály</string>
     <string name="hub_tab_favorites">Uložené</string>
     <string name="hub_mode_discover">Objevovat</string>
@@ -1187,7 +1172,6 @@
     <string name="hub_image_save_failed">Obrázek se nepodařilo uložit.</string>
     <string name="hub_source_count">%1$d zdroje(ů)</string>
     <string name="hub_image_counter">%1$d z %2$d</string>
-    <string name="hub_sort_and_filter">Řazení a filtry</string>
     <string name="hub_sort_by">Seřadit podle</string>
     <string name="hub_filter_by">Filtrovat podle</string>
     <string name="hub_featured_only">Pouze doporučené</string>
@@ -1357,12 +1341,7 @@
     <string name="achievements_locked_header">Zamčeno</string>
     <string name="achievements_unavailable">Tato verze RetroAchievements nepodporuje.</string>
     <string name="shell_achievements">Úspěchy</string>
-    <string name="formats_psp_supported_title">Podporované formáty DS/3DS</string>
-    <string name="formats_psp_supported_body">Jádro melonDS otevírá soubory DS .nds a .srl. Azahar otevírá dešifrované soubory .3ds, .cci, .cxi, .app, .cia a homebrew soubory .3dsx.</string>
-    <string name="formats_psp_recommended_title">Obrazy herních kazet</string>
-    <string name="formats_psp_recommended_body">Používejte dešifrované dumpy .3ds nebo .cci vlastních kazet. Komprimované .zcci a .zcxi jádro nepřijímá.</string>
     <string name="formats_psp_homebrew_title">Homebrew a spustitelné soubory</string>
-<string name="formats_psp_homebrew_body">Lze otevřít i homebrew .3dsx a spustitelné soubory ELF a AXF.</string>
     <string name="settings_network_tab">Síť</string>
     <string name="emulation_fast_forward">Rychlý posun vpřed (podržet)</string>
     <string name="emulation_transport_fast_forward">Posun vpřed</string>
