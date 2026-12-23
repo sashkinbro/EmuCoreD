@@ -2929,8 +2929,11 @@
     <string name="wiiu_keys_card">Nur für Disc-Abbilder im Format WUD und WUX: Wähle eine keys.txt mit den Schlüsseln deiner Discs. Das geht auch später in den Wii-U-Einstellungen.</string>
     <string name="wiiu_optional">Optional</string>
     <string name="wiiu_otp_title">Konsolendatei otp.bin</string>
-    <string name="wiiu_otp_desc">Nur für Spiele im Installationsformat (title.tmd). Wähle die otp.bin deiner eigenen Konsole. Disc-Abbilder und WUA-Dateien brauchen sie nicht.</string>
+    <string name="wiiu_otp_desc">Enthält den gemeinsamen Schlüssel deiner eigenen Konsole. Disc-Abbilder und Spiele im Installationsformat (title.tmd) brauchen ihn, falls er nicht schon in deiner keys.txt steht. WUA-Dateien funktionieren ohne ihn.</string>
     <string name="wiiu_otp_added">Hinzugefügt</string>
-    <string name="wiiu_otp_invalid">Das ist keine otp.bin: Die Datei muss genau 1024 Byte groß sein</string>
+    <string name="wiiu_otp_invalid">Das ist keine otp.bin einer Wii U: Die Datei muss genau 1024 Byte groß sein und den gemeinsamen Schlüssel enthalten</string>
     <string name="wiiu_files_remove">Schlüssel und otp.bin entfernen</string>
+    <string name="wiiu_driver_fallback">Der gewählte GPU-Treiber wurde nicht geladen, das Spiel nutzt den Systemtreiber</string>
+    <string name="wiiu_common_key_missing">Hinzugefügte Schlüssel: %1$d. Der gemeinsame Schlüssel der Konsole fehlt</string>
+    <string name="wiiu_error_common_key">Dieses Spiel ist zusätzlich mit dem gemeinsamen Schlüssel der Konsole verschlüsselt, und dieser fehlt. Füge in den Wii-U-Einstellungen die otp.bin deiner eigenen Konsole oder eine keys.txt mit dem gemeinsamen Schlüssel hinzu. Eine WUA-Datei funktioniert ohne ihn.</string>
 </resources>

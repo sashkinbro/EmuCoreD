@@ -39,15 +39,13 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
     override val isRunning: Boolean get() = session?.isRunning == true
     override val isPaused: Boolean get() = session?.isPaused == true
     /** Why the last game ended if it was not asked to, for example [WiiUErrors.PROCESS_DIED]. */
-    val failure: String? get() = session?.failure ?: lastFailure
+    override val failure: String? get() = session?.failure ?: lastFailure
     /** The core's own words on it, in English. */
     val failureDetail: String? get() = session?.lastCoreMessage ?: lastDetail
     @Volatile private var lastFailure: String? = null
     @Volatile private var lastDetail: String? = null
-    /** Told on a worker thread when the resolution option found its pack (its name and preset), or null when there is none. */
-    @Volatile var onGraphicPack: ((String?) -> Unit)? = null
-    /** Told on a worker thread when the chosen driver did not load and the device's own is used. */
-    @Volatile var onDriverFallback: (() -> Unit)? = null
+    @Volatile private var notice: ((String) -> Unit)? = null
+    override fun setNoticeListener(listener: ((String) -> Unit)?) { notice = listener }
 
     private val keyboardWorker = Executors.newSingleThreadExecutor { Thread(it, "WiiU-Keyboard").apply { isDaemon = true } }
     private val listener = object : WiiUSession.Listener {
@@ -63,8 +61,11 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
             }
         }
         override fun onKeyboardClosed() = SoftwareKeyboard.cancelPending()
-        override fun onGraphicPack(description: String?) { this@WiiUSessionEngine.onGraphicPack?.invoke(description) }
-        override fun onDriverFallback() { this@WiiUSessionEngine.onDriverFallback?.invoke() }
+        override fun onGraphicPack(description: String?) {
+            // Null: the resolution option found no pack for this game.
+            if (description == null) notice?.invoke("wiiu_no_pack")
+        }
+        override fun onDriverFallback() { notice?.invoke("wiiu_driver_fallback"); Unit }
         override fun onEnded(failure: String?) = quiet()
     }
     private fun quiet() {
@@ -146,7 +147,7 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
         Unit
     }
     /** A second surface, beside the first or on another display, shows the other screen. It may come and go during play. */
-    fun attachGamePadSurface(surface: Surface?, width: Int, height: Int) = synchronized(surfaces) {
+    override fun attachSecondarySurface(surface: Surface?, width: Int, height: Int) = synchronized(surfaces) {
         gamePad = Attached(surface, width.coerceAtLeast(0), height.coerceAtLeast(0))
         session?.attachGamePad(surface, gamePad.width, gamePad.height)
         Unit
@@ -155,7 +156,7 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
     /** A touch on the main surface; lands on the GamePad where it would be if its picture were shown there. */
     override fun setTouch(x: Int, y: Int, pressed: Boolean): Boolean = touch(tv, x.toFloat(), y.toFloat(), pressed)
     /** A touch on the GamePad surface, in its pixels. */
-    fun setGamePadTouch(x: Float, y: Float, pressed: Boolean): Boolean = touch(gamePad, x, y, pressed)
+    override fun setSecondaryTouch(x: Float, y: Float, pressed: Boolean): Boolean = touch(gamePad, x, y, pressed)
     private fun touch(on: Attached, x: Float, y: Float, pressed: Boolean): Boolean {
         val target = session?.takeIf(WiiUSession::isRunning) ?: return false
         if (!pressed) { target.sendTouch(0f, 0f, false); return true }
@@ -217,7 +218,6 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
 
     companion object {
         private const val PLAYERS = 4
-        /** The app has no names for stick clicks yet: they answer to ONE and TWO, the microphone button to C. */
         internal fun wiiUButton(button: EngineButton): Int = when (button) {
             EngineButton.A -> WiiUPad.A; EngineButton.B -> WiiUPad.B; EngineButton.X -> WiiUPad.X; EngineButton.Y -> WiiUPad.Y
             EngineButton.START, EngineButton.PLUS -> WiiUPad.PLUS; EngineButton.SELECT, EngineButton.MINUS -> WiiUPad.MINUS
@@ -225,8 +225,9 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
             EngineButton.L2 -> WiiUPad.ZL; EngineButton.R2, EngineButton.Z -> WiiUPad.ZR
             EngineButton.UP -> WiiUPad.UP; EngineButton.DOWN -> WiiUPad.DOWN
             EngineButton.LEFT -> WiiUPad.LEFT; EngineButton.RIGHT -> WiiUPad.RIGHT
-            EngineButton.HOME -> WiiUPad.HOME; EngineButton.C -> WiiUPad.MIC
-            EngineButton.ONE -> WiiUPad.STICK_L; EngineButton.TWO -> WiiUPad.STICK_R
+            EngineButton.HOME -> WiiUPad.HOME; EngineButton.MIC -> WiiUPad.MIC
+            EngineButton.L3 -> WiiUPad.STICK_L; EngineButton.R3 -> WiiUPad.STICK_R
+            EngineButton.C, EngineButton.ONE, EngineButton.TWO -> 0
         }
     }
 }

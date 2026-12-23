@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include <string>
+
+namespace oracle
+{
+	struct Settings
+	{
+		std::string suite = "all";
+		std::string filter;       // one instruction, program kind or speed test
+		uint32 count = 0;         // cases, 0 for the suite's own number
+		uint64 seed = 1;
+		uint32 examples = 2;      // differences printed in full
+		bool anyDouble = false;
+		bool startWithOverflow = false;
+		bool exactNan = false;    // tell NaNs with different contents apart
+	};
+	int RunCpu(const Settings& settings);
+} // namespace oracle

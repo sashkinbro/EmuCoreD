@@ -13,7 +13,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,16 +32,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Lets the user choose a keys.txt; [onAdded] gets the number of keys there are now. Returns what opens the chooser. */
+/** Lets the user choose a keys.txt; [onAdded] runs once its keys are there. Returns what opens the chooser. */
 @Composable
-internal fun rememberWiiUKeysPicker(onAdded: (Int) -> Unit): () -> Unit {
+internal fun rememberWiiUKeysPicker(onAdded: () -> Unit): () -> Unit {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val added by rememberUpdatedState(onAdded)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch {
             val count = withContext(Dispatchers.IO) { runCatching { WiiUUserFiles(context).importKeys(uri) }.getOrNull() }
-            if (count == null) Toast.makeText(context, R.string.wiiu_keys_invalid, Toast.LENGTH_LONG).show() else added(count)
+            if (count == null) Toast.makeText(context, R.string.wiiu_keys_invalid, Toast.LENGTH_LONG).show() else added()
         }
     }
     // Some file managers call a .txt something else, so every file can be chosen; its content decides.
@@ -49,11 +49,23 @@ internal fun rememberWiiUKeysPicker(onAdded: (Int) -> Unit): () -> Unit {
 }
 
 @Composable
-internal fun rememberWiiUKeyCount(): MutableIntState {
+internal fun rememberWiiUKeyStatus(): WiiUKeyStatusState {
     val context = LocalContext.current.applicationContext
-    val count = remember { mutableIntStateOf(0) }
-    LaunchedEffect(context) { count.intValue = withContext(Dispatchers.IO) { WiiUUserFiles(context).keyCount() } }
-    return count
+    val status = remember { mutableStateOf(WiiUUserFiles.KeyStatus(0, hasOtp = false, commonKey = false)) }
+    val changes = remember { mutableIntStateOf(0) }
+    LaunchedEffect(context, changes.intValue) { status.value = withContext(Dispatchers.IO) { WiiUUserFiles(context).keyStatus() } }
+    return remember { WiiUKeyStatusState(status) { changes.intValue++ } }
+}
+
+internal class WiiUKeyStatusState(private val status: MutableState<WiiUUserFiles.KeyStatus>, val refresh: () -> Unit) {
+    val value get() = status.value
+}
+
+@Composable
+internal fun wiiUKeysText(status: WiiUUserFiles.KeyStatus, none: String): String = when {
+    status.count == 0 -> none
+    status.commonKey -> stringResource(R.string.wiiu_keys_count, status.count)
+    else -> stringResource(R.string.wiiu_common_key_missing, status.count)
 }
 
 /** The files of the user's discs and console, which encrypted games need. The app brings none. */
@@ -62,31 +74,29 @@ internal fun WiiUKeysSettingsItems() {
     val context = LocalContext.current.applicationContext
     val files = remember(context) { WiiUUserFiles(context) }
     val scope = rememberCoroutineScope()
-    var count by rememberWiiUKeyCount()
-    var hasOtp by remember { mutableStateOf(false) }
-    LaunchedEffect(files) { hasOtp = withContext(Dispatchers.IO) { files.hasOtp() } }
-    val chooseKeys = rememberWiiUKeysPicker { count = it }
+    val keys = rememberWiiUKeyStatus()
+    val chooseKeys = rememberWiiUKeysPicker(keys.refresh)
     val otpPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch {
             val added = withContext(Dispatchers.IO) { runCatching { files.importOtp(uri) }.getOrDefault(false) }
-            if (added) hasOtp = true else Toast.makeText(context, R.string.wiiu_otp_invalid, Toast.LENGTH_LONG).show()
+            if (added) keys.refresh() else Toast.makeText(context, R.string.wiiu_otp_invalid, Toast.LENGTH_LONG).show()
         }
     }
     SettingsItem(
         icon = Icons.Rounded.Key,
         label = stringResource(R.string.wiiu_keys_title),
-        value = if (count > 0) stringResource(R.string.wiiu_keys_count, count) else stringResource(R.string.wiiu_keys_none),
+        value = wiiUKeysText(keys.value, stringResource(R.string.wiiu_keys_none)),
         onClick = chooseKeys,
         helpText = stringResource(R.string.wiiu_keys_desc)
     )
     SettingsItem(
         icon = Icons.Rounded.Memory,
         label = stringResource(R.string.wiiu_otp_title),
-        value = stringResource(if (hasOtp) R.string.wiiu_otp_added else R.string.wiiu_keys_none),
+        value = stringResource(if (keys.value.hasOtp) R.string.wiiu_otp_added else R.string.wiiu_keys_none),
         onClick = { otpPicker.launch(arrayOf("*/*")) },
         helpText = stringResource(R.string.wiiu_otp_desc)
     )
-    if (count > 0 || hasOtp) {
+    if (keys.value.count > 0 || keys.value.hasOtp) {
         var confirm by remember { mutableStateOf(false) }
         SettingsItem(
             icon = Icons.Rounded.DeleteOutline,
@@ -102,8 +112,7 @@ internal fun WiiUKeysSettingsItems() {
                     confirm = false
                     scope.launch {
                         withContext(Dispatchers.IO) { files.removeKeys() }
-                        count = 0
-                        hasOtp = false
+                        keys.refresh()
                     }
                 }) { Text(stringResource(R.string.delete)) }
             },

@@ -2948,8 +2948,11 @@
     <string name="wiiu_keys_card">Jen pro obrazy disků WUD a WUX: vyberte keys.txt s klíči svých disků. Můžete to udělat i později v nastavení Wii U.</string>
     <string name="wiiu_optional">Volitelné</string>
     <string name="wiiu_otp_title">Soubor konzole otp.bin</string>
-    <string name="wiiu_otp_desc">Jen pro hry v instalačním formátu (title.tmd). Vyberte otp.bin uložený z vlastní konzole. Obrazy disků a soubory WUA fungují bez něj.</string>
+    <string name="wiiu_otp_desc">Obsahuje společný klíč vaší vlastní konzole. Potřebují ho obrazy disků a hry v instalačním formátu (title.tmd), pokud ho už neobsahuje váš keys.txt. Soubory WUA fungují bez něj.</string>
     <string name="wiiu_otp_added">Přidáno</string>
-    <string name="wiiu_otp_invalid">Toto není otp.bin: soubor musí mít přesně 1024 bajtů</string>
+    <string name="wiiu_otp_invalid">Toto není otp.bin z Wii U: soubor musí mít přesně 1024 bajtů a obsahovat společný klíč</string>
     <string name="wiiu_files_remove">Odstranit klíče a otp.bin</string>
+    <string name="wiiu_driver_fallback">Vybraný ovladač GPU se nenačetl, hra používá systémový</string>
+    <string name="wiiu_common_key_missing">Přidané klíče: %1$d. Chybí společný klíč konzole</string>
+    <string name="wiiu_error_common_key">Tato hra je navíc uzamčena společným klíčem konzole a ten chybí. V nastavení Wii U přidejte otp.bin z vlastní konzole nebo keys.txt, který společný klíč obsahuje. Soubor WUA funguje bez něj.</string>
 </resources>

@@ -16,6 +16,7 @@ import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.PlatformUiCapabilities
 import com.sbro.emucored.core.SetupValidator
 import com.sbro.emucored.core.N3dsGameFormats
+import com.sbro.emucored.core.wiiu.WiiUGameMetadataReader
 import com.sbro.emucored.core.wiiu.WiiUTitleFolder
 import com.sbro.emucored.core.N3dsGameMetadataReader
 import com.sbro.emucored.data.covers.CoverIndexRepository
@@ -120,13 +121,17 @@ class GameRepository {
     ): List<GameItem> {
         val dir = File(path)
         if (!dir.exists() || !dir.isDirectory) return emptyList()
-        return scanLocalDirectory(
-            dir,
-            context,
-            cachedGamesByPath,
-            shouldAbort,
-            preferEnglishTitles
-        ).sortedBy { it.title.lowercase() }
+        return try {
+            scanLocalDirectory(
+                dir,
+                context,
+                cachedGamesByPath,
+                shouldAbort,
+                preferEnglishTitles
+            ).sortedBy { it.title.lowercase() }
+        } finally {
+            WiiUGameMetadataReader.close()
+        }
     }
 
     fun scanDirectoryFromUri(uri: Uri, context: Context): List<GameItem> {
@@ -155,7 +160,7 @@ class GameRepository {
                 budget = DocumentScanBudget()
             )
                 .sortedBy { it.title.lowercase() }
-        }.onFailure { error ->
+        }.also { WiiUGameMetadataReader.close() }.onFailure { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
             Log.w(TAG, "Unable to scan document tree: $uri", error)
         }.getOrDefault(emptyList())
@@ -261,7 +266,7 @@ class GameRepository {
                         cachedGame.platform == platform &&
                         cachedGame.fileSize == entrySize &&
                         cachedGame.lastModified == file.lastModified() &&
-                        cachedGame.fileName == name
+                        cachedGame.fileName == name && !cachedGame.lacksWiiUKey()
                     val metadata = if (canReuseCachedMetadata) {
                         com.sbro.emucored.core.GameMetadata(cachedGame.title, cachedGame.serial)
                     } else {
@@ -280,6 +285,7 @@ class GameRepository {
                     }
                     val cleanTitle = EmulatorBridge.cleanGameDisplayTitle(metadata.title, name)
                     val serial = metadata.serial
+                    if (platform == GamePlatform.WIIU && WiiUGameMetadataReader.isAddOn(serial)) return@forEach
                     val title = cleanTitle
                     val disc = discHeaderFor(context, platform, file.absolutePath, cachedGame, canReuseCachedMetadata)
                     val coverLookupTitles = GameItem.resolveCoverLookupTitles(
@@ -299,6 +305,7 @@ class GameRepository {
                                     title = coverLookupTitle,
                                     platform = platform
                                 )
+                                ?: wiiUIcon(context, coverRepository, platform, file.absolutePath, serial, coverLookupTitles)
                                 ?: cachedGame?.coverArtPath?.takeIf { File(it).exists() }
                                 ?: coverCandidates[normalizeBaseName(file.nameWithoutExtension)]?.absolutePath
                                 ?: coverCandidates[normalizeBaseName(cleanGameName(title))]?.absolutePath
@@ -401,7 +408,7 @@ class GameRepository {
                         cachedGame.platform == platform &&
                         cachedGame.fileSize == entrySize &&
                         cachedGame.lastModified == lastModified &&
-                        cachedGame.fileName == name
+                        cachedGame.fileName == name && !cachedGame.lacksWiiUKey()
                     val metadata = if (canReuseCachedMetadata) {
                         com.sbro.emucored.core.GameMetadata(cachedGame.title, cachedGame.serial)
                     } else {
@@ -421,6 +428,7 @@ class GameRepository {
 
                     val cleanTitle = cleanScannedTitle(metadata.title, name)
                     val serial = metadata.serial
+                    if (platform == GamePlatform.WIIU && WiiUGameMetadataReader.isAddOn(serial)) continue
                     val title = cleanTitle
                     val disc = discHeaderFor(context, platform, uriPath, cachedGame, canReuseCachedMetadata)
                     val coverLookupTitles = GameItem.resolveCoverLookupTitles(
@@ -440,6 +448,7 @@ class GameRepository {
                                     title = coverLookupTitle,
                                     platform = platform
                                 )
+                                ?: wiiUIcon(context, coverRepository, platform, uriPath, serial, coverLookupTitles)
                                 ?: cachedGame?.coverArtPath
                                 ?: coverCandidates[normalizeBaseName(name.substringBeforeLast('.'))]?.uri?.toString()
                                 ?: coverCandidates[normalizeBaseName(cleanGameName(title))]?.uri?.toString()
@@ -527,6 +536,17 @@ class GameRepository {
         return DiscHeaderReader.read(context, path)
     }
 
+    /** The icon inside the game, only when no box art is known for it. */
+    private fun wiiUIcon(
+        context: Context, covers: CoverArtRepository, platform: GamePlatform, path: String, serial: String?, titles: List<String>
+    ): String? = if (platform != GamePlatform.WIIU ||
+        covers.hasIndexedCover(serial, titles.firstOrNull().orEmpty(), platform, titles.drop(1))) null
+    else WiiUGameMetadataReader.icon(context, path)
+
+    /** A disc image scanned before its key was added knows only its file name; it is read again. */
+    private fun GameItem.lacksWiiUKey(): Boolean = platform == GamePlatform.WIIU && serial == null &&
+        fileName.substringAfterLast('.', "").lowercase() in setOf("wud", "wux")
+
     private fun readContainerMetadata(
         platform: GamePlatform,
         context: Context,
@@ -534,6 +554,7 @@ class GameRepository {
     ): Pair<String?, String?> = when (platform) {
         GamePlatform.N3DS -> N3dsGameMetadataReader.read(context, path)
             ?.let { it.title to it.serial } ?: (null to null)
+        GamePlatform.WIIU -> WiiUGameMetadataReader.read(context, path)?.let { it.title to it.serial } ?: (null to null)
         GamePlatform.NDS -> com.sbro.emucored.core.NdsGameMetadataReader.read(context, path)
             ?.let { it.title to it.serial } ?: (null to null)
         else -> null to null

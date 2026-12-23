@@ -2942,8 +2942,11 @@
     <string name="wiiu_keys_card">فقط برای ایمیج‌های دیسک WUD و WUX: یک فایل keys.txt با کلیدهای دیسک‌های خود انتخاب کنید. بعداً هم می‌توانید این کار را در تنظیمات Wii U انجام دهید.</string>
     <string name="wiiu_optional">اختیاری</string>
     <string name="wiiu_otp_title">فایل کنسول otp.bin</string>
-    <string name="wiiu_otp_desc">فقط برای بازی‌های قالب نصبی (title.tmd). فایل otp.bin ذخیره‌شده از کنسول خودتان را انتخاب کنید. ایمیج‌های دیسک و فایل‌های WUA بدون آن کار می‌کنند.</string>
+    <string name="wiiu_otp_desc">کلید مشترک کنسول خودتان را در بر دارد. ایمیج‌های دیسک و بازی‌های قالب نصبی (title.tmd) به آن نیاز دارند، مگر اینکه keys.txt شما این کلید را داشته باشد. فایل‌های WUA بدون آن کار می‌کنند.</string>
     <string name="wiiu_otp_added">افزوده شد</string>
-    <string name="wiiu_otp_invalid">این فایل otp.bin نیست: حجم فایل باید دقیقاً ۱۰۲۴ بایت باشد</string>
+    <string name="wiiu_otp_invalid">این فایل otp.bin مربوط به Wii U نیست: حجم فایل باید دقیقاً ۱۰۲۴ بایت باشد و کلید مشترک را داشته باشد</string>
     <string name="wiiu_files_remove">حذف کلیدها و otp.bin</string>
+    <string name="wiiu_driver_fallback">درایور GPU انتخاب‌شده بارگیری نشد و بازی از درایور سیستم استفاده می‌کند</string>
+    <string name="wiiu_common_key_missing">کلیدهای اضافه‌شده: %1$d. کلید مشترک کنسول موجود نیست</string>
+    <string name="wiiu_error_common_key">این بازی با کلید مشترک کنسول هم قفل شده است و آن کلید موجود نیست. در تنظیمات Wii U فایل otp.bin کنسول خودتان یا یک keys.txt دارای کلید مشترک را اضافه کنید. فایل WUA بدون آن کار می‌کند.</string>
 </resources>

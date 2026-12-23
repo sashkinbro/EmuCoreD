@@ -2926,8 +2926,11 @@
     <string name="wiiu_keys_card">WUDとWUXのディスクイメージ専用です。お持ちのディスクのキーが入ったkeys.txtを選んでください。後からWii Uの設定でも追加できます。</string>
     <string name="wiiu_optional">任意</string>
     <string name="wiiu_otp_title">本体ファイル otp.bin</string>
-    <string name="wiiu_otp_desc">インストール形式(title.tmd)のゲーム専用です。ご自身の本体から保存したotp.binを選んでください。ディスクイメージとWUAファイルには不要です。</string>
+    <string name="wiiu_otp_desc">ご自身の本体の共通キーが入っています。ディスクイメージとインストール形式(title.tmd)のゲームには、keys.txtにこのキーがまだない場合に必要です。WUAファイルには不要です。</string>
     <string name="wiiu_otp_added">追加済み</string>
-    <string name="wiiu_otp_invalid">otp.binではありません。ファイルは正確に1024バイトである必要があります</string>
+    <string name="wiiu_otp_invalid">Wii Uのotp.binではありません。ファイルは正確に1024バイトで、共通キーを含んでいる必要があります</string>
     <string name="wiiu_files_remove">キーとotp.binを削除</string>
+    <string name="wiiu_driver_fallback">選択したGPUドライバーを読み込めなかったため、システムのドライバーを使用します</string>
+    <string name="wiiu_common_key_missing">追加済みのキー：%1$d。本体の共通キーがありません</string>
+    <string name="wiiu_error_common_key">このゲームは本体の共通キーでも保護されていますが、そのキーがありません。Wii Uの設定で、ご自身の本体のotp.bin、または共通キーを含むkeys.txtを追加してください。WUAファイルなら不要です。</string>
 </resources>

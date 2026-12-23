@@ -32,4 +32,16 @@ class ConsoleBackupPathsTest {
             "console-states/gba/$hash/../../escape.ecs", "console-data/gb/$hash/.battery.sav")
             .forEach { assertFalse(it, ConsoleBackupPaths.allowed(it)) }
     }
+
+    @Test fun wiiUBackupHoldsSavesAndNeverKeysOrTheConsolesOwnFiles() {
+        val save = "console-wiiu/mlc01/usr/save/00050000/10101e00"
+        for (name in listOf("$save/user/80000001/rp_1.sav", "$save/user/common/data.bin", "$save/meta/meta.xml"))
+            assertTrue(name, ConsoleBackupPaths.allowed(name))
+        assertEquals("memory-cards", ConsoleBackupPaths.category("console-wiiu"))
+        for (name in listOf("console-wiiu/keys.txt", "console-wiiu/otp.bin", "console-wiiu/log.txt",
+            "console-wiiu/mlc01/usr/title/0005000e/10101e00/code/app.rpx",
+            "console-wiiu/mlc01/usr/save/system/act/80000001/account.dat",
+            "$save/user/../../../../keys.txt", "$save/user/x.tmp", "$save/user"))
+            assertFalse(name, ConsoleBackupPaths.allowed(name))
+    }
 }

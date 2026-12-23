@@ -16,12 +16,18 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** App-facing owner for the additional engines while DS/3DS keep their established bridge. */
 object AdditionalConsoleSession {
-    private val host = CoreSessionHost()
+    private val _notices = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    /** Codes of things the running core wants the player to know. */
+    val notices: SharedFlow<String> = _notices.asSharedFlow()
+    private val host = CoreSessionHost(onNotice = { _notices.tryEmit(it) })
     private val lifecycle = Mutex()
     private var image: ConsoleImageAccess.Image? = null
     private val pad = ConsolePadState()
@@ -37,6 +43,7 @@ object AdditionalConsoleSession {
     val session: CoreSessionHost.Session? get() = host.session
     /** The guest ended without a stop request: its core gave up on the game. */
     val stoppedByCore: Boolean get() = host.session?.stoppedByCore == true
+    val stopReason: String? get() = host.session?.failure
     val activeWiiControllerProfile: String? get() =
         (host.session?.engine as? com.sbro.emucored.core.dolphin.DolphinSessionEngine)?.activeWiiProfile
     val activeIdentityPath: String? get() = request?.identityPath.takeIf { isActive }

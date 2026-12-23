@@ -18,6 +18,8 @@ import com.sbro.emucored.R
 import com.sbro.emucored.core.RuntimeFailure
 import com.sbro.emucored.ui.settings.rememberWiiUKeysPicker
 
+private val MISSING_KEYS = setOf("wiiu_missing_disc_key", "wiiu_missing_common_key")
+
 @Composable
 internal fun RuntimeFailureDialog(failure: RuntimeFailure, onExit: () -> Unit, onRetry: (() -> Unit)? = null) {
     val addKeys = rememberWiiUKeysPicker { onRetry?.invoke() }
@@ -30,17 +32,18 @@ internal fun RuntimeFailureDialog(failure: RuntimeFailure, onExit: () -> Unit, o
         )) },
         text = {
             Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                val hint = runtimeFailureHint(failure.detail)
                 Text(stringResource(
-                    runtimeFailureHint(failure.detail)
-                        ?: if (failure.atLaunch) R.string.emulation_launch_failure_description
+                    hint ?: if (failure.atLaunch) R.string.emulation_launch_failure_description
                     else R.string.emulation_runtime_failure_description
                 ))
-                SelectionContainer {
+                // The core's own words, for a report. A known reason is told in full above.
+                if (hint == null) SelectionContainer {
                     Text(failure.detail, Modifier.testTag("runtime-failure-detail"))
                 }
             }
         },
-        dismissButton = if (failure.detail == "wiiu_missing_disc_key" && onRetry != null) {
+        dismissButton = if (failure.detail in MISSING_KEYS && onRetry != null) {
             { TextButton(onClick = addKeys) { Text(stringResource(R.string.wiiu_keys_add)) } }
         } else null,
         confirmButton = {

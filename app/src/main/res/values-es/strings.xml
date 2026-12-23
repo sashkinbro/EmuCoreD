@@ -2929,8 +2929,11 @@
     <string name="wiiu_keys_card">Solo para imágenes de disco WUD y WUX: elige un keys.txt con las claves de tus discos. También puedes hacerlo más tarde en los ajustes de Wii U.</string>
     <string name="wiiu_optional">Opcional</string>
     <string name="wiiu_otp_title">Archivo de consola otp.bin</string>
-    <string name="wiiu_otp_desc">Solo para juegos en formato de instalación (title.tmd). Elige el otp.bin guardado de tu propia consola. Las imágenes de disco y los archivos WUA funcionan sin él.</string>
+    <string name="wiiu_otp_desc">Contiene la clave común de tu propia consola. La necesitan las imágenes de disco y los juegos en formato de instalación (title.tmd), salvo que tu keys.txt ya la incluya. Los archivos WUA funcionan sin ella.</string>
     <string name="wiiu_otp_added">Añadido</string>
-    <string name="wiiu_otp_invalid">No es un otp.bin: el archivo debe tener exactamente 1024 bytes</string>
+    <string name="wiiu_otp_invalid">No es un otp.bin de Wii U: el archivo debe tener exactamente 1024 bytes y contener la clave común</string>
     <string name="wiiu_files_remove">Quitar claves y otp.bin</string>
+    <string name="wiiu_driver_fallback">El controlador de GPU elegido no se cargó; el juego usa el del sistema</string>
+    <string name="wiiu_common_key_missing">Claves añadidas: %1$d. Falta la clave común de la consola</string>
+    <string name="wiiu_error_common_key">Este juego también está protegido con la clave común de la consola, y esa clave falta. En los ajustes de Wii U añade el otp.bin de tu propia consola o un keys.txt que contenga la clave común. Un archivo WUA funciona sin ella.</string>
 </resources>

@@ -2951,8 +2951,11 @@
     <string name="wiiu_keys_card">Only for WUD and WUX disc images: choose a keys.txt with the keys of your discs. You can also do this later in the Wii U settings.</string>
     <string name="wiiu_optional">Optional</string>
     <string name="wiiu_otp_title">Console file otp.bin</string>
-    <string name="wiiu_otp_desc">Only for games in installation format (title.tmd). Choose the otp.bin saved from your own console. Disc images and WUA files work without it.</string>
+    <string name="wiiu_otp_desc">Holds the common key of your own console. Disc images and games in installation format (title.tmd) need it, unless your keys.txt already contains that key. WUA files work without it.</string>
     <string name="wiiu_otp_added">Added</string>
-    <string name="wiiu_otp_invalid">This is not an otp.bin: the file must be exactly 1024 bytes</string>
+    <string name="wiiu_otp_invalid">This is not a Wii U otp.bin: the file must be exactly 1024 bytes and hold the common key</string>
     <string name="wiiu_files_remove">Remove keys and otp.bin</string>
+    <string name="wiiu_driver_fallback">The chosen GPU driver did not load, so the game uses the system one</string>
+    <string name="wiiu_common_key_missing">Keys added: %1$d. The console\'s common key is missing</string>
+    <string name="wiiu_error_common_key">This game is also locked with the common key of the console, and that key is missing. In the Wii U settings add the otp.bin of your own console or a keys.txt that contains the common key. A WUA file works without it.</string>
 </resources>

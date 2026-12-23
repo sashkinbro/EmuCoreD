@@ -52,6 +52,10 @@ interface CoreSessionEngine {
     /** How far an analog L2/R2 is pulled, 0..1; the press itself still comes through [setButton], after this. */
     fun setTrigger(player: Int, right: Boolean, pull: Float) = Unit
     fun setTouch(x: Int, y: Int, pressed: Boolean): Boolean = false
+    /** Why the guest ended by itself, as a code the app has a text for; null when the core gave no reason. */
+    val failure: String? get() = null
+    /** [listener] is told short codes of things worth showing the player during a game, on any thread. */
+    fun setNoticeListener(listener: ((String) -> Unit)?) = Unit
     /** A touch on the secondary surface, in its pixels. */
     fun setSecondaryTouch(x: Float, y: Float, pressed: Boolean): Boolean = false
     fun setSpeed(multiplier: Float): Boolean

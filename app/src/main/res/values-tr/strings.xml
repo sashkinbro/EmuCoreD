@@ -2927,8 +2927,11 @@
     <string name="wiiu_keys_card">Yalnızca WUD ve WUX disk kalıpları için: disklerinizin anahtarlarını içeren bir keys.txt seçin. Bunu daha sonra Wii U ayarlarında da yapabilirsiniz.</string>
     <string name="wiiu_optional">İsteğe bağlı</string>
     <string name="wiiu_otp_title">Konsol dosyası otp.bin</string>
-    <string name="wiiu_otp_desc">Yalnızca kurulum biçimindeki oyunlar (title.tmd) için. Kendi konsolunuzdan kaydedilen otp.bin dosyasını seçin. Disk kalıpları ve WUA dosyaları onsuz çalışır.</string>
+    <string name="wiiu_otp_desc">Kendi konsolunuzun ortak anahtarını içerir. Disk kalıpları ve kurulum biçimindeki oyunlar (title.tmd), keys.txt dosyanızda bu anahtar yoksa buna ihtiyaç duyar. WUA dosyaları onsuz çalışır.</string>
     <string name="wiiu_otp_added">Eklendi</string>
-    <string name="wiiu_otp_invalid">Bu bir otp.bin değil: dosya tam olarak 1024 bayt olmalı</string>
+    <string name="wiiu_otp_invalid">Bu bir Wii U otp.bin dosyası değil: dosya tam olarak 1024 bayt olmalı ve ortak anahtarı içermeli</string>
     <string name="wiiu_files_remove">Anahtarları ve otp.bin dosyasını kaldır</string>
+    <string name="wiiu_driver_fallback">Seçilen GPU sürücüsü yüklenmedi, oyun sistem sürücüsünü kullanıyor</string>
+    <string name="wiiu_common_key_missing">Eklenen anahtar: %1$d. Konsolun ortak anahtarı eksik</string>
+    <string name="wiiu_error_common_key">Bu oyun ayrıca konsolun ortak anahtarıyla kilitli ve bu anahtar eksik. Wii U ayarlarında kendi konsolunuzun otp.bin dosyasını veya ortak anahtarı içeren bir keys.txt ekleyin. WUA dosyası onsuz çalışır.</string>
 </resources>

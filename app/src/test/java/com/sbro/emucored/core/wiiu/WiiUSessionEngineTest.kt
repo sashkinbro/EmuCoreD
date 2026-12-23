@@ -16,7 +16,12 @@ class WiiUSessionEngineTest {
     private val engine = WiiUSessionEngine(CoreId.entries.first())
 
     @Test fun everyButtonOfTheAppHasOneOfTheConsole() {
-        val console = EngineButton.entries.associateWith(WiiUSessionEngine::wiiUButton)
+        val absent = setOf(EngineButton.C, EngineButton.ONE, EngineButton.TWO)
+        assertTrue(absent.all { WiiUSessionEngine.wiiUButton(it) == 0 })
+        val console = (EngineButton.entries - absent).associateWith(WiiUSessionEngine::wiiUButton)
+        assertEquals(WiiUPad.STICK_L, console[EngineButton.L3])
+        assertEquals(WiiUPad.STICK_R, console[EngineButton.R3])
+        assertEquals(WiiUPad.MIC, console[EngineButton.MIC])
         assertTrue(console.values.all { it != 0 && it and (it - 1) == 0 })
         assertEquals(WiiUPad.ZL, console[EngineButton.L2])
         assertEquals(console[EngineButton.START], console[EngineButton.PLUS])

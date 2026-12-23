@@ -130,8 +130,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
-import com.sbro.emucored.ui.settings.rememberWiiUKeyCount
+import com.sbro.emucored.ui.settings.rememberWiiUKeyStatus
 import com.sbro.emucored.ui.settings.rememberWiiUKeysPicker
+import com.sbro.emucored.ui.settings.wiiUKeysText
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.neon.neonButtonShape
 
@@ -1515,15 +1516,14 @@ private fun OnboardingSetupContent(
 
             if (ConsolePlatform.WIIU.isLaunchable) {
                 Spacer(modifier = Modifier.height(8.dp))
-                var wiiUKeys by rememberWiiUKeyCount()
+                val wiiUKeys = rememberWiiUKeyStatus()
                 SetupCard(
                     icon = Icons.Rounded.Key,
                     title = stringResource(R.string.wiiu_files_title),
                     description = stringResource(R.string.wiiu_keys_card),
-                    status = if (wiiUKeys > 0) stringResource(R.string.wiiu_keys_count, wiiUKeys)
-                        else stringResource(R.string.wiiu_optional),
-                    statusColor = if (wiiUKeys > 0) Color(0xFF1B8A5A) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    onClick = rememberWiiUKeysPicker { wiiUKeys = it }
+                    status = wiiUKeysText(wiiUKeys.value, stringResource(R.string.wiiu_optional)),
+                    statusColor = if (wiiUKeys.value.commonKey) Color(0xFF1B8A5A) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    onClick = rememberWiiUKeysPicker(wiiUKeys.refresh)
                 )
             }
 

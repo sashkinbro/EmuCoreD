@@ -9,6 +9,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.util.Locale
 import java.util.zip.ZipInputStream
 import org.json.JSONObject
 
@@ -21,7 +23,14 @@ class WiiUUserFiles(context: Context) {
     private val otp = File(root, "otp.bin")
     private val packs = File(root, "graphicPacks")
 
-    fun keyCount(): Int = if (keys.isFile) keysIn(keys.readText()).size else 0
+    /** [commonKey]: whether the console's own key is there too, in the list or in otp.bin. Discs need it as well. */
+    data class KeyStatus(val count: Int, val hasOtp: Boolean, val commonKey: Boolean)
+
+    fun keyStatus(): KeyStatus {
+        val listed = if (keys.isFile) keysIn(keys.readText()) else emptySet()
+        val otpKey = if (otp.length() == OTP_BYTES) commonKeyOf(otp.readBytes()) else null
+        return KeyStatus(listed.size, otpKey != null, otpKey != null || listed.any(::isCommonKey))
+    }
 
     /** Adds the keys of a chosen file to those already there. Returns how many there are now, or null when it has none. */
     fun importKeys(source: Uri): Int? {
@@ -36,12 +45,10 @@ class WiiUUserFiles(context: Context) {
         return all.size
     }
 
-    fun hasOtp(): Boolean = otp.length() == OTP_BYTES
-
-    /** The memory of the user's own console, which holds the key of installed titles. False when it is another file. */
+    /** The memory of the user's own console, which holds its common key. False when it is another file. */
     fun importOtp(source: Uri): Boolean {
         val bytes = open(source).use { it.readNBytesCompat(OTP_BYTES.toInt() + 1) }
-        if (bytes.size.toLong() != OTP_BYTES) return false
+        if (commonKeyOf(bytes) == null) return false
         check(root.isDirectory || root.mkdirs())
         otp.writeBytes(bytes)
         return true
@@ -135,6 +142,20 @@ class WiiUUserFiles(context: Context) {
         private const val MAX_PACK_BYTES = 512L * 1024 * 1024
         private const val MAX_PACK_FILES = 60_000
         private val KEY = Regex("[0-9a-fA-F]{32}")
+        private const val COMMON_KEY_OFFSET = 0xE0
+
+        /** SHA-256 of the common key, which tells it from the other keys. The app does not hold the key. */
+        private const val COMMON_KEY_HASH = "3b4011e584ae694f59f49df13aa5f471a4230ff7c2c7078361b7d624b8eeaa9b"
+
+        private fun isCommonKey(key: ByteArray): Boolean = MessageDigest.getInstance("SHA-256").digest(key)
+            .joinToString("") { "%02x".format(Locale.ROOT, it) } == COMMON_KEY_HASH
+
+        private fun isCommonKey(hex: String): Boolean = isCommonKey(hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray())
+
+        internal fun commonKeyOf(otp: ByteArray): ByteArray? {
+            if (otp.size.toLong() != OTP_BYTES) return null
+            return otp.copyOfRange(COMMON_KEY_OFFSET, COMMON_KEY_OFFSET + 16).takeIf(::isCommonKey)
+        }
 
         fun directory(context: Context): File = File(ConsoleSessionStorage.root(context.filesDir), "wiiu")
 

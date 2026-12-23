@@ -5,6 +5,8 @@ Runs Wii U games with [Fractal](https://github.com/dfdx047/Fractal), an Android 
 [REVIEW.md](REVIEW.md) tells what was checked before it was taken in.
 
 - `fractal/` the pinned core. Never edited.
+- `overlay/` our versions of whole core files, see [its README](overlay/README.md)
+- `oracle/` a program that compares the recompiler with the interpreter, see [its README](oracle/README.md)
 - `bridge/` our C++ side, the CMake files, the list of libraries
 - `../core-wiiu/` the Gradle module: the service, the connection to it, the option table, tests
 - `../app/src/main/java/com/sbro/emucored/core/wiiu/WiiUSessionEngine.kt` the engine the app uses
@@ -44,11 +46,16 @@ jobs, the libraries before it about fifteen. The packaged library has 18 MB, the
 sources from changed copies in the build folder. Each change names the exact text it replaces and stops the build when
 that text is gone, so an update of the core cannot drop one silently:
 
-- Console keys are set to zero, see REVIEW.md.
+- Console keys are set to zero, see REVIEW.md. The common key is read from the user's `keys.txt` or `otp.bin`.
 - A pause also stops the console's clock and its screen refresh. Upstream only holds the threads, and the game
   returns to a jump in time.
 - The GPU thread takes over a new or missing window by itself. Upstream gives up on a window that disappears at the
-  wrong moment.
+  wrong moment. A paused game shows its last picture on a new window.
+- An idle console core rests. Upstream keeps one of the device's cores at 100 % to notice audio, alarms and new threads
+  at once; here it stops with the processor's "wait for event", which wakes up within nanoseconds. `idle_rest=0` in
+  `perf/tuning.txt` brings the old loop back for comparison.
+- Mistakes of the interpreter that the oracle found: `ps_cmpo1` was missing, `mcrxr` wrote the wrong field, the
+  multiply-add instructions rounded in between.
 - Messages the core would show in a box go to the app. Player builds do not write the core's log to the device log.
 
 Frame generation is compiled in, because taking it out would touch the renderer in many places. It is switched off on
@@ -145,8 +152,7 @@ The table stands in `WiiUOptions.kt` and `bridge/WiiUOptions.cpp`; a test compar
 ## Limits
 
 No save states: the core has none. No online play and no amiibo. No OpenGL. Speed can be set to 0.5, 1, 2 and 4 only,
-and the core does not measure how close to full speed it runs. A paused game shows a black picture on a new surface
-until it goes on.
+and the core does not measure how close to full speed it runs.
 
 ## Licences
 

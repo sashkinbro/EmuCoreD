@@ -28,12 +28,12 @@ class KeyboardMouseConsolePolicyTest {
         assertTrue(classic.supportsAction("home"))
     }
 
-    @Test fun allNineConsoleFiltersAreReadOnlyAndTwoScreenShortcutsMatchImplementedLayouts() {
+    @Test fun consoleFiltersAreReadOnlyAndTwoScreenShortcutsMatchImplementedLayouts() {
         for (platform in ConsolePlatform.entries) {
             val policy = KeyboardMouseConsolePolicy(ConsoleOverlayPolicy.forPlatform(platform))
-            assertTrue(policy.supportsAction("quick_save"))
-            assertEquals(platform in setOf(ConsolePlatform.NDS, ConsolePlatform.N3DS), policy.supportsAction("swap_screens"))
-            assertEquals(platform == ConsolePlatform.N3DS, policy.supportsAction("toggle_second_screen"))
+            assertEquals(platform != ConsolePlatform.WIIU, policy.supportsAction("quick_save")) // the only core without save states
+            assertEquals(platform in setOf(ConsolePlatform.NDS, ConsolePlatform.N3DS, ConsolePlatform.WIIU), policy.supportsAction("swap_screens"))
+            assertEquals(platform in setOf(ConsolePlatform.N3DS, ConsolePlatform.WIIU), policy.supportsAction("toggle_second_screen"))
         }
         val saved = mapOf("x" to 42, "right_stick_up" to 43, "a" to 44)
         val unchanged = saved.toMap()

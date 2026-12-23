@@ -13,6 +13,7 @@
 #include <stb_image.h>
 
 extern bool sKeyCachePrepared; // KeyCache.cpp
+bool EmuCoreD_ReadCommonKey(uint8* key); // WiiUConsoleKey.cpp
 
 namespace emucored
 {
@@ -75,6 +76,7 @@ namespace emucored
 		InitFiles();
 		Probe probe;
 		std::error_code ec;
+		uint8 commonKey[16];
 		sKeyCachePrepared = false; // the user may have added keys.txt since the last look
 		TitleInfo title{fs::path(path)};
 		if (title.IsValid())
@@ -107,13 +109,15 @@ namespace emucored
 			// the ticket holds the title's key, itself locked with the console's common key
 			if (!cemu::fs::exists(fs::path(path).parent_path() / "title.tik", ec))
 				probe.error = "wiiu_no_ticket";
-			else if (!fs::exists(ActiveSettings::GetUserDataPath("otp.bin"), ec))
+			else if (!EmuCoreD_ReadCommonKey(commonKey))
 				probe.error = "wiiu_missing_common_key";
 			else
 				probe.error = "wiiu_bad_game_files";
 		}
 		else if (title.GetInvalidReason() == TitleInfo::InvalidReason::NO_DISC_KEY)
 			probe.error = "wiiu_missing_disc_key";
+		else if (title.GetFormat() == TitleInfo::TitleDataFormat::WUD && !EmuCoreD_ReadCommonKey(commonKey))
+			probe.error = "wiiu_missing_common_key";
 		else if (title.GetInvalidReason() == TitleInfo::InvalidReason::UNKNOWN_FORMAT)
 			probe.error = cemu::fs::exists(fs::path(path), ec) ? "wiiu_unknown_format" : "wiiu_file_unreadable";
 		else if (title.GetInvalidReason() == TitleInfo::InvalidReason::BAD_PATH_OR_INACCESSIBLE)

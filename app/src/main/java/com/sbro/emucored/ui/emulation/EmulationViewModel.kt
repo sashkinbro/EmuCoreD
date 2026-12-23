@@ -1090,6 +1090,16 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     private var coreStoppedPolls = 0
 
+    init {
+        viewModelScope.launch {
+            AdditionalConsoleSession.notices.collect { notice ->
+                _uiState.update { it.copy(toastMessage = notice) }
+                delay(4000.milliseconds)
+                _uiState.update { if (it.toastMessage == notice) it.copy(toastMessage = null) else it }
+            }
+        }
+    }
+
     private fun pollNativePerformanceMetrics() {
         val state = _uiState.value
         if (state.isRunning && !isShuttingDown && DsSession.isGuestStopped()) {
@@ -1101,7 +1111,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             coreStoppedPolls + 1 else 0
         if (coreStoppedPolls >= 2) {
             coreStoppedPolls = 0
-            _uiState.update { it.withRuntimeFailure(RuntimeFailure("core_stopped")) }
+            _uiState.update { it.withRuntimeFailure(RuntimeFailure(AdditionalConsoleSession.stopReason ?: "core_stopped")) }
             return
         }
         if (!state.isRunning || isShuttingDown || state.isPaused ||

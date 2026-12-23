@@ -2927,8 +2927,11 @@
     <string name="wiiu_keys_card">केवल WUD और WUX डिस्क इमेज के लिए: अपनी डिस्क की कुंजियों वाली keys.txt चुनें। यह बाद में Wii U सेटिंग्स में भी किया जा सकता है।</string>
     <string name="wiiu_optional">वैकल्पिक</string>
     <string name="wiiu_otp_title">कंसोल फ़ाइल otp.bin</string>
-    <string name="wiiu_otp_desc">केवल इंस्टॉलेशन फ़ॉर्मेट (title.tmd) वाले गेम के लिए। अपने कंसोल से सहेजी गई otp.bin चुनें। डिस्क इमेज और WUA फ़ाइलें इसके बिना चलती हैं।</string>
+    <string name="wiiu_otp_desc">इसमें आपके अपने कंसोल की कॉमन कुंजी होती है। डिस्क इमेज और इंस्टॉलेशन फ़ॉर्मेट (title.tmd) वाले गेम को यह चाहिए, जब तक आपकी keys.txt में यह कुंजी पहले से न हो। WUA फ़ाइलें इसके बिना चलती हैं।</string>
     <string name="wiiu_otp_added">जोड़ी गई</string>
-    <string name="wiiu_otp_invalid">यह otp.bin नहीं है: फ़ाइल ठीक 1024 बाइट की होनी चाहिए</string>
+    <string name="wiiu_otp_invalid">यह Wii U की otp.bin नहीं है: फ़ाइल ठीक 1024 बाइट की होनी चाहिए और उसमें कॉमन कुंजी होनी चाहिए</string>
     <string name="wiiu_files_remove">कुंजियाँ और otp.bin हटाएँ</string>
+    <string name="wiiu_driver_fallback">चुना गया GPU ड्राइवर लोड नहीं हुआ, इसलिए गेम सिस्टम ड्राइवर का उपयोग कर रहा है</string>
+    <string name="wiiu_common_key_missing">जोड़ी गई कुंजियाँ: %1$d। कंसोल की कॉमन कुंजी नहीं है</string>
+    <string name="wiiu_error_common_key">यह गेम कंसोल की कॉमन कुंजी से भी लॉक है और वह कुंजी नहीं मिली। Wii U सेटिंग्स में अपने कंसोल की otp.bin या ऐसी keys.txt जोड़ें जिसमें कॉमन कुंजी हो। WUA फ़ाइल इसके बिना चलती है।</string>
 </resources>

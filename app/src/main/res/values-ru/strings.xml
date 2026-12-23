@@ -2930,8 +2930,11 @@
     <string name="wiiu_keys_card">Только для образов дисков WUD и WUX: выберите keys.txt с ключами своих дисков. Это можно сделать и позже в настройках Wii U.</string>
     <string name="wiiu_optional">Необязательно</string>
     <string name="wiiu_otp_title">Файл консоли otp.bin</string>
-    <string name="wiiu_otp_desc">Только для игр в формате установки (title.tmd). Выберите otp.bin, сохранённый с вашей консоли. Образы дисков и файлы WUA работают без него.</string>
+    <string name="wiiu_otp_desc">Содержит общий ключ вашей консоли. Он нужен образам дисков и играм в формате установки (title.tmd), если этого ключа ещё нет в вашем keys.txt. Файлы WUA работают без него.</string>
     <string name="wiiu_otp_added">Добавлен</string>
-    <string name="wiiu_otp_invalid">Это не otp.bin: файл должен быть ровно 1024 байта</string>
+    <string name="wiiu_otp_invalid">Это не otp.bin от Wii U: файл должен быть ровно 1024 байта и содержать общий ключ</string>
     <string name="wiiu_files_remove">Удалить ключи и otp.bin</string>
+    <string name="wiiu_driver_fallback">Выбранный драйвер GPU не загрузился, игра работает на системном</string>
+    <string name="wiiu_common_key_missing">Добавлено ключей: %1$d. Не хватает общего ключа консоли</string>
+    <string name="wiiu_error_common_key">Эта игра закрыта ещё и общим ключом консоли, а его нет. В настройках Wii U добавьте otp.bin со своей консоли или keys.txt, в котором есть общий ключ. Файл WUA работает без него.</string>
 </resources>

@@ -36,8 +36,8 @@ class EmuCoreDApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        // The Discord SDK helper must not initialize the emulator-side application graph.
-        if (getProcessName().endsWith(":discord")) return
+        // The Discord SDK helper and the Wii U core must not initialize the emulator-side application graph.
+        if (getProcessName().endsWith(":discord") || getProcessName().endsWith(":wiiu")) return
         // CrashLogger must be the very first thing — it catches crashes in all subsequent init steps
         CrashLogger.init(this)
         // Close play sessions a killed process left open, at their last heartbeat. Queued on the

@@ -2948,8 +2948,11 @@
     <string name="wiiu_keys_card">Tylko dla obrazów płyt WUD i WUX: wybierz plik keys.txt z kluczami swoich płyt. Możesz to zrobić także później w ustawieniach Wii U.</string>
     <string name="wiiu_optional">Opcjonalnie</string>
     <string name="wiiu_otp_title">Plik konsoli otp.bin</string>
-    <string name="wiiu_otp_desc">Tylko dla gier w formacie instalacyjnym (title.tmd). Wybierz otp.bin zapisany z własnej konsoli. Obrazy płyt i pliki WUA działają bez niego.</string>
+    <string name="wiiu_otp_desc">Zawiera wspólny klucz twojej konsoli. Potrzebują go obrazy płyt i gry w formacie instalacyjnym (title.tmd), chyba że twój plik keys.txt już go zawiera. Pliki WUA działają bez niego.</string>
     <string name="wiiu_otp_added">Dodano</string>
-    <string name="wiiu_otp_invalid">To nie jest otp.bin: plik musi mieć dokładnie 1024 bajty</string>
+    <string name="wiiu_otp_invalid">To nie jest otp.bin z Wii U: plik musi mieć dokładnie 1024 bajty i zawierać wspólny klucz</string>
     <string name="wiiu_files_remove">Usuń klucze i otp.bin</string>
+    <string name="wiiu_driver_fallback">Wybrany sterownik GPU nie wczytał się, gra korzysta z systemowego</string>
+    <string name="wiiu_common_key_missing">Dodane klucze: %1$d. Brakuje wspólnego klucza konsoli</string>
+    <string name="wiiu_error_common_key">Ta gra jest zabezpieczona także wspólnym kluczem konsoli, a tego klucza brakuje. W ustawieniach Wii U dodaj otp.bin z własnej konsoli albo plik keys.txt, który zawiera wspólny klucz. Plik WUA działa bez niego.</string>
 </resources>

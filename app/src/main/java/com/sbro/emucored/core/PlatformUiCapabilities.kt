@@ -33,7 +33,8 @@ class PlatformUiCapabilities private constructor(val platform: GamePlatform) {
         supportsGameMenuTab(section.tab) && when (section) {
             GameMenuSectionId.EMULATION_CPU -> supportsAzaharOptions || CoreOptionSchema.options(platform.console).any { it.category == SettingsCategory.Emulation }
             GameMenuSectionId.EMULATION_AUDIO -> supportsAudioOptions
-            GameMenuSectionId.SAVE_STATES, GameMenuSectionId.AUTO_SAVE, GameMenuSectionId.AUTOMATION -> supportsSaveStates
+            GameMenuSectionId.SAVE_STATES, GameMenuSectionId.AUTO_SAVE, GameMenuSectionId.AUTOMATION,
+            GameMenuSectionId.QUICK_ACTIONS -> supportsSaveStates
             else -> true
         }
 

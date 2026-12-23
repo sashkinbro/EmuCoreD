@@ -2941,8 +2941,11 @@
     <string name="wiiu_keys_card">Hanya untuk image disk WUD dan WUX: pilih keys.txt berisi kunci disk Anda. Ini juga bisa dilakukan nanti di pengaturan Wii U.</string>
     <string name="wiiu_optional">Opsional</string>
     <string name="wiiu_otp_title">File konsol otp.bin</string>
-    <string name="wiiu_otp_desc">Hanya untuk game dalam format instalasi (title.tmd). Pilih otp.bin yang disimpan dari konsol Anda sendiri. Image disk dan file WUA berjalan tanpanya.</string>
+    <string name="wiiu_otp_desc">Berisi kunci bersama dari konsol Anda sendiri. Image disk dan game dalam format instalasi (title.tmd) memerlukannya, kecuali keys.txt Anda sudah memuat kunci itu. File WUA berjalan tanpanya.</string>
     <string name="wiiu_otp_added">Ditambahkan</string>
-    <string name="wiiu_otp_invalid">Ini bukan otp.bin: ukuran file harus tepat 1024 byte</string>
+    <string name="wiiu_otp_invalid">Ini bukan otp.bin Wii U: ukuran file harus tepat 1024 byte dan berisi kunci bersama</string>
     <string name="wiiu_files_remove">Hapus kunci dan otp.bin</string>
+    <string name="wiiu_driver_fallback">Driver GPU yang dipilih gagal dimuat, game memakai driver sistem</string>
+    <string name="wiiu_common_key_missing">Kunci ditambahkan: %1$d. Kunci bersama konsol belum ada</string>
+    <string name="wiiu_error_common_key">Game ini juga dikunci dengan kunci bersama konsol, dan kunci itu belum ada. Di setelan Wii U, tambahkan otp.bin dari konsol Anda sendiri atau keys.txt yang memuat kunci bersama. File WUA berjalan tanpanya.</string>
 </resources>

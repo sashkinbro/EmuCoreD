@@ -96,6 +96,8 @@ data class ConsoleOverlayPolicy private constructor(
         isBlow(id) -> "MIC"
         platform == ConsolePlatform.WIIU && id == "start" -> "+"
         platform == ConsolePlatform.WIIU && id == "select" -> "\u2212"
+        platform == ConsolePlatform.WIIU && id == "zl" -> "ZL"
+        platform == ConsolePlatform.WIIU && id == "zr" -> "ZR"
         stickClicks && id == "l3" -> "L3"
         stickClicks && id == "r3" -> "R3"
         platform == ConsolePlatform.WIIU && id == "home" -> "\u2302"

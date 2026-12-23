@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Development tools for the device's shell. See oracle/README.md. Never built with the app.
+add_executable(wiiu_oracle "${CMAKE_CURRENT_LIST_DIR}/OracleMain.cpp" "${CMAKE_CURRENT_LIST_DIR}/CpuOracle.cpp")
+target_precompile_headers(wiiu_oracle PRIVATE "${CORE_SRC}/Common/precompiled.h")
+target_include_directories(wiiu_oracle PRIVATE "${CORE_SRC}")
+target_compile_definitions(wiiu_oracle PRIVATE VK_USE_PLATFORM_ANDROID_KHR)
+target_compile_options(wiiu_oracle PRIVATE -Wno-multichar -Wno-invalid-offsetof -Wno-switch -Wno-ignored-attributes
+    -Wno-ambiguous-reversed-operator -Wno-deprecated-enum-enum-conversion)
+target_link_libraries(wiiu_oracle PRIVATE CemuCommon CemuAudio CemuComponents CemuCafe CemuBin CemuGui
+    CemuInput CemuConfig CemuUtil ZArchive::zarchive stb android log mediandk)

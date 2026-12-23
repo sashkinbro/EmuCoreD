@@ -2271,6 +2271,8 @@ private fun BoxScope.EmulationMessageOverlays(
             "save_failed" -> stringResource(R.string.emulation_save_failed)
             "loaded" -> stringResource(R.string.emulation_loaded)
             "load_failed" -> stringResource(R.string.emulation_load_failed)
+            "wiiu_no_pack" -> stringResource(R.string.wiiu_no_pack)
+            "wiiu_driver_fallback" -> stringResource(R.string.wiiu_driver_fallback)
             else -> ""
         }
         Box(
@@ -3086,7 +3088,7 @@ internal fun OnScreenControls(
                 val label = consolePolicy.buttonLabel(spec.id)
                 val drawable = when {
                     // Skins have art of their own for the stick buttons.
-                    label == null || spec.id in setOf("l3", "r3", "mic") -> spec.drawableRes
+                    label == null || spec.id in setOf("zl", "zr", "l3", "r3", "mic") -> spec.drawableRes
                     spec.id in setOf("a", "b", "x", "y", "home") ->
                         R.drawable.ic_controller_blank_face_button
                     else -> R.drawable.ic_controller_blank_shoulder_button

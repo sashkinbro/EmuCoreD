@@ -2935,8 +2935,11 @@
     <string name="wiiu_keys_card">لصور الأقراص WUD وWUX فقط: اختر ملف keys.txt يحتوي على مفاتيح أقراصك. يمكنك فعل ذلك لاحقًا أيضًا من إعدادات Wii U.</string>
     <string name="wiiu_optional">اختياري</string>
     <string name="wiiu_otp_title">ملف الجهاز otp.bin</string>
-    <string name="wiiu_otp_desc">للألعاب بصيغة التثبيت (title.tmd) فقط. اختر ملف otp.bin المحفوظ من جهاز Wii U الخاص بك. صور الأقراص وملفات WUA تعمل بدونه.</string>
+    <string name="wiiu_otp_desc">يحتوي على المفتاح المشترك لجهاز Wii U الخاص بك. تحتاج إليه صور الأقراص والألعاب بصيغة التثبيت (title.tmd) ما لم يكن موجودًا في ملف keys.txt لديك. ملفات WUA تعمل بدونه.</string>
     <string name="wiiu_otp_added">تمت الإضافة</string>
-    <string name="wiiu_otp_invalid">هذا ليس ملف otp.bin: يجب أن يكون حجم الملف 1024 بايت بالضبط</string>
+    <string name="wiiu_otp_invalid">هذا ليس ملف otp.bin من Wii U: يجب أن يكون حجم الملف 1024 بايت بالضبط وأن يحتوي على المفتاح المشترك</string>
     <string name="wiiu_files_remove">إزالة المفاتيح وotp.bin</string>
+    <string name="wiiu_driver_fallback">لم يتم تحميل برنامج تشغيل GPU المختار، لذا تستخدم اللعبة برنامج النظام</string>
+    <string name="wiiu_common_key_missing">المفاتيح المضافة: %1$d. المفتاح المشترك للجهاز مفقود</string>
+    <string name="wiiu_error_common_key">هذه اللعبة مقفلة أيضًا بالمفتاح المشترك للجهاز، وهذا المفتاح مفقود. أضف في إعدادات Wii U ملف otp.bin من جهازك أو ملف keys.txt يحتوي على المفتاح المشترك. يعمل ملف WUA بدونه.</string>
 </resources>

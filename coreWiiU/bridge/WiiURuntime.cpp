@@ -23,6 +23,7 @@
 void CemuCommonInit(); // main.cpp
 extern std::atomic<void*> g_emucoredTvWindow; // VulkanRenderer.cpp as changed by Runtime.cmake
 extern std::atomic_bool g_emucoredPadChanged;
+extern std::atomic_bool g_emucoredRedraw; // a paused game shows its last picture again
 
 std::atomic_bool g_emucoredPaused = false;
 
@@ -78,6 +79,7 @@ namespace emucored
 			info.height = info.phys_height = window ? height : Placeholder::kHeight;
 			info.canvas_main.surface = window ? window : PlaceholderWindow();
 			info.canvas_main.surface.notify_all();
+			g_emucoredRedraw = true;
 		}
 
 		// The caller holds s_windowMutex. Throws when no swapchain can be made.
@@ -415,6 +417,7 @@ namespace emucored
 			g_emucoredPadChanged = true;
 			WaitForGpu([] { return !g_emucoredPadChanged.load(); });
 		}
+		g_emucoredRedraw = true;
 		if (old)
 			ANativeWindow_release(old);
 	}
@@ -425,6 +428,7 @@ namespace emucored
 		auto& info = WindowSystem::GetWindowInfo();
 		info.pad_width = info.phys_pad_width = width;
 		info.pad_height = info.phys_pad_height = height;
+		g_emucoredRedraw = true;
 	}
 
 	void SetScreensSwapped(bool swapped)
@@ -433,6 +437,7 @@ namespace emucored
 		// the core shows the GamePad's picture on the main window while TAB is held
 		info.set_keystate(static_cast<uint32>(WindowSystem::PlatformKeyCodes::TAB), swapped);
 		info.swap_screens = swapped;
+		g_emucoredRedraw = true;
 	}
 
 	void SetVolumes(int tv, int gamePad)

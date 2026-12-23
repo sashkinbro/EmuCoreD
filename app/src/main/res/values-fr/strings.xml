@@ -2929,8 +2929,11 @@
     <string name="wiiu_keys_card">Uniquement pour les images disque WUD et WUX : choisissez un keys.txt avec les clés de vos disques. Vous pourrez aussi le faire plus tard dans les réglages Wii U.</string>
     <string name="wiiu_optional">Facultatif</string>
     <string name="wiiu_otp_title">Fichier console otp.bin</string>
-    <string name="wiiu_otp_desc">Uniquement pour les jeux au format d’installation (title.tmd). Choisissez le otp.bin enregistré depuis votre propre console. Les images disque et les fichiers WUA fonctionnent sans lui.</string>
+    <string name="wiiu_otp_desc">Contient la clé commune de votre propre console. Les images disque et les jeux au format d’installation (title.tmd) en ont besoin, sauf si votre keys.txt la contient déjà. Les fichiers WUA fonctionnent sans elle.</string>
     <string name="wiiu_otp_added">Ajouté</string>
-    <string name="wiiu_otp_invalid">Ce n’est pas un otp.bin : le fichier doit faire exactement 1024 octets</string>
+    <string name="wiiu_otp_invalid">Ce n’est pas un otp.bin de Wii U : le fichier doit faire exactement 1024 octets et contenir la clé commune</string>
     <string name="wiiu_files_remove">Supprimer les clés et otp.bin</string>
+    <string name="wiiu_driver_fallback">Le pilote GPU choisi ne s’est pas chargé, le jeu utilise celui du système</string>
+    <string name="wiiu_common_key_missing">Clés ajoutées : %1$d. La clé commune de la console manque</string>
+    <string name="wiiu_error_common_key">Ce jeu est aussi verrouillé par la clé commune de la console, et cette clé manque. Dans les réglages Wii U, ajoutez le otp.bin de votre propre console ou un keys.txt contenant la clé commune. Un fichier WUA fonctionne sans elle.</string>
 </resources>

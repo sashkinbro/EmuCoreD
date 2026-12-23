@@ -2926,8 +2926,11 @@
     <string name="wiiu_keys_card">WUD 및 WUX 디스크 이미지에만 필요합니다. 내 디스크의 키가 담긴 keys.txt를 선택하세요. 나중에 Wii U 설정에서도 추가할 수 있습니다.</string>
     <string name="wiiu_optional">선택 사항</string>
     <string name="wiiu_otp_title">본체 파일 otp.bin</string>
-    <string name="wiiu_otp_desc">설치 형식(title.tmd) 게임에만 필요합니다. 내 본체에서 저장한 otp.bin을 선택하세요. 디스크 이미지와 WUA 파일에는 필요하지 않습니다.</string>
+    <string name="wiiu_otp_desc">내 본체의 공용 키가 들어 있습니다. keys.txt에 이 키가 없다면 디스크 이미지와 설치 형식(title.tmd) 게임에 필요합니다. WUA 파일에는 필요하지 않습니다.</string>
     <string name="wiiu_otp_added">추가됨</string>
-    <string name="wiiu_otp_invalid">otp.bin이 아닙니다. 파일 크기가 정확히 1024바이트여야 합니다</string>
+    <string name="wiiu_otp_invalid">Wii U의 otp.bin이 아닙니다. 파일은 정확히 1024바이트여야 하며 공용 키를 포함해야 합니다</string>
     <string name="wiiu_files_remove">키와 otp.bin 삭제</string>
+    <string name="wiiu_driver_fallback">선택한 GPU 드라이버를 불러오지 못해 시스템 드라이버를 사용합니다</string>
+    <string name="wiiu_common_key_missing">추가된 키: %1$d. 본체의 공용 키가 없습니다</string>
+    <string name="wiiu_error_common_key">이 게임은 본체의 공용 키로도 잠겨 있는데 그 키가 없습니다. Wii U 설정에서 내 본체의 otp.bin이나 공용 키가 들어 있는 keys.txt를 추가하세요. WUA 파일은 이 키 없이도 작동합니다.</string>
 </resources>

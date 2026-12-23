@@ -21,7 +21,10 @@ fun interface CoreEngineFactory {
  * I/O and complete teardown. UI callbacks keep a Session for their own lifetime,
  * so delayed input, state requests and stop calls cannot target the next game.
  */
-class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngineFactory) {
+class CoreSessionHost(
+    private val onNotice: (String) -> Unit = {},
+    private val factory: CoreEngineFactory = AndroidCoreEngineFactory
+) {
     private val lifecycle = Mutex()
     private val presentationLock = Any()
     @Volatile private var current: Session? = null
@@ -43,6 +46,7 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
         stopLocked()
         val next = Session(platform, engine)
         current = next
+        engine.setNoticeListener { if (current === next && !next.closing) onNotice(it) }
         val result = try {
             synchronized(presentationLock) {
                 val window = presentation
@@ -89,6 +93,7 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
         withContext(NonCancellable) {
             old.engine.requestStop()
             old.engine.stop()
+            old.engine.setNoticeListener(null)
             old.engine.attachSurface(null, 0, 0)
             old.engine.attachSecondarySurface(null, 0, 0)
             // A throwing teardown retains ownership and blocks the next boot.
@@ -105,6 +110,7 @@ class CoreSessionHost(private val factory: CoreEngineFactory = AndroidCoreEngine
         val isRunning: Boolean get() = ownsGuest && ready && engine.isRunning
         val isPaused: Boolean get() = ownsGuest && ready && engine.isPaused
         val stoppedByCore: Boolean get() = ownsGuest && ready && !engine.isRunning
+        val failure: String? get() = engine.failure
 
         fun attachSurface(surface: Surface?, width: Int, height: Int) {
             if (ownsGuest) engine.attachSurface(surface, width, height)

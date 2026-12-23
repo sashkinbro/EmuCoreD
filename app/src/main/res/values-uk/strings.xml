@@ -2932,8 +2932,11 @@
     <string name="wiiu_keys_card">Лише для образів дисків WUD і WUX: виберіть keys.txt із ключами своїх дисків. Це можна зробити й пізніше в налаштуваннях Wii U.</string>
     <string name="wiiu_optional">Необов’язково</string>
     <string name="wiiu_otp_title">Файл консолі otp.bin</string>
-    <string name="wiiu_otp_desc">Лише для ігор у форматі встановлення (title.tmd). Виберіть otp.bin, збережений із вашої консолі. Образи дисків і файли WUA працюють без нього.</string>
+    <string name="wiiu_otp_desc">Містить спільний ключ вашої консолі. Він потрібен образам дисків та іграм у форматі встановлення (title.tmd), якщо цього ключа ще немає у вашому keys.txt. Файли WUA працюють без нього.</string>
     <string name="wiiu_otp_added">Додано</string>
-    <string name="wiiu_otp_invalid">Це не otp.bin: файл має бути рівно 1024 байти</string>
+    <string name="wiiu_otp_invalid">Це не otp.bin від Wii U: файл має бути рівно 1024 байти й містити спільний ключ</string>
     <string name="wiiu_files_remove">Видалити ключі й otp.bin</string>
+    <string name="wiiu_driver_fallback">Вибраний драйвер GPU не завантажився, гра працює на системному</string>
+    <string name="wiiu_common_key_missing">Додано ключів: %1$d. Бракує спільного ключа консолі</string>
+    <string name="wiiu_error_common_key">Ця гра замкнена ще й спільним ключем консолі, а його немає. У налаштуваннях Wii U додайте otp.bin зі своєї консолі або keys.txt, у якому є спільний ключ. Файл WUA працює без нього.</string>
 </resources>
