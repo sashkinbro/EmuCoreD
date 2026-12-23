@@ -42,13 +42,13 @@ class ConsoleControlsDefaultsTest {
     }
 
     @Test fun wiiProfilesHaveIndependentCompleteControllerDefaults() {
-        val base = setOf("a", "b", "x", "y", "select", "start", "home", "dpad_cluster", "right_stick")
-        for ((profile, extra) in mapOf("remote" to setOf("zr"), "sideways" to setOf("zr"), "nunchuk" to setOf("l", "r", "zr", "left_stick"),
-            "classic" to setOf("l", "r", "zl", "zr", "left_stick"))) {
+        val base = setOf("a", "b", "x", "y", "select", "start", "dpad_cluster", "right_stick")
+        for ((profile, extra) in mapOf("remote" to setOf("home", "zr"), "sideways" to setOf("home", "zr"), "nunchuk" to setOf("home", "l", "r", "zr", "left_stick"),
+            "classic" to setOf("home", "l", "r", "zl", "zr", "left_stick"), "gamecube" to setOf("l", "r", "left_stick"))) {
             val scope = ConsoleControlsScope(ConsolePlatform.WII, profile)
             assertEquals(base + extra, ConsoleControlsDefaults.layout(scope).controlLayouts.filterValues { it.visible }.keys)
         }
-        assertEquals(3, listOf("remote", "nunchuk", "classic").map { ConsoleControlsScope(ConsolePlatform.WII, it).key }.toSet().size)
+        assertEquals(4, listOf("remote", "nunchuk", "classic", "gamecube").map { ConsoleControlsScope(ConsolePlatform.WII, it).key }.toSet().size)
         assertEquals(ConsoleControlsScope(ConsolePlatform.WII).key, ConsoleControlsScope(ConsolePlatform.WII, "invalid").key)
     }
 
@@ -120,7 +120,7 @@ class ConsoleControlsDefaultsTest {
         val stored = ConsoleControlsScope.all.associate { scope ->
             scope.key to ConsoleControlsProfile(ConsoleControlsDefaults.layout(scope), combo)
         }
-        assertEquals(12, stored.size)
+        assertEquals(13, stored.size)
         assertEquals(stored, ConsoleControlsProfiles.decode(ConsoleControlsProfiles.encode(stored)))
         assertTrue(ConsoleControlsProfiles.decode("not json").isEmpty())
     }

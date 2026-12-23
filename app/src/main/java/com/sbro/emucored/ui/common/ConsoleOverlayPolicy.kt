@@ -12,19 +12,23 @@ data class ConsoleOverlayPolicy private constructor(
     val wiiProfile: String
 ) {
     private val capabilities = CoreCapabilities.forPlatform(platform)
+    /** A GameCube console, or a Wii game played with that console's controller. */
+    val gameCubePad: Boolean = platform == ConsolePlatform.GAMECUBE ||
+        (platform == ConsolePlatform.WII && wiiProfile == "gamecube")
+    private val wiiRemote = platform == ConsolePlatform.WII && wiiProfile != "classic" && wiiProfile != "gamecube"
     val leftAnalog: Boolean = capabilities.supportsAnalogControls &&
         (platform != ConsolePlatform.WII || wiiProfile != "remote")
     // A Wii Remote uses the secondary analog input for its IR pointer.
     val rightAnalog: Boolean = capabilities.supportsAnalogControls
     val guestTouch: Boolean = platform in setOf(ConsolePlatform.NDS, ConsolePlatform.N3DS) ||
-        (platform == ConsolePlatform.WII && wiiProfile != "classic")
+        wiiRemote
 
     fun inputAlias(id: String): String = when (id) {
         "up" -> "dpad_up"; "down" -> "dpad_down"; "left" -> "dpad_left"; "right" -> "dpad_right"
         "swap_screens" -> "swap_screen"
-        "z" -> when (platform) {
-            ConsolePlatform.GAMECUBE -> "select"
-            ConsolePlatform.N64 -> "zl"
+        "z" -> when {
+            gameCubePad -> "select"
+            platform == ConsolePlatform.N64 -> "zl"
             else -> "r"
         }
         "c" -> "l"; "plus" -> "start"; "minus" -> "select"; "one" -> "x"; "two" -> "y"
@@ -33,9 +37,9 @@ data class ConsoleOverlayPolicy private constructor(
 
     fun supportsAction(id: String): Boolean {
         if (id in setOf("z", "c", "one", "two", "plus", "minus")) {
-            if (id == "z" && platform == ConsolePlatform.GAMECUBE) return true
+            if (id == "z" && gameCubePad) return true
             if (id == "z" && platform == ConsolePlatform.N64) return true
-            if (platform != ConsolePlatform.WII) return false
+            if (platform != ConsolePlatform.WII || gameCubePad) return false
             if (id in setOf("c", "z") && wiiProfile != "nunchuk") return false
             if (id in setOf("one", "two") && wiiProfile == "classic") return false
         }
@@ -48,7 +52,7 @@ data class ConsoleOverlayPolicy private constructor(
         if (action == "walk") return leftAnalog
         if (action == "left_input_toggle") return leftAnalog || rightAnalog
         if (action !in BUTTON_ACTIONS) return false
-        if (platform == ConsolePlatform.GAMECUBE && action in setOf("zl", "zr")) return false
+        if (gameCubePad && action in setOf("zl", "zr", "home")) return false
         if (platform == ConsolePlatform.WII) {
             if (action == "zl" && wiiProfile != "classic") return false
             if (action in setOf("l", "r") && wiiProfile == "remote") return false
@@ -65,7 +69,7 @@ data class ConsoleOverlayPolicy private constructor(
     }
 
     /** ZR of a gamepad and of the touch layout, which a Wii Remote does not have, shakes it. */
-    fun isShake(id: String): Boolean = platform == ConsolePlatform.WII && wiiProfile != "classic" && id == "zr"
+    fun isShake(id: String): Boolean = wiiRemote && id == "zr"
 
     /** ZR, which a DS does not have, blows into its microphone. */
     fun isBlow(id: String): Boolean = platform == ConsolePlatform.NDS && id == "zr"
@@ -82,14 +86,14 @@ data class ConsoleOverlayPolicy private constructor(
         platform == ConsolePlatform.N64 && id == "right_stick_down" -> "C↓"
         platform == ConsolePlatform.N64 && id == "right_stick_left" -> "C←"
         platform == ConsolePlatform.N64 && id == "right_stick_right" -> "C→"
-        platform == ConsolePlatform.GAMECUBE && id == "select" -> "Z"
+        gameCubePad && id == "select" -> "Z"
         isShake(id) -> "\u21C5"
         isBlow(id) -> "MIC"
-        platform == ConsolePlatform.WII && id == "start" -> "+"
+        platform == ConsolePlatform.WII && !gameCubePad && id == "start" -> "+"
         platform == ConsolePlatform.WII && id == "select" -> "\u2212"
         platform == ConsolePlatform.WII && id == "home" -> "\u2302"
-        platform == ConsolePlatform.WII && wiiProfile != "classic" && id == "x" -> "1"
-        platform == ConsolePlatform.WII && wiiProfile != "classic" && id == "y" -> "2"
+        wiiRemote && id == "x" -> "1"
+        wiiRemote && id == "y" -> "2"
         platform == ConsolePlatform.WII && wiiProfile == "nunchuk" && id == "l" -> "C"
         platform == ConsolePlatform.WII && wiiProfile == "nunchuk" && id == "r" -> "Z"
         else -> null
@@ -100,7 +104,7 @@ data class ConsoleOverlayPolicy private constructor(
      * input belongs to: the Nunchuk has no other name on the pad ("Left Stick Up" says little).
      */
     fun mappingLabel(id: String): String? {
-        if (platform == ConsolePlatform.WII && wiiProfile != "classic") {
+        if (wiiRemote) {
             val arrow = when (id.substringAfterLast('_')) {
                 "up" -> "\u2191"; "down" -> "\u2193"; "left" -> "\u2190"; "right" -> "\u2192"; else -> ""
             }
@@ -124,7 +128,7 @@ data class ConsoleOverlayPolicy private constructor(
         private val BUTTON_ACTIONS = setOf("a", "b", "x", "y", "l", "r", "zl", "zr", "start", "select", "home",
             "dpad_up", "dpad_down", "dpad_left", "dpad_right")
         fun forPlatform(platform: ConsolePlatform, wiiProfile: String = "nunchuk"): ConsoleOverlayPolicy =
-            ConsoleOverlayPolicy(platform, (if (wiiProfile == "sideways") "remote" else wiiProfile).takeIf { platform == ConsolePlatform.WII && it in setOf("remote", "nunchuk", "classic") }
+            ConsoleOverlayPolicy(platform, (if (wiiProfile == "sideways") "remote" else wiiProfile).takeIf { platform == ConsolePlatform.WII && it in setOf("remote", "nunchuk", "classic", "gamecube") }
                 ?: "nunchuk")
     }
 }

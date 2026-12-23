@@ -4201,28 +4201,30 @@ internal fun SettingsSection(
     val neon = LocalNeonTheme.current
     val horizontalPadding = LocalSettingsHorizontalPadding.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = if (neon) title.uppercase() else title,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = if (neon) 1.2.sp else MaterialTheme.typography.titleLarge.letterSpacing
-            ),
-            color = if (neon) LocalThemeExtras.current.accent1 else MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(horizontal = horizontalPadding)
-        )
-        if (neon) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding)
-                    .height(1.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(LocalThemeExtras.current.accent3, LocalThemeExtras.current.accent1, Color.Transparent)
+        if (title.isNotEmpty()) {
+            Text(
+                text = if (neon) title.uppercase() else title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = if (neon) 1.2.sp else MaterialTheme.typography.titleLarge.letterSpacing
+                ),
+                color = if (neon) LocalThemeExtras.current.accent1 else MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(horizontal = horizontalPadding)
+            )
+            if (neon) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding)
+                        .height(1.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(LocalThemeExtras.current.accent3, LocalThemeExtras.current.accent1, Color.Transparent)
+                            )
                         )
-                    )
-            ) {
-                Box(modifier = Modifier.fillMaxWidth())
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth())
+                }
             }
         }
         if (card) {
@@ -6044,12 +6046,14 @@ internal fun CoreStringChoiceSection(
     val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
     val horizontalPadding = settingsRowHorizontalPadding()
+    // The game menu has no padding of its own around rows; its titles are smaller and stand under the section name.
+    val inGameMenu = horizontalPadding == 0.dp
     val scrollBleed = LocalSettingsHorizontalScrollBleed.current
     val scrollContentPadding = horizontalPadding + scrollBleed
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier
-                .padding(horizontal = horizontalPadding)
+                .padding(horizontal = if (inGameMenu) 4.dp else horizontalPadding)
                 .then(
                     if (tvUiEnabled && helpText != null) {
                         Modifier
@@ -6078,8 +6082,9 @@ internal fun CoreStringChoiceSection(
                 helpText = helpText,
                 focusRequester = helpFocusRequester,
                 returnFocusRequester = titleFocusRequester,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface,
+                style = if (inGameMenu) MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                color = if (inGameMenu) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
         }

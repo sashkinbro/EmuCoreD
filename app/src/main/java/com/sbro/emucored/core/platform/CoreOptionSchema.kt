@@ -95,7 +95,7 @@ object CoreOptionSchema {
         )
         ConsolePlatform.GAMECUBE -> dolphin + option("gc_language", SettingsCategory.Emulation, "english", "english", "german", "french", "spanish", "italian", "dutch", restart = true)
         ConsolePlatform.WII -> dolphin + listOf(
-            option("wii_profile", SettingsCategory.Controls, "nunchuk", "remote", "sideways", "nunchuk", "classic", restart = true),
+            option("wii_profile", SettingsCategory.Controls, "nunchuk", "remote", "sideways", "nunchuk", "classic", "gamecube", restart = true),
             option("wii_motion", SettingsCategory.Controls, "shake", "off", "shake", "tilt"),
             toggle("wii_speaker", SettingsCategory.Audio, restart = true)
         )

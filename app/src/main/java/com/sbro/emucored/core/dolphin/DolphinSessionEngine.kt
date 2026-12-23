@@ -43,6 +43,8 @@ class DolphinSessionEngine : CoreSessionEngine {
     @Volatile private var sessionLease: NativeSessionOwnership.Lease? = null
     @Volatile private var wii = false
     @Volatile private var profile = "nunchuk"
+    /** The buttons and sticks belong to a GameCube controller, which many Wii games also take. */
+    private val gameCubePad: Boolean get() = !wii || profile == "gamecube"
     val activeWiiProfile: String? get() = profile.takeIf { ownsRuntime && wii }
     @Volatile private var surface: Surface? = null
     @Volatile private var width = 0
@@ -99,7 +101,7 @@ class DolphinSessionEngine : CoreSessionEngine {
                 motionMode = request.options["wii_motion"] ?: "shake"
                 motionSensor = WiiMotionSensor(request.context.applicationContext,
                     { pressed -> owned(Unit) { shakeSensor = pressed; sendShake(0) } },
-                    { x, y -> owned(Unit) { sendTilt(0, x, y) } }).takeIf { wii && profile != "classic" }
+                    { x, y -> owned(Unit) { sendTilt(0, x, y) } }).takeIf { wii && profile != "classic" && profile != "gamecube" }
                 // The shared launch layer materializes SAF URIs. Disc identity is
                 // checked by Dolphin's actual volume parser, including RVZ/WIA.
                 val detected = DolphinNative.probe(request.launchPath)
@@ -186,12 +188,12 @@ class DolphinSessionEngine : CoreSessionEngine {
     private fun setOwnedButton(player: Int, button: EngineButton, pressed: Boolean) {
         if (player !in 0..3) return
         val value = if (pressed) 1.0 else 0.0
-        if (!wii) when (button) {
+        if (gameCubePad) when (button) {
             EngineButton.L, EngineButton.R -> { triggers.shoulder(player, button == EngineButton.R, pressed); return }
             EngineButton.L2, EngineButton.R2 -> { triggers.trigger(player, button == EngineButton.R2, pressed); return }
             else -> Unit
         }
-        val control = if (wii) wiiButton(button, profile == "classic") else gameCubeButton(button)
+        val control = if (gameCubePad) gameCubeButton(button) else wiiButton(button, profile == "classic")
         if (control == SHAKE) {
             if (player == 0) { shakeButton = pressed; sendShake(0) } else DolphinNative.motion(player, 0, value)
         } else if (control >= 0) DolphinNative.control(player, control, value)
@@ -203,7 +205,7 @@ class DolphinSessionEngine : CoreSessionEngine {
         DolphinNative.control(player, if (right) 11 else 10, if (click) 1.0 else 0.0)
     }
     override fun setTrigger(player: Int, right: Boolean, pull: Float) {
-        owned(Unit) { if (!wii) triggers.pull(player, right, pull) }
+        owned(Unit) { if (gameCubePad) triggers.pull(player, right, pull) }
     }
     override fun setAnalog(player: Int, x: Float, y: Float, secondary: Boolean): Boolean = owned(false) {
         setOwnedAnalog(player, x, y, secondary)
@@ -235,7 +237,7 @@ class DolphinSessionEngine : CoreSessionEngine {
         DolphinNative.motion(player, 2, y.toDouble())
     }
     private fun setOwnedTouch(x: Int, y: Int, pressed: Boolean): Boolean {
-        if (!wii || profile == "classic" || width <= 0 || height <= 0) return false
+        if (gameCubePad || profile == "classic" || width <= 0 || height <= 0) return false
         if (pressed) {
             // A release carries no position: the pointer stays where the finger left it.
             DolphinNative.pointer(0, 2.0 * x / width - 1.0, 1.0 - 2.0 * y / height)
@@ -324,7 +326,7 @@ class DolphinSessionEngine : CoreSessionEngine {
         internal const val SHAKE = 1000
         /** Dolphin's X control of a stick (Y is the next one), or -1 when this controller has no such stick. */
         internal fun stickControl(wii: Boolean, profile: String, secondary: Boolean): Int = when {
-            !wii -> if (secondary) 16 else 14
+            !wii || profile == "gamecube" -> if (secondary) 16 else 14
             profile == "classic" -> if (secondary) 54 else 52
             secondary -> 29 // Wii remote pointer; the primary stick is the Nunchuk.
             profile == "nunchuk" -> 33

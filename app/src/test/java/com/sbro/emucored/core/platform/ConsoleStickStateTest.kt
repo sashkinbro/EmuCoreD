@@ -54,5 +54,7 @@ class ConsoleStickStateTest {
         assertEquals(-1, DolphinSessionEngine.stickControl(true, "remote", false))
         assertEquals(52, DolphinSessionEngine.stickControl(true, "classic", false))
         assertEquals(54, DolphinSessionEngine.stickControl(true, "classic", true))
+        assertEquals(14, DolphinSessionEngine.stickControl(true, "gamecube", false))
+        assertEquals(16, DolphinSessionEngine.stickControl(true, "gamecube", true))
     }
 }

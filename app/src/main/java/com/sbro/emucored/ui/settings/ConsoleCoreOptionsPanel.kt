@@ -11,7 +11,7 @@ import com.sbro.emucored.core.platform.CoreOptionSchema
 import com.sbro.emucored.core.platform.SettingsCategory
 import kotlin.math.roundToInt
 
-/** Shared rows for global settings, game profiles, and the running game's menu. */
+/** Shared rows for global settings, game profiles, and the running game's menu, which has its own headings. */
 @Composable
 fun ConsoleCoreOptionsPanel(
     platform: ConsolePlatform,
@@ -24,7 +24,7 @@ fun ConsoleCoreOptionsPanel(
 ) {
     val options = CoreOptionSchema.options(platform).filter { it.category == category }
     if (options.isEmpty()) return
-    SettingsSection(title = consolePlatformLabel(platform), card = card) {
+    SettingsSection(title = consolePlatformLabel(platform).takeIf { card }.orEmpty(), card = card) {
         options.forEach { option ->
             val value = values[option.key]?.takeIf(option::accepts) ?: option.defaultValue
             val reset = { onReset?.invoke(option.key) ?: onChange(option.key, option.defaultValue) }
@@ -248,6 +248,7 @@ private fun coreOptionChoiceValue(value: String): String = when (value) {
     "rumble" -> "Rumble Pak"
     "nunchuk" -> "Wii Remote + Nunchuk"
     "classic" -> "Wii Classic Controller"
+    "gamecube" -> "GameCube Controller"
     "Low" -> stringResource(R.string.core_option_low)
     "High" -> stringResource(R.string.core_option_high)
     "off" -> stringResource(R.string.settings_core_choice_disabled)

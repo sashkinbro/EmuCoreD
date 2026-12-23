@@ -70,6 +70,20 @@ class ConsoleOverlayPolicyTest {
         assertEquals(nunchuk, ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "invalid"))
     }
 
+    @Test fun aWiiGameWithAGameCubeControllerHasThatConsolesButtons() {
+        val wii = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "gamecube")
+        val cube = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.GAMECUBE)
+        for (id in listOf("a", "b", "x", "y", "l", "r", "zl", "zr", "z", "c", "one", "two", "plus", "minus", "start", "select",
+            "dpad_up", "left_stick", "right_stick", "dpad_cluster")) {
+            assertEquals(id, cube.supportsControl(id), wii.supportsControl(id))
+            assertEquals(id, cube.buttonLabel(id), wii.buttonLabel(id))
+            assertEquals(id, cube.inputAlias(id), wii.inputAlias(id))
+        }
+        assertFalse(wii.isShake("zr"))
+        // No remote is connected then, so there is nothing to point with and no HOME button.
+        assertFalse(wii.guestTouch || wii.supportsAction("home"))
+    }
+
     @Test fun runtimeCustomButtonFilteringNeverMutatesStoredLayouts() {
         val original = listOf(CustomTouchControl(id = "valid", actionId = "a", secondaryActionId = "x", widthDp = 88),
             CustomTouchControl(id = "unsupported", actionId = "x"))

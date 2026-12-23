@@ -6,12 +6,12 @@ import org.json.JSONObject
 /** Layout identity follows the running Wii attachment, independently of pending boot options. */
 data class ConsoleControlsScope(val platform: ConsolePlatform, val wiiProfile: String = "nunchuk") {
     // Held sideways the remote has the same buttons.
-    val normalizedWiiProfile: String = (if (wiiProfile == "sideways") "remote" else wiiProfile).takeIf { it in setOf("remote", "nunchuk", "classic") } ?: "nunchuk"
+    val normalizedWiiProfile: String = (if (wiiProfile == "sideways") "remote" else wiiProfile).takeIf { it in setOf("remote", "nunchuk", "classic", "gamecube") } ?: "nunchuk"
     val key: String get() = if (platform == ConsolePlatform.WII) "wii.$normalizedWiiProfile" else platform.id
 
     companion object {
         val all: List<ConsoleControlsScope> = ConsolePlatform.entries.flatMap { platform ->
-            if (platform == ConsolePlatform.WII) listOf("remote", "nunchuk", "classic").map { ConsoleControlsScope(platform, it) }
+            if (platform == ConsolePlatform.WII) listOf("remote", "nunchuk", "classic", "gamecube").map { ConsoleControlsScope(platform, it) }
             else listOf(ConsoleControlsScope(platform))
         }
     }
@@ -34,10 +34,11 @@ object ConsoleControlsDefaults {
                 setOf("x", "y", "l", "r", "zr", "dpad_up", "dpad_down", "dpad_left", "dpad_right")
             ConsolePlatform.N64 -> basic - "select" + setOf("l", "r", "zl", "left_stick", "right_stick")
             ConsolePlatform.GAMECUBE -> basic + setOf("x", "y", "l", "r", "left_stick", "right_stick")
-            ConsolePlatform.WII -> basic + setOf("x", "y", "home", "right_stick") + when (scope.normalizedWiiProfile) {
-                "remote" -> setOf("zr")
-                "classic" -> setOf("l", "r", "zl", "zr", "left_stick")
-                else -> setOf("l", "r", "zr", "left_stick")
+            ConsolePlatform.WII -> basic + setOf("x", "y", "right_stick") + when (scope.normalizedWiiProfile) {
+                "remote" -> setOf("home", "zr")
+                "classic" -> setOf("home", "l", "r", "zl", "zr", "left_stick")
+                "gamecube" -> setOf("l", "r", "left_stick")
+                else -> setOf("home", "l", "r", "zr", "left_stick")
             }
             // Both Circle Pad/C-stick inputs are part of the 3DS control surface. The
             // right analog is used by the C-stick, Circle Pad Pro, and New 3DS models.
@@ -47,7 +48,8 @@ object ConsoleControlsDefaults {
         val controls = AppPreferences.defaultOverlayControlLayouts().mapValues { (id, layout) ->
             layout.copy(visible = id in visible)
         }.toMutableMap()
-        if (scope.platform == ConsolePlatform.GAMECUBE) {
+        if (scope.platform == ConsolePlatform.GAMECUBE ||
+            (scope.platform == ConsolePlatform.WII && scope.normalizedWiiProfile == "gamecube")) {
             // Every face button shares one size; only the smaller C-stick is scaled down.
             controls["right_stick"] = controls.getValue("right_stick").copy(scale = 90)
         }

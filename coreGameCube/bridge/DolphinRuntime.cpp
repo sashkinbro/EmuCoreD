@@ -108,6 +108,7 @@ struct Runtime {
   bool user_paused = false;
   std::string gpu_driver_name;
   int profile = 1;
+  bool gc_pad = false;  // a Wii game played with a GameCube controller
   bool sideways = false;  // the remote is held like a gamepad, D-pad on the left
   std::atomic<bool> alert{false};
   // ADPF: emulated CPU thread (VI fields, throttling) and video thread (present).
@@ -422,7 +423,9 @@ bool Option(std::string key, const std::string& value, bool boot) {
   key = OptionKey(std::move(key));
   if (!OptionPlatform(key)) return false;
   if (key == "wii_profile") {
-    if (!boot || (value != "remote" && value != "sideways" && value != "nunchuk" && value != "classic")) return false;
+    if (!boot || (value != "remote" && value != "sideways" && value != "nunchuk" && value != "classic" &&
+                  value != "gamecube")) return false;
+    runtime.gc_pad = value == "gamecube";
     runtime.sideways = value == "sideways";
     runtime.profile = value == "nunchuk" ? 1 : value == "classic" ? 2 : 0;
     return true;
@@ -464,6 +467,7 @@ std::string ReadOption(std::string key) {
     const auto state_lock = ControllerEmu::EmulatedController::GetStateLock();
     auto* attachment = static_cast<ControllerEmu::Attachments*>(Wiimote::GetWiimoteGroup(0, WiimoteEmu::WiimoteGroup::Attachments));
     const int profile = attachment->GetSelectedAttachment();
+    if (runtime.gc_pad) return "gamecube";
     return profile == 0 ? (runtime.sideways ? "sideways" : "remote") : profile == 1 ? "nunchuk" : profile == 2 ? "classic" : "";
   }
   const auto* binding = FindOption(key);
@@ -518,7 +522,7 @@ void JoinPlayer(int player) {
   const unsigned bit = 1u << player;
   if (runtime.joined.fetch_or(bit) & bit) return;
   Post([player] {
-    if (runtime.wii) Config::SetBase(Config::GetInfoForWiimoteSource(player), WiimoteSource::Emulated);
+    if (runtime.wii && !runtime.gc_pad) Config::SetBase(Config::GetInfoForWiimoteSource(player), WiimoteSource::Emulated);
     else Config::SetBase(Config::GetInfoForSIDevice(player), SerialInterface::SIDEVICE_GC_CONTROLLER);
   });
 }
@@ -622,6 +626,7 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   auto& system = Core::System::GetInstance();
   runtime.wii = wii;
   runtime.profile = 1;
+  runtime.gc_pad = false;
   runtime.sideways = false;
   runtime.user_paused = paused;
   runtime.frames = 0;
@@ -667,10 +672,13 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
       UICommon::Shutdown(); runtime.initialized = false; StartResult(6); return;
     }
   }
+  // A Wii game that finds a GameCube controller may listen to it alone: Tatsunoko vs. Capcom asked for
+  // one and ignored the remote. It is plugged in only when chosen, and then the only controller.
+  const bool gc_pads = !wii || runtime.gc_pad;
   for (int i = 0; i < 4; ++i) {
-    Config::SetBase(Config::GetInfoForWiimoteSource(i), wii && i == 0 ? WiimoteSource::Emulated : WiimoteSource::None);
+    Config::SetBase(Config::GetInfoForWiimoteSource(i), !gc_pads && i == 0 ? WiimoteSource::Emulated : WiimoteSource::None);
     Config::SetBase(Config::GetInfoForSIDevice(i),
-                    i == 0 ? SerialInterface::SIDEVICE_GC_CONTROLLER : SerialInterface::SIDEVICE_NONE);
+                    gc_pads && i == 0 ? SerialInterface::SIDEVICE_GC_CONTROLLER : SerialInterface::SIDEVICE_NONE);
   }
   VideoBackendBase::ActivateBackend(Config::Get(Config::MAIN_GFX_BACKEND));
   UICommon::InitControllers(WindowSystemInfo(WindowSystemType::Android, nullptr, nullptr, nullptr));
@@ -1046,7 +1054,7 @@ JNIEXPORT jobjectArray JNICALL JNI_METHOD(optionCapabilities)(JNIEnv* env, jobje
       }
       rows.push_back(std::move(row));
     }
-    if (runtime.wii) rows.emplace_back("wii_profile\tboot\tremote,sideways,nunchuk,classic");
+    if (runtime.wii) rows.emplace_back("wii_profile\tboot\tremote,sideways,nunchuk,classic,gamecube");
     return true;
   });
   auto result = env->NewObjectArray(jsize(rows.size()), env->FindClass("java/lang/String"), nullptr);

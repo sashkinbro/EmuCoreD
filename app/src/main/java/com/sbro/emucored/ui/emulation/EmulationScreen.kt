@@ -201,6 +201,7 @@ import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.NativeApp
 import com.sbro.emucored.core.RetroAchievementsBridge
 import com.sbro.emucored.core.platform.ConsolePlatform
+import com.sbro.emucored.core.platform.CoreOptionSchema
 import com.sbro.emucored.core.ds.DsSession
 import com.sbro.emucored.core.GamepadManager
 import com.sbro.emucored.core.KeyboardMouseManager
@@ -216,6 +217,7 @@ import com.sbro.emucored.data.DisplayCrop
 import com.sbro.emucored.data.GamePlatform
 import com.sbro.emucored.core.platform.SettingsCategory
 import com.sbro.emucored.ui.settings.ConsoleCoreOptionsPanel
+import com.sbro.emucored.ui.settings.consolePlatformLabel
 import com.sbro.emucored.data.OverlayControlLayout
 import com.sbro.emucored.data.OverlayLayoutSnapshot
 import com.sbro.emucored.data.PerformanceOverlayMetrics
@@ -728,11 +730,11 @@ fun EmulationScreen(
 
     val tvUiEnabled = LocalTvUiEnvironment.current.enabled
     val dsLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val dsControlsScale = (uiState.overlayScale / 100f).coerceIn(0.8f, 1.4f)
-    val dsControlsHeight = 260.dp * dsControlsScale
     val touchscreenInMiddle = dsLandscape && (isNds || uiState.gamePlatform == GamePlatform.N3DS &&
         screenLayoutOption == 0 && !externalDisplayActive &&
         effectiveSecondScreenMode == AppPreferences.SECOND_SCREEN_MODE_INTEGRATED)
+    val dsControlsScale = (uiState.overlayScale / 100f).coerceIn(0.8f, 1.4f)
+    val dsControlsHeight = 260.dp * dsControlsScale
     val viewportControls = emulationViewportControls(
         dsMode = isNds,
         controlsVisible = uiState.controlsVisible,
@@ -989,9 +991,9 @@ fun EmulationScreen(
         effectiveSecondScreenMode,
         externalDisplayActive,
         activeDsLayout,
+        screenLayoutOption,
         uiState.swapScreens,
         uiState.isRunning
-        screenLayoutOption,
     ) {
         if (!uiState.isRunning || singleScreenConsole) return@LaunchedEffect
         if (isNds) {
@@ -1451,9 +1453,9 @@ fun EmulationScreen(
                     dsTouchTarget = if (isNds && dsLandscape && !onSecondDisplay && surfaceBoundsInContainer != Rect.Zero) {
                         DsOverlayTouchTarget(surfaceBoundsInContainer, activeDsLayout, uiState.swapScreens, dsFramebufferHeight)
                     } else null,
+                    touchscreenInMiddle = touchscreenInMiddle && !onSecondDisplay,
                     consolePolicy = overlayPolicy
                 )
-                    touchscreenInMiddle = touchscreenInMiddle && !onSecondDisplay,
             }
         }
 
@@ -2790,10 +2792,10 @@ internal fun OnScreenControls(
     surfaceBoundsInContainer: Rect = Rect.Zero,
     dsMode: Boolean = false,
     dsTouchTarget: DsOverlayTouchTarget? = null,
-    consolePolicy: ConsoleOverlayPolicy = ConsoleOverlayPolicy.forPlatform(com.sbro.emucored.core.platform.ConsolePlatform.N3DS)
-) {
     /** The game's touchscreen is in the middle of the landscape screen, under these controls. */
     touchscreenInMiddle: Boolean = dsTouchTarget != null,
+    consolePolicy: ConsoleOverlayPolicy = ConsoleOverlayPolicy.forPlatform(com.sbro.emucored.core.platform.ConsolePlatform.N3DS)
+) {
     val currentDsTouchTarget by rememberUpdatedState(dsTouchTarget)
     val currentSurfaceBoundsInContainer by rememberUpdatedState(surfaceBoundsInContainer)
     val density = LocalDensity.current
@@ -2917,9 +2919,9 @@ internal fun OnScreenControls(
             safeBottomInset = safeBottom,
             stickToggleTarget = stickToggleTarget,
             dsMode = dsMode,
+            touchscreenInMiddle = touchscreenInMiddle,
             consolePolicy = consolePolicy
         )
-            touchscreenInMiddle = touchscreenInMiddle,
         // Plain holders, not Compose state: a direction change must not rebuild the controls.
         val held = remember { HeldDirections() }
 
@@ -4756,9 +4758,18 @@ private fun EmulationSidebarMenu(
                     }
 
                     EmulationMenuTab.Controls -> {
-                        if (usesAdditionalCore) ConsoleCoreOptionsPanel(uiState.gamePlatform.console,
-                            SettingsCategory.Controls, uiState.perGameCoreOptions, onSetCoreOption,
-                            card = false)
+                        if (usesAdditionalCore && CoreOptionSchema.options(uiState.gamePlatform.console)
+                                .any { it.category == SettingsCategory.Controls }) {
+                            SidebarSectionTitle(
+                                text = consolePlatformLabel(uiState.gamePlatform.console).uppercase(),
+                                color = sectionTitleColor,
+                                topPadding = sectionLabelTopPadding,
+                                horizontalInset = sectionLabelInset
+                            )
+                            ConsoleCoreOptionsPanel(uiState.gamePlatform.console,
+                                SettingsCategory.Controls, uiState.perGameCoreOptions, onSetCoreOption,
+                                card = false)
+                        }
                         gameMenuSectionsForTab(GameMenuTabId.CONTROLS, uiState.gameMenuSectionOrder)
                             .filterNot(uiState.hiddenGameMenuSections::contains)
                             .forEach { section ->
@@ -5331,6 +5342,8 @@ private fun EmulationSidebarMenu(
                             )
                         }
 
+                        if (uiState.gamePlatform == GamePlatform.NDS && !externalDisplayActive) DsScreenLayoutRow()
+
                         LiveSelectionRow(
                             title = stringResource(R.string.settings_renderer),
                             options = capabilities.rendererIds.map { renderer ->
@@ -5342,8 +5355,6 @@ private fun EmulationSidebarMenu(
                             },
                             currentValue = capabilities.normalizeRenderer(uiState.renderer),
                             onValueChange = onSetRenderer,
-                        if (uiState.gamePlatform == GamePlatform.NDS && !externalDisplayActive) DsScreenLayoutRow()
-
                             helpText = stringResource(if (uiState.gamePlatform == GamePlatform.NDS) R.string.legacy_help_ds_renderer else R.string.settings_help_renderer),
                             onResetToDefault = {
                                 onSetRenderer(capabilities.normalizeRenderer(globalDefaults.renderer))
@@ -5391,6 +5402,11 @@ private fun EmulationSidebarMenu(
                         }
 
                         if (capabilities.supportsAzaharOptions) {
+                            val menuContext = LocalContext.current
+                            val secondScreenMode by remember(menuContext) { AppPreferences(menuContext).secondScreenMode }
+                                .collectAsState(initial = AppPreferences.SECOND_SCREEN_MODE_PANEL)
+                            val bothScreensInOneWindow =
+                                secondScreenMode == AppPreferences.SECOND_SCREEN_MODE_INTEGRATED
                             CoreOptionRows(
                                 options = AzaharCoreOptions.gameMenuGraphicsOptions().filterNot {
                                     // A panel shows one screen in each window: there is nothing to arrange.
@@ -5405,11 +5421,6 @@ private fun EmulationSidebarMenu(
                                     }
 
                                     else -> Unit
-                            val menuContext = LocalContext.current
-                            val secondScreenMode by remember(menuContext) { AppPreferences(menuContext).secondScreenMode }
-                                .collectAsState(initial = AppPreferences.SECOND_SCREEN_MODE_PANEL)
-                            val bothScreensInOneWindow =
-                                secondScreenMode == AppPreferences.SECOND_SCREEN_MODE_INTEGRATED
                                 }
                             }
                         }
@@ -6386,7 +6397,7 @@ private fun CompanionDisplaySettingsRows(
 
 /** The buttons under the second display's touchpad: what a thumb on the pad still needs on this console. */
 private fun companionPadKeys(policy: com.sbro.emucored.ui.common.ConsoleOverlayPolicy): List<CompanionPadKey> =
-    when (policy.platform) {
+    when (if (policy.gameCubePad) ConsolePlatform.GAMECUBE else policy.platform) {
         ConsolePlatform.GAMECUBE -> listOf(
             CompanionPadKey(PadKey.A, "A"), CompanionPadKey(PadKey.B, "B"),
             CompanionPadKey(PadKey.SELECT, "Z"), CompanionPadKey(PadKey.START, "START")
@@ -6423,17 +6434,6 @@ private fun SettingsInlineStatusNote(text: String) {
 }
 
 @Composable
-private fun SecondScreenSettingsRows() {
-    val context = LocalContext.current
-    val preferences = remember(context) { AppPreferences(context) }
-    val scope = rememberCoroutineScope()
-    val mode by preferences.secondScreenMode.collectAsState(
-        initial = AppPreferences.SECOND_SCREEN_MODE_PANEL
-    )
-    val width by preferences.secondScreenWidth.collectAsState(
-        initial = AppPreferences.SECOND_SCREEN_WIDTH_DEFAULT
-    )
-@Composable
 private fun DsScreenLayoutRow() {
     val changed by DsSession.layoutChoiceChanges.collectAsState()
     LiveSelectionRow(
@@ -6451,6 +6451,17 @@ internal fun dsScreenLayoutLabel(choice: Int): Int = when (choice) {
     else -> R.string.settings_core_choice_layout_default
 }
 
+@Composable
+private fun SecondScreenSettingsRows() {
+    val context = LocalContext.current
+    val preferences = remember(context) { AppPreferences(context) }
+    val scope = rememberCoroutineScope()
+    val mode by preferences.secondScreenMode.collectAsState(
+        initial = AppPreferences.SECOND_SCREEN_MODE_PANEL
+    )
+    val width by preferences.secondScreenWidth.collectAsState(
+        initial = AppPreferences.SECOND_SCREEN_WIDTH_DEFAULT
+    )
 
     LiveSelectionRow(
         title = stringResource(R.string.settings_second_screen),
