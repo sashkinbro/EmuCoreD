@@ -39,6 +39,16 @@ class ExternalDisplayPolicyTest {
         assertEquals(1, selectSecondaryDisplay(displays, hostDisplayId = 0)?.displayId)
     }
 
+    @Test fun unmarkedBuiltInScreenIsTakenAfterMarkedOnes() {
+        val main = DisplayDescriptor(0, isValid = true, isPresentation = false, isPrivate = false, isVirtual = false, 1920, 1080, "Main")
+        val lower = DisplayDescriptor(1, isValid = true, isPresentation = false, isPrivate = false, isVirtual = false, 1240, 1080, "Lower")
+        val hdmi = DisplayDescriptor(2, isValid = true, isPresentation = true, isPrivate = false, isVirtual = false, 1920, 1080, "HDMI")
+        assertEquals(1, selectSecondaryDisplay(listOf(main, lower), hostDisplayId = 0)?.displayId)
+        assertEquals(2, selectSecondaryDisplay(listOf(main, lower, hdmi), hostDisplayId = 0)?.displayId)
+        assertNull(selectSecondaryDisplay(listOf(main, lower.copy(isVirtual = true)), hostDisplayId = 0))
+        assertNull(selectSecondaryDisplay(listOf(main, lower.copy(isValid = false)), hostDisplayId = 0))
+    }
+
     @Test fun externalDisplayActiveOnlyForDualScreenPlatformsWhenAutoAndConnected() {
         assertTrue(resolveExternalDisplayActive(GamePlatform.NDS, AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO, true))
         assertTrue(resolveExternalDisplayActive(GamePlatform.N3DS, AppPreferences.EXTERNAL_DISPLAY_MODE_AUTO, true))

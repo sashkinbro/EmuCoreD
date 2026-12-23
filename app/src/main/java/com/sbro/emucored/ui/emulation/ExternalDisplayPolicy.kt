@@ -22,6 +22,8 @@ internal data class DisplayDescriptor(
  * Accepts standard presentation displays and, when the app runs on a secondary
  * display (such as a dual-screen handheld screen), allows targeting the default
  * display as well while excluding the host display itself and private displays.
+ * A handheld may leave its built-in second screen unmarked, so a real screen that is on is taken
+ * too when no presentation display is there.
  */
 internal fun selectSecondaryDisplay(
     displays: List<DisplayDescriptor>,
@@ -32,9 +34,9 @@ internal fun selectSecondaryDisplay(
         descriptor.isValid &&
             descriptor.displayId != hostDisplayId &&
             !descriptor.isPrivate &&
-            (descriptor.isPresentation || (hostDisplayId != 0 && descriptor.displayId == 0))
+            (descriptor.isPresentation || !descriptor.isVirtual)
     }
-    .sortedWith(compareBy<DisplayDescriptor> { it.isVirtual }.thenBy { it.displayId })
+    .sortedWith(compareBy<DisplayDescriptor> { !it.isPresentation && it.displayId != 0 }.thenBy { it.isVirtual }.thenBy { it.displayId })
     .firstOrNull()
 
 /**
