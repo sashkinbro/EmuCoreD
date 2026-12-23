@@ -41,7 +41,19 @@ void RendererBase::UpdateCurrentFramebufferLayout(bool is_portrait_mode) {
     }
 }
 
+void RendererBase::Redraw() {
+    redrawing = true;
+    render_window.PollEvents();
+    Core::PerfStats::game_frames_updated = true;
+    SwapBuffers();
+    redrawing = false;
+}
+
 void RendererBase::EndFrame() {
+    if (redrawing) {
+        return;
+    }
+
     current_frame++;
 
     system.perf_stats->EndSystemFrame();

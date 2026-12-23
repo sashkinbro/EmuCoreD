@@ -84,13 +84,14 @@ internal object CoreRuntime {
     }
     private val presentationFrameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
-            if (!running || paused || stopping) return
+            if (!running || stopping) return
             // OpenGL publishes into a mailbox; this display callback presents
-            // it to the Android window. Vulkan needs none and ends them here.
+            // it to the Android window. Vulkan needs none and ends them here,
+            // and so does a paused game with nothing new to show.
             val wanted = runCatching { EmuCoreNative.doFrame() }
                 .onFailure { Log.e(TAG, "Unable to present the core frame", it) }
                 .getOrDefault(true)
-            if (wanted && running && !paused && !stopping) {
+            if (wanted && running && !stopping) {
                 Choreographer.getInstance().postFrameCallback(this)
             }
         }
@@ -100,10 +101,20 @@ internal object CoreRuntime {
         presentationHandler.post {
             val choreographer = Choreographer.getInstance()
             choreographer.removeFrameCallback(presentationFrameCallback)
-            if (running && !paused && !stopping) {
+            if (running && !stopping) {
                 choreographer.postFrameCallback(presentationFrameCallback)
             }
         }
+    }
+
+    /**
+     * Shows a change made while the game is paused: a setting, a shader, the layout, a new surface.
+     * A running game shows it with its next frame.
+     */
+    fun redrawWhilePaused() {
+        if (!running || !paused || stopping) return
+        runCatching { EmuCoreNative.redraw() }.onFailure { Log.e(TAG, "Unable to redraw the paused game", it) }
+        startPresentationFrames()
     }
 
     private fun stopPresentationFrames() {
@@ -442,6 +453,7 @@ internal object CoreRuntime {
         // emulation thread blocks in System::Init until a surface arrives.
         runCatching { EmuCoreNative.surfaceChanged(value) }
             .onFailure { Log.e(TAG, "Unable to attach the presentation surface", it) }
+        redrawWhilePaused()
     }
 
     fun hasAttachedSurface(value: Surface?, width: Int, height: Int): Boolean =
@@ -454,6 +466,7 @@ internal object CoreRuntime {
         if (validSurface == null) return
         runCatching { EmuCoreNative.secondarySurfaceChanged(validSurface) }
             .onFailure { Log.e(TAG, "Unable to attach the secondary surface", it) }
+        redrawWhilePaused()
     }
 
     fun detachSecondarySurface() {

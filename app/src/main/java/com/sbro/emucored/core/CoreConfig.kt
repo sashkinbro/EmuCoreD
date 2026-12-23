@@ -278,6 +278,7 @@ internal object CoreConfig {
         runCatching {
             EmuCoreNative.setShaderPreset(if (enabledFlag) presetPathValue else "")
         }.onFailure { Log.w(TAG, "Unable to apply the shader chain", it) }
+        CoreRuntime.redrawWhilePaused()
     }
 
     fun shaderChainEnabled(): Boolean = enabledFlag

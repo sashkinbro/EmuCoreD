@@ -61,6 +61,9 @@ object EmuCoreNative {
     external fun getPerfStats(): DoubleArray
     /** False when the renderer presents by itself and needs no more calls. */
     external fun doFrame(): Boolean
+
+    /** Draws the last picture again; does nothing unless the game is paused. */
+    external fun redraw()
     external fun setUserDirectory(directory: String)
     external fun createConfigFile()
     external fun createLogFile()

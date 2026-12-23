@@ -110,6 +110,10 @@ std::atomic<bool> stop_run{true};
 std::atomic<bool> settings_requested{false};
 std::atomic<bool> stop_requested{false};
 std::atomic<bool> pause_emulation{false};
+// The picture has to be drawn again although the game is paused, and is being drawn right now.
+std::atomic<bool> redraw_requested{false};
+std::atomic<bool> redraw_running{false};
+std::atomic<bool> surface_ready{false};
 
 std::mutex paused_mutex;
 std::mutex running_mutex;
@@ -542,6 +546,7 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
         if (settings_requested.exchange(false)) {
             system.ApplySettings();
             update_layout();
+            redraw_requested = pause_emulation.load();
         }
         if (HasTemporaryStateRequest() && !system.HasPendingSaveStateRequest()) {
             ProcessTemporaryStateRequest(system);
@@ -569,6 +574,8 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
                     frame_hint.Pause();
                 }
                 if (!run_guest) {
+                    // A state loaded from the menu is seen at once.
+                    redraw_requested = true;
                     // Pending asynchronous I/O can require several core-thread passes.
                     // Yield between them without unpausing or advancing guest CPUs.
                     std::unique_lock pause_lock{paused_mutex};
@@ -593,6 +600,11 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
                     handler->EnableSensors();
                 }
             }
+        } else if (redraw_requested && surface_ready) {
+            redraw_running = true;
+            redraw_requested = false;
+            system.GPU().Renderer().Redraw();
+            redraw_running = false;
         } else {
             system.DSP().SetOutputPaused(true);
             frame_hint.Pause();
@@ -601,7 +613,8 @@ static Core::System::ResultStatus RunCitra(const std::string& filepath, bool sta
                 std::unique_lock pause_lock{paused_mutex};
                 running_cv.wait(pause_lock, [&system] {
                     return !pause_emulation || stop_run || system.HasPendingSaveStateRequest() ||
-                           HasTemporaryStateRequest() || settings_requested;
+                           HasTemporaryStateRequest() || settings_requested ||
+                           (redraw_requested && surface_ready);
                 });
             }
             system.DSP().SetOutputPaused(false);
@@ -659,6 +672,7 @@ void Java_com_sbro_emucored_core_EmuCoreNative_surfaceChanged(JNIEnv* env,
         LOG_WARNING(Frontend, "Surface changed, but failed to acquire the native window");
         return;
     }
+    surface_ready = true;
     emucored::SetWindowFrameRate(s_surface, SCREEN_REFRESH_HZ);
     // Wake up any System::Init() currently blocked waiting for a live surface
     // (can happen when loading savestates and the screen rotates).
@@ -742,6 +756,7 @@ void Java_com_sbro_emucored_core_EmuCoreNative_secondarySurfaceDestroyed(
 void Java_com_sbro_emucored_core_EmuCoreNative_surfaceDestroyed([[maybe_unused]] JNIEnv* env,
                                                               [[maybe_unused]] jobject obj) {
     std::scoped_lock lock(surface_mutex);
+    surface_ready = false;
 
     if (s_surface != nullptr) {
         // Detach the window first: it must never see a surface that is already released.
@@ -763,8 +778,10 @@ jboolean Java_com_sbro_emucored_core_EmuCoreNative_doFrame([[maybe_unused]] JNIE
     if (!window->NeedsFrameCallbacks()) {
         return JNI_FALSE;
     }
-    if (stop_run || pause_emulation || !s_surface) {
-        return JNI_TRUE;
+    // A paused game has something to present only while its picture is being drawn again.
+    const bool more = !pause_emulation || settings_requested || redraw_requested || redraw_running;
+    if (stop_run || !s_surface) {
+        return pause_emulation ? JNI_FALSE : JNI_TRUE;
     }
     if (window) {
         window->TryPresenting();
@@ -772,7 +789,16 @@ jboolean Java_com_sbro_emucored_core_EmuCoreNative_doFrame([[maybe_unused]] JNIE
     if (secondary_window && secondary_window->GetWindowInfo().render_surface) {
         secondary_window->TryPresenting();
     }
-    return JNI_TRUE;
+    return more ? JNI_TRUE : JNI_FALSE;
+}
+
+void Java_com_sbro_emucored_core_EmuCoreNative_redraw([[maybe_unused]] JNIEnv* env,
+                                                      [[maybe_unused]] jobject obj) {
+    {
+        std::scoped_lock pause_lock{paused_mutex};
+        redraw_requested = pause_emulation.load();
+    }
+    running_cv.notify_all();
 }
 
 void JNICALL Java_com_sbro_emucored_core_EmuCoreNative_initializeGpuDriver(

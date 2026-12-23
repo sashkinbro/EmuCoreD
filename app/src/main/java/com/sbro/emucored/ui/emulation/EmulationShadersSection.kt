@@ -168,7 +168,11 @@ private fun ShaderSelectionCard(
     // in-game menu is reopened on its last tab.
     var showPicker by remember { mutableStateOf(false) }
     val selection = state.selection
-    val effectiveLabel = shaderPresetLabel(state.presets, selection.effectivePreset)
+    // Switched off, the preset keeps its name: the switch brings the same one back.
+    val shownPreset = selection.effectivePreset.ifEmpty {
+        if (selection.overrideEnabled == false) selection.gamePreset else ""
+    }
+    val effectiveLabel = shaderPresetLabel(state.presets, shownPreset)
         ?: stringResource(R.string.settings_shader_preset_none)
     val globalLabel = shaderPresetLabel(state.presets, selection.globalPreset)
         ?: stringResource(R.string.settings_shader_preset_none)
@@ -996,8 +1000,8 @@ private fun shaderPresetLabel(presets: List<RetroArchShaderPreset>, path: String
     val selected = path.trim()
     if (selected.isEmpty()) return null
     val preset = findShaderPreset(presets, selected)
-    if (preset != null) return shaderPresetShortLabel(preset)
-    return File(selected).nameWithoutExtension.takeIf(String::isNotBlank)
+    val name = preset?.let(::shaderPresetShortLabel) ?: File(selected).nameWithoutExtension
+    return shaderPresetCategoryTitle(name).takeIf(String::isNotBlank)
 }
 
 /**

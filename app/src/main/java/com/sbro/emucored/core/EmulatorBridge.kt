@@ -714,6 +714,7 @@ object EmulatorBridge {
         runSerial {
             runCatching { EmuCoreNative.updateFramebuffer(isPortraitDisplay()) }
                 .onFailure { Log.e(TAG, "Aspect ratio refresh failed", it) }
+            CoreRuntime.redrawWhilePaused()
         }
     }
 
@@ -966,6 +967,7 @@ object EmulatorBridge {
                 )
                 CoreConfig.remember { it.copy(layoutOption = option) }
                 EmuCoreNative.updateFramebuffer(isPortraitDisplay())
+                CoreRuntime.redrawWhilePaused()
             } catch (e: Exception) {
                 Log.e(TAG, "setScreenLayout failed", e)
             }
@@ -992,6 +994,7 @@ object EmulatorBridge {
             CoreConfig.setTransientOverride("swap_screen", swap.toString())
             try {
                 EmuCoreNative.swapScreens(swap, currentDisplayRotation())
+                CoreRuntime.redrawWhilePaused()
             } catch (e: Exception) {
                 Log.e(TAG, "setSwapScreens failed", e)
             }

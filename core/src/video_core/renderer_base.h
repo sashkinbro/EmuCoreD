@@ -70,6 +70,9 @@ public:
     /// Updates the framebuffer layout of the contained render window handle.
     void UpdateCurrentFramebufferLayout(bool is_portrait_mode = {});
 
+    /// Draws the last picture of the game again, for a change made while the game is paused
+    void Redraw();
+
     /// Ends the current frame
     void EndFrame();
 
@@ -119,6 +122,7 @@ protected:
     u64 current_frame = 0;  /// Current frame, should be set by the renderer
 
 private:
+    bool redrawing = false;      /// The game stands still: a frame ends without its bookkeeping
     u64 limited_game_frames = 0; /// Guest frame count at the last LimitFramesAheadOfGpu call
 };
 
