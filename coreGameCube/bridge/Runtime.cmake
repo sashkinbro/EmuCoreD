@@ -49,6 +49,17 @@ emucored_replace_checked(sd_source "  if (!write_empty(file, sectors_per_disk - 
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDSDCardUtil.cpp" "${sd_source}")
 emucored_use_source(common "${sd_source_path}" "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDSDCardUtil.cpp")
 
+# Dolphin makes one "ready to show" semaphore for every image of the first swap chain and never adds
+# more. The window that Android gives back to a returning game may have more images, and the driver
+# crashed on the missing one. An Android buffer queue has 64 slots at most.
+set(vk_commands_path "${CMAKE_SOURCE_DIR}/Source/Core/VideoBackends/Vulkan/CommandBufferManager.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${vk_commands_path}")
+file(READ "${vk_commands_path}" vk_commands)
+emucored_replace_checked(vk_commands "  m_present_semaphores.reserve(swapchain_image_count);"
+  "  swapchain_image_count = 64;\n  m_present_semaphores.reserve(swapchain_image_count);")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDCommandBufferManager.cpp" "${vk_commands}")
+emucored_use_source(videovulkan "${vk_commands_path}" "${CMAKE_CURRENT_BINARY_DIR}/EmuCoreDCommandBufferManager.cpp")
+
 add_library(emucored_dolphin SHARED "${BRIDGE_DIR}/DolphinRuntime.cpp"
   "${BRIDGE_DIR}/../../core-common/android_adpf.cpp")
 target_compile_features(emucored_dolphin PRIVATE cxx_std_23)

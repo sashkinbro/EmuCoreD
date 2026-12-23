@@ -455,7 +455,11 @@ bool Option(std::string key, const std::string& value, bool boot) {
     // The stream keeps its own volume and is told about a change only here.
     if (binding->key == "volume" || binding->key == "audio_enabled")
       AudioCommon::UpdateSoundStream(Core::System::GetInstance());
-    AsyncRequests::GetInstance()->PushBlockingEvent([] { CheckForConfigChanges(); });
+    AsyncRequests::GetInstance()->PushBlockingEvent([] {
+      CheckForConfigChanges();
+      // A paused game shows the change behind the open menu.
+      if (runtime.user_paused && g_presenter) g_presenter->Present();
+    });
     call->complete(binding->read() == value);
   });
   return call->wait();
@@ -571,6 +575,14 @@ void ApplySurface() {
       runtime.applied_surface_seq = seq;
     }
   }
+  // Behind the open menu the game stands still: a new window needs its last picture again. The job
+  // reaches the graphics thread, which is the CPU thread itself when the core runs on one.
+  if (next_window && user_paused)
+    Core::RunOnCPUThread(system, [] {
+      AsyncRequests::GetInstance()->PushEvent([] {
+        if (g_presenter) g_presenter->Present();
+      });
+    });
   if (prev_window) ANativeWindow_release(prev_window);
   runtime.changed.notify_all();
 }
