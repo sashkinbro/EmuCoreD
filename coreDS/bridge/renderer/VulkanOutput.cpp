@@ -4563,7 +4563,7 @@ bool VulkanOutput::dispatchFaithfulCompositor(Frame* frame, FrameResource& resou
     if (frame != nullptr && resource.faithfulComposedFrameId == frame->frameId)
         return true;
     const u32 escala = resource.width / 256u;
-    if (escala < 1u || escala > 8u
+    if (escala < 1u || escala > 10u
         || resource.width != 256u * escala || resource.height != 386u * escala)
     {
         if (trazas < 3) { trazas++; EMUCORED_DIAGNOSTIC_LOG(std::fprintf(stderr, "[fiel-disp] tam %ux%u\n", resource.width, resource.height)); }

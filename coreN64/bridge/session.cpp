@@ -228,6 +228,13 @@ struct Session {
 Session* active = nullptr;
 std::mutex ownership;
 
+// 1x to 10x of the 320x240 picture of the console
+bool isRenderSize(const std::string& value) {
+    for (int scale = 1; scale <= 10; ++scale)
+        if (value == std::to_string(320 * scale) + "x" + std::to_string(240 * scale)) return true;
+    return false;
+}
+
 bool applyOption(Session& session, const std::string& key, const std::string& value, bool boot) {
     if (session.audio.setOutputOption(key, value)) return true;
     if (key == "audio_enabled" && (value == "true" || value == "false")) {
@@ -237,8 +244,7 @@ bool applyOption(Session& session, const std::string& key, const std::string& va
         session.aspect = value == "16:9" ? 16.0 / 9.0 : 4.0 / 3.0; session.redrawPaused(); return true;
     }
     std::string upstream, setting;
-    if (key == "n64_resolution" && (value == "320x240" || value == "640x480" ||
-        value == "960x720" || value == "1280x960")) {
+    if (key == "n64_resolution" && isRenderSize(value)) {
         upstream = "mupen64plus-43screensize"; setting = value;
     } else if (key == "cpu_backend" && (value == "jit" || value == "cached_interpreter" || value == "interpreter")) {
         upstream = "mupen64plus-cpucore";

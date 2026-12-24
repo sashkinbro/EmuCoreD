@@ -2880,10 +2880,10 @@
     <string name="core_option_wiiu_portuguese">ポルトガル語</string>
     <string name="core_option_wiiu_russian">ロシア語</string>
     <string name="core_option_wiiu_taiwanese">中国語（台湾）</string>
-    <string name="core_option_help_wiiu_resolution">映像の解像度を何倍にするかを決めます。この機種では、ゲームごとに作られたグラフィックパックを使って変更します。アプリがパックの中から最も近いプリセットを選び、対応するパックがないゲームでは元の解像度のままになります。値を上げるほど高速な GPU が必要なので、ゲームがフルスピードで動く範囲で上げてください。</string>
+    <string name="core_option_help_wiiu_resolution">映像の解像度を何倍にするかを決めます。1×より小さい値では映像がやわらかくなりますが、GPUの負担が減ります。ゲームが本来より遅いときに試してください。大きい値では映像がくっきりしますが、より速いGPUが必要です。ゲームの解像度を決めるグラフィックパックを追加している場合は、そのパックが使われます。コアは、端末のメモリが許す範囲までしか上げません。</string>
     <string name="core_option_help_wiiu_aspect_ratio">本体の 16:9 の映像をそのまま表示するか、画面全体に引き伸ばします。引き伸ばすと黒い帯は消えますが、全体が横に広がって見えます。ゲーム本来の映像で遊ぶ場合は「自動」のままにしてください。</string>
     <string name="core_option_help_wiiu_main_screen">テレビ用と GamePad 用の 2 つの映像のうち、どちらを大きく表示するかを選びます。もう一方は 2 つ目の画面に表示されます。コントローラーの画面で遊ぶゲームでは GamePad を選んでください。</string>
-    <string name="core_option_help_wiiu_upscale_filter">画面より小さい映像を拡大する方法です。バイリニアは柔らかい表示で最も軽く、Bicubic と Hermite はよりくっきりします。最近傍はドットが四角いまま残り、FSR と SGSR は輪郭も鮮明にしますが GPU の負荷が増えます。ほとんどの端末には Bicubic が向いています。</string>
+    <string name="core_option_help_wiiu_upscale_filter">画面より小さい映像を拡大する方法です。バイリニアは最も軽く、ほとんどの端末に向いています。Bicubic はより柔らかく、Hermite は少しくっきりします。最近傍はドットが四角いまま残り、FSR と SGSR は輪郭も鮮明にしますが GPU の負荷が増えます。</string>
     <string name="core_option_help_wiiu_upscale_sharpness">FSR と SGSR で映像をどれだけくっきりさせるかを決めます。ほかのフィルターには影響しません。値を上げると細部が際立ちますが、明るい縁取りやノイズが出ることがあります。輪郭が不自然に見えるときは下げてください。</string>
     <string name="core_option_help_wiiu_downscale_filter">画面より大きい映像を縮小する方法です。小さな画面で解像度を 2x や 3x にした場合などに使われます。バイリニアが最も軽く、Bicubic は細部をより多く残します。映像が画面より小さい間は何も変わりません。</string>
     <string name="core_option_help_wiiu_vsync">新しいフレームを画面の更新に合わせて表示します。ティアリングはなくなりますが、遅延が増えたり、ゲームがフルスピードで動いていないときに動きが不均一になったりすることがあります。ティアリングが見えるときだけオンにしてください。</string>
@@ -2915,7 +2915,6 @@
     <string name="wiiu_packs_download">ダウンロード</string>
     <string name="wiiu_packs_file">ZIPを選択</string>
     <string name="wiiu_packs_failed">パックをインストールできませんでした</string>
-    <string name="wiiu_no_pack">このゲーム用のグラフィックパックがないため、元の解像度のままになります</string>
     <string name="wiiu_error_disc_key">このディスクイメージは暗号化されていますが、キーがありません。Wii Uの設定でディスクのキーが入ったkeys.txtを追加するか、WUAファイルを使用してください。</string>
     <string name="wiiu_error_ticket">このインストール済みタイトルは暗号化されています。タイトルのtitle.tikと、ご自身の本体のotp.binが必要です。WUAファイル、またはcode・content・metaを含むフォルダーなら、どちらもなしで動作します。</string>
     <string name="wiiu_error_base_missing">これは更新データまたは追加コンテンツです。ゲーム本体を開いてください。更新データは自動的に適用されます。</string>

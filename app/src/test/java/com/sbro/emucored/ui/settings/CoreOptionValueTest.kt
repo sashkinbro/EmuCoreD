@@ -15,7 +15,8 @@ class CoreOptionValueTest {
         assertEquals(2, n64ResolutionMultiplier("640x480"))
         assertEquals(3, n64ResolutionMultiplier("960x720"))
         assertEquals(4, n64ResolutionMultiplier("1280x960"))
-        assertNull(n64ResolutionMultiplier("1920x1440"))
+        assertEquals(10, n64ResolutionMultiplier("3200x2400"))
+        assertNull(n64ResolutionMultiplier("1920x1080"))
     }
 
     @Test fun everyOfferedN64ResolutionHasAMultiplierLabel() {

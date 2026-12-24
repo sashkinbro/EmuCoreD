@@ -64,7 +64,7 @@ namespace emucored
 	void ApplyOptionsToProfile(GameProfile& profile);
 
 	// ---- WiiUPacks.cpp ----
-	// Turns on the graphic packs chosen by the options "resolution" and "graphics_packs".
+	// Sets the resolution and turns on the graphic packs chosen by the option "graphics_packs".
 	void ApplyGraphicPacks(uint64_t titleId);
 
 	// ---- WiiUInput.cpp ----

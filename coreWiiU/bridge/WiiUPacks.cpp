@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Wii U core has no resolution setting of its own: a higher resolution comes from the community graphic packs
-// that lie in the "graphicPacks" folder. This picks the right preset of the game's pack.
+// The community graphic packs that lie in the "graphicPacks" folder. If the game has a pack for its resolution, that one
+// changes it, because it also corrects the game's own effects. Otherwise ResolutionScale does.
+#include "ResolutionScale.h"
 #include "WiiUBridge.h"
 
 #include "Cafe/GraphicPack/GraphicPack2.h"
@@ -100,8 +101,7 @@ namespace emucored
 			pack->SetEnabled(true);
 		}
 
-		const std::string resolution = OptionValue("resolution");
-		if (resolution != "1" && !ApplyResolution(titleId, std::strtod(resolution.c_str(), nullptr)))
-			PostEvent(Event::PackApplied, 0, 0, {});
+		const double resolution = std::strtod(OptionValue("resolution").c_str(), nullptr);
+		SetResolutionScale(resolution == 1.0 || ApplyResolution(titleId, resolution) ? 1.0 : resolution);
 	}
 } // namespace emucored

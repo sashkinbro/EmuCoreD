@@ -35,7 +35,7 @@ class DsSettingsPolicyTest {
         assertEquals(13, DsSettingsPolicy.normalizeRenderer(13))
         assertEquals(14, DsSettingsPolicy.normalizeRenderer(14))
         assertEquals(1f, DsSettingsPolicy.normalizeUpscaleMultiplier(-10f), 0f)
-        assertEquals(8f, DsSettingsPolicy.normalizeUpscaleMultiplier(100f), 0f)
+        assertEquals(10f, DsSettingsPolicy.normalizeUpscaleMultiplier(100f), 0f)
         assertEquals(3f, DsSettingsPolicy.normalizeUpscaleMultiplier(2.6f), 0f)
         assertEquals(1f, DsSettingsPolicy.normalizeUpscaleMultiplier(Float.NaN), 0f)
         assertEquals(1f, DsSettingsPolicy.normalizeUpscaleMultiplier(Float.POSITIVE_INFINITY), 0f)
@@ -57,7 +57,7 @@ class DsSettingsPolicyTest {
         DsSettingsPolicy.storeRenderer(prefs, 12)
         DsSettingsPolicy.storeUpscaleMultiplier(prefs, 50f)
         assertEquals(14, DsSettingsPolicy.readRenderer(prefs))
-        assertEquals(8f, DsSettingsPolicy.readUpscaleMultiplier(prefs), 0f)
+        assertEquals(10f, DsSettingsPolicy.readUpscaleMultiplier(prefs), 0f)
         DsSettingsPolicy.storeRenderer(prefs, 14)
         assertEquals(14, DsSettingsPolicy.readRenderer(prefs))
     }

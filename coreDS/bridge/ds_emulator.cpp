@@ -60,6 +60,7 @@ int g_rumble_frames = 0;
 constexpr size_t kMaxRomSize = 512ull * 1024ull * 1024ull;
 constexpr size_t kMaxSaveSize = 128ull * 1024ull * 1024ull;
 // Two frames of sound: enough to ride out a late frame.
+constexpr int kMaxRenderScale = 10;
 constexpr uint32_t kAudioCushion = 1600;
 constexpr double kRefreshRate = 59.8261;
 
@@ -384,7 +385,7 @@ bool DsEmulator::Start(const std::string& rom_path, const std::string& sram_path
     // Games look for the Rumble Pak themselves; those that do not know it see an empty slot.
     nds_->SetGBACart(melonDS::GBACart::LoadAddon(melonDS::GBAAddon_RumblePak, this));
     g_rumble_frames = 0;
-    const int scale = std::clamp(requested_scale_.load(std::memory_order_relaxed), 1, 8);
+    const int scale = std::clamp(requested_scale_.load(std::memory_order_relaxed), 1, kMaxRenderScale);
     active_scale_.store(scale, std::memory_order_relaxed);
     pending_scale_.store(0, std::memory_order_relaxed);
     if (auto* renderer3d = dynamic_cast<melonDS::VulkanRenderer3D*>(&nds_->GPU.GetRenderer3D())) {
@@ -632,7 +633,7 @@ void DsEmulator::Run() {
                 if (vulkan_output_->ensureFaithfulAtlas()) {
                     vulkan_output_->uploadFaithfulAtlasPreFrame(nds_->GPU);
                     const auto terminal_scale = static_cast<melonDS::u32>(
-                        std::clamp(active_scale_.load(std::memory_order_relaxed), 1, 8));
+                        std::clamp(active_scale_.load(std::memory_order_relaxed), 1, kMaxRenderScale));
                     vulkan_output_->publishFaithfulCertifiedCaptureTerminals(nds_->GPU, terminal_scale);
                 }
             }
@@ -752,7 +753,7 @@ void DsEmulator::PresentVulkanFrame() {
     auto* renderer3d = dynamic_cast<melonDS::VulkanRenderer3D*>(&nds_->GPU.GetRenderer3D());
     if (renderer3d == nullptr) return;
 
-    const int scale = std::clamp(active_scale_.load(std::memory_order_relaxed), 1, 8);
+    const int scale = std::clamp(active_scale_.load(std::memory_order_relaxed), 1, kMaxRenderScale);
     const uint32_t frame_width = static_cast<uint32_t>(256 * scale);
     const uint32_t frame_height = static_cast<uint32_t>(386 * scale);
 
@@ -932,7 +933,7 @@ void DsEmulator::PresentVulkanFrame() {
 }
 
 void DsEmulator::ApplyRenderScaleLocked() {
-    const int requested = std::clamp(pending_scale_.exchange(0, std::memory_order_relaxed), 1, 8);
+    const int requested = std::clamp(pending_scale_.exchange(0, std::memory_order_relaxed), 1, kMaxRenderScale);
     if (requested == active_scale_.load(std::memory_order_relaxed) || !nds_) return;
 
     auto* renderer3d = dynamic_cast<melonDS::VulkanRenderer3D*>(&nds_->GPU.GetRenderer3D());
@@ -1452,7 +1453,7 @@ void DsEmulator::SetPaused(bool paused) {
 }
 
 void DsEmulator::SetRenderScale(int scale) {
-    const int normalized = std::clamp(scale, 1, 8);
+    const int normalized = std::clamp(scale, 1, kMaxRenderScale);
     requested_scale_.store(normalized, std::memory_order_relaxed);
     pending_scale_.store(normalized, std::memory_order_relaxed);
 }

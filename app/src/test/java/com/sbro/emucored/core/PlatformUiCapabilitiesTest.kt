@@ -12,7 +12,7 @@ class PlatformUiCapabilitiesTest {
         assertEquals(listOf(13, 14), capabilities.rendererIds)
         assertEquals(13, capabilities.normalizeRenderer(13))
         assertEquals(13, capabilities.normalizeRenderer(12))
-        assertEquals(8, capabilities.maxUpscaleMultiplier(10))
+        assertEquals(10, capabilities.maxUpscaleMultiplier(10))
         assertFalse(capabilities.supportsAzaharOptions)
         assertFalse(capabilities.supportsAnalogControls)
         assertTrue(capabilities.supportsInternalUpscaling(14))

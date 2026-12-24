@@ -32,6 +32,30 @@ object SoftwareKeyboard {
         var hintText: String = ""
         @JvmField
         var buttonText: Array<String> = emptyArray()
+
+        /** What the field holds when it opens; also the answer if the dialog is dismissed. */
+        var initialText: String = ""
+        /** The 3DS core knows what its game accepts. No other core may ask it: it is not running then. */
+        var rules: TextRules = N3dsTextRules
+    }
+
+    /** Which texts a game accepts. */
+    interface TextRules {
+        /** While typing. */
+        fun checkTyped(text: String): ValidationError
+        /** On OK. */
+        fun checkFinal(text: String): ValidationError
+    }
+
+    private object N3dsTextRules : TextRules {
+        override fun checkTyped(text: String) = ValidateFilters(text)
+        override fun checkFinal(text: String) = ValidateInput(text)
+    }
+
+    /** The game itself looks at the text once it has it. */
+    object AnyText : TextRules {
+        override fun checkTyped(text: String) = ValidationError.None
+        override fun checkFinal(text: String) = ValidationError.None
     }
 
     @Keep
@@ -61,7 +85,9 @@ object SoftwareKeyboard {
     data class Request(
         val config: KeyboardConfig,
         val result: CompletableDeferred<KeyboardData>
-    )
+    ) {
+        internal fun dismissed() = KeyboardData().apply { text = config.initialText }
+    }
 
     private val _request = MutableStateFlow<Request?>(null)
     val request: StateFlow<Request?> = _request.asStateFlow()
@@ -80,7 +106,7 @@ object SoftwareKeyboard {
     }
 
     private fun awaitInput(config: KeyboardConfig): KeyboardData {
-        _request.value?.result?.complete(KeyboardData())
+        _request.value?.let { it.result.complete(it.dismissed()) }
         val deferred = CompletableDeferred<KeyboardData>()
         _request.value = Request(config, deferred)
         return runBlocking { deferred.await() }
@@ -101,7 +127,7 @@ object SoftwareKeyboard {
         val pending = _request.value ?: return
         if (_request.compareAndSet(pending, null)) {
             _error.value = null
-            pending.result.complete(KeyboardData())
+            pending.result.complete(pending.dismissed())
         }
     }
 

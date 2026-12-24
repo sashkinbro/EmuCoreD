@@ -1326,7 +1326,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 ) }
 
                 val config = loadLaunchConfig()
-                dsRenderScale = config.upscaleMultiplier.roundToInt().coerceIn(1, 8)
+                dsRenderScale = config.upscaleMultiplier.roundToInt().coerceIn(1, DsSettingsPolicy.MAX_UPSCALE_MULTIPLIER)
                 val renderer = rendererOverride ?: config.renderer
                 // Preserve DS software (13) before the 3DS config normalizes renderer IDs.
                 dsRenderer = renderer

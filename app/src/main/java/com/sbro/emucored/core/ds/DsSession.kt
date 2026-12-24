@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-EmuCoreD-Proprietary
 package com.sbro.emucored.core.ds
 
+import com.sbro.emucored.core.platform.CoreCapabilities
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
@@ -139,7 +140,7 @@ object DsSession {
             ?: gameName
         stateGameSerial = metadata?.serial?.takeIf { it.isNotBlank() }
 
-        this.renderScale = renderScale.coerceIn(1, 8)
+        this.renderScale = renderScale.coerceIn(1, CoreCapabilities.MAX_SCALE)
         com.sbro.emucored.core.GpuDriverRuntime.configureDs(appContext, identityPath, this.renderer == 14)
         EmuCoreDsNative.nativeSetRenderScale(this.renderScale)
         EmuCoreDsNative.nativeSetRenderer(if (this.renderer == 13) 0 else 1)
@@ -239,7 +240,7 @@ object DsSession {
     }
 
     fun setRenderScale(scale: Int) {
-        renderScale = scale.coerceIn(1, 8)
+        renderScale = scale.coerceIn(1, CoreCapabilities.MAX_SCALE)
         if (isActive) EmuCoreDsNative.nativeSetRenderScale(renderScale)
     }
 

@@ -2889,10 +2889,10 @@
     <string name="core_option_wiiu_portuguese">البرتغالية</string>
     <string name="core_option_wiiu_russian">الروسية</string>
     <string name="core_option_wiiu_taiwanese">الصينية (تايوان)</string>
-    <string name="core_option_help_wiiu_resolution">يضاعف دقة الصورة. في Wii U يتم ذلك عبر حزمة رسومات مخصصة للعبة: يختار التطبيق أقرب إعداد في الحزمة، وإذا لم توجد حزمة للعبة تبقى الدقة الأصلية. تحتاج القيم الأعلى إلى GPU أسرع، لذا لا ترفعها إلا ما دامت اللعبة تعمل بالسرعة الكاملة.</string>
+    <string name="core_option_help_wiiu_resolution">يضاعف دقة الصورة. القيم الأقل من ‎1×‎ تجعلها أنعم لكنها تخفف الحمل عن GPU: جرّبها عندما تعمل اللعبة أبطأ من المطلوب. القيم الأعلى تجعلها أوضح وتحتاج إلى GPU أسرع. إذا أضفت حزمة رسومات تحدد دقة اللعبة، فستُستخدم تلك الحزمة. لا يتجاوز المحرك ما تسمح به ذاكرة جهازك.</string>
     <string name="core_option_help_wiiu_aspect_ratio">يحافظ على صورة Wii U بنسبة 16:9 أو يمددها على الشاشة كلها. يزيل التمديد الأشرطة السوداء لكنه يجعل كل شيء أعرض. اترك «تلقائي» إذا أردت الصورة كما صُممت اللعبة.</string>
     <string name="core_option_help_wiiu_main_screen">يحدد أي الصورتين تظهر كبيرة: صورة التلفاز أم صورة GamePad. تنتقل الأخرى إلى الشاشة الثانية. اختر GamePad للألعاب التي تُلعب على شاشة وحدة التحكم نفسها.</string>
-    <string name="core_option_help_wiiu_upscale_filter">طريقة تكبير الصورة الأصغر من شاشتك. «ثنائي الخطية» ناعم والأقل استهلاكًا، وBicubic وHermite أوضح، و«أقرب جار» يُبقي البكسلات مربعة، أما FSR وSGSR فيزيدان حدة الحواف أيضًا لكنهما يحتاجان إلى قدرة أكبر من GPU. Bicubic يناسب معظم الأجهزة.</string>
+    <string name="core_option_help_wiiu_upscale_filter">طريقة تكبير الصورة الأصغر من شاشتك. «ثنائي الخطية» هو الأقل استهلاكًا ويناسب معظم الأجهزة، وBicubic أنعم، وHermite أكثر حدة قليلًا، و«أقرب جار» يُبقي البكسلات مربعة، أما FSR وSGSR فيزيدان حدة الحواف أيضًا لكنهما يحتاجان إلى قدرة أكبر من GPU.</string>
     <string name="core_option_help_wiiu_upscale_sharpness">مدى زيادة FSR وSGSR لحدة الصورة، ولا يؤثر ذلك في المرشحات الأخرى. تُبرز القيم العالية التفاصيل لكنها قد تضيف حدودًا فاتحة وتشويشًا. اخفض القيمة إذا بدت الحواف غير طبيعية.</string>
     <string name="core_option_help_wiiu_downscale_filter">طريقة تصغير الصورة الأكبر من شاشتك، مثلًا عند دقة 2x أو 3x على شاشة صغيرة. «ثنائي الخطية» هو الأقل استهلاكًا، وBicubic يحافظ على تفاصيل أكثر. لا يتغير شيء ما دامت الصورة أصغر من الشاشة.</string>
     <string name="core_option_help_wiiu_vsync">يعرض الإطارات الجديدة فقط مع تحديث الشاشة. يزيل التمزق لكنه قد يضيف تأخيرًا، وحركة غير متساوية عندما لا تعمل اللعبة بالسرعة الكاملة. فعّله فقط إذا لاحظت تمزقًا في الصورة.</string>
@@ -2924,7 +2924,6 @@
     <string name="wiiu_packs_download">تنزيل</string>
     <string name="wiiu_packs_file">اختيار ZIP</string>
     <string name="wiiu_packs_failed">تعذر تثبيت الحزم</string>
-    <string name="wiiu_no_pack">لا توجد حزمة رسومات لهذه اللعبة، تبقى الدقة الأصلية</string>
     <string name="wiiu_error_disc_key">صورة القرص هذه مشفرة ومفتاحها غير موجود. أضف ملف keys.txt يحتوي على مفتاح قرصك في إعدادات Wii U، أو استخدم ملف WUA.</string>
     <string name="wiiu_error_ticket">هذه اللعبة المثبتة مشفرة. تحتاج إلى ملف title.tik الخاص بها وملف otp.bin من جهاز Wii U الخاص بك. يعمل ملف WUA أو مجلد يحتوي على code وcontent وmeta من دونهما.</string>
     <string name="wiiu_error_base_missing">هذا تحديث أو محتوى إضافي. افتح اللعبة نفسها، وسيُستخدم التحديث تلقائيًا.</string>

@@ -1,5 +1,6 @@
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.core.platform.CoreCapabilities
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
@@ -208,19 +209,11 @@ internal fun coreOptionValue(value: String, key: String): String = when {
 }
 
 /**
- * The N64 core stores fixed render sizes, but they are exact 1x..4x steps of the
- * console's 320x240 output. Present them the same way as every other console's
- * image-quality picker instead of leaking raw resolutions into the UI.
+ * The N64 core stores render sizes, exact steps of the console's 320x240 output. Present them the
+ * same way as every other console's image-quality picker instead of leaking raw sizes into the UI.
  */
-private val N64ResolutionMultipliers = mapOf(
-    "320x240" to 1,
-    "640x480" to 2,
-    "960x720" to 3,
-    "1280x960" to 4
-)
-
-/** Exact 1x..4x step for a raw mupen64plus screen size, or null when unknown. */
-internal fun n64ResolutionMultiplier(value: String): Int? = N64ResolutionMultipliers[value]
+internal fun n64ResolutionMultiplier(value: String): Int? =
+    (1..CoreCapabilities.MAX_SCALE).firstOrNull { value == "${320 * it}x${240 * it}" }
 
 @Composable
 private fun n64ResolutionValue(value: String): String {

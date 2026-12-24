@@ -55,16 +55,13 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
                 val typed = SoftwareKeyboard.execute(SoftwareKeyboard.KeyboardConfig().apply {
                     buttonConfig = SoftwareKeyboard.BUTTON_SINGLE
                     maxTextLength = maxLength
-                    hintText = text
+                    initialText = text
+                    rules = SoftwareKeyboard.AnyText
                 })
                 session?.sendKeyboardText(typed.text, done = true)
             }
         }
         override fun onKeyboardClosed() = SoftwareKeyboard.cancelPending()
-        override fun onGraphicPack(description: String?) {
-            // Null: the resolution option found no pack for this game.
-            if (description == null) notice?.invoke("wiiu_no_pack")
-        }
         override fun onDriverFallback() { notice?.invoke("wiiu_driver_fallback"); Unit }
         override fun onEnded(failure: String?) = quiet()
     }

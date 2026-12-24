@@ -2902,10 +2902,10 @@
     <string name="core_option_wiiu_portuguese">Portugalski</string>
     <string name="core_option_wiiu_russian">Rosyjski</string>
     <string name="core_option_wiiu_taiwanese">Chiński (Tajwan)</string>
-    <string name="core_option_help_wiiu_resolution">Zwielokrotnia rozdzielczość obrazu. Na tej konsoli działa to przez pakiet graficzny przygotowany dla danej gry: aplikacja wybiera z pakietu najbliższy preset, a jeśli pakietu dla gry nie ma, zostaje oryginalna rozdzielczość. Wyższe wartości wymagają szybszego GPU, więc zwiększaj je tylko wtedy, gdy gra działa z pełną prędkością.</string>
+    <string name="core_option_help_wiiu_resolution">Zwielokrotnia rozdzielczość obrazu. Wartości poniżej 1× zmiękczają obraz, ale odciążają GPU: wypróbuj je, gdy gra działa wolniej, niż powinna. Wyższe wartości wyostrzają obraz i wymagają szybszego GPU. Jeśli dodano pakiet graficzny ustawiający rozdzielczość gry, używany jest ten pakiet. Rdzeń podnosi ją tylko do poziomu, na jaki pozwala pamięć urządzenia.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Zachowuje obraz konsoli 16:9 albo rozciąga go na cały ekran. Rozciągnięcie usuwa czarne pasy, ale wszystko staje się szersze. Zostaw Auto, jeśli chcesz widzieć obraz tak, jak zaplanowali go twórcy gry.</string>
     <string name="core_option_help_wiiu_main_screen">Określa, który z dwóch obrazów jest wyświetlany jako duży: ten dla TV czy ten dla GamePada. Drugi trafia na drugi ekran. Wybierz GamePad w grach, w które gra się na ekranie kontrolera.</string>
-    <string name="core_option_help_wiiu_upscale_filter">Sposób powiększania obrazu mniejszego niż ekran. Filtr dwuliniowy jest miękki i najlżejszy, Bicubic i Hermite dają wyraźniejszy obraz, najbliższy sąsiad zostawia kwadratowe piksele, a FSR i SGSR dodatkowo wyostrzają krawędzie, ale bardziej obciążają GPU. Bicubic pasuje do większości urządzeń.</string>
+    <string name="core_option_help_wiiu_upscale_filter">Sposób powiększania obrazu mniejszego niż ekran. Filtr dwuliniowy jest najlżejszy i pasuje do większości urządzeń, Bicubic jest bardziej miękki, Hermite nieco ostrzejszy, najbliższy sąsiad zostawia kwadratowe piksele, a FSR i SGSR dodatkowo wyostrzają krawędzie, ale bardziej obciążają GPU.</string>
     <string name="core_option_help_wiiu_upscale_sharpness">Określa, jak mocno FSR i SGSR wyostrzają obraz; pozostałe filtry pomijają to ustawienie. Wysokie wartości wydobywają szczegóły, ale mogą dodać jasne obwódki i szum. Zmniejsz wartość, jeśli krawędzie wyglądają nienaturalnie.</string>
     <string name="core_option_help_wiiu_downscale_filter">Sposób pomniejszania obrazu większego niż ekran, na przykład przy rozdzielczości 2x lub 3x na małym wyświetlaczu. Filtr dwuliniowy jest najlżejszy, Bicubic zachowuje więcej szczegółów. Nic się nie zmienia, dopóki obraz jest mniejszy niż ekran.</string>
     <string name="core_option_help_wiiu_vsync">Pokazuje nowe klatki tylko razem z odświeżaniem ekranu. Usuwa rozrywanie obrazu, ale może zwiększyć opóźnienie i powodować nierówny ruch, gdy gra nie działa z pełną prędkością. Włącz tylko wtedy, gdy widzisz rozrywanie obrazu.</string>
@@ -2937,7 +2937,6 @@
     <string name="wiiu_packs_download">Pobierz</string>
     <string name="wiiu_packs_file">Wybierz ZIP</string>
     <string name="wiiu_packs_failed">Nie udało się zainstalować pakietów</string>
-    <string name="wiiu_no_pack">Nie ma pakietu graficznego dla tej gry, rozdzielczość pozostaje oryginalna</string>
     <string name="wiiu_error_disc_key">Ten obraz płyty jest zaszyfrowany i brakuje jego klucza. Dodaj plik keys.txt z kluczem swojej płyty w ustawieniach Wii U albo użyj pliku WUA.</string>
     <string name="wiiu_error_ticket">Ten zainstalowany tytuł jest zaszyfrowany. Potrzebny jest jego plik title.tik oraz otp.bin z własnej konsoli. Plik WUA lub folder z code, content i meta działa bez nich.</string>
     <string name="wiiu_error_base_missing">To jest aktualizacja lub dodatek. Otwórz samą grę; aktualizacja zostanie użyta automatycznie.</string>

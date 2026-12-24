@@ -2881,10 +2881,10 @@
     <string name="core_option_wiiu_portuguese">Portekizce</string>
     <string name="core_option_wiiu_russian">Rusça</string>
     <string name="core_option_wiiu_taiwanese">Çince (Tayvan)</string>
-    <string name="core_option_help_wiiu_resolution">Görüntünün çözünürlüğünü katlar. Bu konsolda oyuna özel hazırlanmış bir grafik paketiyle çalışır: uygulama paketteki en yakın seçeneği kullanır, oyun için paket yoksa özgün çözünürlük kalır. Yüksek değerler daha hızlı bir GPU ister; bu yüzden yalnızca oyun tam hızda çalıştığı sürece artırın.</string>
+    <string name="core_option_help_wiiu_resolution">Görüntünün çözünürlüğünü katlar. 1× altındaki değerler görüntüyü yumuşatır ama GPU’nun yükünü azaltır: oyun olması gerekenden yavaş çalıştığında bunları deneyin. Daha yüksek değerler görüntüyü keskinleştirir ve daha hızlı bir GPU ister. Oyunun çözünürlüğünü belirleyen bir grafik paketi eklediyseniz o paket kullanılır. Çekirdek yalnızca cihazınızın belleğinin izin verdiği kadar yükselir.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Konsolun 16:9 görüntüsünü korur veya tüm ekrana yayar. Yaymak siyah çubukları kaldırır ama her şeyi daha geniş gösterir. Görüntünün oyunun yapıldığı gibi kalmasını istiyorsanız “Oto” seçili kalsın.</string>
     <string name="core_option_help_wiiu_main_screen">İki görüntüden hangisinin büyük gösterileceğini seçer: TV için olan mı, GamePad için olan mı. Diğeri ikinci ekrana gider. Kumandanın kendi ekranında oynanan oyunlar için GamePad’i seçin.</string>
-    <string name="core_option_help_wiiu_upscale_filter">Ekranınızdan küçük bir görüntünün nasıl büyütüleceğini belirler. Çift doğrusal yumuşak ve en hafif olanıdır, bikübik ve Hermite daha nettir, en yakın komşu kare pikselleri korur; FSR ve SGSR ayrıca kenarları keskinleştirir ama daha fazla GPU gücü ister. Çoğu cihaza bikübik uygundur.</string>
+    <string name="core_option_help_wiiu_upscale_filter">Ekranınızdan küçük bir görüntünün nasıl büyütüleceğini belirler. Çift doğrusal en hafif olanıdır ve çoğu cihaza uygundur, bikübik daha yumuşak, Hermite biraz daha keskindir, en yakın komşu kare pikselleri korur; FSR ve SGSR ayrıca kenarları keskinleştirir ama daha fazla GPU gücü ister.</string>
     <string name="core_option_help_wiiu_upscale_sharpness">FSR ve SGSR’nin görüntüyü ne kadar keskinleştireceğini belirler; diğer filtreler bu ayarı kullanmaz. Yüksek değerler ayrıntıları öne çıkarır ama parlak kenar çizgileri ve kumlanma ekleyebilir. Kenarlar doğal görünmüyorsa düşürün.</string>
     <string name="core_option_help_wiiu_downscale_filter">Ekranınızdan büyük bir görüntünün nasıl küçültüleceğini belirler, örneğin küçük bir ekranda 2x veya 3x çözünürlükte. Çift doğrusal en hafif olanıdır, bikübik daha çok ayrıntı korur. Görüntü ekrandan küçükken hiçbir şeyi değiştirmez.</string>
     <string name="core_option_help_wiiu_vsync">Yeni kareleri yalnızca ekran yenilemesiyle birlikte gösterir. Yırtılmayı giderir ama gecikme ekleyebilir ve oyun tam hızda değilken hareket düzensizleşebilir. Yalnızca yırtılma görüyorsanız açın.</string>
@@ -2916,7 +2916,6 @@
     <string name="wiiu_packs_download">İndir</string>
     <string name="wiiu_packs_file">ZIP seç</string>
     <string name="wiiu_packs_failed">Paketler kurulamadı</string>
-    <string name="wiiu_no_pack">Bu oyun için grafik paketi yok, çözünürlük özgün kalıyor</string>
     <string name="wiiu_error_disc_key">Bu disk görüntüsü şifreli ve anahtarı eksik. Wii U ayarlarında diskinizin anahtarını içeren bir keys.txt ekleyin veya bir WUA dosyası kullanın.</string>
     <string name="wiiu_error_ticket">Kurulu olan bu oyun şifreli. title.tik dosyası ve kendi konsolunuzun otp.bin dosyası gerekiyor. WUA dosyası veya içinde code, content ve meta bulunan bir klasör bunlar olmadan çalışır.</string>
     <string name="wiiu_error_base_missing">Bu bir güncelleme veya ek içerik. Oyunun kendisini açın; güncelleme kendiliğinden kullanılır.</string>

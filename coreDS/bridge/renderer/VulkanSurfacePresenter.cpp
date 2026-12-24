@@ -63,7 +63,7 @@ constexpr u8 kBottomOneShotClass4PhaseResolved = 3u;
 constexpr u32 kNativeScreenWidth = 256u;
 constexpr u32 kNativeScreenHeight = 192u;
 constexpr u32 kNativeAtlasHeight = 386u;
-constexpr u32 kMaxRetroArchNativeDisplayScale = 8u;
+constexpr u32 kMaxRetroArchNativeDisplayScale = 10u;
 constexpr size_t kPrewarmedRetroArchSurfaceCount = 3u;
 std::atomic<u64> gNextPresenterEpoch{1};
 

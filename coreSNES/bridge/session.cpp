@@ -221,7 +221,7 @@ bool applyOptionValue(Session& s, const std::string& k, const std::string& v) {
         {"bsnes_ppu_no_sprite_limit",{"ON","OFF"}},
         {"bsnes_ppu_show_overscan",{"ON","OFF"}},
         {"bsnes_hotfixes",{"ON","OFF"}},
-        {"bsnes_mode7_scale",{"1x","2x","3x","4x","5x","6x","7x","8x"}},
+        {"bsnes_mode7_scale",{"1x","2x","3x","4x","5x","6x","7x","8x","9x","10x"}},
         {"bsnes_cpu_fastmath",{"ON","OFF"}},
         {"bsnes_ppu_deinterlace",{"ON","OFF"}},
         {"bsnes_ppu_no_vram_blocking",{"ON","OFF"}},

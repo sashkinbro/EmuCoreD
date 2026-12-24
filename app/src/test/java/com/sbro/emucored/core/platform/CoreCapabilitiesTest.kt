@@ -8,7 +8,7 @@ class CoreCapabilitiesTest {
         val ds = CoreCapabilities.forPlatform(ConsolePlatform.NDS)
         assertEquals(listOf(13, 14), ds.rendererIds)
         assertEquals(13, ds.defaultRenderer)
-        assertEquals(8, ds.maxInternalScale(14))
+        assertEquals(10, ds.maxInternalScale(14))
         assertEquals(1, ds.maxInternalScale(13))
         assertFalse(ds.supportsAzaharOptions)
         assertTrue(ds.supportsScreenSwap)
@@ -28,7 +28,7 @@ class CoreCapabilitiesTest {
             val capabilities = CoreCapabilities.forPlatform(platform)
             assertEquals(listOf(14, 12), capabilities.rendererIds)
             assertEquals(14, capabilities.defaultRenderer)
-            assertEquals(4, capabilities.maxInternalScale(14))
+            assertEquals(10, capabilities.maxInternalScale(14))
             assertTrue(capabilities.supportsAnalogControls)
             assertFalse(capabilities.supportsScreenSwap)
         }

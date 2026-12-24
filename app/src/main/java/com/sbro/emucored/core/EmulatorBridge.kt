@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-EmuCoreD-Proprietary
 package com.sbro.emucored.core
 
+import com.sbro.emucored.core.platform.CoreCapabilities
 import com.sbro.emucored.data.PadKeys
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -44,7 +45,7 @@ internal data class DsLaunchConfiguration(val renderer: Int, val renderScale: In
 internal fun dsLaunchConfiguration(renderer: Int, renderScale: Int) =
     DsLaunchConfiguration(
         renderer = DsSettingsPolicy.normalizeRenderer(renderer),
-        renderScale = renderScale.coerceIn(1, 8)
+        renderScale = renderScale.coerceIn(1, CoreCapabilities.MAX_SCALE)
     )
 
 /**
@@ -692,12 +693,12 @@ object EmulatorBridge {
 
     suspend fun setUpscaleMultiplier(multiplier: Float) {
         if (AdditionalConsoleSession.isActive) {
-            AdditionalConsoleSession.session?.applyOption("resolution", multiplier.roundToInt().coerceIn(1, 4).toString())
+            AdditionalConsoleSession.session?.applyOption("resolution", multiplier.roundToInt().coerceIn(1, CoreCapabilities.MAX_SCALE).toString())
             return
         }
         val normalized = normalizeUpscale(multiplier)
         if (DsSession.isActive) {
-            DsSession.setRenderScale(Math.round(normalized).coerceIn(1, 8))
+            DsSession.setRenderScale(Math.round(normalized).coerceIn(1, CoreCapabilities.MAX_SCALE))
             return
         }
         CoreOptionStore.set("resolution_factor", Math.round(normalized).toString())

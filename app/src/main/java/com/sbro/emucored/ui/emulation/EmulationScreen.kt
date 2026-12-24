@@ -2271,7 +2271,6 @@ private fun BoxScope.EmulationMessageOverlays(
             "save_failed" -> stringResource(R.string.emulation_save_failed)
             "loaded" -> stringResource(R.string.emulation_loaded)
             "load_failed" -> stringResource(R.string.emulation_load_failed)
-            "wiiu_no_pack" -> stringResource(R.string.wiiu_no_pack)
             "wiiu_driver_fallback" -> stringResource(R.string.wiiu_driver_fallback)
             else -> ""
         }

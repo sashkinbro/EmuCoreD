@@ -2883,10 +2883,10 @@
     <string name="core_option_wiiu_portuguese">Português</string>
     <string name="core_option_wiiu_russian">Russo</string>
     <string name="core_option_wiiu_taiwanese">Chinês (Taiwan)</string>
-    <string name="core_option_help_wiiu_resolution">Multiplica a resolução da imagem. Neste console, isso funciona por meio de um pacote gráfico feito para o jogo: o aplicativo usa a opção mais próxima do pacote e, se não houver pacote para o jogo, a resolução original é mantida. Valores maiores exigem uma GPU mais rápida, então aumente apenas enquanto o jogo rodar em velocidade total.</string>
+    <string name="core_option_help_wiiu_resolution">Multiplica a resolução da imagem. Valores abaixo de 1× deixam a imagem mais suave, mas aliviam a GPU: experimente-os quando um jogo rodar mais devagar do que deveria. Valores maiores deixam a imagem mais nítida e exigem uma GPU mais rápida. Se você adicionou um pacote gráfico que define a resolução do jogo, ele é usado. O núcleo só sobe até onde a memória do seu dispositivo permite.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Mantém a imagem 16:9 do console ou a estica para ocupar a tela inteira. Esticar remove as barras pretas, mas deixa tudo mais largo. Deixe em “Auto” se quiser a imagem como o jogo foi feito.</string>
     <string name="core_option_help_wiiu_main_screen">Escolhe qual das duas imagens aparece grande: a da TV ou a do GamePad. A outra vai para a segunda tela. Escolha GamePad para jogos que são jogados na tela do próprio controle.</string>
-    <string name="core_option_help_wiiu_upscale_filter">Como uma imagem menor que a sua tela é ampliada. Bilinear é suave e o mais leve, bicúbico e Hermite são mais nítidos, vizinho mais próximo mantém os pixels quadrados, e FSR e SGSR também realçam os contornos, mas exigem mais da GPU. O bicúbico serve para a maioria dos dispositivos.</string>
+    <string name="core_option_help_wiiu_upscale_filter">Como uma imagem menor que a sua tela é ampliada. Bilinear é o mais leve e serve para a maioria dos dispositivos, bicúbico é mais suave, Hermite é um pouco mais nítido, vizinho mais próximo mantém os pixels quadrados, e FSR e SGSR também realçam os contornos, mas exigem mais da GPU.</string>
     <string name="core_option_help_wiiu_upscale_sharpness">O quanto FSR e SGSR aumentam a nitidez da imagem; os outros filtros ignoram este valor. Valores altos realçam detalhes, mas podem criar contornos claros e ruído. Diminua se as bordas parecerem artificiais.</string>
     <string name="core_option_help_wiiu_downscale_filter">Como uma imagem maior que a sua tela é reduzida, por exemplo em resolução 2x ou 3x numa tela pequena. Bilinear é o mais leve, bicúbico preserva mais detalhes. Não muda nada enquanto a imagem for menor que a tela.</string>
     <string name="core_option_help_wiiu_vsync">Mostra novos quadros somente junto com a atualização da tela. Elimina os cortes na imagem, mas pode aumentar o atraso e deixar o movimento irregular quando o jogo não está em velocidade total. Ative apenas se notar cortes na imagem.</string>
@@ -2918,7 +2918,6 @@
     <string name="wiiu_packs_download">Baixar</string>
     <string name="wiiu_packs_file">Escolher ZIP</string>
     <string name="wiiu_packs_failed">Não foi possível instalar os pacotes</string>
-    <string name="wiiu_no_pack">Não há pacote gráfico para este jogo, a resolução continua original</string>
     <string name="wiiu_error_disc_key">Esta imagem de disco é criptografada e falta a chave dela. Adicione um keys.txt com a chave do seu disco nas configurações do Wii U ou use um arquivo WUA.</string>
     <string name="wiiu_error_ticket">Este jogo instalado é criptografado. Ele precisa do title.tik e do otp.bin do seu próprio console. Um arquivo WUA ou uma pasta com code, content e meta funciona sem eles.</string>
     <string name="wiiu_error_base_missing">Isto é uma atualização ou um conteúdo adicional. Abra o jogo em si; a atualização é aplicada automaticamente.</string>

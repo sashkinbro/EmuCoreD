@@ -30,7 +30,7 @@ object CoreOptionSchema {
     // Matches the pinned Dolphin Config bindings. Boot-only entries are restarted by the host.
     private val dolphin = listOf(
         option("graphics_backend", SettingsCategory.Graphics, "vulkan", "vulkan", "opengl", restart = true),
-        CoreOptionDefinition("resolution", SettingsCategory.Graphics, "1", (1..12).map(Int::toString)),
+        CoreOptionDefinition("resolution", SettingsCategory.Graphics, "1", (1..CoreCapabilities.MAX_SCALE).map(Int::toString)),
         option("aspect_ratio", SettingsCategory.Graphics, "auto", "auto", "4:3", "16:9", "stretch", "pixel"),
         toggle("widescreen_hack", SettingsCategory.Graphics, false),
         option("msaa", SettingsCategory.Graphics, "1", "1", "2", "4", "8"),
@@ -85,7 +85,9 @@ object CoreOptionSchema {
     fun options(platform: ConsolePlatform): List<CoreOptionDefinition> = when (platform) {
         ConsolePlatform.N3DS, ConsolePlatform.NDS -> emptyList()
         ConsolePlatform.N64 -> listOf(
-            option("n64_resolution", SettingsCategory.Graphics, "640x480", "320x240", "640x480", "960x720", "1280x960", restart = true),
+            // Steps of the 320x240 picture of the console.
+            CoreOptionDefinition("n64_resolution", SettingsCategory.Graphics, "640x480",
+                (1..CoreCapabilities.MAX_SCALE).map { "${320 * it}x${240 * it}" }, restartRequired = true),
             option("aspect_ratio", SettingsCategory.Graphics, "auto", "auto", "4:3", "16:9"),
             toggle("n64_framebuffer", SettingsCategory.Graphics, restart = true),
             option("cpu_backend", SettingsCategory.Emulation, "jit", "jit", "cached_interpreter", "interpreter", restart = true),
@@ -101,10 +103,10 @@ object CoreOptionSchema {
         )
         // The same table as in WiiUOptions.kt of the core module; a test compares both.
         ConsolePlatform.WIIU -> listOf(
-            option("resolution", SettingsCategory.Graphics, "1", "0.5", "0.75", "1", "1.5", "2", "3", "4", restart = true),
+            option("resolution", SettingsCategory.Graphics, "1", "0.5", "0.75", "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", restart = true),
             option("aspect_ratio", SettingsCategory.Graphics, "auto", "auto", "stretch"),
             option("main_screen", SettingsCategory.Graphics, "tv", "tv", "gamepad"),
-            option("upscale_filter", SettingsCategory.Graphics, "bicubic", "linear", "bicubic", "hermite", "nearest", "fsr", "sgsr", "sgsr_edge"),
+            option("upscale_filter", SettingsCategory.Graphics, "linear", "linear", "bicubic", "hermite", "nearest", "fsr", "sgsr", "sgsr_edge"),
             CoreOptionDefinition("upscale_sharpness", SettingsCategory.Graphics, "100", (0..100 step 10).map(Int::toString)),
             option("downscale_filter", SettingsCategory.Graphics, "linear", "linear", "bicubic", "hermite", "nearest"),
             toggle("vsync", SettingsCategory.Graphics, false),
@@ -144,7 +146,7 @@ object CoreOptionSchema {
             option("bsnes_ppu_no_sprite_limit", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
             option("bsnes_ppu_show_overscan", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
             option("bsnes_hotfixes", SettingsCategory.Emulation, "OFF", "ON", "OFF", restart = true),
-            CoreOptionDefinition("bsnes_mode7_scale", SettingsCategory.Graphics, "1x", (1..8).map { "${it}x" }),
+            CoreOptionDefinition("bsnes_mode7_scale", SettingsCategory.Graphics, "1x", (1..CoreCapabilities.MAX_SCALE).map { "${it}x" }),
             CoreOptionDefinition("bsnes_cpu_overclock", SettingsCategory.Emulation, "100", (10..400 step 10).map(Int::toString)),
             CoreOptionDefinition("bsnes_sa1_overclock", SettingsCategory.Emulation, "100", (10..400 step 10).map(Int::toString)),
             CoreOptionDefinition("bsnes_sfx_overclock", SettingsCategory.Emulation, "100", (10..800 step 10).map(Int::toString)),
@@ -165,7 +167,10 @@ object CoreOptionSchema {
 
     fun normalize(platform: ConsolePlatform, values: Map<String, String>): Map<String, String> =
         options(platform).mapNotNull { option ->
-            values[option.key]?.takeIf(option::accepts)?.let { option.key to it }
+            values[option.key]?.let { value ->
+                // GameCube and Wii offered 11x and 12x once: such a choice becomes the highest one, not the default.
+                if (option.key == "resolution" && value.toIntOrNull()?.let { it in 11..12 } == true) option.values.last() else value
+            }?.takeIf(option::accepts)?.let { option.key to it }
         }.toMap()
 
     /** Invalid overrides never discard a valid global setting. Unrecognized keys cannot cross core boundaries. */

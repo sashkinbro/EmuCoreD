@@ -2905,10 +2905,10 @@
     <string name="core_option_wiiu_portuguese">Portuguese</string>
     <string name="core_option_wiiu_russian">Russian</string>
     <string name="core_option_wiiu_taiwanese">Chinese (Taiwan)</string>
-    <string name="core_option_help_wiiu_resolution">Multiplies the resolution of the picture. On this console it works through a graphic pack made for the game: the app picks the pack’s closest preset, and without a pack for the game the original resolution stays. Higher values need a faster GPU, so raise them only while the game runs at full speed.</string>
+    <string name="core_option_help_wiiu_resolution">Multiplies the resolution of the picture. Values below 1× make it softer but take load off the GPU: try them when a game runs slower than it should. Higher values make it sharper and need a faster GPU. If you added a graphic pack that sets the resolution of the game, that pack is used. The core goes only as high as the memory of your device allows.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Keeps the console’s 16:9 picture or stretches it over the whole screen. Stretching removes the black bars but makes everything wider. Leave Auto if you want the picture as the game was made.</string>
     <string name="core_option_help_wiiu_main_screen">Chooses which of the two pictures is shown large: the one for the TV or the one for the GamePad. The other one goes to the second screen. Choose GamePad for games that are played on the controller’s own screen.</string>
-    <string name="core_option_help_wiiu_upscale_filter">How a picture smaller than your screen is enlarged. Linear is soft and cheapest, Bicubic and Hermite are clearer, nearest leaves square pixels, and FSR and SGSR also sharpen edges but need more GPU power. Bicubic suits most devices.</string>
+    <string name="core_option_help_wiiu_upscale_filter">How a picture smaller than your screen is enlarged. Linear is the lightest and suits most devices, Bicubic is softer, Hermite is a little sharper, nearest leaves square pixels, and FSR and SGSR also sharpen edges but need more GPU power.</string>
     <string name="core_option_help_wiiu_upscale_sharpness">How strongly FSR and SGSR sharpen the picture; the other filters ignore it. High values bring out detail but can add bright outlines and noise. Lower it if edges look unnatural.</string>
     <string name="core_option_help_wiiu_downscale_filter">How a picture larger than your screen is reduced, for example at 2x or 3x resolution on a small display. Linear is the cheapest, Bicubic keeps more detail. It changes nothing while the picture is smaller than the screen.</string>
     <string name="core_option_help_wiiu_vsync">Shows new frames only together with the refresh of the display. It removes tearing but can add delay, and uneven motion when the game is not at full speed. Turn it on only if you see tearing.</string>
@@ -2940,7 +2940,6 @@
     <string name="wiiu_packs_download">Download</string>
     <string name="wiiu_packs_file">Choose ZIP</string>
     <string name="wiiu_packs_failed">The packs could not be installed</string>
-    <string name="wiiu_no_pack">There is no graphic pack for this game, the resolution stays original</string>
     <string name="wiiu_error_disc_key">This disc image is encrypted and its key is missing. Add a keys.txt with the key of your disc in the Wii U settings, or use a WUA file.</string>
     <string name="wiiu_error_ticket">This installed title is encrypted. It needs its title.tik and the otp.bin of your own console. A WUA file or a folder with code, content and meta works without them.</string>
     <string name="wiiu_error_base_missing">This is an update or an add-on. Open the game itself; the update is used on its own.</string>

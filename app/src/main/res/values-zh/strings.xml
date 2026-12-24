@@ -2882,10 +2882,10 @@
     <string name="core_option_wiiu_portuguese">葡萄牙语</string>
     <string name="core_option_wiiu_russian">俄语</string>
     <string name="core_option_wiiu_taiwanese">中文（台湾）</string>
-    <string name="core_option_help_wiiu_resolution">成倍提高画面分辨率。在这台主机上，此功能依靠为具体游戏制作的图形包：应用会选用包中最接近的预设，没有对应图形包的游戏则保持原始分辨率。数值越高，需要的 GPU 越快，因此只在游戏仍能全速运行时提高。</string>
+    <string name="core_option_help_wiiu_resolution">成倍改变画面分辨率。低于 1× 的数值会让画面稍微柔和，但能减轻 GPU 负担：游戏达不到应有速度时可以试试。更高的数值让画面更清晰，也需要更快的 GPU。如果您添加了设定该游戏分辨率的图形包，则使用该图形包。核心最高只会提升到设备内存允许的程度。</string>
     <string name="core_option_help_wiiu_aspect_ratio">保持主机的 16:9 画面，或将其拉伸到整个屏幕。拉伸会去掉黑边，但所有东西都会变宽。想看到游戏原本的画面，就保留“自动”。</string>
     <string name="core_option_help_wiiu_main_screen">选择两个画面中哪一个以大图显示：电视画面还是 GamePad 画面。另一个会显示在第二屏幕上。对于在控制器自带屏幕上游玩的游戏，请选择 GamePad。</string>
-    <string name="core_option_help_wiiu_upscale_filter">决定小于屏幕的画面如何放大。双线性较柔和，开销最小；双三次和 Hermite 更清晰；最近邻保留方形像素；FSR 和 SGSR 还会锐化边缘，但更消耗 GPU。双三次适合大多数设备。</string>
+    <string name="core_option_help_wiiu_upscale_filter">决定小于屏幕的画面如何放大。双线性开销最小，适合大多数设备；双三次更柔和；Hermite 略清晰一些；最近邻保留方形像素；FSR 和 SGSR 还会锐化边缘，但更消耗 GPU。</string>
     <string name="core_option_help_wiiu_upscale_sharpness">FSR 和 SGSR 锐化画面的强度，其他过滤方式不受影响。数值高会突出细节，但可能出现亮边和噪点。如果边缘看起来不自然，就调低。</string>
     <string name="core_option_help_wiiu_downscale_filter">决定大于屏幕的画面如何缩小，例如在小屏幕上使用 2x 或 3x 分辨率时。双线性开销最小，双三次保留更多细节。画面小于屏幕时，此设置不起作用。</string>
     <string name="core_option_help_wiiu_vsync">只在屏幕刷新时显示新的一帧。可以消除画面撕裂，但可能增加延迟，游戏未达到全速时动作也可能不均匀。只有看到撕裂时才开启。</string>
@@ -2917,7 +2917,6 @@
     <string name="wiiu_packs_download">下载</string>
     <string name="wiiu_packs_file">选择 ZIP</string>
     <string name="wiiu_packs_failed">无法安装图形包</string>
-    <string name="wiiu_no_pack">此游戏没有图形包，分辨率保持原始大小</string>
     <string name="wiiu_error_disc_key">此光盘映像已加密，但缺少密钥。请在 Wii U 设置中添加包含您光盘密钥的 keys.txt，或使用 WUA 文件。</string>
     <string name="wiiu_error_ticket">这个已安装的游戏已加密，需要它的 title.tik 和您自己主机的 otp.bin。使用 WUA 文件或包含 code、content 和 meta 的文件夹则不需要它们。</string>
     <string name="wiiu_error_base_missing">这是更新或追加内容。请打开游戏本体，更新会自动生效。</string>

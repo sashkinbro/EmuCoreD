@@ -1,5 +1,6 @@
 package com.sbro.emucored.data
 
+import com.sbro.emucored.core.platform.CoreCapabilities
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -13,7 +14,7 @@ object DsSettingsPolicy {
     const val DEFAULT_RENDERER = RENDERER_VULKAN
     // Native resolution is the default; DS 2D artwork gains little from upscaling.
     const val DEFAULT_UPSCALE_MULTIPLIER = 1f
-    const val MAX_UPSCALE_MULTIPLIER = 8
+    const val MAX_UPSCALE_MULTIPLIER = CoreCapabilities.MAX_SCALE
     private val rendererKey = intPreferencesKey("ds_renderer")
     private val upscaleKey = floatPreferencesKey("ds_upscale_multiplier")
 

@@ -2895,10 +2895,10 @@
     <string name="core_option_wiiu_portuguese">Portugis</string>
     <string name="core_option_wiiu_russian">Rusia</string>
     <string name="core_option_wiiu_taiwanese">Tiongkok (Taiwan)</string>
-    <string name="core_option_help_wiiu_resolution">Melipatgandakan resolusi gambar. Di konsol ini, caranya lewat paket grafis yang dibuat untuk game tersebut: aplikasi memilih preset terdekat dari paket itu, dan tanpa paket untuk game ini resolusinya tetap asli. Nilai yang lebih tinggi memerlukan GPU yang lebih cepat, jadi naikkan hanya selama game berjalan dengan kecepatan penuh.</string>
+    <string name="core_option_help_wiiu_resolution">Melipatgandakan resolusi gambar. Nilai di bawah 1× membuat gambar lebih lembut tetapi meringankan GPU: cobalah saat game berjalan lebih lambat dari seharusnya. Nilai yang lebih tinggi membuatnya lebih tajam dan memerlukan GPU yang lebih cepat. Jika kamu menambahkan paket grafis yang mengatur resolusi game, paket itulah yang dipakai. Core hanya naik sejauh memori perangkat Anda mengizinkan.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Mempertahankan gambar 16:9 konsol atau merentangkannya ke seluruh layar. Merentangkan akan menghilangkan bilah hitam tetapi membuat semuanya lebih lebar. Biarkan Otomatis jika Anda ingin gambar seperti aslinya.</string>
     <string name="core_option_help_wiiu_main_screen">Memilih gambar mana yang ditampilkan besar: gambar untuk TV atau untuk GamePad. Gambar yang lain tampil di layar kedua. Pilih GamePad untuk game yang dimainkan di layar kontroler itu sendiri.</string>
-    <string name="core_option_help_wiiu_upscale_filter">Cara memperbesar gambar yang lebih kecil dari layar Anda. Bilinear lembut dan paling ringan, Bicubic dan Hermite lebih jelas, tetangga terdekat menyisakan piksel kotak, sedangkan FSR dan SGSR juga menajamkan tepi tetapi lebih membebani GPU. Bicubic cocok untuk sebagian besar perangkat.</string>
+    <string name="core_option_help_wiiu_upscale_filter">Cara memperbesar gambar yang lebih kecil dari layar Anda. Bilinear paling ringan dan cocok untuk sebagian besar perangkat, Bicubic lebih lembut, Hermite sedikit lebih tajam, tetangga terdekat menyisakan piksel kotak, sedangkan FSR dan SGSR juga menajamkan tepi tetapi lebih membebani GPU.</string>
     <string name="core_option_help_wiiu_upscale_sharpness">Seberapa kuat FSR dan SGSR menajamkan gambar; filter lain mengabaikannya. Nilai tinggi menonjolkan detail tetapi dapat menambah garis tepi terang dan derau. Turunkan jika tepi terlihat tidak alami.</string>
     <string name="core_option_help_wiiu_downscale_filter">Cara memperkecil gambar yang lebih besar dari layar Anda, misalnya pada resolusi 2x atau 3x di layar kecil. Bilinear paling ringan, Bicubic mempertahankan lebih banyak detail. Tidak ada pengaruhnya selama gambar lebih kecil dari layar.</string>
     <string name="core_option_help_wiiu_vsync">Menampilkan bingkai baru hanya bersamaan dengan penyegaran layar. Ini menghilangkan robekan gambar tetapi dapat menambah latensi, dan gerakan menjadi tidak merata saat game tidak berjalan dengan kecepatan penuh. Aktifkan hanya jika Anda melihat robekan.</string>
@@ -2930,7 +2930,6 @@
     <string name="wiiu_packs_download">Unduh</string>
     <string name="wiiu_packs_file">Pilih ZIP</string>
     <string name="wiiu_packs_failed">Paket tidak dapat dipasang</string>
-    <string name="wiiu_no_pack">Tidak ada paket grafis untuk game ini, resolusi tetap asli</string>
     <string name="wiiu_error_disc_key">Image disk ini terenkripsi dan kuncinya tidak ada. Tambahkan keys.txt berisi kunci disk Anda di pengaturan Wii U, atau gunakan file WUA.</string>
     <string name="wiiu_error_ticket">Judul terpasang ini terenkripsi. Diperlukan title.tik miliknya dan otp.bin dari konsol Anda sendiri. File WUA atau folder berisi code, content, dan meta berfungsi tanpa keduanya.</string>
     <string name="wiiu_error_base_missing">Ini adalah pembaruan atau konten tambahan. Buka game utamanya; pembaruan digunakan secara otomatis.</string>

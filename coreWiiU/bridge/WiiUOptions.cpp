@@ -23,11 +23,11 @@ namespace emucored
 			bool restart;
 		};
 		constexpr Option kOptions[] = {
-			{"resolution", "1", "0.5,0.75,1,1.5,2,3,4", true},
+			{"resolution", "1", "0.5,0.75,1,1.5,2,3,4,5,6,7,8,9,10", true},
 			{"graphics_packs", "", "*", true},
 			{"aspect_ratio", "auto", "auto,stretch", false},
 			{"main_screen", "tv", "tv,gamepad", false},
-			{"upscale_filter", "bicubic", "linear,bicubic,hermite,nearest,fsr,sgsr,sgsr_edge", false},
+			{"upscale_filter", "linear", "linear,bicubic,hermite,nearest,fsr,sgsr,sgsr_edge", false},
 			{"downscale_filter", "linear", "linear,bicubic,hermite,nearest", false},
 			{"upscale_sharpness", "100", "0..100/10", false},
 			{"vsync", "false", "true,false", false},

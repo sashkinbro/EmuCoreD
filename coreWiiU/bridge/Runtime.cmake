@@ -241,7 +241,7 @@ emucored_replace_checked(source "\tVkResult result = vkQueuePresentKHR(m_present
 emucored_replace_checked(source "\tVKRObjectTexture* srcVkObj = srcVk->GetImageObjUntracked();\n\tVKRObjectTexture* dstVkObj = dstVk->GetImageObjUntracked();\n"
     "\tEmuCoreD_NoteTextureUse(src->physAddress);\n\tVKRObjectTexture* srcVkObj = srcVk->GetImageObjUntracked();\n\tVKRObjectTexture* dstVkObj = dstVk->GetImageObjUntracked();\n")
 emucored_replace_checked(source "\tauto* result = new LatteTextureReadbackInfoVk(m_logicalDevice, textureView);\n"
-    "\tEmuCoreD_NoteTextureUse(textureView->baseTexture->physAddress);\n\tauto* result = new LatteTextureReadbackInfoVk(m_logicalDevice, textureView);\n")
+    "\tEmuCoreD_NoteTextureUse(textureView->baseTexture->physAddress);\n\ttextureView = EmuCoreD_OriginalSize(textureView);\n\tauto* result = new LatteTextureReadbackInfoVk(m_logicalDevice, textureView);\n")
 # Clears wait for the render pass that draws on the picture, see PendingClears.h.
 emucored_replace_checked(source "\tClearColorImage(vkTexture, sliceIndex, mipIndex, {r, g, b, a}, vkTexture->GetDefaultLayout());\n"
     "\tdraw_endRenderPass(PerfLog::RenderPassEnd::Clear);\n\tif (EmuCoreD_DeferColorClear(vkTexture, sliceIndex, mipIndex, {r, g, b, a}))\n\t\treturn;\n\tClearColorImage(vkTexture, sliceIndex, mipIndex, {r, g, b, a}, vkTexture->GetDefaultLayout());\n")
@@ -251,8 +251,59 @@ emucored_replace_checked(source "\tauto imageObj = vkTexture->GetImageObj();\n\t
     "\tif (EmuCoreD_DeferDepthClear(vkTexture, sliceIndex, mipIndex, aspectMask, depthValue, stencilValue))\n\t\treturn;\n\tEmuCoreD_FlushClearsOf(vkTexture);\n\tauto imageObj = vkTexture->GetImageObj();\n\timageObj->flagForCurrentCommandBuffer();\n\n\tVkImageSubresourceLayers subresourceRange{};\n\tsubresourceRange.aspectMask = vkTexture->GetImageAspect();\n")
 emucored_replace_checked(source "\t\tentry.loadOp = discardLoad ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VkDiagAttachmentOps::Get().colorLoad;\n"
     "\t\tentry.loadOp = discardLoad ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VkDiagAttachmentOps::Get().colorLoad;\n\t\tif (t_emucoredClearedColors & (1u << i))\n\t\t\tentry.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;\n")
-emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n#include \"${BRIDGE_DIR}/PendingClears.h\"\nextern thread_local uint8 t_emucoredClearedColors;\nvoid EmuCoreD_NotePresent();\n${source}")
+# Copies that stretch, see ResolutionScale.h
+emucored_replace_checked(source "\telse\n\t\tvkCmdCopyImage(m_state.currentCommandBuffer, srcVkObj->m_image, VK_IMAGE_LAYOUT_GENERAL, dstVkObj->m_image, VK_IMAGE_LAYOUT_GENERAL, 1, &region);\n"
+    "\telse if (s_emucoredStretch.width)\n\t{\n\t\tVkImageBlit blit{};\n\t\tblit.srcSubresource = region.srcSubresource;\n\t\tblit.srcOffsets[0] = region.srcOffset;\n\t\tblit.srcOffsets[1] = {region.srcOffset.x + (sint32)region.extent.width, region.srcOffset.y + (sint32)region.extent.height, 1};\n\t\tblit.dstSubresource = region.dstSubresource;\n\t\tblit.dstOffsets[0] = region.dstOffset;\n\t\tblit.dstOffsets[1] = {region.dstOffset.x + (sint32)s_emucoredStretch.width, region.dstOffset.y + (sint32)s_emucoredStretch.height, 1};\n\t\tVkFormatProperties properties{};\n\t\tvkGetPhysicalDeviceFormatProperties(m_physicalDevice, srcVkObj->m_format, &properties);\n\t\tconst bool smooth = region.srcSubresource.aspectMask == VK_IMAGE_ASPECT_COLOR_BIT && (properties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT);\n\t\tvkCmdBlitImage(m_state.currentCommandBuffer, srcVkObj->m_image, VK_IMAGE_LAYOUT_GENERAL, dstVkObj->m_image, VK_IMAGE_LAYOUT_GENERAL, 1, &blit, smooth ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);\n\t}\n\telse\n\t\tvkCmdCopyImage(m_state.currentCommandBuffer, srcVkObj->m_image, VK_IMAGE_LAYOUT_GENERAL, dstVkObj->m_image, VK_IMAGE_LAYOUT_GENERAL, 1, &region);\n")
+emucored_replace_checked(source "void VulkanRenderer::texture_copyImageSubData("
+    "static VkExtent2D s_emucoredStretch{};\nvoid EmuCoreD_StretchNextCopy(uint32 width, uint32 height) { s_emucoredStretch = {width, height}; }\n\nvoid VulkanRenderer::texture_copyImageSubData(")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.cpp "#include \"${BRIDGE_DIR}/ResolutionScale.h\"\n#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n#include \"${BRIDGE_DIR}/PendingClears.h\"\nextern thread_local uint8 t_emucoredClearedColors;\nvoid EmuCoreD_NotePresent();\n${source}")
 # A new window would stay black while the game is paused: the last pictures are shown on it once more.
+emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteShader.cpp)
+emucored_replace_checked(source "\t\tshaderSrc.assign(*customShaderSrc);\n"
+    "\t\tshaderSrc.assign(*customShaderSrc);\n\t\tcemuLog_log(LogType::Force, \"Shader {:016x}_{:016x} comes from a graphic pack\", shader->baseHash, shader->auxHash);\n")
+# Replaced vertex shaders keep the exact position too (see LatteDecompilerEmitGLSLHeader.hpp below)
+emucored_replace_checked(source "\t\tshader->isCustomShader = true;\n"
+    "\t\tshader->isCustomShader = true;\n\t\tif (const auto at = shaderSrc.find(\"\\tvec4 gl_Position;\"); shaderType != RendererShader::ShaderType::kFragment && at != std::string::npos)\n\t\t\tshaderSrc.insert(at + 1, \"invariant precise \");\n")
+emucored_replace_checked(source "\t// CB_SHADER_MASK can remap pixel shader outputs\n\tauxHash = (auxHash >> 3) | (auxHash << 61);\n\tauxHash += (uint64)contextRegisters[mmCB_SHADER_MASK];\n"
+    "\t// CB_SHADER_MASK can remap pixel shader outputs\n\tauxHash = (auxHash >> 3) | (auxHash << 61);\n\tauxHash += (uint64)contextRegisters[mmCB_SHADER_MASK];\n\tif (const uint32 unwritten = EmuCoreD_UnwrittenTargets(contextRegisters))\n\t\tauxHash = std::rotl<uint64>(auxHash, 11) ^ (unwritten * 0x9E3779B97F4A7C15ull);\n")
+# A vertex description that was not used for three frames may be another one by now (Cemu fa7a265)
+emucored_replace_checked(source "\tauto it = s_shaderStateCache.find(h);\n\tif (it != s_shaderStateCache.end())\n\t{\n\t\tshaderStateInfo = &it->second;\n"
+    "\tauto it = s_shaderStateCache.find(h);\n\tif (it != s_shaderStateCache.end() && LatteGPUState.frameCounter - it->second.lastAccessFrameCount >= 3 && it->second.fetchShader && it->second.fetchShader->m_cacheHash != LatteFetchShader::CalculateCacheHash(memory_getPointerFromPhysicalOffset(fsProgramAddr), fsProgramSize))\n\t{\n\t\tLatteSHRC_RemoveShaderStateCacheEntryByKey(h);\n\t\tit = s_shaderStateCache.end();\n\t}\n\tif (it != s_shaderStateCache.end())\n\t{\n\t\tshaderStateInfo = &it->second;\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteShader.cpp "#include \"${BRIDGE_DIR}/ShaderFixes.h\"\n${source}")
+
+# A game often draws an object twice: its depth first, its colour later with another shader. The console computes the
+# same position both times. A phone's driver may round the two differently, and then pieces of the object are missing.
+# "invariant precise" makes it compute them alike. The compiled shaders of before must not be used any more.
+emucored_wiiu_read(header Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompilerEmitGLSLHeader.hpp)
+emucored_replace_checked(header "src->add(\"out gl_PerVertex\" _CRLF);\n\t\t\tsrc->add(\"{\" _CRLF);\n\t\t\tsrc->add(\"\tvec4 gl_Position;\" _CRLF);\n"
+    "src->add(\"out gl_PerVertex\" _CRLF);\n\t\t\tsrc->add(\"{\" _CRLF);\n\t\t\tstatic const bool s_exactPosition = PerfLog::Tunable(\"exact_position\", 1) != 0;\n\t\t\tsrc->add(s_exactPosition ? \"\tinvariant precise vec4 gl_Position;\" _CRLF : \"\tvec4 gl_Position;\" _CRLF);\n")
+emucored_wiiu_use("" Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompilerEmitGLSLHeader.hpp "${header}")
+emucored_wiiu_read(source Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompilerEmitGLSL.cpp)
+emucored_replace_checked(source "#include \"Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompilerEmitGLSLHeader.hpp\""
+    "#include \"${CMAKE_BINARY_DIR}/emucored/Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompilerEmitGLSLHeader.hpp\"")
+# Targets that the draw may write but the shader has no value for (ShaderFixes.h)
+emucored_replace_checked(source "\t// header part (definitions for inputs and outputs)\n\tLatteDecompiler::emitHeader(shaderContext);\n"
+    "\tconst uint32 unwrittenTargets = shaderContext->shaderType == LatteConst::ShaderType::Pixel ? EmuCoreD_UnwrittenTargets(shaderContext->contextRegisters) & ~shader->pixelColorOutputMask : 0;\n\tshader->pixelColorOutputMask |= unwrittenTargets;\n\t// header part (definitions for inputs and outputs)\n\tLatteDecompiler::emitHeader(shaderContext);\n")
+emucored_replace_checked(source "\tsrc->add(\"void main()\" _CRLF);\n\tsrc->add(\"{\" _CRLF);\n"
+    "\tsrc->add(\"void main()\" _CRLF);\n\tsrc->add(\"{\" _CRLF);\n\tfor (uint32 i = 0; i < 8; i++)\n\t\tif (unwrittenTargets & (1u << i))\n\t\t\tsrc->addFmt(\"passPixelColor{} = vec4(0.0);\" _CRLF, i);\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompilerEmitGLSL.cpp "#include \"${BRIDGE_DIR}/ShaderFixes.h\"\n#include \"Cafe/HW/Latte/Core/LattePerfLog.h\"\n${source}")
+emucored_wiiu_read(source Cafe/HW/Latte/Renderer/Vulkan/RendererShaderVk.cpp)
+string(REPLACE "if (m_glslCode.find(\"relW0\") != std::string::npos)" "if (m_glslCode.find(\"invariant precise vec4 gl_Position\") != std::string::npos)\n\t\t\th2 ^= 0x4558504F5331ull;\n\t\tif (m_glslCode.find(\"relW0\") != std::string::npos)" source "${source}")
+string(REGEX MATCHALL "0x4558504F5331ull" emucored_places "${source}")
+list(LENGTH emucored_places emucored_count)
+if(NOT emucored_count EQUAL 2)
+    message(FATAL_ERROR "The shader cache of the pinned core has changed")
+endif()
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/RendererShaderVk.cpp "${source}")
+
+# The name of a pack's shader file is two 64 bit numbers: read them the same way on every Android version
+emucored_wiiu_read(source Cafe/GraphicPack/GraphicPack2.cpp)
+emucored_replace_checked(source "if (filename.size() < 256 && swscanf(filename.c_str(), L\"%\" SCNx64 \"_%\" SCNx64 \"_%ls\", &shader_base_hash, &shader_aux_hash, shader_type) == 3)\n"
+    "if (EmuCoreD_ShaderFileName(p.filename().string(), shader_base_hash, shader_aux_hash, shader_type))\n")
+emucored_replace_checked(source "void GraphicPack2::LoadShaders()\n"
+    "template<size_t N>\nstatic bool EmuCoreD_ShaderFileName(const std::string& name, uint64& base, uint64& aux, wchar_t (&type)[N])\n{\n\tconst char* const end = name.data() + name.size();\n\tconst auto first = std::from_chars(name.data(), end, base, 16);\n\tif (first.ec != std::errc() || first.ptr == end || *first.ptr != '_')\n\t\treturn false;\n\tconst auto second = std::from_chars(first.ptr + 1, end, aux, 16);\n\tif (second.ec != std::errc() || second.ptr == end || *second.ptr != '_' || size_t(end - second.ptr) > N)\n\t\treturn false;\n\tstd::copy(second.ptr + 1, end, type);\n\treturn true;\n}\n\nvoid GraphicPack2::LoadShaders()\n")
+emucored_wiiu_use(CemuCafe Cafe/GraphicPack/GraphicPack2.cpp "#include <charconv>\n${source}")
+
 emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteRenderTarget.cpp)
 emucored_replace_checked(source "\tcemu_assert_debug(colorBufferSliceIndex == 0); // todo - support for non-zero slice\n\tLatteTextureView* texView = LatteTC_GetTextureSliceViewOrTryCreate(colorBufferPtr,"
     "\tfor (uint32 screen = 0; screen < 2; screen++)\n\t\tif (renderTarget & (screen == 0 ? RENDER_TARGET_TV : RENDER_TARGET_DRC))\n\t\t\ts_emucoredShown[screen] = {colorBufferPtr, colorBufferWidth, colorBufferHeight, colorBufferSliceIndex, colorBufferFormat, colorBufferPitch, colorBufferTilemode, colorBufferSwizzle};\n\tcemu_assert_debug(colorBufferSliceIndex == 0); // todo - support for non-zero slice\n\tLatteTextureView* texView = LatteTC_GetTextureSliceViewOrTryCreate(colorBufferPtr,")
@@ -263,6 +314,9 @@ emucored_replace_checked(source "\tif ((renderTarget & (padWindowShowsTV ? RENDE
 emucored_replace_checked(source "\tif (((renderTarget & RENDER_TARGET_TV) && !showDRC) || ((renderTarget & RENDER_TARGET_DRC) && showDRC))\n" "\tif (shownOnMain)\n")
 emucored_replace_checked(source "\t// clear color buffer (if flag set)\n"
     "\tif ((clearMask & 1) != 0 && EmuCoreD_SkipClear(colorBufferMPTR))\n\t\tclearMask &= ~1u;\n\tif (hasDepthClear && (hasStencilClear || (depthBufferFormat != Latte::E_GX2SURFFMT::D24_S8_UNORM && depthBufferFormat != Latte::E_GX2SURFFMT::D24_S8_FLOAT && depthBufferFormat != Latte::E_GX2SURFFMT::D32_S8_FLOAT)) && EmuCoreD_SkipClear(depthBufferMPTR))\n\t\thasDepthClear = hasStencilClear = false;\n\t// clear color buffer (if flag set)\n")
+# A picture without a format takes no colours (Cemu 2a7f632)
+emucored_replace_checked(source "\t\tif (regView[mmCB_COLOR0_BASE + i] == MPTR_NULL) [[unlikely]]\n"
+    "\t\tif (regView[mmCB_COLOR0_BASE + i] == MPTR_NULL || ((regView[mmCB_COLOR0_INFO + i] >> 2) & 0x3F) == 0) [[unlikely]]\n")
 emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteRenderTarget.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n${source}
 void EmuCoreD_ShowLastPictures()
 {
@@ -277,16 +331,45 @@ emucored_replace_checked(source "\tauto newSurface = VulkanRenderer::CreateFrame
     "\tvkDestroySurfaceKHR(m_instance, m_surface, nullptr);\n\tm_surface = VK_NULL_HANDLE;\n\tm_surface = VulkanRenderer::CreateFramebufferSurface(m_instance, windowHandleInfo, &m_currentWindow);\n")
 emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/SwapchainInfoVk.cpp "${source}")
 
+# --- The internal resolution, see ResolutionScale.h ---------------------------------------------------------
+target_sources(CemuCafe PRIVATE "${BRIDGE_DIR}/ResolutionScale.cpp")
+emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteTexture.cpp)
+emucored_replace_checked(source "\t// calculate number of potential mip levels (from effective size)\n"
+    "\tEmuCoreD_ChooseSize(*this);\n\n\t// calculate number of potential mip levels (from effective size)\n")
+emucored_replace_checked(source "\t\t//cemuLog_logDebug(LogType::Force, \"If these textures are not meant to share data you can ignore this\");\n\t\treturn;\n"
+    "\t\tEmuCoreD_CopyRescaled(srcTexture, srcMip, srcX, srcY, srcSlice, dstTexture, dstMip, dstX, dstY, dstSlice, width, height, sliceCount);\n\t\treturn;\n")
+emucored_replace_checked(source "effectiveWidth_src, effectiveHeight_src, (uint32)srcTexture->format, 0);\n\t\treturn;\n\t}\n"
+    "effectiveWidth_src, effectiveHeight_src, (uint32)srcTexture->format, 0);\n\t\trescaled = true;\n\t}\n")
+emucored_replace_checked(source "\tsint32 effectiveCopyWidth = srcTexture->width;\n\tsint32 effectiveCopyHeight = srcTexture->height;\n\tif (LatteTexture_doesEffectiveRescaleRatioMatch"
+    "\tbool rescaled = false;\n\tsint32 effectiveCopyWidth = srcTexture->width;\n\tsint32 effectiveCopyHeight = srcTexture->height;\n\tif (LatteTexture_doesEffectiveRescaleRatioMatch")
+emucored_replace_checked(source "\t\tg_renderer->texture_copyImageSubData(srcTexture, mipIndex, 0, 0, 0, dstTexture, mipIndex, 0, 0, 0, sliceCopyWidth, sliceCopyHeight, sliceCount);\n"
+    "\t\tif (rescaled)\n\t\t\tEmuCoreD_CopyRescaled(srcTexture, mipIndex, 0, 0, 0, dstTexture, mipIndex, 0, 0, 0, srcTexture->GetMipWidth(mipIndex), srcTexture->GetMipHeight(mipIndex), sliceCount);\n\t\telse\n\t\t\tg_renderer->texture_copyImageSubData(srcTexture, mipIndex, 0, 0, 0, dstTexture, mipIndex, 0, 0, 0, sliceCopyWidth, sliceCopyHeight, sliceCount);\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteTexture.cpp "#include \"${BRIDGE_DIR}/ResolutionScale.h\"\n${source}")
+emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteTextureLoader.cpp)
+emucored_replace_checked(source "\tif (hostTexture->overwriteInfo.hasResolutionOverwrite || hostTexture->overwriteInfo.hasFormatOverwrite)\n\t{\n"
+    "\tconst void* fitted = nullptr;\n\tif (hostTexture->overwriteInfo.hasResolutionOverwrite && !hostTexture->overwriteInfo.hasFormatOverwrite)\n\t\tfitted = EmuCoreD_FitUpload(*hostTexture, width, height, pixelData, mipIndex, compressedImageSize);\n\tif (fitted)\n\t{\n\t\tg_renderer->texture_loadSlice(hostTexture, width, height, depth, const_cast<void*>(fitted), sliceIndex, mipIndex, compressedImageSize);\n\t}\n\telse if (hostTexture->overwriteInfo.hasResolutionOverwrite || hostTexture->overwriteInfo.hasFormatOverwrite)\n\t{\n")
+emucored_replace_checked(source "\tif (tex->overwriteInfo.hasFormatOverwrite == false && tex->overwriteInfo.hasResolutionOverwrite == false)\n"
+    "\tif (tex->overwriteInfo.hasFormatOverwrite == false)\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteTextureLoader.cpp "#include \"${BRIDGE_DIR}/ResolutionScale.h\"\n${source}")
+emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteSurfaceCopy.cpp)
+emucored_replace_checked(source "\t\t\tdebug_printf(\"gx2CP_itHLECopySurface(): Copy texture with non-matching effective size\\n\");\n"
+    "\t\t\tEmuCoreD_CopyRescaled(sourceTexture, sourceView->firstMip, 0, 0, realSrcSlice, destinationTexture, destinationView->firstMip, 0, 0, destinationView->firstSlice, rect.width, rect.height, 1);\n\t\t\tLatteTexture_MarkDynamicTextureAsChanged(destinationTexture->baseView, destinationView->firstSlice, destinationView->firstMip, LatteTexture_getNextUpdateEventCounter());\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteSurfaceCopy.cpp "#include \"${BRIDGE_DIR}/ResolutionScale.h\"\n${source}")
+emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteTextureReadback.cpp)
+emucored_replace_checked(source "\tif (textureView->baseTexture->overwriteInfo.hasResolutionOverwrite)\n\t{\n"
+    "\tif (textureView->baseTexture->overwriteInfo.hasResolutionOverwrite && g_renderer->GetType() != RendererAPI::Vulkan)\n\t{\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteTextureReadback.cpp "${source}")
+
 # --- The picture nobody sees is not drawn, see HiddenScreen.h ----------------------------------------------
-target_sources(CemuCafe PRIVATE "${BRIDGE_DIR}/HiddenScreen.cpp" "${BRIDGE_DIR}/PendingClears.cpp")
+target_sources(CemuCafe PRIVATE "${BRIDGE_DIR}/HiddenScreen.cpp" "${BRIDGE_DIR}/PendingClears.cpp" "${BRIDGE_DIR}/ShaderFixes.cpp" "${BRIDGE_DIR}/SoundMixes.cpp")
 emucored_wiiu_read(source Cafe/HW/Latte/Renderer/Vulkan/VulkanSurfaceCopy.cpp)
 emucored_replace_checked(source "\t// scale copy size to effective size\n\tsint32 effectiveCopyWidth = width;\n"
     "\tEmuCoreD_NoteTextureUse(sourceTexture->physAddress);\n\t// scale copy size to effective size\n\tsint32 effectiveCopyWidth = width;\n")
 emucored_replace_checked(source "void VulkanRenderer::surfaceCopy_notifyTextureRelease(LatteTextureVk* hostTexture)\n{\n"
-    "void VulkanRenderer::surfaceCopy_notifyTextureRelease(LatteTextureVk* hostTexture)\n{\n\tEmuCoreD_ForgetClears(hostTexture);\n")
+    "void VulkanRenderer::surfaceCopy_notifyTextureRelease(LatteTextureVk* hostTexture)\n{\n\tEmuCoreD_ForgetClears(hostTexture);\n\tEmuCoreD_ForgetTwin(hostTexture);\n")
 emucored_replace_checked(source "void VulkanRenderer::surfaceCopy_cleanup()\n{\n"
     "void VulkanRenderer::surfaceCopy_cleanup()\n{\n\tEmuCoreD_ReleaseClearPasses();\n")
-emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanSurfaceCopy.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n#include \"${BRIDGE_DIR}/PendingClears.h\"\n${source}")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanSurfaceCopy.cpp "#include \"${BRIDGE_DIR}/ResolutionScale.h\"\n#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n#include \"${BRIDGE_DIR}/PendingClears.h\"\n${source}")
 emucored_wiiu_read(source Cafe/HW/Latte/Renderer/Vulkan/VulkanRendererCore.cpp)
 emucored_replace_checked(source "\t\t\tdebug_printf(\"Drawcall with no color buffer or depth buffer attached\\n\");\n\t\t\tm_state.drawSequenceSkip = true;\n\t\t\treturn; // no render target\n\t\t}\n"
     "\t\t\tdebug_printf(\"Drawcall with no color buffer or depth buffer attached\\n\");\n\t\t\tm_state.drawSequenceSkip = true;\n\t\t\treturn; // no render target\n\t\t}\n\t\tif (EmuCoreD_SkipDraws(streamoutEnable || !m_occlusionQueries.list_currentlyActiveQueries.empty(), g_emucoredFirstDrawVertices))\n\t\t{\n\t\t\tm_state.drawSequenceSkip = s_emucoredLeftOut = true;\n\t\t\treturn;\n\t\t}\n")
@@ -316,6 +399,9 @@ emucored_replace_checked(source "\t\trenderPassInfo.clearValueCount = 0;\n"
     "\t\trenderPassInfo.clearValueCount = s_emucoredClears.count;\n\t\trenderPassInfo.pClearValues = s_emucoredClears.values.data();\n")
 emucored_replace_checked(source "\tm_state.renderPassWrittenAspects = 0;\n\tm_state.renderPassDepthTested = false;\n\tm_state.renderPassWrittenColorMask = 0;\n"
     "\tm_state.renderPassWrittenAspects = s_emucoredClears.aspects;\n\tm_state.renderPassDepthTested = false;\n\tm_state.renderPassWrittenColorMask = s_emucoredClears.colors;\n")
+# The list of a frame's draws also names every target, the outputs of the shader and the stencil rules
+emucored_replace_checked(source "\tif (key != s_key)\n\t{\n\t\tflushRun();\n\t\ts_key = std::move(key);\n"
+    "\tkey += fmt::format(\" | cb1-3 {:08x} {:08x} {:08x} out {:08x} cc {:08x} stencil {:08x} {:08x}\", regs[mmCB_COLOR0_BASE + 1], regs[mmCB_COLOR0_BASE + 2],\n\t\tregs[mmCB_COLOR0_BASE + 3], regs[mmCB_SHADER_MASK], regs[Latte::REGADDR::CB_COLOR_CONTROL], regs[mmDB_STENCILREFMASK], regs[mmDB_STENCILREFMASK_BF]);\n\tif (key != s_key)\n\t{\n\t\tflushRun();\n\t\ts_key = std::move(key);\n")
 emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Renderer/Vulkan/VulkanRendererCore.cpp "#include \"${BRIDGE_DIR}/HiddenScreen.h\"\n#include \"${BRIDGE_DIR}/PendingClears.h\"\n${source}")
 
 emucored_wiiu_read(source Cafe/HW/Latte/Core/LatteCommandProcessor.cpp)
@@ -329,7 +415,44 @@ foreach(packet "INDEX_2;3" "INDEX_AUTO;0" "INDEX_IMMD;0")
         message(FATAL_ERROR "Wii U core: LatteCommandProcessor.cpp has no draw packet ${name}")
     endif()
 endforeach()
-emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteCommandProcessor.cpp "#include \"Common/precompiled.h\"\nextern uint32 g_emucoredFirstDrawVertices;\n${source}")
+# A game says when it has changed a shader in memory (Cemu fa7a265)
+emucored_replace_checked(source "\t\tLatteTexture_Invalidate(addressPhys, size);\n\treturn cmd;\n"
+    "\t\tLatteTexture_Invalidate(addressPhys, size);\n\tif (HAS_FLAG(invalidationFlags, Latte::E_COHER_CNTL::SH_ACTION_ENA))\n\t\tEmuCoreD_ForgetFetchShader(addressPhys);\n\treturn cmd;\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/LatteCommandProcessor.cpp "#include \"Common/precompiled.h\"\nvoid EmuCoreD_ForgetFetchShader(MPTR address);\nextern uint32 g_emucoredFirstDrawVertices;\n${source}")
+
+# --- Compatibility fixes of newer Cemu versions -----------------------------------------------------------
+# Fetch shaders (they describe the vertices) can be replaced in place. The core took the old one in that case. fa7a265
+emucored_wiiu_read(source Cafe/HW/Latte/Core/FetchShader.cpp)
+emucored_replace_checked(source "\t\tuint32 framesSinceLastAccess = LatteGPUState.frameCounter - lookupInfo->lastFrameAccessed;\n\t\tif (lookupInfo->programSize == fsSize && framesSinceLastAccess == 0)\n\t\t{\n\t\t\tlookupInfo->lastFrameAccessed = LatteGPUState.frameCounter;\n\t\t\treturn lookupInfo->fetchShader;\n\t\t}\n" "")
+emucored_wiiu_use(CemuCafe Cafe/HW/Latte/Core/FetchShader.cpp "${source}
+void EmuCoreD_ForgetFetchShader(MPTR address)
+{
+	FetchShaderLookupInfo* info = g_fetchShaderLookupCache.lookup(address >> 8);
+	if (!info)
+		return;
+	while (info->fetchShader && !info->fetchShader->m_shaderStateCacheKeys.empty())
+	{
+		const uint64 key = info->fetchShader->m_shaderStateCacheKeys.back();
+		LatteSHRC_RemoveShaderStateCacheEntryByKey(key);
+		std::erase(info->fetchShader->m_shaderStateCacheKeys, key); // also when the entry is gone already
+	}
+	FetchShaderLookupInfo* none = nullptr;
+	g_fetchShaderLookupCache.store(address >> 8, none);
+	delete info;
+}
+")
+# Textures that the game opens for the processor (overlay/Cafe/OS/libs/gx2/GX2_TilingAperture.cpp). 9cac875
+emucored_wiiu_read(source Cafe/OS/libs/gx2/GX2.cpp)
+emucored_replace_checked(source "\t\t\tGX2ResetTilingAperture();\n" "")
+emucored_replace_checked(source "\t\t\tosLib_addFunction(\"gx2\", \"GX2AllocateTilingApertureEx\", gx2Export_GX2AllocateTilingApertureEx);\n\t\t\tosLib_addFunction(\"gx2\", \"GX2FreeTilingAperture\", gx2Export_GX2FreeTilingAperture);\n" "")
+emucored_replace_checked(source "\t\t\ts_gx2StaticData.Deallocate();\n" "\t\t\tGX2ApertureShutdown();\n\t\t\ts_gx2StaticData.Deallocate();\n")
+emucored_replace_checked(source "\t\t\tGX2::GX2TextureInit();\n" "\t\t\tGX2::GX2TextureInit();\n\t\t\tGX2::GX2ApertureInit();\n")
+emucored_replace_checked(source "#include \"GX2_Texture.h\"\n" "#include \"GX2_Texture.h\"\nnamespace GX2\n{\n\tvoid GX2ApertureInit();\n\tvoid GX2ApertureShutdown();\n}\n")
+emucored_wiiu_use(CemuCafe Cafe/OS/libs/gx2/GX2.cpp "${source}")
+# Volume functions (SoundMixes.cpp)
+emucored_wiiu_read(source Cafe/OS/libs/snd_core/ax_exports.cpp)
+emucored_replace_checked(source "\tvoid RegisterVoiceFunctions()\n\t{\n" "\tvoid RegisterVoiceFunctions()\n\t{\n\t\tEmuCoreD_RegisterSoundMixes();\n")
+emucored_wiiu_use(CemuCafe Cafe/OS/libs/snd_core/ax_exports.cpp "void EmuCoreD_RegisterSoundMixes();\n${source}")
 
 # --- The interpreter as a reference for the recompiler ----------------------------------------------------
 emucored_wiiu_read(source Cafe/HW/Espresso/Interpreter/PPCInterpreterImpl.cpp)

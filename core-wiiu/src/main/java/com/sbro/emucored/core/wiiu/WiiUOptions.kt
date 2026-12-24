@@ -28,11 +28,11 @@ object WiiUOptions {
         WiiUOption(key, group, default.toString(), (0..100 step step).map(Int::toString))
 
     val all: List<WiiUOption> = listOf(
-        choice("resolution", WiiUOptionGroup.GRAPHICS, "1", "0.5", "0.75", "1", "1.5", "2", "3", "4", restart = true),
+        choice("resolution", WiiUOptionGroup.GRAPHICS, "1", "0.5", "0.75", "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", restart = true),
         WiiUOption(GRAPHICS_PACKS, WiiUOptionGroup.GRAPHICS, "", emptyList(), restart = true),
         choice("aspect_ratio", WiiUOptionGroup.GRAPHICS, "auto", "auto", "stretch"),
         choice("main_screen", WiiUOptionGroup.GRAPHICS, "tv", "tv", "gamepad"),
-        choice("upscale_filter", WiiUOptionGroup.GRAPHICS, "bicubic", "linear", "bicubic", "hermite", "nearest", "fsr", "sgsr", "sgsr_edge"),
+        choice("upscale_filter", WiiUOptionGroup.GRAPHICS, "linear", "linear", "bicubic", "hermite", "nearest", "fsr", "sgsr", "sgsr_edge"),
         choice("downscale_filter", WiiUOptionGroup.GRAPHICS, "linear", "linear", "bicubic", "hermite", "nearest"),
         number("upscale_sharpness", WiiUOptionGroup.GRAPHICS, 100, 10),
         toggle("vsync", WiiUOptionGroup.GRAPHICS, false),

@@ -2,6 +2,7 @@
 // The life of one game. The order of the start steps follows NativeEmulation.cpp of the Fractal and Cemu Android
 // ports (MPL-2.0).
 #include "WiiUBridge.h"
+#include "ShaderFixes.h"
 
 #include "Cafe/CafeSystem.h"
 #include "Cafe/GameProfile/GameProfile.h"
@@ -295,6 +296,7 @@ namespace emucored
 			ApplyOptionsToProfile(*g_current_game_profile);
 			ppcThreadQuantum = g_current_game_profile->GetThreadQuantum();
 			ApplyGraphicPacks(CafeSystem::GetForegroundTitleId());
+			ChooseShaderFixes(CafeSystem::GetForegroundTitleId(), CafeSystem::GetForegroundTitleName());
 			CafeSystem::LaunchForegroundTitle();
 			return {};
 		}

@@ -2902,10 +2902,10 @@
     <string name="core_option_wiiu_portuguese">Portugalština</string>
     <string name="core_option_wiiu_russian">Ruština</string>
     <string name="core_option_wiiu_taiwanese">Čínština (Tchaj-wan)</string>
-    <string name="core_option_help_wiiu_resolution">Násobí rozlišení obrazu. U této konzole to funguje přes grafický balíček vytvořený pro danou hru: aplikace vybere nejbližší předvolbu z balíčku, a pokud pro hru žádný není, zůstane původní rozlišení. Vyšší hodnoty potřebují rychlejší GPU, proto je zvyšujte, jen dokud hra běží plnou rychlostí.</string>
+    <string name="core_option_help_wiiu_resolution">Násobí rozlišení obrazu. Hodnoty pod 1× obraz změkčí, ale uleví GPU: zkuste je, když hra běží pomaleji, než má. Vyšší hodnoty obraz zostří a potřebují rychlejší GPU. Pokud jste pro hru přidali grafický balíček, který nastavuje rozlišení, použije se ten. Jádro jde jen tak vysoko, jak dovolí paměť vašeho zařízení.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Zachová obraz konzole 16:9, nebo ho roztáhne přes celou obrazovku. Roztažením zmizí černé pruhy, ale všechno bude širší. Chcete-li obraz tak, jak byla hra vytvořena, ponechte Auto.</string>
     <string name="core_option_help_wiiu_main_screen">Určuje, který ze dvou obrazů se zobrazí velký: ten pro TV, nebo ten pro GamePad. Druhý se přesune na druhou obrazovku. GamePad zvolte u her, které se hrají na obrazovce samotného ovladače.</string>
-    <string name="core_option_help_wiiu_upscale_filter">Jak se zvětší obraz menší než vaše obrazovka. Bilineární je měkký a nejméně náročný, Bicubic a Hermite jsou čistší, Nejbližší soused ponechá hranaté pixely a FSR a SGSR navíc doostřují hrany, ale potřebují vyšší výkon GPU. Většině zařízení vyhovuje Bicubic.</string>
+    <string name="core_option_help_wiiu_upscale_filter">Jak se zvětší obraz menší než vaše obrazovka. Bilineární je nejméně náročný a vyhovuje většině zařízení, Bicubic je měkčí, Hermite o něco ostřejší, Nejbližší soused ponechá hranaté pixely a FSR a SGSR navíc doostřují hrany, ale potřebují vyšší výkon GPU.</string>
     <string name="core_option_help_wiiu_upscale_sharpness">Jak silně FSR a SGSR doostřují obraz; na ostatní filtry to nemá vliv. Vysoké hodnoty zvýrazní detaily, ale mohou přidat světlé obrysy a šum. Pokud hrany vypadají nepřirozeně, hodnotu snižte.</string>
     <string name="core_option_help_wiiu_downscale_filter">Jak se zmenší obraz větší než vaše obrazovka, například při rozlišení 2x nebo 3x na malém displeji. Bilineární je nejméně náročný, Bicubic zachová více detailů. Dokud je obraz menší než obrazovka, nic se nemění.</string>
     <string name="core_option_help_wiiu_vsync">Zobrazuje nové snímky jen současně s obnovením displeje. Odstraní trhání obrazu, ale může přidat zpoždění a nerovnoměrný pohyb, když hra neběží plnou rychlostí. Zapněte, jen pokud vidíte trhání obrazu.</string>
@@ -2937,7 +2937,6 @@
     <string name="wiiu_packs_download">Stáhnout</string>
     <string name="wiiu_packs_file">Vybrat ZIP</string>
     <string name="wiiu_packs_failed">Balíčky se nepodařilo nainstalovat</string>
-    <string name="wiiu_no_pack">Pro tuto hru neexistuje grafický balíček, rozlišení zůstává původní</string>
     <string name="wiiu_error_disc_key">Tento obraz disku je šifrovaný a chybí k němu klíč. Přidejte v nastavení Wii U soubor keys.txt s klíčem svého disku, nebo použijte soubor WUA.</string>
     <string name="wiiu_error_ticket">Tento nainstalovaný titul je šifrovaný. Potřebuje svůj title.tik a otp.bin z vaší vlastní konzole. Soubor WUA nebo složka s code, content a meta funguje i bez nich.</string>
     <string name="wiiu_error_base_missing">Toto je aktualizace nebo doplněk. Otevřete samotnou hru; aktualizace se použije automaticky.</string>

@@ -46,12 +46,23 @@ class CoreOptionSchemaTest {
         assertEquals("vulkan", CoreOptionSchema.resolve(ConsolePlatform.GAMECUBE)["graphics_backend"])
     }
 
+    @Test fun everyInternalResolutionGoesUpToTenTimes() {
+        fun last(platform: ConsolePlatform, key: String) = CoreOptionSchema.options(platform).first { it.key == key }.values.last()
+        for (platform in listOf(ConsolePlatform.GAMECUBE, ConsolePlatform.WII, ConsolePlatform.WIIU))
+            assertEquals("10", last(platform, "resolution"))
+        assertEquals("3200x2400", last(ConsolePlatform.N64, "n64_resolution"))
+        assertEquals("10x", last(ConsolePlatform.SNES, "bsnes_mode7_scale"))
+        // Saved while 12x was offered.
+        assertEquals("10", CoreOptionSchema.resolve(ConsolePlatform.WII, mapOf("resolution" to "12"))["resolution"])
+        assertEquals("1", CoreOptionSchema.resolve(ConsolePlatform.WII, mapOf("resolution" to "13"))["resolution"])
+    }
+
     @Test fun binaryAndNumericValuesRespectNativeBoundaries() {
         val dolphin = CoreOptionSchema.options(ConsolePlatform.WII).associateBy { it.key }
         assertTrue(dolphin.getValue("volume").accepts("0"))
         assertTrue(dolphin.getValue("volume").accepts("100"))
         assertFalse(dolphin.getValue("volume").accepts("101"))
-        assertFalse(dolphin.getValue("resolution").accepts("13"))
+        assertFalse(dolphin.getValue("resolution").accepts("11"))
         assertFalse(dolphin.getValue("dual_core").accepts("yes"))
         assertTrue(CoreOptionSchema.options(ConsolePlatform.N3DS).isEmpty())
         assertTrue(CoreOptionSchema.options(ConsolePlatform.NDS).isEmpty())

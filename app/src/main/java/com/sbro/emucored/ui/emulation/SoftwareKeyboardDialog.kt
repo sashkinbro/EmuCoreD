@@ -25,7 +25,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.sbro.emucored.R
 import com.sbro.emucored.ui.common.AppAlertDialog
@@ -36,7 +38,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun SoftwareKeyboardDialog(request: SoftwareKeyboard.Request) {
     val config = request.config
-    var text by remember(request) { mutableStateOf("") }
+    var text by remember(request) { mutableStateOf(TextFieldValue(config.initialText, TextRange(config.initialText.length))) }
     var inlineError by remember(request) { mutableStateOf<String?>(null) }
     val coreError by SoftwareKeyboard.error.collectAsState()
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -65,22 +67,22 @@ fun SoftwareKeyboardDialog(request: SoftwareKeyboard.Request) {
     }
 
     fun submit() {
-        val error = SoftwareKeyboard.ValidateInput(text)
+        val error = config.rules.checkFinal(text.text)
         if (error != SoftwareKeyboard.ValidationError.None) {
             inlineError = messageFor(error)
             return
         }
         keyboardController?.hide()
-        SoftwareKeyboard.submit(text, config.buttonConfig)
+        SoftwareKeyboard.submit(text.text, config.buttonConfig)
     }
 
-    fun updateText(candidate: String) {
-        val limited = if (config.maxTextLength > 0 && candidate.length > config.maxTextLength) {
-            candidate.take(config.maxTextLength)
+    fun updateText(candidate: TextFieldValue) {
+        val limited = if (config.maxTextLength > 0 && candidate.text.length > config.maxTextLength) {
+            candidate.copy(text = candidate.text.take(config.maxTextLength))
         } else {
             candidate
         }
-        if (SoftwareKeyboard.ValidateFilters(limited) != SoftwareKeyboard.ValidationError.None) {
+        if (config.rules.checkTyped(limited.text) != SoftwareKeyboard.ValidationError.None) {
             return
         }
         text = limited

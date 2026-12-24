@@ -2880,10 +2880,10 @@
     <string name="core_option_wiiu_portuguese">포르투갈어</string>
     <string name="core_option_wiiu_russian">러시아어</string>
     <string name="core_option_wiiu_taiwanese">중국어(대만)</string>
-    <string name="core_option_help_wiiu_resolution">화면 해상도를 몇 배로 높일지 정합니다. 이 콘솔에서는 게임별로 만들어진 그래픽 팩을 통해 적용됩니다. 앱이 팩에서 가장 가까운 프리셋을 고르며, 게임에 맞는 팩이 없으면 원래 해상도가 유지됩니다. 값이 높을수록 더 빠른 GPU가 필요하므로 게임이 정상 속도로 실행될 때만 높이세요.</string>
+    <string name="core_option_help_wiiu_resolution">화면 해상도를 몇 배로 할지 정합니다. 1×보다 낮은 값은 화면이 부드러워지는 대신 GPU 부담을 줄입니다. 게임이 제 속도보다 느릴 때 써 보세요. 높은 값은 화면이 더 선명해지지만 더 빠른 GPU가 필요합니다. 게임 해상도를 정하는 그래픽 팩을 추가했다면 그 팩이 사용됩니다. 코어는 기기 메모리가 허용하는 만큼만 높입니다.</string>
     <string name="core_option_help_wiiu_aspect_ratio">콘솔의 16:9 화면을 유지하거나 전체 화면으로 늘립니다. 늘리면 검은 띠가 사라지지만 모든 것이 옆으로 넓어 보입니다. 게임 본래의 화면을 원하면 ‘자동’으로 두세요.</string>
     <string name="core_option_help_wiiu_main_screen">TV용 화면과 GamePad용 화면 중 어느 쪽을 크게 표시할지 선택합니다. 나머지 화면은 두 번째 화면에 표시됩니다. 컨트롤러 자체 화면으로 즐기는 게임에서는 GamePad를 선택하세요.</string>
-    <string name="core_option_help_wiiu_upscale_filter">기기 화면보다 작은 영상을 확대하는 방식입니다. 쌍선형은 부드럽고 가장 가벼우며, Bicubic과 Hermite는 더 또렷합니다. 최근접 이웃은 네모난 픽셀을 그대로 남기고, FSR과 SGSR은 윤곽선까지 선명하게 하지만 GPU 성능이 더 필요합니다. 대부분의 기기에는 Bicubic이 알맞습니다.</string>
+    <string name="core_option_help_wiiu_upscale_filter">기기 화면보다 작은 영상을 확대하는 방식입니다. 쌍선형은 가장 가볍고 대부분의 기기에 알맞습니다. Bicubic은 더 부드럽고, Hermite는 조금 더 또렷합니다. 최근접 이웃은 네모난 픽셀을 그대로 남기고, FSR과 SGSR은 윤곽선까지 선명하게 하지만 GPU 성능이 더 필요합니다.</string>
     <string name="core_option_help_wiiu_upscale_sharpness">FSR과 SGSR이 화면을 얼마나 선명하게 만들지 정합니다. 다른 필터에는 적용되지 않습니다. 값이 높으면 세부 묘사가 살아나지만 밝은 테두리와 노이즈가 생길 수 있습니다. 윤곽선이 부자연스러우면 낮추세요.</string>
     <string name="core_option_help_wiiu_downscale_filter">기기 화면보다 큰 영상을 축소하는 방식입니다. 예를 들어 작은 화면에서 2x나 3x 해상도를 쓸 때 적용됩니다. 쌍선형이 가장 가볍고 Bicubic은 세부 묘사를 더 많이 유지합니다. 영상이 화면보다 작을 때는 아무 변화가 없습니다.</string>
     <string name="core_option_help_wiiu_vsync">새 프레임을 디스플레이 새로 고침에 맞춰서만 표시합니다. 화면 찢어짐이 사라지지만 지연이 늘어날 수 있고, 게임이 정상 속도가 아닐 때는 움직임이 고르지 않을 수 있습니다. 화면 찢어짐이 보일 때만 켜세요.</string>
@@ -2915,7 +2915,6 @@
     <string name="wiiu_packs_download">다운로드</string>
     <string name="wiiu_packs_file">ZIP 선택</string>
     <string name="wiiu_packs_failed">팩을 설치할 수 없습니다</string>
-    <string name="wiiu_no_pack">이 게임용 그래픽 팩이 없어 원래 해상도로 유지됩니다</string>
     <string name="wiiu_error_disc_key">이 디스크 이미지는 암호화되어 있으며 키가 없습니다. Wii U 설정에서 디스크 키가 들어 있는 keys.txt를 추가하거나 WUA 파일을 사용하세요.</string>
     <string name="wiiu_error_ticket">설치된 이 타이틀은 암호화되어 있습니다. 해당 타이틀의 title.tik와 본인 콘솔의 otp.bin이 필요합니다. WUA 파일이나 code, content, meta가 들어 있는 폴더는 이 파일들 없이도 작동합니다.</string>
     <string name="wiiu_error_base_missing">이 파일은 업데이트 또는 추가 콘텐츠입니다. 게임 본편을 여세요. 업데이트는 자동으로 적용됩니다.</string>

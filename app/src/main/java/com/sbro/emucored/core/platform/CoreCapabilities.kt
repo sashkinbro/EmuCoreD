@@ -21,26 +21,29 @@ class CoreCapabilities private constructor(
     }
 
     companion object {
+        /** Every console with an internal resolution offers the same steps. */
+        const val MAX_SCALE = 10
+
         private val dsActions = setOf("a", "b", "x", "y", "l", "r", "zr", "start", "select",
             "dpad_up", "dpad_down", "dpad_left", "dpad_right", "quick_save", "quick_load",
             "swap_screens", "toggle_second_screen")
-        private val azahar = CoreCapabilities(listOf(12, 14), 14, true, true, 2, mapOf(12 to 10, 14 to 10))
-        private val melonDs = CoreCapabilities(listOf(13, 14), 13, false, false, 2, mapOf(14 to 8, 13 to 1))
+        private val azahar = CoreCapabilities(listOf(12, 14), 14, true, true, 2, mapOf(12 to MAX_SCALE, 14 to MAX_SCALE))
+        private val melonDs = CoreCapabilities(listOf(13, 14), 13, false, false, 2, mapOf(14 to MAX_SCALE, 13 to 1))
         private val basicActions = setOf("a", "b", "start", "select", "dpad_up", "dpad_down", "dpad_left", "dpad_right", "quick_save", "quick_load")
         private val analogActions = setOf("left_stick_up", "left_stick_down", "left_stick_left", "left_stick_right",
             "right_stick_up", "right_stick_down", "right_stick_left", "right_stick_right")
-        private val gameCube = CoreCapabilities(listOf(14, 12), 14, false, true, 1, mapOf(14 to 4, 12 to 4),
+        private val gameCube = CoreCapabilities(listOf(14, 12), 14, false, true, 1, mapOf(14 to MAX_SCALE, 12 to MAX_SCALE),
             basicActions + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "z"))
-        private val wii = CoreCapabilities(listOf(14, 12), 14, false, true, 1, mapOf(14 to 4, 12 to 4),
+        private val wii = CoreCapabilities(listOf(14, 12), 14, false, true, 1, mapOf(14 to MAX_SCALE, 12 to MAX_SCALE),
             basicActions + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "z", "home", "plus", "minus", "one", "two"))
         // Vulkan only; the resolution comes from the core's own option.
-        private val wiiU = CoreCapabilities(listOf(14), 14, false, true, 2, mapOf(14 to 4),
+        private val wiiU = CoreCapabilities(listOf(14), 14, false, true, 2, mapOf(14 to MAX_SCALE),
             basicActions - setOf("quick_save", "quick_load") + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "home", "l3", "r3", "mic", "swap_screens", "toggle_second_screen"),
             supportsSaveStates = false)
         private val gba = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions + setOf("l", "r"))
         private val gameBoy = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions)
         private val snes = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions + setOf("x", "y", "l", "r"))
-        private val n64 = CoreCapabilities(listOf(12), 12, false, true, 1, mapOf(12 to 4),
+        private val n64 = CoreCapabilities(listOf(12), 12, false, true, 1, mapOf(12 to MAX_SCALE),
             // Its Select slot is the C-left button, which has no other place on a gamepad.
             basicActions + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "z"))
 

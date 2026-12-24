@@ -2883,10 +2883,10 @@
     <string name="core_option_wiiu_portuguese">Portugués</string>
     <string name="core_option_wiiu_russian">Ruso</string>
     <string name="core_option_wiiu_taiwanese">Chino (Taiwán)</string>
-    <string name="core_option_help_wiiu_resolution">Multiplica la resolución de la imagen. En esta consola funciona mediante un paquete gráfico hecho para el juego: la app elige el preajuste más cercano del paquete y, si no hay paquete para el juego, se mantiene la resolución original. Los valores altos necesitan una GPU más rápida, así que súbelos solo mientras el juego vaya a plena velocidad.</string>
+    <string name="core_option_help_wiiu_resolution">Multiplica la resolución de la imagen. Los valores por debajo de 1× la hacen más suave, pero alivian la GPU: pruébalos si un juego va más lento de lo debido. Los valores altos la hacen más nítida y necesitan una GPU más rápida. Si has añadido un paquete gráfico que fija la resolución del juego, se usa ese paquete. El núcleo solo sube hasta donde lo permite la memoria de tu dispositivo.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Mantiene la imagen 16:9 de la consola o la estira a toda la pantalla. Al estirarla desaparecen las barras negras, pero todo se ve más ancho. Deja Auto si quieres la imagen tal como se hizo el juego.</string>
     <string name="core_option_help_wiiu_main_screen">Elige cuál de las dos imágenes se muestra en grande: la de la TV o la del GamePad. La otra pasa a la segunda pantalla. Elige GamePad para los juegos que se juegan en la pantalla del propio mando.</string>
-    <string name="core_option_help_wiiu_upscale_filter">Cómo se amplía una imagen más pequeña que tu pantalla. Bilineal es suave y el que menos exige, Bicubic y Hermite son más claros, Vecino más cercano deja los píxeles cuadrados, y FSR y SGSR además realzan los bordes, pero necesitan más potencia de GPU. Bicubic va bien en la mayoría de los dispositivos.</string>
+    <string name="core_option_help_wiiu_upscale_filter">Cómo se amplía una imagen más pequeña que tu pantalla. Bilineal es el que menos exige y va bien en la mayoría de los dispositivos, Bicubic es más suave, Hermite es un poco más nítido, Vecino más cercano deja los píxeles cuadrados, y FSR y SGSR además realzan los bordes, pero necesitan más potencia de GPU.</string>
     <string name="core_option_help_wiiu_upscale_sharpness">Con qué fuerza FSR y SGSR dan nitidez a la imagen; los demás filtros no lo tienen en cuenta. Los valores altos resaltan los detalles, pero pueden añadir contornos claros y ruido. Bájalo si los bordes se ven poco naturales.</string>
     <string name="core_option_help_wiiu_downscale_filter">Cómo se reduce una imagen más grande que tu pantalla, por ejemplo con resolución 2x o 3x en una pantalla pequeña. Bilineal es el que menos exige, Bicubic conserva más detalle. No cambia nada mientras la imagen sea más pequeña que la pantalla.</string>
     <string name="core_option_help_wiiu_vsync">Muestra los fotogramas nuevos solo cuando se actualiza la pantalla. Elimina los cortes de imagen, pero puede añadir retraso y un movimiento irregular cuando el juego no va a plena velocidad. Actívalo solo si ves cortes de imagen.</string>
@@ -2918,7 +2918,6 @@
     <string name="wiiu_packs_download">Descargar</string>
     <string name="wiiu_packs_file">Elegir ZIP</string>
     <string name="wiiu_packs_failed">No se pudieron instalar los paquetes</string>
-    <string name="wiiu_no_pack">No hay paquete gráfico para este juego, se mantiene la resolución original</string>
     <string name="wiiu_error_disc_key">Esta imagen de disco está cifrada y falta su clave. Añade un keys.txt con la clave de tu disco en los ajustes de Wii U o usa un archivo WUA.</string>
     <string name="wiiu_error_ticket">Este título instalado está cifrado. Necesita su title.tik y el otp.bin de tu propia consola. Un archivo WUA o una carpeta con code, content y meta funciona sin ellos.</string>
     <string name="wiiu_error_base_missing">Esto es una actualización o un contenido adicional. Abre el juego en sí; la actualización se usa automáticamente.</string>

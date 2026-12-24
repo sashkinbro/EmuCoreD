@@ -29,6 +29,7 @@ target_include_directories(emucored_bsnes_core PUBLIC "${BSNES_SRC}/target-libre
 target_compile_definitions(emucored_bsnes_core PRIVATE __LIBRETRO__ PLATFORM_ANDROID GB_INTERNAL GB_DISABLE_DEBUGGER GB_DISABLE_CHEATS _GNU_SOURCE GB_VERSION="1.0.2")
 target_compile_options(emucored_bsnes_core PRIVATE -O3 -Wno-multichar -Wno-narrowing)
 target_link_libraries(emucored_bsnes_core PUBLIC m)
+include("${CMAKE_CURRENT_LIST_DIR}/HdScale.cmake")
 option(EMUCORED_BUILD_ANDROID_RUNTIME "Build own Android session adapter" OFF)
 if(ANDROID AND EMUCORED_BUILD_ANDROID_RUNTIME)
     add_library(emucored_snes SHARED bridge/session.cpp)
