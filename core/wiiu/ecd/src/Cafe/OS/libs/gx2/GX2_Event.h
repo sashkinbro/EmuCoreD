@@ -1,4 +1,5 @@
 #pragma once
+#include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
 
 namespace GX2
 {
@@ -8,6 +9,7 @@ namespace GX2
 	void GX2EventInit();
 	void GX2WaitForVsync();
 	void GX2WaitForFlip();
+	bool EmuCoreD_IsFlipQueue(const coreinit::OSThreadQueueInternal* queue);
 	bool GX2DrawDone();
 
 	enum class GX2CallbackEventType

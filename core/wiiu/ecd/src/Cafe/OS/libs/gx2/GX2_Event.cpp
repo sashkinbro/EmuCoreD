@@ -214,6 +214,11 @@ namespace GX2
 		PerfLog::GuestWaited(PerfLog::GuestWait::Vsync, std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - waitStart).count());
 	}
 
+	bool EmuCoreD_IsFlipQueue(const coreinit::OSThreadQueueInternal* queue)
+	{
+		return queue && queue == g_flipThreadQueue.GetPtr();
+	}
+
 	void GX2WaitForFlip()
 	{
 		if ((sint32)(_swapEndianU32(LatteGPUState.sharedArea->flipRequestCountBE) == _swapEndianU32(LatteGPUState.sharedArea->flipExecuteCountBE)))

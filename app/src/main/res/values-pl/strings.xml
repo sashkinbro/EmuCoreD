@@ -214,7 +214,7 @@
     <string name="settings_aspect_ratio_169">16:9</string>
     <string name="settings_paths">Pliki</string>
     <string name="settings_game_path">Foldery z grami</string>
-    <string name="settings_game_folders_count">Wybrano %1$d folderów</string>
+    <string name="settings_game_folders_count">Wybrano folderów: %1$d</string>
     <string name="game_folders_remove">Usuń folder</string>
     <string name="settings_emulator_data_path">Folder emulatora</string>
     <string name="settings_cover_download_url">URL pobierania okładek</string>

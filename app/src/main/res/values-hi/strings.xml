@@ -644,7 +644,7 @@
     <string name="emulation_help_auto_save">खेलते समय निश्चित अंतराल पर मौजूदा गेम स्थिति को ऑटो-सेव स्लॉट में सहेजता है। यह लंबे सत्रों में प्रगति की रक्षा करता है, लेकिन हर सेव स्टोरेज पर लिखा जाता है और धीमे डिवाइस पर थोड़ी रुकावट दे सकता है। यदि आप बार-बार मैन्युअल सेव नहीं कर सकते तो इसे चालू करें; सामान्य सेव स्टेट उपयोग करते हों तो बंद रखें।</string>
     <string name="emulation_help_auto_save_interval">निर्धारित करता है कि ऑटो-सेव कितनी मिनट में चले (1–999)। छोटे अंतराल अधिक प्रगति सुरक्षित रखते हैं, लेकिन स्टोरेज पर अधिक बार लिखते हैं और छोटी रुकावटें दे सकते हैं; बड़े अंतराल डिवाइस और बैटरी के लिए हल्के होते हैं, पर ऐप अचानक बंद होने पर अधिक प्रगति खो सकते हैं।</string>
     <string name="settings_gyro_unavailable">यह डिवाइस चुने गए मोड के लिए आवश्यक मोशन सेंसर प्रदान नहीं करता है。</string>
-    <string name="onboarding_games_selected_count">%1$d फ़ोल्डर चुने गए। एक और जोड़ने के लिए टैप करें。</string>
+    <string name="onboarding_games_selected_count">%1$d फ़ोल्डर चुने गए। एक और जोड़ने के लिए टैप करें।</string>
     <string name="settings_game_folders_count">%1$d फ़ोल्डर चुने गए</string>
     <string name="game_folders_remove">फ़ोल्डर हटाएं</string>
     <string name="settings_customization_tab">कस्टमाइज़ेशन</string>

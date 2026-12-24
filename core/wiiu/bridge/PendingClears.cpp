@@ -43,10 +43,7 @@ void Record(const WaitingClear& clear)
 	if (clear.aspects & VK_IMAGE_ASPECT_COLOR_BIT)
 		renderer->ClearColorImage(clear.texture, clear.slice, clear.mip, clear.color.color, clear.texture->GetDefaultLayout());
 	else
-	{
-		VkImageSubresourceLayers range{clear.texture->GetImageAspect(), clear.mip, clear.slice, 1};
-		renderer->texture_clearDepthSliceViaRenderPass(clear.texture, range, clear.aspects, clear.depthStencil.depthStencil.depth, clear.depthStencil.depthStencil.stencil);
-	}
+		renderer->ClearDepthImage(clear.texture, clear.slice, clear.mip, clear.aspects, clear.depthStencil.depthStencil.depth, clear.depthStencil.depthStencil.stencil);
 }
 
 template<typename Matches>
@@ -93,7 +90,8 @@ bool EmuCoreD_DeferColorClear(LatteTextureVk* texture, uint32 slice, uint32 mip,
 
 bool EmuCoreD_DeferDepthClear(LatteTextureVk* texture, uint32 slice, uint32 mip, VkImageAspectFlags aspects, float depth, uint32 stencil)
 {
-	if (aspects == 0)
+	// a pass that starts by clearing depth has the same trouble as one that only clears, see m_clearDepthByPass
+	if (aspects == 0 || !VulkanRenderer::GetInstance()->ClearsDepthByPass())
 		return false;
 	WaitingClear* clear = Prepare(texture, slice, mip);
 	if (!clear)

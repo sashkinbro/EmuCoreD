@@ -216,7 +216,7 @@
     <string name="settings_aspect_ratio_169">16:9</string>
     <string name="settings_paths">Soubory</string>
     <string name="settings_game_path">Složky s hrami</string>
-    <string name="settings_game_folders_count">%1$d vybraných složek</string>
+    <string name="settings_game_folders_count">Vybrané složky: %1$d</string>
     <string name="game_folders_remove">Odstranit složku</string>
     <string name="settings_emulator_data_path">Složka emulátoru</string>
     <string name="settings_cover_download_url">URL ke stažení přebalu</string>

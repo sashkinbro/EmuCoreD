@@ -13,6 +13,7 @@ namespace coreinit { uint64 EmuCoreD_ShortestWaitNs(); }
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "Cafe/OS/libs/coreinit/coreinit_GHS.h"
 #include "Cafe/OS/libs/snd_core/ax.h"
+#include "Cafe/OS/libs/gx2/GX2_Event.h"
 #include "Cafe/HW/Espresso/Debugger/GDBStub.h"
 #include "Cafe/HW/Espresso/Interpreter/PPCInterpreterInternal.h"
 #include "Cafe/HW/Espresso/Recompiler/PPCRecompiler.h"
@@ -1894,6 +1895,7 @@ namespace coreinit
 		Cond, // goes on waiting for a signal, then takes the mutex
 		CondMutex, // got the signal and waits for the mutex
 		Skip, // the function has done its work; the thread only waits to be resumed
+		Done, // the function has done its work and only slows the game down; the thread goes on behind it
 	};
 
 	// What has to be done to bring back this thread
@@ -1927,6 +1929,8 @@ namespace coreinit
 			const bool waitsForSignal = thread->currentWaitQueue.GetMPTR() == cond + offsetof(OSCond, threadQueue);
 			return waitsForSignal ? RestoredBy::Cond : RestoredBy::CondMutex;
 		}
+		if (function == "gx2.GX2SwapScanBuffers" && GX2::EmuCoreD_IsFlipQueue(thread->currentWaitQueue.GetPtr()))
+			return RestoredBy::Done; // the frame is on its way, calling it again would send another
 		if (thread->context.srr0 == thread->entrypoint.GetMPTR() && __OSIsSystemLoop(thread))
 			return RestoredBy::CallAgain;
 		static const std::unordered_set<std::string_view> s_waits{"coreinit.OSSleepTicks", "coreinit.OSWaitEvent", "coreinit.OSWaitEventWithTimeout", "coreinit.OSReceiveMessage",
@@ -2057,9 +2061,9 @@ namespace coreinit
 			thread->context.gpr[1] = _swapEndianU32(_swapEndianU32(thread->context.gpr[1]) + systemStack);
 			if (how == RestoredBy::Cond || how == RestoredBy::CondMutex)
 				host->condLockCount = condLockCount;
-			if (how == RestoredBy::Skip)
+			if (how == RestoredBy::Skip || how == RestoredBy::Done)
 				thread->context.srr0 = _swapEndianU32(thread->context.lr);
-			if (how == RestoredBy::CallAgain || how == RestoredBy::CondMutex)
+			if (how == RestoredBy::CallAgain || how == RestoredBy::CondMutex || how == RestoredBy::Done)
 			{
 				if (thread->state == OSThread_t::THREAD_STATE::STATE_WAITING && thread->currentWaitQueue)
 					thread->currentWaitQueue->removeThread(thread, &thread->waitQueueLink);

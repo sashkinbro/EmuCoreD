@@ -3976,12 +3976,23 @@ void LatteDecompiler_emitGLSLHelperFunctions(LatteDecompilerShaderContext* shade
 	{
 		// R600 ALU rules: MAX/MIN compare (src0 >= src1 / src0 < src1, so a NaN src0 gives src1), the DX10 variants and
 		// the output clamp return the non-NaN operand / 0
-		fCStr_shaderSource->add("float maxR6(float a, float b){ return a >= b ? a : b; }" _CRLF);
-		fCStr_shaderSource->add("float minR6(float a, float b){ return a < b ? a : b; }" _CRLF);
+		if (shaderContext->options->spirvInstrinsics.keepNaN)
+		{
+			// The Mali compiler makes its own min, max and clamp out of the plain forms, and those give NaN for min(NaN, 0),
+			// max(NaN, 0) and the clamp of -infinity (found by oracle/GpuOracle.cpp on Mali-G57)
+			fCStr_shaderSource->add("float maxR6(float a, float b){ return (floatBitsToUint(a) & 0x7fffffffu) > 0x7f800000u ? b : (a >= b ? a : b); }" _CRLF);
+			fCStr_shaderSource->add("float minR6(float a, float b){ return (floatBitsToUint(a) & 0x7fffffffu) > 0x7f800000u ? b : (a < b ? a : b); }" _CRLF);
+			fCStr_shaderSource->add("float satR6(float v){ return intBitsToFloat(clamp(floatBitsToInt(v) > 0x7f800000 ? 0 : floatBitsToInt(v), 0, 0x3f800000)); }" _CRLF);
+		}
+		else
+		{
+			fCStr_shaderSource->add("float maxR6(float a, float b){ return a >= b ? a : b; }" _CRLF);
+			fCStr_shaderSource->add("float minR6(float a, float b){ return a < b ? a : b; }" _CRLF);
+			fCStr_shaderSource->add("float satR6(float v){ return v > 0.0 ? min(v, 1.0) : 0.0; }" _CRLF);
+		}
 		fCStr_shaderSource->add("bool isnanR6(float v){ return (floatBitsToUint(v) & 0x7fffffffu) > 0x7f800000u; }" _CRLF);
 		fCStr_shaderSource->add("float maxDX10(float a, float b){ return isnanR6(a) ? b : (isnanR6(b) ? a : max(a, b)); }" _CRLF);
 		fCStr_shaderSource->add("float minDX10(float a, float b){ return isnanR6(a) ? b : (isnanR6(b) ? a : min(a, b)); }" _CRLF);
-		fCStr_shaderSource->add("float satR6(float v){ return v > 0.0 ? min(v, 1.0) : 0.0; }" _CRLF);
 	}
 	// mul non-ieee way (0*NaN/INF => 0.0)
 	if (shaderContext->options->strictMul)

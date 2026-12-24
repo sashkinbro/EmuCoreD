@@ -644,8 +644,8 @@
     <string name="emulation_help_auto_save">يحفظ حالة اللعبة الحالية في خانة الحفظ التلقائي على فترات منتظمة أثناء اللعب. يحمي التقدم في الجلسات الطويلة، لكن كل حفظ يكتب على التخزين وقد يسبب تعليقًا قصيرًا على الأجهزة البطيئة. فعّله إذا لم تستطع الحفظ اليدوي كثيرًا؛ واتركه معطّلًا إذا كنت تعتمد على حفظ الحالة العادي.</string>
     <string name="emulation_help_auto_save_interval">يحدد عدد الدقائق بين كل حفظ تلقائي وآخر (1–999). الفترات القصيرة تحمي تقدمًا أكبر لكنها تكتب على التخزين أكثر وقد تسبب تعليقًا بسيطًا؛ الفترات الطويلة أخف على الجهاز والبطارية، لكنك قد تخسر تقدمًا أكبر إذا أُغلق التطبيق فجأة.</string>
     <string name="settings_gyro_unavailable">لا يوفر هذا الجهاز مستشعر الحركة المطلوب للوضع المحدد.</string>
-    <string name="onboarding_games_selected_count">تم تحديد %1$d مجلد/مجلدات. انقر لإضافة مجلد آخر.</string>
-    <string name="settings_game_folders_count">تم تحديد %1$d مجلد/مجلدات</string>
+    <string name="onboarding_games_selected_count">المجلدات المحددة: %1$d. انقر لإضافة مجلد آخر.</string>
+    <string name="settings_game_folders_count">المجلدات المحددة: %1$d</string>
     <string name="game_folders_remove">إزالة المجلد</string>
     <string name="settings_customization_tab">التخصيص</string>
     <string name="settings_customization_preview">معاينة مباشرة</string>

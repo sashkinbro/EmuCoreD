@@ -646,8 +646,8 @@
     <string name="emulation_help_auto_save">Guarda el estado actual de la partida en la ranura de autoguardado cada cierto intervalo mientras juegas. Protege el progreso en sesiones largas, pero cada guardado escribe en el almacenamiento y puede provocar un breve tirón en dispositivos lentos. Actívalo si no puedes guardar a menudo; déjalo desactivado si usas guardados normales.</string>
     <string name="emulation_help_auto_save_interval">Define cada cuánto se ejecuta el autoguardado, en minutos (1–999). Los intervalos cortos protegen más progreso, pero escriben más en el almacenamiento y pueden causar pequeños tirones; los largos cuidan más el dispositivo y la batería, pero puedes perder más avance si la app se cierra de golpe.</string>
     <string name="settings_gyro_unavailable">Este dispositivo no dispone del sensor de movimiento requerido por el modo seleccionado.</string>
-    <string name="onboarding_games_selected_count">%1$d carpetas seleccionadas. Toca para añadir otra.</string>
-    <string name="settings_game_folders_count">%1$d carpetas seleccionadas</string>
+    <string name="onboarding_games_selected_count">Carpetas seleccionadas: %1$d. Toca para añadir otra.</string>
+    <string name="settings_game_folders_count">Carpetas seleccionadas: %1$d</string>
     <string name="game_folders_remove">Eliminar carpeta</string>
     <string name="settings_customization_tab">Personalización</string>
     <string name="settings_customization_preview">Vista previa en vivo</string>

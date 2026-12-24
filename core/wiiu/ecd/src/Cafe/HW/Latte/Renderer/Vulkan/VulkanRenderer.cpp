@@ -238,6 +238,17 @@ void VulkanRenderer::DetermineVendor()
 	// Turnip for Adreno 8xx (Steven's Gen8 V39, Mesa 27.0-devel) can't compile fmadz, which NIR makes from the strict multiply
 	m_strictMulBits = m_isTurnip && std::string_view(properties.properties.deviceName).starts_with("Adreno (TM) 8");
 
+	// An empty render pass that only clears: much faster on Adreno 610 (vkCmdClearDepthStencilImage of a 1080p D24S8 takes
+	// ~3.5 ms there in any layout; Shovel Knight clears two of them twice per frame, 68% of the GPU time on the Mi A3).
+	// Qualcomm's driver for Adreno 840 leaves its coarse depth of the time before the clear, so what is drawn far away is
+	// missing in blocks of 8x8 pixels (Need for Speed: Most Wanted U: no sky, coloured noise there).
+	// perf/tuning.txt depth_clear_rp=0/1 overrides
+	const std::string_view name(properties.properties.deviceName);
+	const size_t model = name.find_first_of("0123456789");
+	const bool newQualcomm = properties.properties.vendorID == 0x5143 && !m_isTurnip && (model == std::string_view::npos || name[model] >= '7' || name.substr(model).find_first_not_of("0123456789") > 3);
+	const sint64 clearByPass = PerfLog::Tunable("depth_clear_rp", -1);
+	m_clearDepthByPass = clearByPass >= 0 ? clearByPass != 0 : !newQualcomm;
+
 	// Tag GPU family so transferable *_vkpipeline.bin from an incompatible GPU family
 	// (e.g. Adreno 6xx -> Adreno 8xx where Turnip Gen8 / Qualcomm crashes in vkCreateGraphicsPipelines)
 	// is safely rebuilt without touching *_shaders.bin.
@@ -4878,6 +4889,11 @@ void VulkanRenderer::texture_clearDepthSlice(LatteTexture* hostTexture, uint32 s
 	if (EmuCoreD_DeferDepthClear(vkTexture, sliceIndex, mipIndex, aspectMask, depthValue, stencilValue))
 		return;
 	EmuCoreD_FlushClearsOf(vkTexture);
+	ClearDepthImage(vkTexture, sliceIndex, mipIndex, aspectMask, depthValue, stencilValue);
+}
+
+void VulkanRenderer::ClearDepthImage(LatteTextureVk* vkTexture, uint32 sliceIndex, sint32 mipIndex, VkImageAspectFlags aspectMask, float depthValue, uint32 stencilValue)
+{
 	auto imageObj = vkTexture->GetImageObj();
 	imageObj->flagForCurrentCommandBuffer();
 
@@ -4886,12 +4902,7 @@ void VulkanRenderer::texture_clearDepthSlice(LatteTexture* hostTexture, uint32 s
 	subresourceRange.mipLevel = mipIndex;
 	subresourceRange.baseArrayLayer = sliceIndex;
 	subresourceRange.layerCount = 1;
-	// clear with a render pass (load op CLEAR) instead of vkCmdClearDepthStencilImage: on Adreno 610 (Qualcomm driver) a
-	// 1080p D24S8 vkCmdClearDepthStencilImage takes ~3.5 ms of GPU time in any layout, the render pass clear is close to free.
-	// Shovel Knight clears two 1080p depth buffers twice per frame: 68% of the GPU time on the Mi A3.
-	// perf/tuning.txt depth_clear_rp=0 goes back to vkCmdClearDepthStencilImage
-	static const bool s_clearViaRenderPass = PerfLog::Tunable("depth_clear_rp", 1) != 0;
-	if (s_clearViaRenderPass && aspectMask != 0 && !vkTexture->Is3DTexture())
+	if (m_clearDepthByPass && aspectMask != 0 && !vkTexture->Is3DTexture())
 	{
 		texture_clearDepthSliceViaRenderPass(vkTexture, subresourceRange, aspectMask, depthValue, stencilValue);
 		return;

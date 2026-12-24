@@ -345,6 +345,8 @@ public:
 	// surface copy
 	void surfaceCopy_copySurfaceWithFormatConversion(LatteTexture* sourceTexture, sint32 srcMip, sint32 srcSlice, LatteTexture* destinationTexture, sint32 dstMip, sint32 dstSlice, sint32 width, sint32 height) override;
 	void surfaceCopy_notifyTextureRelease(LatteTextureVk* hostTexture);
+	bool ClearsDepthByPass() const { return m_clearDepthByPass; }
+	void ClearDepthImage(LatteTextureVk* vkTexture, uint32 sliceIndex, sint32 mipIndex, VkImageAspectFlags aspectMask, float depthValue, uint32 stencilValue);
 	void texture_clearDepthSliceViaRenderPass(LatteTextureVk* vkTexture, VkImageSubresourceLayers& subresource, VkImageAspectFlags aspectMask, float depthValue, uint32 stencilValue);
 	struct DepthClearFramebuffer
 	{
@@ -767,6 +769,7 @@ private:
 	bool m_isMali{false};
 	bool m_isPowerVR{false};
 	bool m_fragOnlyBarriers{false};
+	bool m_clearDepthByPass = true; // depth is cleared by a render pass that does nothing else
 	uint32 m_gpuFamilyTag{0};
 public:
 	uint32 GetGpuFamilyTag() const { return m_gpuFamilyTag; }

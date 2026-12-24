@@ -644,8 +644,8 @@
     <string name="emulation_help_auto_save">Salva periodicamente lo stato di gioco nello slot di autosalvataggio mentre giochi. Protegge i progressi nelle sessioni lunghe, ma ogni salvataggio scrive sull\'archivio e può causare un breve scatto sui dispositivi più lenti. Attivalo se non puoi salvare spesso; lascialo disattivato se usi i normali salvataggi.</string>
     <string name="emulation_help_auto_save_interval">Imposta ogni quanto viene eseguito il salvataggio automatico, in minuti (1–999). Intervalli brevi proteggono più progressi, ma scrivono più spesso sull\'archivio e possono causare piccoli scatti; intervalli lunghi sono più leggeri per dispositivo e batteria, ma puoi perdere più avanzamento se l\'app si chiude.</string>
     <string name="settings_gyro_unavailable">Questo dispositivo non dispone del sensore di movimento richiesto dalla modalità selezionata.</string>
-    <string name="onboarding_games_selected_count">%1$d cartelle selezionate. Tocca per aggiungerne un\'altra.</string>
-    <string name="settings_game_folders_count">%1$d cartelle selezionate</string>
+    <string name="onboarding_games_selected_count">Cartelle selezionate: %1$d. Tocca per aggiungerne un\'altra.</string>
+    <string name="settings_game_folders_count">Cartelle selezionate: %1$d</string>
     <string name="game_folders_remove">Rimuovi cartella</string>
     <string name="settings_customization_tab">Personalizzazione</string>
     <string name="settings_customization_preview">Anteprima dal vivo</string>
