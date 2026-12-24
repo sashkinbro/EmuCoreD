@@ -13,6 +13,7 @@
 #include "GX2_Texture.h"
 
 #include "Cafe/HW/Latte/ISA/LatteReg.h"
+#include "bridge/SavedValues.h"
 
 void gx2Export_GX2SetSwapInterval(PPCInterpreter_t* hCPU)
 {
@@ -80,6 +81,7 @@ namespace GX2
 {
 	CafeStaticVar<uint8, 640 * 480 * 4, 0x1000> _lastFrame{s_gx2StaticData};
 	uint32 sGX2MainCoreIndex = 0;
+	SAVED_VALUE(sGX2MainCoreIndex);
 
 	void _test_AddrLib();
 

@@ -4,6 +4,7 @@
 #include "Cafe/OS/libs/coreinit/coreinit_IPC.h"
 #include "util/highresolutiontimer/HighResolutionTimer.h"
 #include "Common/CafeStaticVar.h"
+#include "bridge/StateStream.h"
 
 namespace iosu
 {
@@ -391,6 +392,9 @@ namespace iosu
 			uint32 ppcCoreIndex;
 			IOSDevHandle replyHandle; // handle for outgoing replies
 			bool isAllocated{false};
+			// for quick saves
+			bool waitsForEvent{false}; // the service answers when something happens, maybe never
+			bool dropped{false}; // nobody in the game waits for the answer
 		};
 
 		CafeStaticVar<IOSDispatchableCommand, 96> sIPCDispatchableCommandPool{s_kernelStaticData};
@@ -421,6 +425,8 @@ namespace iosu
 			sIPCFreeDispatchableCommands.pop();
 			ecd_assert_debug(!cmd->isAllocated);
 			cmd->isAllocated = true;
+			cmd->waitsForEvent = false;
+			cmd->dropped = false;
 			sIPCDispatchableCommandPoolLock.unlock();
 			return cmd;
 		}
@@ -448,11 +454,11 @@ namespace iosu
 		};
 
 		IPCActiveDeviceHandle sActiveDeviceHandles[MAX_NUM_ACTIVE_DEV_HANDLES];
+		static uint32 sHandleCreationCounter = 1;
 
 		IOS_ERROR _IPCCreateResourceHandle(const char* devicePath, IOSDevHandle& handleOut)
 		{
 			std::unique_lock _lock(sInternalMutex);
-			static uint32 sHandleCreationCounter = 1;
 			// find resource manager for device
 			IOSResourceManager* resMgr = _IOS_FindResourceManager(devicePath);
 			if (!resMgr)
@@ -581,6 +587,129 @@ namespace iosu
 			return r;
 		}
 
+		void EmuCoreD_RequestWaits(IPCCommandBody* cmd)
+		{
+			std::scoped_lock _l(sIPCDispatchableCommandPoolLock);
+			((IOSDispatchableCommand*)cmd)->waitsForEvent = true;
+		}
+
+		static std::vector<IOSDispatchableCommand*> _IPCCommandsInWork()
+		{
+			std::scoped_lock _l(sIPCDispatchableCommandPoolLock);
+			std::vector<IOSDispatchableCommand*> commands;
+			for (size_t i = 0; sIPCDispatchableCommandPool.IsAllocated() && i < sIPCDispatchableCommandPool.GetCount(); i++)
+				if (sIPCDispatchableCommandPool.GetPtr()[i].isAllocated && !sIPCDispatchableCommandPool.GetPtr()[i].dropped)
+					commands.push_back(sIPCDispatchableCommandPool.GetPtr() + i);
+			return commands;
+		}
+
+		bool AtRest(std::string* whoIsNot)
+		{
+			std::unique_lock _lock(sInternalMutex);
+			for (IOSDispatchableCommand* command : _IPCCommandsInWork())
+			{
+				if (command->waitsForEvent)
+					continue;
+				const uint32 handle = command->replyHandle & 0xFFF;
+				*whoIsNot = fmt::format("a request to {}: {} {}", handle < MAX_NUM_ACTIVE_DEV_HANDLES ? sActiveDeviceHandles[handle].path : "?", (uint32)command->body.cmdId.value(), (uint32)command->body.args[0]);
+				return false;
+			}
+			return true;
+		}
+
+		// Opens the connection again in a service that has been started anew; the game never hears of it
+		static void _IPCOpenAgain(IOSDevHandle handle, IOSMsgQueueId msgQueueId)
+		{
+			IOSDispatchableCommand* command = _IPCAllocateDispatchableCommand();
+			if (!command)
+				return;
+			command->body = {};
+			command->body.cmdId = IPCCommandId::IOS_OPEN;
+			command->originalBody = &command->body;
+			command->ppcCoreIndex = 0;
+			command->replyHandle = handle;
+			command->dropped = true;
+			IOS_SendMessage(msgQueueId, MEMPTR<IOSDispatchableCommand>(command).GetMPTR(), 1);
+		}
+
+		// The services themselves go on as they are. The game's connections to them get their old numbers back, and requests
+		// that wait for something to happen are handed over once more.
+		void State(StateStream& stream)
+		{
+			stream.Section("services");
+			std::unique_lock _lock(sInternalMutex);
+			std::vector<IOSDispatchableCommand*> waiting = _IPCCommandsInWork();
+			std::set<IOSMsgQueueId> toForget;
+			if (stream.Loading())
+			{
+				for (IOSDispatchableCommand* command : waiting)
+				{
+					command->dropped = true;
+					if (command->waitsForEvent)
+						toForget.insert(sActiveDeviceHandles[command->replyHandle & 0xFFF].msgQueueId);
+				}
+			}
+			stream.Value(sHandleCreationCounter);
+			std::vector<IPCActiveDeviceHandle*> toOpen;
+			for (auto& it : sActiveDeviceHandles)
+			{
+				const IPCActiveDeviceHandle now = it;
+				stream.Value(it.isSet);
+				if (!it.isSet)
+				{
+					it = {};
+					continue;
+				}
+				stream.Value(it.handleCheckValue);
+				stream.Text(it.path);
+				stream.Value(it.hasDispatchTargetHandle);
+				stream.Value(it.dispatchTargetHandle);
+				if (!stream.Loading() || !stream.Ok())
+					continue;
+				IOSResourceManager* service = _IOS_FindResourceManager(it.path.c_str());
+				if (!service)
+					return stream.Fail("no service " + it.path);
+				it.msgQueueId = service->msgQueueId;
+				const bool isOpen = now.isSet && now.hasDispatchTargetHandle && now.path == it.path;
+				if (it.path == "/dev/fsa" || !it.hasDispatchTargetHandle) // its clients are part of the save
+					continue;
+				it.dispatchTargetHandle = now.dispatchTargetHandle;
+				it.hasDispatchTargetHandle = isOpen;
+				if (!isOpen)
+					toOpen.push_back(&it);
+			}
+			uint32 count = (uint32)waiting.size();
+			stream.Value(count);
+			std::vector<std::pair<uint32, MPTR>> requests(stream.Loading() ? std::min<size_t>(count, sIPCDispatchableCommandPool.GetCount()) : count);
+			for (size_t i = 0; i < requests.size(); i++)
+			{
+				if (!stream.Loading())
+					requests[i] = {waiting[i]->ppcCoreIndex, MEMPTR<IPCCommandBody>(waiting[i]->originalBody).GetMPTR()};
+				stream.Value(requests[i].first);
+				stream.Value(requests[i].second);
+			}
+			if (!stream.Loading() || !stream.Ok())
+				return;
+			_lock.unlock();
+			for (IOSMsgQueueId service : toForget)
+				IOS_SendMessage(service, kForgetRequestsMessage, 1);
+			for (IPCActiveDeviceHandle* it : toOpen)
+				_IPCOpenAgain(it->handleCheckValue, it->msgQueueId);
+			for (int i = 0; i < 1000; i++)
+			{
+				_lock.lock();
+				const bool open = std::ranges::all_of(toOpen, [](auto* it) { return it->hasDispatchTargetHandle; });
+				_lock.unlock();
+				if (open)
+					break;
+				if (i == 999)
+					return stream.Fail("a service does not open");
+				std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			}
+			for (auto [core, request] : requests)
+				IPCSubmitFromCOS(core, MEMPTR<IPCCommandBody>(request).GetPtr());
+		}
+
 		std::mutex sMtxReply[3];
 
 		void _IPCReplyAndRelease(IOSDispatchableCommand* dispatchCmd, uint32 result)
@@ -588,6 +717,8 @@ namespace iosu
 			ecd_assert(dispatchCmd->ppcCoreIndex < 3);
 			std::unique_lock _l(sMtxReply[(uint32)dispatchCmd->ppcCoreIndex]);
 			ecd_assert(dispatchCmd >= sIPCDispatchableCommandPool.GetPtr() && dispatchCmd < sIPCDispatchableCommandPool.GetPtr() + sIPCDispatchableCommandPool.GetCount());	
+			if (dispatchCmd->dropped)
+				return _IPCReleaseDispatchableCommand(dispatchCmd);
 			dispatchCmd->originalBody->result = result;
 			// submit to COS
 			IPCCommandBody* responseArray[1];
@@ -720,8 +851,9 @@ namespace iosu
 			IOSDispatchableCommand* dispatchCmd = (IOSDispatchableCommand*)cmd;
 			ecd_assert(dispatchCmd >= sIPCDispatchableCommandPool.GetPtr() && dispatchCmd < sIPCDispatchableCommandPool.GetPtr() + sIPCDispatchableCommandPool.GetCount());
 			ecd_assert_debug(dispatchCmd->isAllocated);
-			dispatchCmd->originalBody->result = result;
-			if (dispatchCmd->originalBody->cmdId == IPCCommandId::IOS_OPEN)
+			if (!dispatchCmd->dropped)
+				dispatchCmd->originalBody->result = result;
+			if (dispatchCmd->body.cmdId == IPCCommandId::IOS_OPEN)
 			{
 				IOSDevHandle devHandle = dispatchCmd->replyHandle;
 				if (IOS_ResultIsError(result))
@@ -737,7 +869,7 @@ namespace iosu
 					result = (IOS_ERROR)(uint32)devHandle;
 				}
 			}
-			else if (dispatchCmd->originalBody->cmdId == IPCCommandId::IOS_CLOSE)
+			else if (dispatchCmd->body.cmdId == IPCCommandId::IOS_CLOSE)
 			{
 				if (IOS_ResultIsError(result))
 				{

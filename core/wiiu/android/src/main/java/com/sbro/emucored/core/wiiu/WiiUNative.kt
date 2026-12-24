@@ -21,6 +21,8 @@ internal object WiiUNative {
     /** Empty when the game runs. Blocks for the whole start. */
     @JvmStatic external fun start(path: String, extraTitles: Array<String>, paused: Boolean): String
     @JvmStatic external fun pause(paused: Boolean)
+    /** Saves the game into the file or puts it back. Empty when it worked, see bridge/QuickSave.h for the rest. */
+    @JvmStatic external fun quickState(path: String, load: Boolean): String
     @JvmStatic external fun stop(): Boolean
     @JvmStatic external fun tvSurface(surface: Surface?, width: Int, height: Int)
     @JvmStatic external fun tvSize(width: Int, height: Int)

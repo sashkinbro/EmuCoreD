@@ -104,8 +104,8 @@ struct PPCInterpreter_t
 	/* 0xFFFFFFE4 */ uint32 coreInterruptMask;
 
 	// extra variables for recompiler
-	void* rspTemp;
 
+	sint32 systemStack; // what system functions have taken of the guest stack at the moment
 	uint32 callbackDepth; // guest functions called from inside system functions; such a thread cannot be saved
 };
 
@@ -207,8 +207,6 @@ extern uint64 ppcMainThreadDECCycleValue; // value that was set to dec register
 extern uint64 ppcMainThreadDECCycleStart; // at which cycle the dec register was set
 
 // PPC timer
-void PPCTimer_init();
-void PPCTimer_waitForInit();
 uint64 PPCTimer_getFromRDTSC();
 
 uint64 PPCTimer_microsecondsToTsc(uint64 us);

@@ -4,13 +4,16 @@
 #include "config/ActiveSettings.h"
 #include "Common/CafeStaticVar.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include "bridge/SavedValues.h"
 
 void mic_updateOnAXFrame();
 
 namespace snd_core
 {
 	uint32 __AXDefaultMixerSelect = AX_MIXER_SELECT_BOTH;
+	SAVED_VALUE(__AXDefaultMixerSelect);
 	uint16 __AXTVAuxReturnVolume[AX_AUX_BUS_COUNT];
+	SAVED_VALUE(__AXTVAuxReturnVolume);
 
 	void AXSetDefaultMixerSelect(uint32 mixerSelect)
 	{
@@ -767,6 +770,7 @@ namespace snd_core
 		bool valid;
 	};
 	static AXBiquadHistory s_biquadHistory[256];
+	SAVED_VALUE(s_biquadHistory);
 
 	void AXVoiceMix_ApplyBiquad(AXVPBInternal_t* internalShadowCopy, float* sampleData, sint32 sampleCount)
 	{
@@ -1015,7 +1019,9 @@ namespace snd_core
 	}
 
 	uint16 __AXMasterVolume = 0x8000;
+	SAVED_VALUE(__AXMasterVolume);
 	uint16 __AXDRCMasterVolume = 0x8000;
+	SAVED_VALUE(__AXDRCMasterVolume);
 
 	// mix into __AXTVOutputBuffer
 	void AXMix_mergeTVBuses()

@@ -12,10 +12,12 @@
 #include "GX2_Shader.h"
 #include "GX2_Misc.h"
 #include "OS/libs/coreinit/coreinit_MEM.h"
+#include "bridge/SavedValues.h"
 
 namespace GX2
 {
 	GX2PerCoreCBState s_perCoreCBState[Espresso::CORE_COUNT];
+	SAVED_VALUE(s_perCoreCBState);
 }
 
 void gx2WriteGather_submitU32AsBE(uint32 v)
@@ -63,7 +65,9 @@ namespace GX2
 
 	CafeStaticVar<GX2CommandState> s_commandState{s_gx2StaticData};
 	GX2PerCoreCBState s_mainCoreLastCommandState;
+	SAVED_VALUE(s_mainCoreLastCommandState);
 	bool s_cbBufferIsInternallyAllocated;
+	SAVED_VALUE(s_cbBufferIsInternallyAllocated);
 
 	void GX2Command_StartNewCommandBuffer(uint32 numU32s);
 

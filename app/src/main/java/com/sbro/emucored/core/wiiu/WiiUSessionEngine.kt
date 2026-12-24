@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.sbro.emucored.core.wiiu
 
+import android.util.Log
 import android.view.Surface
 import com.sbro.emucored.core.GpuDriverManager
 import com.sbro.emucored.core.GpuDriverPreferences
@@ -196,9 +197,14 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
     // ---- The rest ----
     /** The console's clock runs at 0.5, 1, 2 or 4 times its speed. */
     override fun setSpeed(multiplier: Float): Boolean = session?.setSpeed(multiplier) == true
-    /** The core has no save states. */
-    override suspend fun saveState(target: File): Boolean = false
-    override suspend fun loadState(source: File): Boolean = false
+    override suspend fun saveState(target: File): Boolean = quickState(target, false)
+    override suspend fun loadState(source: File): Boolean = quickState(source, true)
+    private suspend fun quickState(file: File, load: Boolean): Boolean = withContext(Dispatchers.IO) {
+        val current = session ?: return@withContext false
+        val error = current.quickState(file.absolutePath, load)
+        if (error != null) Log.w("WiiUSessionEngine", "Quick ${if (load) "load" else "save"}: $error")
+        error == null
+    }
     override suspend fun applyOption(key: String, value: String): Boolean = withContext(Dispatchers.IO) {
         val applied = session?.setOption(key, value) == true
         if (applied && key == "aspect_ratio") stretch = value == "stretch"

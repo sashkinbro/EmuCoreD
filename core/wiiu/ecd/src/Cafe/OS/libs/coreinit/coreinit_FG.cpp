@@ -1,5 +1,6 @@
 #include "Cafe/OS/common/OSCommon.h"
 #include <memory>
+#include "bridge/SavedValues.h"
 
 #define FG_BUCKET_AREA_FREE					0	// free area available game
 #define FG_BUCKET_AREA_AUDIO_TRANSITION		1	// transition audio buffer
@@ -19,7 +20,9 @@
 namespace coreinit
 {
 	MEMPTR<void> fgAddr = nullptr; // NULL if not in foreground
+	SAVED_VALUE(fgAddr);
 	MEMPTR<uint8> fgSaveAreaAddr = nullptr;
+	SAVED_VALUE(fgSaveAreaAddr);
 
 	struct
 	{

@@ -10,6 +10,8 @@ namespace GX2
 		uint32 bufferSizeInU32s;
 		uint32be* currentWritePtr;
 		bool isDisplayList;
+
+		auto Saved() { return std::tie(bufferPtr, bufferSizeInU32s, currentWritePtr, isDisplayList); }
 	};
 
 	extern GX2PerCoreCBState s_perCoreCBState[Espresso::CORE_COUNT];

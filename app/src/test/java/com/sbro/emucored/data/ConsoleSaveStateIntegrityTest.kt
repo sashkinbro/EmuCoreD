@@ -57,6 +57,20 @@ class ConsoleSaveStateIntegrityTest {
         } finally { file.delete() }
     }
 
+    @Test fun wiiUStateHasAllItsPieces() {
+        val file = File.createTempFile("state", ".ecs")
+        try {
+            fun piece(size: Int) = ByteBuffer.allocate(4 + size).order(ByteOrder.LITTLE_ENDIAN).putInt(size).array()
+            val state = "ECDWIIU1".toByteArray() + piece(300) + piece(17) + piece(0)
+            file.writeBytes(state)
+            assertTrue(SaveStateFileIntegrity.validate(file, GamePlatform.WIIU))
+            for (damaged in listOf(state.copyOf(state.size - 4), state.copyOf(state.size - 10), state + 0, "ECDWIIU0".toByteArray() + state.drop(8))) {
+                file.writeBytes(damaged)
+                assertFalse(SaveStateFileIntegrity.validate(file, GamePlatform.WIIU))
+            }
+        } finally { file.delete() }
+    }
+
     @Test fun dsStateRequiresCompletedDeclaredLengthAndCurrentMajor() {
         val directory = Files.createTempDirectory("ds-state-integrity").toFile()
         try {

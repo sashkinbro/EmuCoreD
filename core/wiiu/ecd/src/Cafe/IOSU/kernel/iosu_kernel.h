@@ -1,4 +1,5 @@
 #pragma once
+class StateStream;
 #include "Cafe/IOSU/iosu_ipc_common.h"
 #include "Cafe/IOSU/iosu_types_common.h"
 
@@ -11,6 +12,12 @@ namespace iosu
 		IOSMsgQueueId IOS_CreateMessageQueue(IOSMessage* messageArray, uint32 messageCount);
 		IOS_ERROR IOS_DestroyMessageQueue(IOSMsgQueueId msgQueueId);
 		IOS_ERROR IOS_SendMessage(IOSMsgQueueId msgQueueId, IOSMessage message, uint32 flags);
+		// quick saves
+		bool AtRest(std::string* whoIsNot);
+		void EmuCoreD_RequestWaits(IPCCommandBody* cmd); // the service keeps it until something happens
+		constexpr uint32 kForgetRequestsMessage = 2; // to such a service: whoever sent them is gone
+		void State(::StateStream& stream);
+
 		IOS_ERROR IOS_ReceiveMessage(IOSMsgQueueId msgQueueId, IOSMessage* messageOut, uint32 flags);
 
 		IOS_ERROR IOS_CreateTimer(uint32 startMicroseconds, uint32 repeatMicroseconds, uint32 queueId, uint32 message);

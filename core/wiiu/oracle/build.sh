@@ -7,6 +7,8 @@ work="${EMUCORED_WIIU_WORK_DIR:-$(echo "$root" | cut -d: -f1):/ecwiiu-build}"
 out="${1:-$work/oracle}"
 sdk="$(cygpath -m "${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}")"
 ndk="$sdk/ndk/29.0.14206865"; cmake="$sdk/cmake/3.30.5/bin"
+# a folder configured for sources that have moved is of no use
+grep -qsiF "CMAKE_HOME_DIRECTORY:INTERNAL=$root/ecd" "$out/CMakeCache.txt" || rm -rf "$out"
 [ -f "$out/build.ninja" ] || "$cmake/cmake.exe" -S "$root/ecd" -B "$out" -G Ninja \
     -DCMAKE_SYSTEM_NAME=Android -DCMAKE_SYSTEM_VERSION=26 -DANDROID_PLATFORM=android-26 -DANDROID_ABI=arm64-v8a \
     -DCMAKE_ANDROID_ARCH_ABI=arm64-v8a -DANDROID_NDK="$ndk" -DCMAKE_ANDROID_NDK="$ndk" \

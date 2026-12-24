@@ -10,6 +10,7 @@
 #include "Cafe/OS/libs/coreinit/coreinit_FG.h"
 #include "Cafe/CafeSystem.h"
 #include "Cafe/GraphicPack/GraphicPack2.h"
+#include "bridge/SavedValues.h"
 
 extern MPTR _entryPoint;
 extern RPLModule* applicationRPX;
@@ -22,6 +23,7 @@ typedef struct
 }coreinitInit_t;
 
 coreinitInit_t* _coreinitInfo = nullptr;
+SAVED_VALUE(_coreinitInfo);
 
 MPTR OSAllocFromSystem(uint32 size, uint32 alignment)
 {
@@ -35,6 +37,7 @@ void OSFreeToSystem(MPTR mem)
 
 extern std::string _pathToExecutable;
 sint32 argStorageIndex;
+SAVED_VALUE(argStorageIndex);
 
 void _AddArg(const char* arg, sint32 len)
 {
@@ -195,6 +198,7 @@ MPTR CoreInitEntry(sint32 argc, MPTR argv)
 }
 
 sint32 _coreinitTitleEntryPoint;
+SAVED_VALUE(_coreinitTitleEntryPoint);
 
 void coreinit_start(PPCInterpreter_t* hCPU)
 {

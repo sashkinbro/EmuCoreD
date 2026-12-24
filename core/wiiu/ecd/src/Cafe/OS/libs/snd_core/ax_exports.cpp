@@ -5,6 +5,7 @@ void EmuCoreD_RegisterSoundMixes();
 #include "Cafe/OS/common/OSCommon.h"
 #include "Cafe/OS/libs/coreinit/coreinit_MessageQueue.h"
 #include "OS/libs/coreinit/coreinit_DynLoad.h"
+#include "bridge/SavedValues.h"
 
 namespace snd_core
 {
@@ -14,6 +15,8 @@ namespace snd_core
 	static uint32 s_mappedSoundModules = 0;
 
 	sndGeneric_t sndGeneric;
+	SAVED_VALUE(sndGeneric);
+	SAVED_VALUE(s_mappedSoundModules);
 
 	void AXResetToDefaultState()
 	{

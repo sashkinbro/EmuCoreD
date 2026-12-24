@@ -10,6 +10,7 @@ LatteFetchShader* LatteSHRC_GetOrCreateFetchShader();
 
 void LatteSHRC_UpdateActiveShaders();
 void LatteSHRC_CleanupShaderStateCache();
+void LatteSHRC_ForgetShaderStates();
 
 struct LatteFetchShader* LatteSHRC_GetActiveFetchShader();
 LatteDecompilerShader* LatteSHRC_GetActiveVertexShader();

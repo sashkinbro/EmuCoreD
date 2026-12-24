@@ -23,6 +23,8 @@ public:
 	bool IsAllocated() const { return m_allocation != nullptr; }
 
 	static bool HasAnyAllocations();
+	// quick saves: refuses a save in whose build these variables had other places
+	static void State(class StateStream& stream);
 private:
 	friend class CafeStaticVarBase;
 	std::vector<CafeStaticVarBase*>* m_vars{}; // pointer to make this class constinit compatible

@@ -35,7 +35,7 @@ uint32 RendererShader::GeneratePrecompiledCacheId()
 void RendererShader::GenerateShaderPrecompiledCacheFilename(RendererShader::ShaderType type, uint64 baseHash, uint64 auxHash, uint64& h1, uint64& h2)
 {
 	h1 = baseHash;
-	h2 = auxHash;
+	h2 = auxHash ^ 0x474C534C5632ull; // changes with the code the shader translator emits, so that older entries are not reused
 
 	if (type == RendererShader::ShaderType::kVertex)
 		h2 += 0xA16374cull;

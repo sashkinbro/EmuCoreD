@@ -825,7 +825,6 @@ namespace CafeSystem
 
 	void LaunchForegroundTitle()
 	{
-		PPCTimer_waitForInit();
 		// start system
 		sSystemRunning = true;
 		PerfLog::SessionStart();

@@ -32,6 +32,7 @@ namespace iosu
 			virtual void DestroyClientObject(void* clientObject) = 0;
 			virtual uint32 ServiceCall(void* clientObject, uint32 requestId, IPCIoctlVector* vecIn, uint32 numVecIn, IPCIoctlVector* vecOut, uint32 numVecOut) = 0;
 			virtual void TimerUpdate() {};
+			virtual void ForgetRequests() {}; // answers all that wait, their senders are gone
 
 			IPCCommandBody* ServiceCallDelayCurrentResponse();
 			static void ServiceCallAsyncRespond(IPCCommandBody* response, uint32 r);

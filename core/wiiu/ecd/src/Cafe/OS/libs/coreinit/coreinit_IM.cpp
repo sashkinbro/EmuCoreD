@@ -1,4 +1,5 @@
 #include "Cafe/OS/common/OSCommon.h"
+#include "bridge/SavedValues.h"
 
 // APD = Automatic Power Down
 
@@ -31,6 +32,7 @@ namespace coreinit
 	}
 
 	bool imDimIsEnabled = true;
+	SAVED_VALUE(imDimIsEnabled);
 
 	void coreinitExport_IMEnableDim(PPCInterpreter_t* hCPU)
 	{

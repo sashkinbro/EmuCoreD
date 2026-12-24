@@ -5,6 +5,7 @@
 #include "Cafe/OS/libs/snd_core/ax_internal.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
 #include "util/helpers/fspinlock.h"
+#include "bridge/SavedValues.h"
 
 namespace snd_core
 {
@@ -22,7 +23,9 @@ namespace snd_core
 	FSpinlock __AXVoiceListSpinlock;
 
 	std::vector<AXVPB*> __AXVoicesPerPriority[AX_PRIORITY_MAX];
+	SAVED_VALUE(__AXVoicesPerPriority);
 	std::vector<AXVPB*> __AXFreeVoices;
+	SAVED_VALUE(__AXFreeVoices);
 
 	void AXVoiceList_AddFreeVoice(AXVPB* vpb)
 	{
@@ -102,6 +105,7 @@ namespace snd_core
 	};
 
 	uint32 __AXUserProtectionArraySize = 0;
+	SAVED_VALUE(__AXUserProtectionArraySize);
 	AXUSERPROTECTION __AXUserProtectionArray[AX_MAX_VOICES] = { 0 };
 	AXUSERPROTECTION __AXVoiceProtection[AX_MAX_VOICES] = { 0 };
 
@@ -1178,7 +1182,9 @@ namespace snd_core
 	}
 
 	uint32 vpbLoopTracker_loopCount[AX_MAX_VOICES];
+	SAVED_VALUE(vpbLoopTracker_loopCount);
 	uint32 vpbLoopTracker_prevCurrentOffset[AX_MAX_VOICES];
+	SAVED_VALUE(vpbLoopTracker_prevCurrentOffset);
 
 	void AXResetVoiceLoopCount(AXVPB* vpb)
 	{

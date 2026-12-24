@@ -234,6 +234,7 @@ void VulkanRenderer::DetermineVendor()
 	// operand, so a NaN the console drops reaches the framebuffer: Watch Dogs' May Stadium washed out to white on the RP5
 	m_minMaxReturnsNaN = properties.properties.vendorID == 0x5143;
 	m_relativeWriteSwitch = properties.properties.vendorID == 0x5143;
+	m_splitIntToFloat = properties.properties.vendorID == 0x5143;
 	// Turnip for Adreno 8xx (Steven's Gen8 V39, Mesa 27.0-devel) can't compile fmadz, which NIR makes from the strict multiply
 	m_strictMulBits = m_isTurnip && std::string_view(properties.properties.deviceName).starts_with("Adreno (TM) 8");
 
@@ -468,6 +469,13 @@ void VulkanRenderer::GetDeviceFeatures()
 	}
 	m_featureControl.deviceExtensions.custom_border_color_without_format = m_featureControl.deviceExtensions.custom_border_color && bcf.customBorderColorWithoutFormat;
 	m_featureControl.shaderFloatControls.shaderRoundingModeRTEFloat32 = m_featureControl.deviceExtensions.shader_float_controls && pfcp.shaderRoundingModeRTEFloat32;
+	{
+		// perf/tuning.txt keep_nan=0/1 forces it
+		const sint64 keepNaN = PerfLog::Tunable("keep_nan", -1);
+		m_featureControl.shaderFloatControls.keepNaN = m_featureControl.deviceExtensions.shader_float_controls && pfcp.shaderSignedZeroInfNanPreserveFloat32 &&
+			(keepNaN >= 0 ? keepNaN != 0 : prop2.properties.vendorID == 0x13B5);
+		m_minMaxReturnsNaN |= m_featureControl.shaderFloatControls.keepNaN;
+	}
 	if(!m_featureControl.shaderFloatControls.shaderRoundingModeRTEFloat32)
 		ecdLog_log(LogType::Force, "Shader round mode control not available on this device or driver. Some rendering issues might occur.");
 

@@ -2,6 +2,7 @@ package com.sbro.emucored.data
 
 import java.io.File
 import java.io.InputStream
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
@@ -70,6 +71,22 @@ object SaveStateFileIntegrity {
                         val e = ByteBuffer.wrap(fields).order(ByteOrder.LITTLE_ENDIAN)
                         require(e.short.toInt() == 1 && e.short.toInt() in 0..1)
                         require(e.int == 0 && e.long in 1..MAX_STATE_BYTES)
+                    }
+                }
+                // Packed pieces with their lengths, a zero at the end; each carries a checksum, see core/wiiu/bridge/StateFile.cpp.
+                GamePlatform.WIIU -> {
+                    require(header.copyOfRange(0, 8).contentEquals("ECDWIIU1".toByteArray()))
+                    RandomAccessFile(file, "r").use { pieces ->
+                        var at = 8L
+                        while (true) {
+                            pieces.seek(at)
+                            val size = Integer.reverseBytes(pieces.readInt())
+                            at += 4
+                            if (size == 0) break
+                            require(size > 0 && at + size < file.length())
+                            at += size
+                        }
+                        require(at == file.length())
                     }
                 }
                 else -> {

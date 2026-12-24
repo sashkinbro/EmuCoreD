@@ -15,6 +15,8 @@ interface IWiiUService {
 
     oneway void start(String path, in String[] extraTitles, in String[] keys, in String[] values, boolean paused, IWiiUCallback callback);
     oneway void setPaused(boolean paused);
+    /** Empty when the game was saved into the file, or put back from it. */
+    String quickState(String path, boolean load);
     oneway void stop();
     /** A code of WiiUNative.option. */
     int setOption(String key, String value);

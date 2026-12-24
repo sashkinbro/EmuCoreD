@@ -9,6 +9,7 @@
 #include "GX2_Command.h"
 #include "GX2_State.h"
 #include "Cafe/CafeSystem.h"
+#include "bridge/SavedValues.h"
 
 #define GPU7_REG_AREA_SIZE_CONFIG_REG	0xB00
 #define GPU7_REG_AREA_SIZE_CONTEXT_REG	0x400
@@ -20,6 +21,7 @@
 #define _GX2_CALC_SHADOWMEM_NUM_U32(__v) (((((__v)*4)+0xFF)&~0xFF)/4)
 
 MPTR gx2CurrentContextStateMPTR = MPTR_NULL;
+SAVED_VALUE(gx2CurrentContextStateMPTR);
 
 typedef struct  
 {

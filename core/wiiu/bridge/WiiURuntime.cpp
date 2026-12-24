@@ -2,6 +2,8 @@
 // The life of one game. The order of the start steps follows NativeEmulation.cpp of the Android
 // ports (MPL-2.0).
 #include "WiiUBridge.h"
+#include "GuestThreads.h"
+#include "QuickSave.h"
 #include "ShaderFixes.h"
 
 #include "Cafe/CafeSystem.h"
@@ -357,6 +359,46 @@ namespace emucored
 		}
 		if (s_running)
 			ApplyPause();
+	}
+
+	static std::string TryQuickState(const std::string& path, bool load, bool& paused)
+	{
+		std::scoped_lock lock(s_pauseMutex); // nobody pauses, resumes or ends the game meanwhile
+		paused = s_pauseApplied;
+		if (!s_running || s_stopping)
+			return "busy";
+		if (!g_isGPUInitFinished || activeThreadCount == 0)
+			return "not_ready";
+		coreinit::EmuCoreD_HoldGuestThreads(true);
+		if (s_pauseApplied)
+		{
+			// held, but not suspended: whoever is inside a system function comes to its end
+			EmuCoreD_FreezeGuestClock(false);
+			CafeSystem::ResumeTitle();
+		}
+		std::string error = EmuCoreD_QuickSave(path, load);
+		if (s_pauseApplied)
+		{
+			CafeSystem::PauseTitle();
+			EmuCoreD_FreezeGuestClock(true);
+			g_emucoredRedraw = true;
+		}
+		coreinit::EmuCoreD_HoldGuestThreads(false);
+		return error;
+	}
+
+	std::string QuickState(const std::string& path, bool load)
+	{
+		// a game that has just been started loads its modules first
+		const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+		while (true)
+		{
+			bool paused = false;
+			std::string error = TryQuickState(path, load, paused);
+			if (!load || error != "not_ready" || paused || s_stopping || std::chrono::steady_clock::now() > until)
+				return error;
+			std::this_thread::sleep_for(std::chrono::milliseconds(300));
+		}
 	}
 
 	bool StopGame()

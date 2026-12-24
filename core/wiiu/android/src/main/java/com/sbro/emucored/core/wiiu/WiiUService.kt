@@ -109,6 +109,7 @@ class WiiUService : Service() {
             if (running) WiiUNative.pause(value)
             updateMotion()
         }
+        override fun quickState(path: String, load: Boolean): String = if (running && !stopping) WiiUNative.quickState(path, load) else "busy"
         override fun stop() = stopGame()
 
         override fun setOption(key: String, value: String): Int {

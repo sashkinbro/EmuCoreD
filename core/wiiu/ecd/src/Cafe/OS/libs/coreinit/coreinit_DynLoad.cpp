@@ -4,15 +4,21 @@
 #include "Cafe/OS/RPL/rpl_structs.h"
 #include "Cafe/OS/libs/coreinit/coreinit_DynLoad.h"
 #include "Cafe/OS/libs/coreinit/coreinit_MEM.h"
+#include "bridge/SavedValues.h"
 
 namespace coreinit
 {
 	MPTR _osDynLoadFuncAlloc = MPTR_NULL;
+	SAVED_VALUE(_osDynLoadFuncAlloc);
 	MPTR _osDynLoadFuncFree = MPTR_NULL;
+	SAVED_VALUE(_osDynLoadFuncFree);
 	MPTR _osDynLoadTLSFuncAlloc = MPTR_NULL;
+	SAVED_VALUE(_osDynLoadTLSFuncAlloc);
 	MPTR _osDynLoadTLSFuncFree = MPTR_NULL;
+	SAVED_VALUE(_osDynLoadTLSFuncFree);
 
 	static std::vector<NotifyCallbackEntry> notifyCallbacks;
+	SAVED_VALUE(notifyCallbacks);
 
 	uint32 OSDynLoad_SetAllocator(MPTR allocFunc, MPTR freeFunc)
 	{

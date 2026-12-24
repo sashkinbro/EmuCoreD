@@ -4,10 +4,13 @@
 #include "GX2_Resource.h"
 #include "Cafe/HW/Latte/Core/Latte.h"
 #include "Cafe/HW/Latte/Core/LatteDraw.h"
+#include "bridge/SavedValues.h"
 
 // default GX2 allocator (not the same as the GX2R allocator, but GX2R uses this allocator by default)
 MPTR gx2Mem_defaultAlloc = MPTR_NULL;
+SAVED_VALUE(gx2Mem_defaultAlloc);
 MPTR gx2Mem_defaultFree = MPTR_NULL;
+SAVED_VALUE(gx2Mem_defaultFree);
 
 void _GX2DefaultAlloc_Alloc(PPCInterpreter_t* hCPU)
 {

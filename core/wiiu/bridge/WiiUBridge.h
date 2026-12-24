@@ -109,6 +109,8 @@ namespace emucored
 	// Empty when the game runs, otherwise an error code. Blocks; call once per process.
 	std::string StartGame(const std::string& path, const std::vector<std::string>& extraTitles, bool paused);
 	void SetPaused(bool paused);
+	// The answers of EmuCoreD_QuickSave. A paused game stays paused.
+	std::string QuickState(const std::string& path, bool load);
 	// Ends the game and writes its files. The process ends afterwards.
 	bool StopGame();
 	bool GameRunning();

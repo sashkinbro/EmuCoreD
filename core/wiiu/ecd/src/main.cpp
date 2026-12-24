@@ -34,7 +34,6 @@ void EcdCommonInit()
 	AES128_init();
 	// init PPC timer
 	// call this as early as possible because it measures frequency of RDTSC using an asynchronous thread over 3 seconds
-	PPCTimer_init();
 
     ExceptionHandler_Init();
 	// read config

@@ -314,9 +314,13 @@ namespace LatteDecompiler
 		{
 			src->add("#define GET_FRAGCOORD() vec4(gl_FragCoord.xy*uf_fragCoordScale.xy,gl_FragCoord.z, 1.0/gl_FragCoord.w)" _CRLF);
 		}
-		if (decompilerContext->options->spirvInstrinsics.hasRoundingModeRTEFloat32)
-		{
+		const auto& intrinsics = decompilerContext->options->spirvInstrinsics;
+		if (intrinsics.hasRoundingModeRTEFloat32 || intrinsics.keepNaN)
 			src->add("#extension GL_EXT_spirv_intrinsics: enable" _CRLF);
+		if (intrinsics.keepNaN)
+			src->add("spirv_execution_mode(capabilities = [4466], extensions = [\"SPV_KHR_float_controls\"], 4461, 32);" _CRLF);
+		if (intrinsics.hasRoundingModeRTEFloat32)
+		{
 			src->add("spirv_execution_mode(capabilities = [4467], extensions = [\"SPV_KHR_float_controls\"], 4462, 16);" _CRLF);
 			src->add("spirv_execution_mode(capabilities = [4467], extensions = [\"SPV_KHR_float_controls\"], 4462, 32);" _CRLF);
 			src->add("spirv_execution_mode(capabilities = [4467], extensions = [\"SPV_KHR_float_controls\"], 4462, 64);" _CRLF);

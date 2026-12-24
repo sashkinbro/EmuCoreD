@@ -901,6 +901,7 @@ void LatteShader_GetDecompilerOptions(LatteDecompilerOptions& options, LatteCons
 	if (g_renderer->GetType() == RendererAPI::Vulkan)
 	{
 		options.spirvInstrinsics.hasRoundingModeRTEFloat32 = VulkanRenderer::GetInstance()->HasSPRIVRoundingModeRTE32();
+		options.spirvInstrinsics.keepNaN = VulkanRenderer::GetInstance()->KeepsNaN();
 	}
 	options.strictMul = g_current_game_profile->GetAccurateShaderMul() != AccurateShaderMulOption::False;
 	// perf/tuning.txt strict_mul=0 plain multiply, 1 0*x=0 emulation (default: game profile)
@@ -1175,6 +1176,13 @@ void LatteSHRC_RemoveShaderStateCacheEntryByKey(uint64 key)
 	}
 	s_shaderStateCache.erase(it);
 	--g_shaderStateCacheSetCount;
+}
+
+// The programs in the game's memory are others now (quick saves)
+void LatteSHRC_ForgetShaderStates()
+{
+	while (!s_shaderStateCache.empty())
+		LatteSHRC_RemoveShaderStateCacheEntryByKey(s_shaderStateCache.begin()->first);
 }
 
 void LatteSHRC_CleanupShaderStateCache()

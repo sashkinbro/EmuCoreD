@@ -120,7 +120,7 @@ All eleven console families are integrated into the app and launchable.
 - **Nintendo 64:** `.n64`, `.z64`, and `.v64` cartridge images.
 - **GameCube:** GCM, ISO, RVZ, WIA, GCZ, CISO, and TGC images, plus DOL and ELF homebrew.
 - **Wii:** ISO, RVZ, WIA, GCZ, CISO, WBFS, and WAD images, plus DOL and ELF homebrew. Split ISO and WBFS sets are supported.
-- **Wii U:** WUA archives, game folders with `code`, `content`, and `meta`, WUHB and RPX homebrew, and WUD and WUX disc images. Encrypted disc images need a `keys.txt` with the keys of your own discs, titles in installation format the `otp.bin` of your own console; the app contains neither. The core has no save states, so games keep their own saves.
+- **Wii U:** WUA archives, game folders with `code`, `content`, and `meta`, WUHB and RPX homebrew, and WUD and WUX disc images. Encrypted disc images need a `keys.txt` with the keys of your own discs, titles in installation format the `otp.bin` of your own console; the app contains neither. Quick saves hold the whole memory of the console, so one can take several hundred megabytes; a newer version of the core may refuse an older quick save, while the games' own saves always stay.
 - **Game Boy Advance:** `.gba` and `.agb`.
 - **Game Boy:** `.gb` and `.sgb`.
 - **Game Boy Color:** `.gbc` and `.cgb`.

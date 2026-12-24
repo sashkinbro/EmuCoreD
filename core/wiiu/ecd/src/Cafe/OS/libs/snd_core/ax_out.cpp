@@ -5,10 +5,12 @@
 #include "Common/CafeStaticVar.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "config/ActiveSettings.h"
+#include "bridge/SavedValues.h"
 
 namespace snd_core
 {
 	uint32 numProcessedFrames = 0;
+	SAVED_VALUE(numProcessedFrames);
 
 	void resetNumProcessedFrames()
 	{
@@ -21,6 +23,7 @@ namespace snd_core
 	}
 
 	sint32 __AXMode[AX_DEV_COUNT]; // audio mode (AX_MODE_*) per device
+	SAVED_VALUE(__AXMode);
 
 
 	bool AVMGetTVAudioMode(uint32be* tvAudioMode)
@@ -52,7 +55,9 @@ namespace snd_core
 	}
 
 	sint32 __AXOutTVOutputChannelCount;
+	SAVED_VALUE(__AXOutTVOutputChannelCount);
 	sint32 __AXOutDRCOutputChannelCount;
+	SAVED_VALUE(__AXOutDRCOutputChannelCount);
 
 	void __AXSetTVMode(sint32 mode)
 	{
@@ -152,7 +157,9 @@ namespace snd_core
 	#define AX_FRAMES_PER_GROUP		(4)
 
 	sint16 tempTVChannelData[AX_SAMPLES_MAX * AX_TV_CHANNEL_COUNT * AX_FRAMES_PER_GROUP] = {};
+	SAVED_VALUE(tempTVChannelData);
 	sint32 tempAudioBlockCounter = 0;
+	SAVED_VALUE(tempAudioBlockCounter);
 
 
 	sint16 __buf_AXDRCDMABuffers_0[AX_SAMPLES_MAX * 6];
@@ -161,7 +168,9 @@ namespace snd_core
 	sint16* __AXDRCDMABuffers[3] = { __buf_AXDRCDMABuffers_0, __buf_AXDRCDMABuffers_1, __buf_AXDRCDMABuffers_2 };
 
 	sint16 tempDRCChannelData[AX_SAMPLES_MAX * 6 * AX_FRAMES_PER_GROUP] = {};
+	SAVED_VALUE(tempDRCChannelData);
 	sint32 tempDRCAudioBlockCounter = 0;
+	SAVED_VALUE(tempDRCAudioBlockCounter);
 
 	void AIInitDMA(sint16* sampleData, sint32 size)
 	{
@@ -422,6 +431,7 @@ namespace snd_core
 	/* AX output */
 
 	uint32 numQueuedFramesSndGeneric = 0;
+	SAVED_VALUE(numQueuedFramesSndGeneric);
 
 	void AXOut_init()
 	{

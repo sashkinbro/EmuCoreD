@@ -39,6 +39,7 @@ class WiiUSessionTest {
             if (diesAtStart) die() else if (startError != null) callback.onStarted(startError)
         }
         override fun stop() { log("stop"); if (answersStop) callback!!.onStopped() }
+        override fun quickState(path: String, load: Boolean): String { log("state $load"); return path }
         override fun setPaused(paused: Boolean) = log("pause $paused")
         override fun setTvSurface(surface: Surface?, width: Int, height: Int) = log("tv ${surface != null} $width")
         override fun setTvSize(width: Int, height: Int) = log("size $width")
@@ -83,6 +84,19 @@ class WiiUSessionTest {
         assertEquals(WiiUErrors.MISSING_DISC_KEY, session.start(launch))
         assertFalse(session.isRunning)
         assertTrue(process.isDead)
+    }
+
+    @Test fun `a quick save that is refused leaves the game, half a load ends it`() {
+        val process = FakeProcess()
+        val session = session(process)
+        assertEquals("busy", session.quickState("", false))
+        assertNull(session.start(launch))
+        assertNull(session.quickState("", false))
+        assertEquals("other_game", session.quickState("other_game", true))
+        assertTrue(session.isRunning)
+        assertEquals("failed", session.quickState("failed", true))
+        assertFalse(session.isRunning)
+        assertEquals(1, events.ended.size)
     }
 
     @Test fun `no process`() = assertEquals(WiiUErrors.NATIVE_UNAVAILABLE, session(null).start(launch))

@@ -5,10 +5,12 @@
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
 #include "Cafe/OS/libs/coreinit/coreinit_MessageQueue.h"
 #include "Common/CafeStaticVar.h"
+#include "bridge/SavedValues.h"
 
 namespace snd_core
 {
 	sint32 __AXDeviceUpsampleStage[AX_DEV_COUNT]; // AX_UPSAMPLE_STAGE_*
+	SAVED_VALUE(__AXDeviceUpsampleStage);
 
 	sint32 AXSetDeviceUpsampleStage(sint32 device, int upsampleStage)
 	{
@@ -85,11 +87,15 @@ namespace snd_core
 	CafeStaticVar<MEMPTR<sint32>, 4 * 2> __AXFinalMixCBStructDRC_dataPtrArray{g_sndStaticData};
 
 	sint32 __AXFinalMixOutputChannelCount[AX_DEV_COUNT] = { 0 }; // number of output channels returned by final mix callback
+	SAVED_VALUE(__AXFinalMixOutputChannelCount);
 
 	// callbacks
 	MPTR __AXFrameCallback = MPTR_NULL; // set via AXRegisterFrameCallback()
+	SAVED_VALUE(__AXFrameCallback);
 	MPTR __AXAppFrameCallback[AX_APP_FRAME_CALLBACK_MAX];
+	SAVED_VALUE(__AXAppFrameCallback);
 	MPTR __AXDeviceFinalMixCallback[AX_DEV_COUNT];
+	SAVED_VALUE(__AXDeviceFinalMixCallback);
 	CafeStaticVar<coreinit::OSMutex, 1> __AXAppFrameCallbackMutex{g_sndStaticData};
 
 	void AXResetCallbacks()
@@ -148,8 +154,11 @@ namespace snd_core
 	}
 
 	sint32 __AXTVUpsamplerSampleHistory[AX_TV_CHANNEL_COUNT] = { 0 };
+	SAVED_VALUE(__AXTVUpsamplerSampleHistory);
 	sint32 __AXDRC0UpsamplerSampleHistory[AX_DRC_CHANNEL_COUNT] = { 0 };
+	SAVED_VALUE(__AXDRC0UpsamplerSampleHistory);
 	sint32 __AXDRC1UpsamplerSampleHistory[AX_DRC_CHANNEL_COUNT] = { 0 };
+	SAVED_VALUE(__AXDRC1UpsamplerSampleHistory);
 
 	void AXIst_Init()
 	{

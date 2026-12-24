@@ -1,4 +1,5 @@
 #include "bridge/HiddenScreen.h"
+#include "bridge/StateStream.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
 
@@ -1123,6 +1124,11 @@ struct EmuCoreDShown
 	uint32 swizzle;
 };
 static EmuCoreDShown s_emucoredShown[2]; // the last pictures of the TV and of the GamePad
+
+void EmuCoreD_ShownPicturesState(StateStream& stream)
+{
+	stream.Value(s_emucoredShown);
+}
 
 void LatteRenderTarget_itHLECopyColorBufferToScanBuffer(MPTR colorBufferPtr, uint32 colorBufferWidth, uint32 colorBufferHeight, uint32 colorBufferSliceIndex, uint32 colorBufferFormat, uint32 colorBufferPitch, Latte::E_HWTILEMODE colorBufferTilemode, uint32 colorBufferSwizzle, uint32 renderTarget)
 {

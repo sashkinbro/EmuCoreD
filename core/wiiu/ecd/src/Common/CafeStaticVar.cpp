@@ -111,6 +111,26 @@ void CafeStaticData::Deallocate()
 	s_iosuStaticDataBlocks.erase(this);
 }
 
+void CafeStaticData::State(StateStream& stream)
+{
+	std::unique_lock _l(s_cafeStaticDataMutex);
+	stream.Section("static variables");
+	std::vector<std::pair<uint32, uint32>> places;
+	for (const CafeStaticData* data : s_iosuStaticDataBlocks)
+		for (const CafeStaticVarBase* var : *data->m_vars)
+			places.emplace_back(var->m_memory.GetMPTR(), var->m_size);
+	std::sort(places.begin(), places.end());
+	uint32 count = (uint32)places.size();
+	uint64 hash = 0xcbf29ce484222325;
+	for (auto& [address, size] : places)
+		hash = ((hash ^ address) * 0x100000001b3 ^ size) * 0x100000001b3;
+	const uint64 ours = hash;
+	stream.Value(count);
+	stream.Value(hash);
+	if (stream.Loading() && (count != places.size() || hash != ours))
+		stream.Fail("the save comes from another version of the core");
+}
+
 CafeStaticData::~CafeStaticData()
 {
 	std::unique_lock _l(s_cafeStaticDataMutex);

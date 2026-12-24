@@ -3,6 +3,7 @@
 #include "Cafe/OS/libs/coreinit/coreinit_MEM.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
 #include "Cafe/OS/RPL/rpl.h"
+#include "bridge/SavedValues.h"
 
 namespace coreinit
 {
@@ -40,6 +41,7 @@ namespace coreinit
 
 	CafeStaticVar<coreinit::OSMutex, GHS_FOPEN_MAX> _flockMutexArray{coreinit::g_coreinitStaticData};
 	bool _flockMutexMask[GHS_FOPEN_MAX]; // if set, mutex in _flockMutexArray is reserved
+	SAVED_VALUE(_flockMutexMask);
 
 	#define IOB_FLAG_IN				(0x1)
 	#define IOB_FLAG_OUT			(0x2)

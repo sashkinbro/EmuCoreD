@@ -112,11 +112,14 @@ uint8* PPCInterpreter_PushAndReturnStackPointer(sint32 offset)
 	PPCInterpreter_t* hCPU = PPCInterpreter_getCurrentInstance();
 	uint8* result = memory_getPointerFromVirtualOffset(hCPU->gpr[1] - offset);
 	hCPU->gpr[1] -= offset;
+	hCPU->systemStack += offset;
 	return result;
 }
 
 void PPCInterpreterModifyStackPointer(sint32 offset)
 {
-	PPCInterpreter_getCurrentInstance()->gpr[1] -= offset;
+	PPCInterpreter_t* hCPU = PPCInterpreter_getCurrentInstance();
+	hCPU->gpr[1] -= offset;
+	hCPU->systemStack += offset;
 }
 

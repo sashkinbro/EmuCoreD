@@ -57,6 +57,7 @@ void RPLLoader_ReleaseCodeCaveMem(MEMPTR<void> addr);
 
 // quick saves: the addresses at which the guest calls host functions, and what the loader has handed out
 void RPLLoader_State(class StateStream& state);
+void RPLLoader_CheckModules(class StateStream& state); // the first part of it, changes nothing
 
 // elf loader
 

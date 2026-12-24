@@ -2071,6 +2071,18 @@ void LatteBufferCache_notifyDCFlush(MPTR address, uint32 size)
 	g_spinlockDCFlushQueue.unlock();
 }
 
+// The game's memory is another one now, and the GPU has nothing left to do
+void LatteBufferCache_ForgetAll()
+{
+	BufferCacheNode::ProcessDeallocations();
+	BufferCacheNode::DrainDeferredFrees();
+	BufferCacheNode::UnloadAll();
+	g_spinlockDCFlushQueue.lock();
+	s_DCFlushQueue->Clear();
+	s_DCFlushQueueAlternate->Clear();
+	g_spinlockDCFlushQueue.unlock();
+}
+
 void LatteBufferCache_processDCFlushQueue()
 {
 	if (s_DCFlushQueue->Empty()) // quick check to avoid locking if there is no work to do

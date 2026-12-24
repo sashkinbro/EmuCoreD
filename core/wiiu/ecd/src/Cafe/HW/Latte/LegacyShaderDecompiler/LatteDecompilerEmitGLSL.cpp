@@ -18,6 +18,7 @@
 
 #include <bitset>
 #include <boost/container/small_vector.hpp>
+#include <boost/container/static_vector.hpp>
 
 static bool _nanBits();
 static bool _nanClamp();
@@ -283,6 +284,8 @@ std::string _FormatFloatAsGLSLConstant(float f)
 	return floatAsStr;
 }
 
+void _emitCodeToReadRelativeGPR(LatteDecompilerShaderContext* shaderContext, LatteDecompilerALUInstruction* aluInstruction, sint32 operandIndex, sint32 requiredType);
+
 // tracks PV/PS and register backups
 struct ALUClauseTemporariesState
 {
@@ -318,11 +321,12 @@ struct ALUClauseTemporariesState
 
 	struct GPRTemporary
 	{
-		GPRTemporary(uint8 gprIndex, uint8 channel, uint8 backupVarIndex) : gprIndex(gprIndex), channel(channel), backupVarIndex(backupVarIndex) {}
+		GPRTemporary(uint8 gprIndex, uint8 channel, uint8 backupVarIndex, sint32 indexMode = -1) : gprIndex(gprIndex), channel(channel), backupVarIndex(backupVarIndex), indexMode(indexMode) {}
 
 		uint8 gprIndex;
 		uint8 channel;
 		uint8 backupVarIndex;
+		sint32 indexMode; // register the index is in, -1: not an indexed read
 	};
 
 	void TrackGroupOutputPVPS(LatteDecompilerShaderContext* shaderContext, LatteDecompilerALUInstruction* aluInstr, size_t numInstr)
@@ -393,6 +397,10 @@ struct ALUClauseTemporariesState
 	void CreateGPRTemporaries(LatteDecompilerShaderContext* shaderContext, std::span<LatteDecompilerALUInstruction> aluInstructions)
 	{
 		uint8 registerChannelWriteMask[(LATTE_NUM_GPR * 4 + 7) / 8] = { 0 };
+		const auto isWritten = [&](uint32 gprIndex, uint32 channel) { return ((registerChannelWriteMask[gprIndex / 2] >> ((gprIndex & 1) * 4 + channel)) & 1) != 0; };
+		// lowest register an indexed write of each channel may have reached. In the switch form those are stored after the group
+		uint32 indexedWriteFrom[4] = { LATTE_NUM_GPR, LATTE_NUM_GPR, LATTE_NUM_GPR, LATTE_NUM_GPR };
+		StringBuf* src = shaderContext->shaderSource;
 
 		m_gprTemporaries.clear();
 		for (auto& aluInstruction : aluInstructions)
@@ -402,15 +410,31 @@ struct ALUClauseTemporariesState
 				continue;
 			ecd_assert_debug(aluInstruction.destElem <= 3);
 			// check if any previously written register is read
-			for (sint32 f = 0; f < 3; f++)
+			for (sint32 f = 0; f < (aluInstruction.isOP3 ? 3 : 2); f++)
 			{
 				uint32 readGPRIndex;
 				uint32 readGPRChannel;
+				bool isOverwritten = false;
 				if (GPU7_ALU_SRC_IS_GPR(aluInstruction.sourceOperand[f].sel))
 				{
 					readGPRIndex = GPU7_ALU_SRC_GET_GPR_INDEX(aluInstruction.sourceOperand[f].sel);
 					ecd_assert_debug(aluInstruction.sourceOperand[f].chan <= 3);
 					readGPRChannel = aluInstruction.sourceOperand[f].chan;
+					if (aluInstruction.sourceOperand[f].rel != 0)
+					{
+						isOverwritten = indexedWriteFrom[readGPRChannel] < LATTE_NUM_GPR;
+						for (uint32 i = readGPRIndex; i < LATTE_NUM_GPR && !isOverwritten; i++)
+							isOverwritten = isWritten(i, readGPRChannel);
+						if (isOverwritten && GetTemporaryForGPR(readGPRIndex, readGPRChannel, aluInstruction.indexMode) < 0)
+						{
+							const GPRTemporary temporary(readGPRIndex, readGPRChannel, m_gprTemporaries.size(), aluInstruction.indexMode);
+							EmitTemporaryAssignment(shaderContext, temporary);
+							_emitCodeToReadRelativeGPR(shaderContext, &aluInstruction, f, shaderContext->typeTracker.defaultDataType);
+							src->add(";" _CRLF);
+							m_gprTemporaries.push_back(temporary);
+						}
+						continue;
+					}
 				}
 				else if (GPU7_ALU_SRC_IS_PV(aluInstruction.sourceOperand[f].sel) || GPU7_ALU_SRC_IS_PS(aluInstruction.sourceOperand[f].sel))
 				{
@@ -428,42 +452,50 @@ struct ALUClauseTemporariesState
 				else
 					continue;
 				// track GPR read
-				if ((registerChannelWriteMask[(readGPRIndex * 4 + aluInstruction.sourceOperand[f].chan) / 8] & (1 << ((readGPRIndex * 4 + aluInstruction.sourceOperand[f].chan) % 8))) != 0)
+				isOverwritten = isWritten(readGPRIndex, readGPRChannel) || readGPRIndex >= indexedWriteFrom[readGPRChannel];
+				if (isOverwritten)
 				{
 					// register is overwritten by previous instruction, a temporary variable is required
 					if (GetTemporaryForGPR(readGPRIndex, readGPRChannel) < 0)
+					{
 						m_gprTemporaries.emplace_back(readGPRIndex, readGPRChannel, m_gprTemporaries.size());
+						EmitTemporaryAssignment(shaderContext, m_gprTemporaries.back());
+						src->add(_getRegisterVarName(shaderContext, readGPRIndex));
+						_appendChannelAccess(src, readGPRChannel);
+						src->add(";" _CRLF);
+					}
 				}
 			}
 			// track write
-			if (aluInstruction.writeMask != 0)
+			if (aluInstruction.writeMask != 0 && aluInstruction.destRel != 0)
+			{
+				if (!shaderContext->typeTracker.switchRelativeGPRWrites)
+					indexedWriteFrom[aluInstruction.destElem] = std::min<uint32>(indexedWriteFrom[aluInstruction.destElem], aluInstruction.destGpr);
+			}
+			else if (aluInstruction.writeMask != 0)
 				registerChannelWriteMask[(aluInstruction.destGpr * 4 + aluInstruction.destElem) / 8] |= (1 << ((aluInstruction.destGpr * 4 + aluInstruction.destElem) % 8));
-		}
-		// output code to move GPRs into temporaries
-		StringBuf* src = shaderContext->shaderSource;
-		for (auto& it : m_gprTemporaries)
-		{
-			src->addFmt("backupReg{}", it.backupVarIndex);
-			_appendRegisterTypeSuffix(src, shaderContext->typeTracker.defaultDataType);
-			src->add(" = ");
-			src->add(_getRegisterVarName(shaderContext, it.gprIndex));
-			_appendChannelAccess(src, it.channel);
-			src->add(";" _CRLF);
 		}
 	}
 
 	// returns -1 if none present
-	sint32 GetTemporaryForGPR(uint8 gprIndex, uint8 channel) const
+	sint32 GetTemporaryForGPR(uint8 gprIndex, uint8 channel, sint32 indexMode = -1) const
 	{
 		for (auto& it : m_gprTemporaries)
 		{
-			if (it.gprIndex == gprIndex && it.channel == channel)
+			if (it.gprIndex == gprIndex && it.channel == channel && it.indexMode == indexMode)
 				return (sint32)it.backupVarIndex;
 		}
 		return -1;
 	}
 
 private:
+	static void EmitTemporaryAssignment(LatteDecompilerShaderContext* shaderContext, const GPRTemporary& temporary)
+	{
+		shaderContext->shaderSource->addFmt("backupReg{}", temporary.backupVarIndex);
+		_appendRegisterTypeSuffix(shaderContext->shaderSource, shaderContext->typeTracker.defaultDataType);
+		shaderContext->shaderSource->add(" = ");
+	}
+
 	PVPSAlias m_pvps[5]{};
 	boost::container::small_vector<GPRTemporary, 4> m_gprTemporaries;
 };
@@ -799,6 +831,16 @@ void _emitCodeToReadRelativeGPR(LatteDecompilerShaderContext* shaderContext, Lat
 	uint32 gprBaseIndex = GPU7_ALU_SRC_GET_GPR_INDEX(aluInstruction->sourceOperand[operandIndex].sel);
 	ecd_assert_debug(aluInstruction->sourceOperand[operandIndex].rel != 0);
 
+	const sint32 temporaryIndex = shaderContext->aluPVPSState->GetTemporaryForGPR(gprBaseIndex, aluInstruction->sourceOperand[operandIndex].chan, aluInstruction->indexMode);
+	if (temporaryIndex >= 0)
+	{
+		_emitTypeConversionPrefix(shaderContext, shaderContext->typeTracker.defaultDataType, requiredType);
+		src->addFmt("backupReg{}", temporaryIndex);
+		_appendRegisterTypeSuffix(src, shaderContext->typeTracker.defaultDataType);
+		_emitTypeConversionSuffix(shaderContext, shaderContext->typeTracker.defaultDataType, requiredType);
+		return;
+	}
+
 	if( shaderContext->typeTracker.useArrayGPRs )
 	{
 		_emitTypeConversionPrefix(shaderContext, shaderContext->typeTracker.defaultDataType, requiredType);
@@ -933,8 +975,10 @@ void _emitOperandInputCode(LatteDecompilerShaderContext* shaderContext, LatteDec
 	}
 	else if( GPU7_ALU_SRC_IS_CONST_0F(aluInstruction->sourceOperand[operandIndex].sel) )
 	{
-		if(requiredType == LATTE_DECOMPILER_DTYPE_SIGNED_INT || requiredType == LATTE_DECOMPILER_DTYPE_UNSIGNED_INT)
+		if (requiredType == LATTE_DECOMPILER_DTYPE_SIGNED_INT)
 			src->add("0");
+		else if (requiredType == LATTE_DECOMPILER_DTYPE_UNSIGNED_INT)
+			src->add("0u");
 		else if( requiredType == LATTE_DECOMPILER_DTYPE_FLOAT )
 			src->add("0.0");
 	}
@@ -957,14 +1001,16 @@ void _emitOperandInputCode(LatteDecompilerShaderContext* shaderContext, LatteDec
 		else if (requiredType == LATTE_DECOMPILER_DTYPE_UNSIGNED_INT)
 			src->add("uint(1)");
 		else
-			ecd_assert_suspicious();
+			src->add("intBitsToFloat(1)");
 	}
 	else if( GPU7_ALU_SRC_IS_CONST_M1I(aluInstruction->sourceOperand[operandIndex].sel) )
 	{
 		if( requiredType == LATTE_DECOMPILER_DTYPE_SIGNED_INT )
 			src->add("int(-1)");
+		else if (requiredType == LATTE_DECOMPILER_DTYPE_UNSIGNED_INT)
+			src->add("0xffffffffu");
 		else
-			ecd_assert_suspicious();
+			src->add("intBitsToFloat(-1)");
 	}
 	else if( GPU7_ALU_SRC_IS_LITERAL(aluInstruction->sourceOperand[operandIndex].sel) )
 	{
@@ -1087,6 +1133,29 @@ static bool _operandHasModifiers(LatteDecompilerALUInstruction* aluInstruction, 
 	return aluInstruction->sourceOperand[opIndex].abs != 0 || aluInstruction->sourceOperand[opIndex].neg != 0;
 }
 
+// the count is taken modulo 32 (undefined in GLSL)
+static void _emitALUShift(LatteDecompilerShaderContext* shaderContext, LatteDecompilerALUInstruction* aluInstruction, sint32 operandType, const char* operatorStr)
+{
+	StringBuf* src = shaderContext->shaderSource;
+	const sint32 outputType = _getALUInstructionOutputDataType(shaderContext, aluInstruction);
+	_emitInstructionOutputVariableName(shaderContext, aluInstruction);
+	src->add(" = ");
+	_emitTypeConversionPrefix(shaderContext, operandType, outputType);
+	_emitOperandInputCode(shaderContext, aluInstruction, 0, operandType);
+	src->addFmt("{}(", operatorStr);
+	_emitOperandInputCode(shaderContext, aluInstruction, 1, LATTE_DECOMPILER_DTYPE_SIGNED_INT);
+	src->add(" & 31)");
+	_emitTypeConversionSuffix(shaderContext, operandType, outputType);
+	src->add(";" _CRLF);
+}
+
+// a constant zero: whatever MUL, MULADD and DOT4 multiply it with, the product is zero
+static bool _isConstantZero(const LatteDecompilerALUInstruction* aluInstruction, sint32 operandIndex)
+{
+	const auto& operand = aluInstruction->sourceOperand[operandIndex];
+	return GPU7_ALU_SRC_IS_CONST_0F(operand.sel) || (GPU7_ALU_SRC_IS_LITERAL(operand.sel) && (aluInstruction->literalData.w[operand.chan] & 0x7FFFFFFF) == 0);
+}
+
 void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, LatteDecompilerCFInstruction* cfInstruction, LatteDecompilerALUInstruction* aluInstruction)
 {
 	StringBuf* src = shaderContext->shaderSource;
@@ -1178,7 +1247,7 @@ void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 
 		// if any operand is a non-zero literal or constant we can use standard multiplication
 		bool useDefaultMul = false;
-		if (GPU7_ALU_SRC_IS_CONST_0F(aluInstruction->sourceOperand[0].sel) || GPU7_ALU_SRC_IS_CONST_0F(aluInstruction->sourceOperand[1].sel))
+		if (_isConstantZero(aluInstruction, 0) || _isConstantZero(aluInstruction, 1))
 		{
 			// result is always zero
 			src->add("0.0");
@@ -1430,7 +1499,7 @@ void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 		_emitInstructionOutputVariableName(shaderContext, aluInstruction);
 		src->add(" = ");
 		_emitTypeConversionPrefix(shaderContext, LATTE_DECOMPILER_DTYPE_FLOAT, outputType);
-		src->add("float(");
+		src->add(g_renderer && g_renderer->UseSplitIntToFloat() ? "intToFloat(" : "float(");
 		_emitOperandInputCode(shaderContext, aluInstruction, 0, LATTE_DECOMPILER_DTYPE_SIGNED_INT);
 		src->add(")");
 		_emitTypeConversionSuffix(shaderContext, LATTE_DECOMPILER_DTYPE_FLOAT, outputType);
@@ -1495,11 +1564,11 @@ void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 	else if (aluInstruction->opcode == ALU_OP2_INST_MULLO_UINT)
 		_emitALUOperationBinary<LATTE_DECOMPILER_DTYPE_UNSIGNED_INT>(shaderContext, aluInstruction, " * ");
 	else if( aluInstruction->opcode == ALU_OP2_INST_LSHL_INT )
-		_emitALUOperationBinary<LATTE_DECOMPILER_DTYPE_SIGNED_INT>(shaderContext, aluInstruction, " << ");
+		_emitALUShift(shaderContext, aluInstruction, LATTE_DECOMPILER_DTYPE_SIGNED_INT, " << ");
 	else if( aluInstruction->opcode == ALU_OP2_INST_LSHR_INT )
-		_emitALUOperationBinary<LATTE_DECOMPILER_DTYPE_UNSIGNED_INT>(shaderContext, aluInstruction, " >> ");
+		_emitALUShift(shaderContext, aluInstruction, LATTE_DECOMPILER_DTYPE_UNSIGNED_INT, " >> ");
 	else if( aluInstruction->opcode == ALU_OP2_INST_ASHR_INT )
-		_emitALUOperationBinary<LATTE_DECOMPILER_DTYPE_SIGNED_INT>(shaderContext, aluInstruction, " >> ");
+		_emitALUShift(shaderContext, aluInstruction, LATTE_DECOMPILER_DTYPE_SIGNED_INT, " >> ");
 	else if( aluInstruction->opcode == ALU_OP2_INST_SETGT ||
 		aluInstruction->opcode == ALU_OP2_INST_SETGE ||
 		aluInstruction->opcode == ALU_OP2_INST_SETNE ||
@@ -1731,7 +1800,9 @@ void _emitALUOP3InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 		if (aluInstruction->opcode == ALU_OP3_INST_MULADD_IEEE)
 			useDefaultMul = true;
 
-		if (shaderContext->options->strictMul && useDefaultMul == false)
+		if (aluInstruction->opcode != ALU_OP3_INST_MULADD_IEEE && (_isConstantZero(aluInstruction, 0) || _isConstantZero(aluInstruction, 1)))
+			src->add("0.0");
+		else if (shaderContext->options->strictMul && useDefaultMul == false)
 		{
 			src->add("mul_nonIEEE(");
 			_emitOperandInputCode(shaderContext, aluInstruction, 0, LATTE_DECOMPILER_DTYPE_FLOAT);
@@ -1818,30 +1889,46 @@ void _emitALUReductionInstructionCode(LatteDecompilerShaderContext* shaderContex
 	StringBuf* src = shaderContext->shaderSource;
 	if( aluRedcInstruction[0]->isOP3 == false && (aluRedcInstruction[0]->opcode == ALU_OP2_INST_DOT4 || aluRedcInstruction[0]->opcode == ALU_OP2_INST_DOT4_IEEE) )
 	{
-		// todo: Figure out and implement the difference between normal DOT4 and DOT4_IEEE
+		// DOT4 follows the 0*anything=0 rule like MUL, DOT4_IEEE does not
+		const bool isIEEE = aluRedcInstruction[0]->opcode == ALU_OP2_INST_DOT4_IEEE;
 		sint32 outputType = _getALUInstructionOutputDataType(shaderContext, aluRedcInstruction[0]);
 		_emitInstructionOutputVariableName(shaderContext, aluRedcInstruction[0]);
 		src->add(" = ");
 		_emitTypeConversionPrefix(shaderContext, LATTE_DECOMPILER_DTYPE_FLOAT, outputType);
 
-		// dot(vec4(op0),vec4(op1))
-		src->add("dot(vec4(");
-		_emitOperandInputCode(shaderContext, aluRedcInstruction[0], 0, LATTE_DECOMPILER_DTYPE_FLOAT);
-		src->add(",");
-		_emitOperandInputCode(shaderContext, aluRedcInstruction[1], 0, LATTE_DECOMPILER_DTYPE_FLOAT);
-		src->add(",");
-		_emitOperandInputCode(shaderContext, aluRedcInstruction[2], 0, LATTE_DECOMPILER_DTYPE_FLOAT);
-		src->add(",");
-		_emitOperandInputCode(shaderContext, aluRedcInstruction[3], 0, LATTE_DECOMPILER_DTYPE_FLOAT);	
-		src->add("),vec4(");
-		_emitOperandInputCode(shaderContext, aluRedcInstruction[0], 1, LATTE_DECOMPILER_DTYPE_FLOAT);
-		src->add(",");
-		_emitOperandInputCode(shaderContext, aluRedcInstruction[1], 1, LATTE_DECOMPILER_DTYPE_FLOAT);
-		src->add(",");
-		_emitOperandInputCode(shaderContext, aluRedcInstruction[2], 1, LATTE_DECOMPILER_DTYPE_FLOAT);
-		src->add(",");
-		_emitOperandInputCode(shaderContext, aluRedcInstruction[3], 1, LATTE_DECOMPILER_DTYPE_FLOAT);
-		src->add("))");
+		// components with a constant zero add nothing (games use DOT4 for DP3 and DP2 that way)
+		boost::container::static_vector<LatteDecompilerALUInstruction*, 4> components;
+		for (sint32 i = 0; i < 4; i++)
+		{
+			if (isIEEE || (!_isConstantZero(aluRedcInstruction[i], 0) && !_isConstantZero(aluRedcInstruction[i], 1)))
+				components.push_back(aluRedcInstruction[i]);
+		}
+		const bool strictMul = shaderContext->options->strictMul && !isIEEE;
+		if (components.empty())
+			src->add("0.0");
+		else
+		{
+			if (components.size() == 1)
+				src->add(strictMul ? "mul_nonIEEE(" : "(");
+			else
+				src->add(strictMul ? "dot_nonIEEE(" : "dot(");
+			for (sint32 operandIndex = 0; operandIndex < 2; operandIndex++)
+			{
+				if (operandIndex != 0)
+					src->add(components.size() == 1 && !strictMul ? " * " : ",");
+				if (components.size() > 1)
+					src->addFmt("vec{}(", components.size());
+				for (size_t i = 0; i < components.size(); i++)
+				{
+					if (i != 0)
+						src->add(",");
+					_emitOperandInputCode(shaderContext, components[i], operandIndex, LATTE_DECOMPILER_DTYPE_FLOAT);
+				}
+				if (components.size() > 1)
+					src->add(")");
+			}
+			src->add(")");
+		}
 
 		_emitTypeConversionSuffix(shaderContext, LATTE_DECOMPILER_DTYPE_FLOAT, outputType);
 		src->add(";" _CRLF);
@@ -2111,10 +2198,12 @@ void _emitALUClauseCode(LatteDecompilerShaderContext* shaderContext, LatteDecomp
 			}
 			else if( outputDataType == LATTE_DECOMPILER_DTYPE_SIGNED_INT )
 			{
+				// only a moved value can be a comparison mask. A computed NaN clamps to zero, although some GPUs give it the bits of one
+				const bool isMove = !aluInstruction.isOP3 && aluInstruction.opcode == ALU_OP2_INST_MOV && aluInstruction.omod == ALU_OMOD_NONE;
 				_emitInstructionOutputVariableName(shaderContext, &aluInstruction);
-				src->add(" = clampFI32(");
+				src->add(isMove ? " = clampFI32(" : _nanClamp() ? " = floatBitsToInt(satR6(intBitsToFloat(" : " = floatBitsToInt(clamp(intBitsToFloat(");
 				_emitInstructionOutputVariableName(shaderContext, &aluInstruction);
-				src->add(");" _CRLF);
+				src->add(isMove ? ");" _CRLF : _nanClamp() ? ")));" _CRLF : "), 0.0, 1.0));" _CRLF);
 			}
 			else
 			{
@@ -3210,12 +3299,12 @@ static void _emitPixelColorSanitizeDiag(LatteDecompilerShaderContext* shaderCont
 		src->addFmt("{{ uvec4 b = floatBitsToUint(passPixelColor{0}) & uvec4(0x7fffffffu); if (any(greaterThan(b, uvec4(0x7f800000u)))) passPixelColor{0} = vec4(1.0, 0.0, 1.0, 1.0); else if (any(equal(b, uvec4(0x7f800000u)))) passPixelColor{0} = vec4(0.0, 1.0, 1.0, 1.0); }}" _CRLF, colorIndex);
 		return;
 	}
-	if (s_mode == 5 || s_mode == 6) // 6: only where alpha is negative or NaN
+	if (s_mode >= 5 && s_mode <= 7) // 6: only where alpha is negative or NaN; 7: the same, seen through alpha blending too
 	{
 		// a shader whose color is beyond ps_big (or NaN) writes the top 16 bits of its hash there instead, one stripe of six lines
 		// for each bit from the highest down: blue twice, then green for 1 and red for 0
 		static const sint64 s_big = PerfLog::Tunable("ps_big", 100);
-		src->addFmt(s_mode == 6 ? "if (!(passPixelColor{0}.a >= -0.01)) {{ passPixelColor{0}.a = 0.0;" : "if (!all(lessThan(abs(passPixelColor{0}.rgb), vec3({1}.0)))) {{", colorIndex, s_big);
+		src->addFmt(s_mode >= 6 ? "if (!(passPixelColor{0}.a >= -0.01)) {{ passPixelColor{0}.a = {2}.0;" : "if (!all(lessThan(abs(passPixelColor{0}.rgb), vec3({1}.0)))) {{", colorIndex, s_big, s_mode == 7 ? 1 : 0);
 		src->addFmt(" int s = int(gl_FragCoord.y / 6.0) % 18; passPixelColor{0}.rgb = s < 2 ? vec3(0.0, 0.0, 2.0) : ((0x{1:x}u >> uint(17 - s)) & 1u) != 0u ? vec3(0.0, 2.0, 0.0) : vec3(2.0, 0.0, 0.0); }}" _CRLF, colorIndex, (uint32)prefix);
 		return;
 	}
@@ -3869,6 +3958,8 @@ void LatteDecompiler_emitGLSLHelperFunctions(LatteDecompilerShaderContext* shade
 			"}\r\n");
 	}
 
+	if (g_renderer && g_renderer->UseSplitIntToFloat())
+		fCStr_shaderSource->add("float intToFloat(int v){ return v < 0 ? -float(uint(-v)) : float(uint(v)); }" _CRLF);
 	// clamp
 	fCStr_shaderSource->add(""
 	"int clampFI32(int v)\r\n"
@@ -3909,6 +4000,12 @@ void LatteDecompiler_emitGLSLHelperFunctions(LatteDecompilerShaderContext* shade
 			fCStr_shaderSource->add("float mul_nonIEEE(float a, float b){return mix(0.0, a*b, (a != 0.0) && (b != 0.0));}" _CRLF); // compiles faster on Nvidia and also results in lower RAM usage (OpenGL)
 		else
 			fCStr_shaderSource->add("float mul_nonIEEE(float a, float b){ if( a == 0.0 || b == 0.0 ) return 0.0; return a*b; }" _CRLF);
+
+		// the plain dot product is only wrong when a zero met NaN or infinity, and then it is NaN
+		fCStr_shaderSource->add("bool isnanBits(float v){ return (floatBitsToUint(v) & 0x7fffffffu) > 0x7f800000u; }" _CRLF);
+		fCStr_shaderSource->add("float dot_nonIEEE(vec4 a, vec4 b){ float r = dot(a, b); if (isnanBits(r)) r = mul_nonIEEE(a.x, b.x) + mul_nonIEEE(a.y, b.y) + mul_nonIEEE(a.z, b.z) + mul_nonIEEE(a.w, b.w); return r; }" _CRLF);
+		fCStr_shaderSource->add("float dot_nonIEEE(vec3 a, vec3 b){ float r = dot(a, b); if (isnanBits(r)) r = mul_nonIEEE(a.x, b.x) + mul_nonIEEE(a.y, b.y) + mul_nonIEEE(a.z, b.z); return r; }" _CRLF);
+		fCStr_shaderSource->add("float dot_nonIEEE(vec2 a, vec2 b){ float r = dot(a, b); if (isnanBits(r)) r = mul_nonIEEE(a.x, b.x) + mul_nonIEEE(a.y, b.y); return r; }" _CRLF);
 
 		// DXKV-like: fCStr_shaderSource->add("float mul_nonIEEE(float a, float b){ return (b==0.0 ? 0.0 : a) * (a==0.0 ? 0.0 : b); }" _CRLF);
 	}
@@ -4043,9 +4140,9 @@ void LatteDecompiler_emitGLSLShader(LatteDecompilerShaderContext* shaderContext,
 	if( shader->shaderType == LatteConst::ShaderType::Vertex )
 		src->addFmt("uvec4 attrDecoder;" _CRLF);
 	if (shaderContext->typeTracker.genIntReg)
-		src->addFmt("int backupReg0i, backupReg1i, backupReg2i, backupReg3i, backupReg4i;" _CRLF);
+		src->add("int backupReg0i, backupReg1i, backupReg2i, backupReg3i, backupReg4i, backupReg5i, backupReg6i, backupReg7i, backupReg8i, backupReg9i, backupReg10i, backupReg11i, backupReg12i, backupReg13i, backupReg14i;" _CRLF);
 	if (shaderContext->typeTracker.genFloatReg)
-		src->addFmt("float backupReg0f, backupReg1f, backupReg2f, backupReg3f, backupReg4f;" _CRLF);
+		src->add("float backupReg0f, backupReg1f, backupReg2f, backupReg3f, backupReg4f, backupReg5f, backupReg6f, backupReg7f, backupReg8f, backupReg9f, backupReg10f, backupReg11f, backupReg12f, backupReg13f, backupReg14f;" _CRLF);
 	if (shaderContext->typeTracker.switchRelativeGPRWrites)
 	{
 		if (shaderContext->typeTracker.genIntReg)

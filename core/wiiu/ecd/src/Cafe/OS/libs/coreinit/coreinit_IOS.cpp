@@ -1,11 +1,13 @@
 #include "Cafe/OS/libs/coreinit/coreinit_IOS.h"
 #include "Cafe/IOSU/legacy/iosu_ioctl.h"
+#include "bridge/SavedValues.h"
 
 // superseded by coreinit_IPC.cpp/h
 
 sint32 __depr__IOS_Open(char* path, uint32 mode)
 {
 	sint32 iosDevice = 0;
+	SAVED_VALUE(iosDevice);
 	if (path == nullptr)
 	{
 		iosDevice = 0;

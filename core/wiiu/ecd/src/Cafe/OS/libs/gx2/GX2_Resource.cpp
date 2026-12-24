@@ -6,12 +6,15 @@
 #include "GX2_Resource.h"
 #include "GX2_Streamout.h"
 #include "GX2_Draw.h"
+#include "bridge/SavedValues.h"
 
 namespace GX2
 {
 
 	MPTR GX2RAllocateFunc = MPTR_NULL;
+	SAVED_VALUE(GX2RAllocateFunc);
 	MPTR GX2RFreeFunc = MPTR_NULL;
+	SAVED_VALUE(GX2RFreeFunc);
 
 	void GX2RSetAllocator(MPTR funcAllocMPTR, MPTR funcFreeMPR)
 	{

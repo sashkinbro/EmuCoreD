@@ -6,6 +6,56 @@
 
 namespace coreinit
 {
+	static uint32* OwnerWord(OSSpinLock* spinlock) { return reinterpret_cast<uint32*>(&spinlock->ownerThread); }
+
+	// Takes a free lock. Looks before it writes: a failed exchange would still take the cache line away from the owner
+	static bool TryTake(OSSpinLock* spinlock, OSThread_t* thread)
+	{
+		return __atomic_load_n(OwnerWord(spinlock), __ATOMIC_RELAXED) == 0 && spinlock->ownerThread.atomic_compare_exchange(nullptr, thread);
+	}
+
+	// Rests until somebody writes to the lock. At most about 100 us: the kernel's event stream wakes the processor too
+	static void WaitForChange(OSSpinLock* spinlock)
+	{
+		uint32 owner;
+		asm volatile("ldaxr %w0, %1" : "=r"(owner) : "Q"(*OwnerWord(spinlock)));
+		if (owner != 0)
+			asm volatile("wfe" : : : "memory");
+		else
+			asm volatile("clrex");
+	}
+
+	// Games write their own loops around the functions that try once. A core that keeps failing on the same lock waits inside
+	static bool TryTakeInLoop(OSSpinLock* spinlock, OSThread_t* thread)
+	{
+		struct alignas(64) Failures
+		{
+			OSSpinLock* lock;
+			uint32 count;
+		};
+		static Failures s_failures[Espresso::CORE_COUNT];
+		constexpr uint32 kLoop = 64;
+		PPCInterpreter_t* hCPU = PPCInterpreter_getCurrentInstance();
+		Failures& failures = s_failures[hCPU->spr.UPIR];
+		if (TryTake(spinlock, thread))
+		{
+			failures = {};
+			return true;
+		}
+		if (failures.lock != spinlock)
+			failures = {spinlock, 0};
+		if (++failures.count < kLoop)
+			return false;
+		// the rest counts as work: the owner may be a thread that waits for this core
+		const uint64 start = PPCInterpreter_getMainCoreCycleCounter();
+		WaitForChange(spinlock);
+		hCPU->remainingCycles -= (sint32)std::min<uint64>(PPCInterpreter_getMainCoreCycleCounter() - start, 1000000);
+		if (!TryTake(spinlock, thread))
+			return false;
+		failures = {};
+		return true;
+	}
+
 	void __OSBoostThread(OSThread_t* thread)
 	{
 		__OSLockScheduler();
@@ -48,7 +98,7 @@ namespace coreinit
 		else
 		{
 			// loop until lock acquired
-			while (!spinlock->ownerThread.atomic_compare_exchange(nullptr, currentThread))
+			while (!TryTake(spinlock, currentThread))
 			{
 				OSYieldThread();
 			}
@@ -65,8 +115,7 @@ namespace coreinit
 			spinlock->count += 1;
 			return true;
 		}
-		// try acquire once
-		if (!spinlock->ownerThread.atomic_compare_exchange(nullptr, currentThread))
+		if (!TryTakeInLoop(spinlock, currentThread))
 			return false;
 		__OSBoostThread(currentThread);
 		return true;
@@ -87,7 +136,7 @@ namespace coreinit
 		{
 			// loop until lock acquired or timeout occurred
 			uint64 timeoutValue = OSGetSystemTime() + coreinit::EspressoTime::ConvertNsToTimerTicks(timeout);
-			while (!spinlock->ownerThread.atomic_compare_exchange(nullptr, currentThread))
+			while (!TryTake(spinlock, currentThread))
 			{
 				OSYieldThread();
 				if (OSGetSystemTime() >= timeoutValue)
@@ -130,9 +179,12 @@ namespace coreinit
 			// loop until lock acquired
 			if (coreinit::__EcdIsMulticoreMode())
 			{
-				while (!spinlock->ownerThread.atomic_compare_exchange(nullptr, currentThread))
+				for (uint32 attempts = 0; !TryTake(spinlock, currentThread); attempts++)
 				{
-					_mm_pause();
+					if (attempts < 16)
+						_mm_pause();
+					else
+						WaitForChange(spinlock);
 				}
 			}
 			else
@@ -141,7 +193,7 @@ namespace coreinit
 				// to avoid an infinite loop we have no choice but to yield the thread even it is in an uninterruptible state
 				if( !OSIsInterruptEnabled() )
 					ecdLog_logOnce(LogType::APIErrors, "OSUninterruptibleSpinLock_Acquire(): Lock is occupied which requires a wait but current thread is already in an uninterruptible state (Avoid cascaded OSDisableInterrupts and/or OSUninterruptibleSpinLock)");
-				while (!spinlock->ownerThread.atomic_compare_exchange(nullptr, currentThread))
+				while (!TryTake(spinlock, currentThread))
 				{
 					OSYieldThread();
 				}
@@ -161,8 +213,7 @@ namespace coreinit
 			spinlock->count += 1;
 			return true;
 		}
-		// try acquire once
-		if (!spinlock->ownerThread.atomic_compare_exchange(nullptr, currentThread))
+		if (!TryTakeInLoop(spinlock, currentThread))
 			return false;
 		__OSBoostThread(currentThread);
 		spinlock->interruptMask = OSDisableInterrupts();
@@ -183,7 +234,7 @@ namespace coreinit
 		{
 			// loop until lock acquired or timeout occurred
 			uint64 timeoutValue = OSGetSystemTime() + coreinit::EspressoTime::ConvertNsToTimerTicks(timeout);
-			while (!spinlock->ownerThread.atomic_compare_exchange(nullptr, currentThread))
+			while (!TryTake(spinlock, currentThread))
 			{
 				OSYieldThread();
 				if (OSGetSystemTime() >= timeoutValue)

@@ -11,6 +11,7 @@
 #include "Cafe/GameProfile/GameProfile.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "util/helpers/ConcurrentQueue.h"
+#include "bridge/SavedValues.h"
 
 namespace GX2
 {
@@ -118,6 +119,7 @@ namespace GX2
 		MEMPTR<void> callbackFuncPtr;
 		MEMPTR<void> userData;
 	}s_eventCallback[GX2CallbackEventTypeCount]{};
+	SAVED_VALUE(s_eventCallback);
 
 	void GX2SetEventCallback(GX2CallbackEventType eventType, void* callbackFuncPtr, void* userData)
 	{
@@ -145,6 +147,7 @@ namespace GX2
 
 	// event callback thread
 	bool s_callbackThreadLaunched{};
+	SAVED_VALUE(s_callbackThreadLaunched);
 	CafeStaticVar<OSThread_t> s_eventCallbackThread{s_gx2StaticData};
 	CafeStaticVar<uint8, 0x2000> s_eventCallbackThreadStack{s_gx2StaticData};
 	CafeStaticVar<char, 64> s_eventCallbackThreadName{s_gx2StaticData};

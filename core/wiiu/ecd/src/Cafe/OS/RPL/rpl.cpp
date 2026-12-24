@@ -904,9 +904,9 @@ static void _callableState(StateStream& state)
 	}
 }
 
-void RPLLoader_State(StateStream& state)
+void RPLLoader_CheckModules(StateStream& state)
 {
-	state.Section("loader");
+	state.Section("modules");
 	// a state is loaded into the same game that has just started, so its modules sit where they sat
 	uint32 moduleCount = (uint32)s_rplModuleList.size();
 	const uint32 ownModuleCount = moduleCount;
@@ -939,6 +939,11 @@ void RPLLoader_State(StateStream& state)
 		if (name != dependency->moduleName || handle != dependency->coreinitHandle)
 			return state.Fail("the library " + dependency->moduleName + " is another one");
 	}
+}
+
+void RPLLoader_State(StateStream& state)
+{
+	state.Section("loader");
 	rplLoaderHeap_lowerAreaCodeMem2.State(state);
 	rplLoaderHeap_codeArea2.State(state);
 	g_heapTrampolineArea.State(state, memory_getPointerFromVirtualOffset(MEMORY_CODE_TRAMPOLINE_AREA_ADDR));

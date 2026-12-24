@@ -14,6 +14,15 @@
 static std::unique_ptr<VHeap> s_cosSysHeap;
 static std::mutex s_allocatorMtx;
 
+// Quick saves. What was allocated here, by the system libraries themselves, must lie where it did
+void coreinit_sysAreaState(StateStream& stream)
+{
+	std::unique_lock _(s_allocatorMtx);
+	stream.Section("system area");
+	if (s_cosSysHeap)
+		s_cosSysHeap->State(stream);
+}
+
 // deprecated
 MPTR coreinit_allocFromSysArea(uint32 size, uint32 alignment)
 {

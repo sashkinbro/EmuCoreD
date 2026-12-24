@@ -395,6 +395,10 @@ public:
 	void GetTextureFormatInfoVK(Latte::E_GX2SURFFMT format, bool isDepth, Latte::E_DIM dim, sint32 width, sint32 height, FormatInfoVK* formatInfoOut);
 	void unregisterGraphicsPipeline(PipelineInfo* pipelineInfo);
 	void texture_notifyViewDeleted(LatteTextureViewVk* view);
+	// quick saves, bridge/GpuState.cpp
+	bool EmuCoreD_CanScale(VkFormat format) const;
+	void EmuCoreD_CopyPicture(LatteTextureVk* texture, const std::vector<VkBufferImageCopy>& copies, sint32 width, sint32 height, VkBuffer buffer, bool intoTexture);
+	void EmuCoreD_FinishAll();
 
 private:
 	struct VkRendererState
@@ -584,6 +588,7 @@ private:
 		struct
 		{
 			bool shaderRoundingModeRTEFloat32{ false };
+			bool keepNaN{ false }; // the Mali compiler turns !(a > b) into a <= b otherwise
 		}shaderFloatControls; // from VK_KHR_shader_float_controls
 
 		struct
@@ -1321,6 +1326,7 @@ private:
 public:
 	bool GetDisableMultithreadedCompilation() const { return m_featureControl.disableMultithreadedCompilation; }
 	bool HasSPRIVRoundingModeRTE32() const { return m_featureControl.shaderFloatControls.shaderRoundingModeRTEFloat32; }
+	bool KeepsNaN() const { return m_featureControl.shaderFloatControls.keepNaN; }
 	bool IsDebugMarkersEnabled() const { return m_featureControl.usingDebugMarkerTool; }
 	bool IsTracingToolEnabled() const { return m_featureControl.usingTracingTool; }
 	bool HasStoreOpNone() const { return m_featureControl.deviceExtensions.load_store_op_none || m_featureControl.deviceExtensions.qcom_render_pass_store_ops; }

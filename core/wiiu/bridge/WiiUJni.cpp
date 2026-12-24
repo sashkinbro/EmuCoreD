@@ -83,6 +83,10 @@ BRIDGE(void, pause)(JNIEnv*, jclass, jboolean paused)
 {
 	SetPaused(paused);
 }
+BRIDGE(jstring, quickState)(JNIEnv* env, jclass, jstring path, jboolean load)
+{
+	return ToJava(env, QuickState(FromJava(env, path), load));
+}
 BRIDGE(jboolean, stop)(JNIEnv*, jclass)
 {
 	return StopGame();

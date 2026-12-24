@@ -3,6 +3,7 @@
 #include "HW/Latte/Core/LattePM4.h"
 #include "OS/libs/coreinit/coreinit_Time.h"
 #include "Common/CafeStaticVar.h"
+#include "bridge/SavedValues.h"
 
 namespace TCL
 {
@@ -10,6 +11,7 @@ namespace TCL
 
 	CafeStaticVar<coreinit::OSEvent> s_updateRetirementEvent{s_rplData};
 	uint64 s_currentRetireMarker = 0;
+	SAVED_VALUE(s_currentRetireMarker);
 
 	struct TCLStatePPC // mapped into PPC space
 	{
@@ -114,6 +116,12 @@ namespace TCL
 		cmdWord = tclRingBufferA[readIndex].load(std::memory_order::relaxed);
 		tclRingBufferA_readIndex.store((readIndex + 1) % TCL_RING_BUFFER_SIZE, std::memory_order::release);
 		return true;
+	}
+
+	bool EmuCoreD_GpuIsIdle()
+	{
+		return tclRingBufferA_readIndex.load(std::memory_order::acquire) == tclRingBufferA_writeIndex.load(std::memory_order::acquire) &&
+			(!s_tclStatePPC.IsAllocated() || stdx::atomic_ref<uint64be>(s_tclStatePPC->gpuRetireMarker).load() >= s_currentRetireMarker);
 	}
 
 	void TCLWaitForRBSpace(uint32be numU32s)

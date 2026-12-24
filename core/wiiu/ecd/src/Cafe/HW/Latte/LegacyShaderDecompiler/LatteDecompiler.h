@@ -268,6 +268,7 @@ struct LatteDecompilerOptions
 	struct
 	{
 		bool hasRoundingModeRTEFloat32{ false };
+		bool keepNaN{ false }; // comparisons and folding must respect NaN and infinity
 	}spirvInstrinsics;
 };
 

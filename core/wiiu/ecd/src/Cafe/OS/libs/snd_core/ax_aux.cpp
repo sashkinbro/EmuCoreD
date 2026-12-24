@@ -2,6 +2,7 @@
 #include "Cafe/OS/libs/snd_core/ax_internal.h"
 #include "Cafe/HW/Espresso/PPCState.h"
 #include "Common/CafeStaticVar.h"
+#include "bridge/SavedValues.h"
 
 namespace snd_core
 {
@@ -9,20 +10,30 @@ namespace snd_core
 
 	// old (deprecated) style AUX callbacks
 	MPTR __AXOldAuxDRCCallbackFunc[AX_AUX_BUS_COUNT * 2];
+	SAVED_VALUE(__AXOldAuxDRCCallbackFunc);
 	MPTR __AXOldAuxDRCCallbackUserParam[AX_AUX_BUS_COUNT * 2];
+	SAVED_VALUE(__AXOldAuxDRCCallbackUserParam);
 
 	MPTR __AXOldAuxTVCallbackFunc[AX_AUX_BUS_COUNT];
+	SAVED_VALUE(__AXOldAuxTVCallbackFunc);
 	MPTR __AXOldAuxTVCallbackUserParam[AX_AUX_BUS_COUNT];
+	SAVED_VALUE(__AXOldAuxTVCallbackUserParam);
 
 	// new style AUX callbacks
 	MPTR __AXAuxDRCCallbackFunc[AX_AUX_BUS_COUNT * 2]; // 2 DRCs
+	SAVED_VALUE(__AXAuxDRCCallbackFunc);
 	MPTR __AXAuxDRCCallbackUserParam[AX_AUX_BUS_COUNT * 2];
+	SAVED_VALUE(__AXAuxDRCCallbackUserParam);
 
 	MPTR __AXAuxTVCallbackFunc[AX_AUX_BUS_COUNT];
+	SAVED_VALUE(__AXAuxTVCallbackFunc);
 	MPTR __AXAuxTVCallbackUserParam[AX_AUX_BUS_COUNT];
+	SAVED_VALUE(__AXAuxTVCallbackUserParam);
 
 	MPTR __AXAuxRMTCallbackFunc[AX_AUX_BUS_COUNT * 4]; // 4 Wii Remotes
+	SAVED_VALUE(__AXAuxRMTCallbackFunc);
 	MPTR __AXAuxRMTCallbackUserParam[AX_AUX_BUS_COUNT * 4];
+	SAVED_VALUE(__AXAuxRMTCallbackUserParam);
 
 	struct AUXTVBuffer
 	{
@@ -64,6 +75,7 @@ namespace snd_core
 	CafeStaticVar<AUXDRCBuffer, 2> __AXAuxDRCBuffer{g_sndStaticData};
 
 	uint32 __AXCurrentAuxInputFrameIndex = 0;
+	SAVED_VALUE(__AXCurrentAuxInputFrameIndex);
 
 	uint32 AXAux_GetOutputFrameIndex()
 	{

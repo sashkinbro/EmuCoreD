@@ -6,6 +6,7 @@ namespace coreinit { uint64 EmuCoreD_ShortestWaitNs(); }
 #include "Cafe/OS/libs/coreinit/coreinit_Alarm.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Time.h"
 #include "util/helpers/fspinlock.h"
+#include "bridge/GuestThreads.h"
 
 namespace coreinit
 {
@@ -372,10 +373,12 @@ namespace coreinit
 		if (!mutex->threadQueue.isEmpty())
 			mutex->threadQueue.wakeupEntireWaitQueue(false);
 		// wait on condition
+		EmuCoreD_KeepCondLockCount(prevLockCount);
 		cond->threadQueue.queueAndWait(currentThread);
 		// reacquire mutex
 		OSLockMutexInternal(mutex);
 		mutex->lockCount = prevLockCount;
+		EmuCoreD_KeepCondLockCount(0);
 		__OSUnlockScheduler();
 	}
 
@@ -616,11 +619,13 @@ namespace coreinit
 		if (!fastMutex->threadQueueSmall.isEmpty())
 			fastMutex->threadQueueSmall.wakeupEntireWaitQueue(false);
 		// wait on condition
+		EmuCoreD_KeepCondLockCount(prevLockCount);
 		fastCond->threadQueue.queueAndWait(OSGetCurrentThread());
 		// reacquire mutex
 		__OSUnlockScheduler();
 		OSFastMutex_LockInternal(fastMutex);
 		fastMutex->lockCount = prevLockCount;
+		EmuCoreD_KeepCondLockCount(0);
 	}
 
 	void OSFastCond_Signal(OSFastCond* fastCond)

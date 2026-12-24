@@ -387,6 +387,15 @@ namespace iosu
 				delete client;
 			}
 
+			void ForgetRequests() override
+			{
+				for (IPCCommandBody* cmd : std::exchange(m_asyncLoginRequests, {}))
+					ServiceCallAsyncRespond(cmd, FPResult_Aborted);
+				for (FPDClient* client : m_clients)
+					for (NotificationAsyncRequest& request : std::exchange(client->notificationRequests, {}))
+						ServiceCallAsyncRespond(request.cmd, FPResult_Aborted);
+			}
+
 			void SendQueuedNotifications(FPDClient* client)
 			{
 				if (client->notificationRequests.empty())

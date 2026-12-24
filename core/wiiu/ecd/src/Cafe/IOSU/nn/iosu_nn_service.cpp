@@ -57,6 +57,11 @@ namespace iosu
 					TimerUpdate();
 					continue;
 				}
+				else if (msg == kForgetRequestsMessage)
+				{
+					ForgetRequests();
+					continue;
+				}
 				IPCCommandBody* cmd = MEMPTR<IPCCommandBody>(msg).GetPtr();
 				if (cmd->cmdId == IPCCommandId::IOS_OPEN)
 				{
@@ -125,6 +130,7 @@ namespace iosu
 		{
 			ecd_assert_debug(m_activeCmd);
 			m_delayResponse = true;
+			EmuCoreD_RequestWaits(m_activeCmd);
 			return m_activeCmd;
 		}
 

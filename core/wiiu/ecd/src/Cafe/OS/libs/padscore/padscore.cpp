@@ -6,6 +6,7 @@
 #include "Cafe/OS/libs/coreinit/coreinit_SystemInfo.h"
 #include "WindowSystem.h"
 #include "input/InputManager.h"
+#include "bridge/SavedValues.h"
 
 constinit COSStaticData s_padscoreStaticData;
 
@@ -51,10 +52,14 @@ namespace padscore
 		kWPADStateReleased,
 	};
 	KPADUnifiedWpadStatus_t* g_kpad_ringbuffer = nullptr;
+	SAVED_VALUE(g_kpad_ringbuffer);
 	uint32 g_kpad_ringbuffer_length = 0;
+	SAVED_VALUE(g_kpad_ringbuffer_length);
 	bool g_wpad_callback_by_kpad = false;
+	SAVED_VALUE(g_wpad_callback_by_kpad);
 
 	WPADState_t g_wpad_state = kWPADStateMaster;
+	SAVED_VALUE(g_wpad_state);
 
 	struct {
 		CafeStaticVar<coreinit::OSAlarm_t> alarm{s_padscoreStaticData};
@@ -75,6 +80,9 @@ namespace padscore
 
 		int max_controllers = kWPADMaxControllers; // max bt controllers?
 	} g_padscore;
+	SAVED_VALUE(g_padscore.controller_data);
+	SAVED_VALUE(g_padscore.kpad_initialized);
+	SAVED_VALUE(g_padscore.max_controllers);
 }
 
 
@@ -429,9 +437,11 @@ void padscoreExport_KPADSetConnectCallback(PPCInterpreter_t* hCPU)
 }
 
 uint64 g_kpadLastRead[InputManager::kMaxWPADControllers] = {0};
+SAVED_VALUE(g_kpadLastRead);
 InputApiUsage g_inputApiUsage;
 static_assert(InputApiUsage::kWpadChannels == InputManager::kMaxWPADControllers);
 bool g_kpadIsInited = true;
+SAVED_VALUE(g_kpadIsInited);
 
 sint32 _KPADRead(uint32 channel, KPADStatus_t* samplingBufs, uint32 length, betype<KPAD_ERROR>* errResult)
 {

@@ -590,6 +590,7 @@ namespace coreinit
 	void OSInitMutex(OSMutex* mutex);
 	void OSInitMutexEx(OSMutex* mutex, void* userData);
 	void OSLockMutex(OSMutex* mutex);
+	void OSLockMutexInternal(OSMutex* mutex); // assumes lock is already held
 	bool OSTryLockMutex(OSMutex* mutex);
 	void OSUnlockMutex(OSMutex* mutex);
 	void OSUnlockMutexInternal(OSMutex* mutex);

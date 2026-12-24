@@ -12,6 +12,7 @@
 #include "Cafe/OS/RPL/rpl.h"
 #include "Common/CafeString.h"
 #include "proc_ui.h"
+#include "bridge/SavedValues.h"
 
 // proc_ui is a utility wrapper to help apps with the transition between foreground and background
 // some games (like Xenoblades Chronicles X) bypass proc_ui.rpl and listen to OSGetSystemMessageQueue() directly
@@ -51,24 +52,38 @@ namespace proc_ui
 	static_assert(sizeof(ProcUICallbackList) == 0x4);
 
 	std::atomic_bool s_isInitialized;
+	SAVED_VALUE(s_isInitialized);
 	bool s_isInForeground;
+	SAVED_VALUE(s_isInForeground);
 	bool s_isInShutdown;
+	SAVED_VALUE(s_isInShutdown);
 	bool s_isForegroundProcess;
+	SAVED_VALUE(s_isForegroundProcess);
 	bool s_previouslyWasBlocking;
+	SAVED_VALUE(s_previouslyWasBlocking);
 	ProcUIStatus s_currentProcUIStatus;
+	SAVED_VALUE(s_currentProcUIStatus);
 	MEMPTR<void> s_saveCallback; // no param and no return value, set by ProcUIInit()
+	SAVED_VALUE(s_saveCallback);
 	MEMPTR<void> s_saveCallbackEx; // with custom param and return value, set by ProcUIInitEx()
+	SAVED_VALUE(s_saveCallbackEx);
 	MEMPTR<void> s_saveCallbackExUserParam;
+	SAVED_VALUE(s_saveCallbackExUserParam);
 	MEMPTR<coreinit::OSMessageQueue> s_systemMessageQueuePtr;
+	SAVED_VALUE(s_systemMessageQueuePtr);
 	CafeStaticVar<coreinit::OSEvent> s_eventStateMessageReceived{s_procuiStaticData};
 	CafeStaticVar<coreinit::OSEvent> s_eventWaitingBeforeReleaseForeground{s_procuiStaticData};
 	CafeStaticVar<coreinit::OSEvent> s_eventBackgroundThreadGotMessage{s_procuiStaticData};
 	// procUI core threads
 	uint32 s_coreThreadStackSize;
+	SAVED_VALUE(s_coreThreadStackSize);
 	bool s_coreThreadsCreated;
+	SAVED_VALUE(s_coreThreadsCreated);
 	std::atomic<ProcUICoreThreadCommand> s_commandForCoreThread;
+	SAVED_VALUE(s_commandForCoreThread);
 	CafeStaticVar<OSThread_t, Espresso::CORE_COUNT> s_coreThreadArray{s_procuiStaticData};
 	MEMPTR<void> s_coreThreadStackPerCore[Espresso::CORE_COUNT];
+	SAVED_VALUE(s_coreThreadStackPerCore);
 	CafeStaticVar<CafeString<22>> s_coreThread0NameBuffer{s_procuiStaticData};
 	CafeStaticVar<CafeString<22>> s_coreThread1NameBuffer{s_procuiStaticData};
 	CafeStaticVar<CafeString<22>> s_coreThread2NameBuffer{s_procuiStaticData};
@@ -79,31 +94,49 @@ namespace proc_ui
 	CafeStaticVar<coreinit::OSRendezvous> s_coreThreadRendezvousC{s_procuiStaticData};
 	// background thread
 	MEMPTR<void> s_backgroundThreadStack;
+	SAVED_VALUE(s_backgroundThreadStack);
 	CafeStaticVar<OSThread_t> s_backgroundThread{s_procuiStaticData};
 	// user defined heap
 	MEMPTR<void> s_memoryPoolHeapPtr;
+	SAVED_VALUE(s_memoryPoolHeapPtr);
 	MEMPTR<void> s_memAllocPtr;
+	SAVED_VALUE(s_memAllocPtr);
 	MEMPTR<void> s_memFreePtr;
+	SAVED_VALUE(s_memFreePtr);
 	// draw done release
 	bool s_drawDoneReleaseCalled;
+	SAVED_VALUE(s_drawDoneReleaseCalled);
 	// memory storage
 	MEMPTR<void> s_bucketStorageBasePtr;
+	SAVED_VALUE(s_bucketStorageBasePtr);
 	MEMPTR<void> s_mem1StorageBasePtr;
+	SAVED_VALUE(s_mem1StorageBasePtr);
 	// callbacks
 	ProcUICallbackList s_callbacksType0_AcquireForeground[Espresso::CORE_COUNT];
+	SAVED_VALUE(s_callbacksType0_AcquireForeground);
 	ProcUICallbackList s_callbacksType1_ReleaseForeground[Espresso::CORE_COUNT];
+	SAVED_VALUE(s_callbacksType1_ReleaseForeground);
 	ProcUICallbackList s_callbacksType2_Exit[Espresso::CORE_COUNT];
+	SAVED_VALUE(s_callbacksType2_Exit);
 	ProcUICallbackList s_callbacksType3_NetIoStart[Espresso::CORE_COUNT];
+	SAVED_VALUE(s_callbacksType3_NetIoStart);
 	ProcUICallbackList s_callbacksType4_NetIoStop[Espresso::CORE_COUNT];
+	SAVED_VALUE(s_callbacksType4_NetIoStop);
 	ProcUICallbackList s_callbacksType5_HomeButtonDenied[Espresso::CORE_COUNT];
+	SAVED_VALUE(s_callbacksType5_HomeButtonDenied);
 	ProcUICallbackList* const s_CallbackTables[stdx::to_underlying(ProcUICallbackId::COUNT)] =
 		{s_callbacksType0_AcquireForeground, s_callbacksType1_ReleaseForeground, s_callbacksType2_Exit, s_callbacksType3_NetIoStart, s_callbacksType4_NetIoStop, s_callbacksType5_HomeButtonDenied};
 	ProcUICallbackList s_backgroundCallbackList;
+	SAVED_VALUE(s_backgroundCallbackList);
 	// driver
 	bool s_driverIsActive;
+	SAVED_VALUE(s_driverIsActive);
 	uint32be s_driverArgUkn1;
+	SAVED_VALUE(s_driverArgUkn1);
 	uint32be s_driverArgUkn2;
+	SAVED_VALUE(s_driverArgUkn2);
 	bool s_driverInBackground;
+	SAVED_VALUE(s_driverInBackground);
 	CafeStaticVar<OSDriverInterface> s_ProcUIDriver{s_procuiStaticData};
 	CafeStaticVar<CafeString<16>> s_ProcUIDriverName{s_procuiStaticData};
 
@@ -540,6 +573,7 @@ namespace proc_ui
 	}
 
 	OSMessage g_lastMsg;
+	SAVED_VALUE(g_lastMsg);
 
 	void ProcUI_BackgroundThread_ReceiveSingleMessage(PPCInterpreter_t* hCPU)
 	{

@@ -7,6 +7,7 @@
 #include "Cafe/OS/libs/coreinit/coreinit_Alarm.h"
 #include "input/InputManager.h"
 #include "WindowSystem.h"
+#include "bridge/SavedValues.h"
 
 #ifdef PUBLIC_RELASE
 #define vpadbreak() 
@@ -53,7 +54,9 @@ extern bool isLaunchTypeELF;
 constinit COSStaticData s_vpadStaticData;
 
 VPADDir g_vpadGyroDirOverwrite[VPAD_MAX_CONTROLLERS];
+SAVED_VALUE(g_vpadGyroDirOverwrite);
 uint32 g_vpadGyroZeroDriftMode[VPAD_MAX_CONTROLLERS];
+SAVED_VALUE(g_vpadGyroZeroDriftMode);
 
 struct VPACGyroDirRevise_t
 {
@@ -61,14 +64,17 @@ struct VPACGyroDirRevise_t
 	VPADDir vpadGyroDirReviseBase;
 	float weight;
 } g_vpadGyroDirRevise[VPAD_MAX_CONTROLLERS];
+SAVED_VALUE(g_vpadGyroDirRevise);
 
 struct VPADAccParam_t
 { // TODO P: use
 	float playRadius;
 	float sensitivity;
 } g_vpadAccParam[VPAD_MAX_CONTROLLERS];
+SAVED_VALUE(g_vpadAccParam);
 
 uint32 g_vpadPlayMode[VPAD_MAX_CONTROLLERS]; // TODO P: use
+SAVED_VALUE(g_vpadPlayMode);
 
 #define VPAD_MIN_CLAMP	(0x102)
 #define VPAD_MAX_CLAMP	(0x397)
@@ -83,6 +89,7 @@ struct VPADStickClamp
 	sint32 rightMax;
 	sint32 rightMin;
 } vpadStickClamp[VPAD_MAX_CONTROLLERS];
+SAVED_VALUE(vpadStickClamp);
 
 struct VPADCrossStickEmulationParams
 { // TODO P: use
@@ -94,9 +101,12 @@ struct VPADCrossStickEmulationParams
 	float rightInputRange;
 	float rightRadius;
 } vpadCrossStickEmulationParams[VPAD_MAX_CONTROLLERS];
+SAVED_VALUE(vpadCrossStickEmulationParams);
 
 uint8 vpadButtonProcMode[VPAD_MAX_CONTROLLERS]; // TODO P: use
+SAVED_VALUE(vpadButtonProcMode);
 uint32 vpadLcdMode[VPAD_MAX_CONTROLLERS];
+SAVED_VALUE(vpadLcdMode);
 
 struct VPADTPCalibrationParam
 { // TODO P: use
@@ -105,6 +115,7 @@ struct VPADTPCalibrationParam
 	float32be scaleX;
 	float32be scaleY;
 } vpadTPCalibrationParam[VPAD_MAX_CONTROLLERS];
+SAVED_VALUE(vpadTPCalibrationParam);
 
 void _tpRawToResolution(sint32 x, sint32 y, sint32* outX, sint32* outY, sint32 width, sint32 height)
 {
@@ -196,6 +207,7 @@ namespace vpad
 
 		}controller_data[VPAD_MAX_CONTROLLERS];
 	} g_vpad;
+	SAVED_VALUE(g_vpad.controller_data);
 
 	
 

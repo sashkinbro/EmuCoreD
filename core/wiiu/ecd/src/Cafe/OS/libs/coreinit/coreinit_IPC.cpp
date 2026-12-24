@@ -5,6 +5,7 @@
 #include "coreinit_MessageQueue.h"
 #include "coreinit_IPC.h"
 #include "util/helpers/fspinlock.h"
+#include "bridge/SavedValues.h"
 
 namespace coreinit
 {
@@ -216,6 +217,7 @@ namespace coreinit
 	// PPC kernel IPC state for the current title
 	static FSpinlock s_ipcKernelLock;
 	static std::vector<IOSDevHandle> s_openIOSHandles;
+	SAVED_VALUE(s_openIOSHandles);
 	static uint32 s_pendingOpenClose{0};
 	static uint32 s_activeReplyDeliveries{0}; // replies already being delivered to coreinit
 	static std::atomic_bool s_ipcShutdown{false};

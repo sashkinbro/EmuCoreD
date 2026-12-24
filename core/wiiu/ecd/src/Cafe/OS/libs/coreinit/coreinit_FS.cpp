@@ -13,6 +13,7 @@
 #include "coreinit_IPCBuf.h"
 #include "Cafe/CafeSystem.h"
 #include "Cafe/TitleList/TitleInfo.h"
+#include "bridge/SavedValues.h"
 
 #define FS_CB_PLACEHOLDER_FINISHCMD (MPTR)(0xF122330E)
 
@@ -59,7 +60,9 @@ namespace coreinit
 	void _debugVerifyCommand(const char* stage, FSCmdBlockBody* fsCmdBlockBody);
 
 	bool sFSInitialized = true; // this should be false but it seems like some games rely on FSInit being called before main()? Twilight Princess for example reads files before it calls FSInit
+	SAVED_VALUE(sFSInitialized);
 	bool sFSShutdown = false;
+	SAVED_VALUE(sFSShutdown);
 
 	enum class MOUNT_TYPE : uint32
 	{
@@ -117,9 +120,13 @@ namespace coreinit
 	}
 
 	bool _sdCard01Mounted = false;
+	SAVED_VALUE(_sdCard01Mounted);
 	bool _mlc01Mounted = false;
+	SAVED_VALUE(_mlc01Mounted);
 	std::string s_sdCardMountPath;
+	SAVED_VALUE(s_sdCardMountPath);
 	std::string s_mlcMountPath;
+	SAVED_VALUE(s_mlcMountPath);
 
 	void mountSDCard()
 	{
@@ -218,6 +225,7 @@ namespace coreinit
 
 	/* FS client management */
 	FSClientBody_t* g_fsRegisteredClientBodies = nullptr;
+	SAVED_VALUE(g_fsRegisteredClientBodies);
 
 	sint32 FSGetClientNum()
 	{
@@ -1960,6 +1968,7 @@ namespace coreinit
 	}
 
 	std::vector<FSAClientHandle> s_fsa_activeClients;
+	SAVED_VALUE(s_fsa_activeClients);
 	std::mutex s_fsa_activeClientsMutex;
 
 	FSAClientHandle FSAAddClientEx(void* data)
@@ -2008,18 +2017,19 @@ namespace coreinit
 		return FSA_RESULT::OK;
 	}
 
-	CafeStaticVar<coreinit::IPCBufPool_t*> s_fsaIpcPool{coreinit::g_coreinitStaticData};
+	CafeStaticVar<MEMPTR<coreinit::IPCBufPool_t>> s_fsaIpcPool{coreinit::g_coreinitStaticData};
 	CafeStaticVar<uint8, 0x37500> s_fsaIpcPoolBuffer{coreinit::g_coreinitStaticData};
 	CafeStaticVar<uint32be> s_fsaIpcPoolBufferNumItems{coreinit::g_coreinitStaticData};
 
 	std::mutex sFSAIPCBufferLock;
 	bool s_fsaInitDone = false;
+	SAVED_VALUE(s_fsaInitDone);
 
 	void FSAInit()
 	{
 		if (!s_fsaInitDone)
 		{
-			s_fsaIpcPool = IPCBufPoolCreate(s_fsaIpcPoolBuffer.GetPtr(), s_fsaIpcPoolBuffer.GetByteSize(), sizeof(iosu::fsa::FSAShimBuffer), &s_fsaIpcPoolBufferNumItems, 0);
+			*s_fsaIpcPool = IPCBufPoolCreate(s_fsaIpcPoolBuffer.GetPtr(), s_fsaIpcPoolBuffer.GetByteSize(), sizeof(iosu::fsa::FSAShimBuffer), &s_fsaIpcPoolBufferNumItems, 0);
 			s_fsaInitDone = true;
 		}
 	}
@@ -2040,7 +2050,7 @@ namespace coreinit
 			return FSA_RESULT::NOT_INIT;
 
 		sFSAIPCBufferLock.lock();
-		auto ptr = IPCBufPoolAllocate(s_fsaIpcPool, sizeof(iosu::fsa::FSAShimBuffer));
+		auto ptr = IPCBufPoolAllocate(s_fsaIpcPool->GetPtr(), sizeof(iosu::fsa::FSAShimBuffer));
 		sFSAIPCBufferLock.unlock();
 
 		if (!ptr)
@@ -2054,7 +2064,7 @@ namespace coreinit
 	FSA_RESULT FSAShimFreeBuffer(iosu::fsa::FSAShimBuffer* buffer)
 	{
 		sFSAIPCBufferLock.lock();
-		IPCBufPoolFree(s_fsaIpcPool, (uint8_t*)buffer);
+		IPCBufPoolFree(s_fsaIpcPool->GetPtr(), (uint8_t*)buffer);
 		sFSAIPCBufferLock.unlock();
 		return FSA_RESULT::OK;
 	}

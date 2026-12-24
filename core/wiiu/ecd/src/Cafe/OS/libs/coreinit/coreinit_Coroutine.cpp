@@ -4,12 +4,14 @@
 #include "Cafe/HW/Espresso/Interpreter/PPCInterpreterInternal.h"
 #include "Cafe/HW/MMU/MMU.h"
 #include "Cafe/OS/RPL/rpl.h"
+#include "bridge/SavedValues.h"
 
 namespace coreinit
 {
 	static_assert(sizeof(OSCoroutine) == 0x180);
 
 	static uint32 s_PPCAddrOSSwitchCoroutineAfterOSLoadCoroutine = 0;
+	SAVED_VALUE(s_PPCAddrOSSwitchCoroutineAfterOSLoadCoroutine);
 
 	void coreinitExport_OSInitCoroutine(PPCInterpreter_t* hCPU)
 	{

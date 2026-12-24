@@ -34,8 +34,10 @@
 #include "Cafe/OS/libs/coreinit/coreinit_MEM_FrmHeap.h"
 #include "Cafe/OS/libs/coreinit/coreinit_MEM_BlockHeap.h"
 #include "Cafe/OS/libs/coreinit/coreinit_MEM_ExpHeap.h"
+#include "bridge/SavedValues.h"
 
 CoreinitSharedData* gCoreinitData = nullptr;
+SAVED_VALUE(gCoreinitData);
 
 sint32 ScoreStackTrace(OSThread_t* thread, MPTR sp)
 {
@@ -132,7 +134,9 @@ static_assert(sizeof(coreinitShareddataEntry_t) == 0x1C, "");
 uint8* extractCafeDefaultFont(sint32* size);
 
 MPTR placeholderFont = MPTR_NULL;
+SAVED_VALUE(placeholderFont);
 sint32 placeholderFontSize = 0;
+SAVED_VALUE(placeholderFontSize);
 
 void coreinitExport_OSGetSharedData(PPCInterpreter_t* hCPU)
 {

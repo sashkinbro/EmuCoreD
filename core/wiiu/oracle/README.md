@@ -9,6 +9,9 @@
 | `links` | Runs functions that call each other while they are being replaced |
 | `all` | Both of the above |
 | `cheats` | Puts every pack in the folder `cheats` into each version of the game it names and takes it out again. A patch that uses `import.` needs a running game and is not applied here |
+| `shaderops` | Runs every shader instruction on the device's GPU with awkward and random operands |
+| `shaders` | Runs whole random pixel shaders there: `only=float`, `mixed`, `branches` or `indexed` |
+| `gpu` | Both of the above |
 | `bench` | Times small loops: integer, compare, copies, float, paired singles, calls |
 
 Each program runs once in the interpreter and once in the recompiler, from the same state. Registers, flags and memory
@@ -20,6 +23,17 @@ bash core/wiiu/oracle/build.sh
 adb push P:/ecwiiu-build/oracle/wiiu_oracle /data/local/tmp/
 adb shell "cd /data/local/tmp && chmod 755 wiiu_oracle && ./wiiu_oracle all"
 ```
+
+The shader suites write a program in the console's own microcode, translate it as a game's shader would be, draw it without
+a window, and compare the bits of the results with a reference written from the instruction set's description. `seed=` and
+`only=` repeat one run; a program that differs is cut down and printed with the translated source.
+
+- `ORACLE_NOOPT=1` leaves out the SPIR-V optimizer: tells our mistakes from the driver's
+- `ORACLE_EDIT="from|to;from|to"` changes the translated source before it is compiled, to try a different translation
+
+Known to differ: sums of not-a-number and infinity inside `DOT4`, and on Mali a clamp of a value that the driver has already
+folded into a minimum or maximum. The translator goes around one fault of the Adreno driver: `float(condition ? -1 : 0)`
+is +1 there.
 
 Options: `only=<instruction, program kind or speed test>`, `count=<cases>`, `seed=<n>`, `examples=<n>`.
 Three more look at places where the recompiler is less exact on purpose or no game depends on it. Without them these

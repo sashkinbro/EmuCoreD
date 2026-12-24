@@ -1,5 +1,6 @@
 #include "Common/precompiled.h"
 void EmuCoreD_ForgetFetchShader(MPTR address);
+#include "bridge/QuickSave.h"
 extern uint32 g_emucoredFirstDrawVertices;
 #include "util/helpers/PerformanceHint.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
@@ -244,6 +245,8 @@ uint32 LatteCP_readU32Deprc()
 		// still no command data available, do some other tasks
 		LatteTiming_HandleTimedVsync();
 		LatteAsyncCommands_checkAndExecute();
+		if (g_emucoredQuickSaveWaits.load(std::memory_order_relaxed)) [[unlikely]]
+			EmuCoreD_QuickSaveStep();
 		// ECD: occlusion query results reach the guest as soon as the GPU is done with them, not only on the next
 		// (virtual) vsync. A title that waits on GX2QueryGetOcclusionResult after each query otherwise loses up to a
 		// vsync per query: Splinter Cell Blacklist runs 3 per frame and was locked at 20 fps. perf/tuning.txt idle_query_poll=0 turns this off

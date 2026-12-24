@@ -1,5 +1,7 @@
 #include <sys/auxv.h>
 #include "bridge/ThreadData.h"
+#include "bridge/GuestThreads.h"
+#include "bridge/StateStream.h"
 namespace coreinit { uint64 EmuCoreD_ShortestWaitNs(); }
 #include "Cafe/OS/common/OSCommon.h"
 #include "util/helpers/PerformanceHint.h"
@@ -84,6 +86,7 @@ namespace coreinit
 		OSHostThread(OSThread_t* thread) : m_thread(thread), m_fiber((void(*)(void*))__OSFiberThreadEntry, this, this)
 		{
 			ppcInstance.callbackDepth = 0;
+			ppcInstance.systemStack = 0;
 		}
 
 		~OSHostThread() = default;
@@ -94,7 +97,14 @@ namespace coreinit
 		uint8  padding[1024 * 128];
 		PPCInterpreter_t ppcInstance;
 		uint32 selectedCore;
+		// for quick saves
+		bool contextIsAll = true; // between two time slices: its OSContext in the game's memory says everything about it
+		sint32 condLockCount = 0; // inside OSWaitCond or OSFastCond_Wait: how often it had locked the mutex
 	};
+
+	// Quick saves, see bridge/GuestThreads.h
+	static std::atomic<bool> s_holdThreads{false}; // changes with the scheduler locked
+	static bool __OSMayRunWhileHeld(OSThread_t* thread);
 
 	// set while the title is paused from the emulator menu: the main core's idle loop sleeps instead of spinning
 	static std::atomic<bool> s_activeThreadsSuspended{false};
@@ -1271,6 +1281,11 @@ namespace coreinit
 		// run one timeslice
 		hCPU->remainingCycles = ppcThreadQuantum;
 		hCPU->skippedCycles = 0;
+		if (s_holdThreads.load(std::memory_order_relaxed) && hCPU->callbackDepth == 0) [[unlikely]]
+		{
+			hCPU->remainingCycles = 1; // only to the end of the system function it is in
+			return;
+		}
 		// we add a slight randomized variance to the thread quantum to avoid getting stuck in repeated code sequences where one or multiple threads always unload inside a lock
 		// this was seen in Mario Party 10 during early boot where several OSLockMutex operations would align in such a way that one thread would never successfully acquire the lock
 		if (s_lehmer_lcg[coreIndex] == 0)
@@ -1289,11 +1304,18 @@ namespace coreinit
 		OSThread_t* selectedThread = nullptr;
 		if (!threadItr)
 			return nullptr;
+		if (s_holdThreads.load(std::memory_order_relaxed)) [[unlikely]]
+		{
+			while (threadItr && !__OSMayRunWhileHeld(threadItr))
+				threadItr = threadItr->linkRun[coreIndex].next.GetPtr();
+			if (!threadItr)
+				return nullptr;
+		}
 		selectedThread = threadItr;
 
 		while (threadItr)
 		{
-			if (threadItr->effectivePriority < selectedThread->effectivePriority)
+			if (threadItr->effectivePriority < selectedThread->effectivePriority && (!s_holdThreads.load(std::memory_order_relaxed) || __OSMayRunWhileHeld(threadItr)))
 				selectedThread = threadItr;
 			threadItr = threadItr->linkRun[coreIndex].next.GetPtr();
 		}
@@ -1518,6 +1540,8 @@ namespace coreinit
 					sleepGate.OnIdleAgain(idleSince);
 				}
 				__OSUnlockScheduler();
+				if (!nextThread && s_holdThreads.load(std::memory_order_relaxed)) [[unlikely]]
+					std::this_thread::sleep_for(std::chrono::microseconds(100)); // all that could run is held
 			}
 			if (isMainCore)
 			{
@@ -1608,6 +1632,8 @@ namespace coreinit
 		__OSThreadStartTimeslice(hostThread->m_thread, &hostThread->ppcInstance);
 	}
 
+	static void __OSFinishRestoredCondWait(OSHostThread* host);
+
 #ifdef __arm64__
 	void __OSFiberThreadEntry(uint32 _high, uint32 _low)
 	{
@@ -1623,9 +1649,12 @@ namespace coreinit
 		PPCInterpreter_t* hCPU = &hostThread->ppcInstance;
 		__OSLoadThread(hostThread->m_thread, hCPU, hostThread->selectedCore);
 		__OSThreadStartTimeslice(hostThread->m_thread, &hostThread->ppcInstance);
+		if (hostThread->condLockCount != 0) [[unlikely]]
+			__OSFinishRestoredCondWait(hostThread);
 		__OSUnlockScheduler(); // lock is always held when switching to a fiber, so we need to unlock it here
 		while (true)
 		{
+			hostThread->contextIsAll = false;
 			if (hCPU->remainingCycles > 0)
 			{
 				// try to enter recompiler immediately
@@ -1641,6 +1670,7 @@ namespace coreinit
 
 			// reschedule
 			__OSLockScheduler();
+			hostThread->contextIsAll = true;
 			__OSThreadSwitchToNext();
 			__OSUnlockScheduler();
 		}
@@ -1837,6 +1867,224 @@ namespace coreinit
 			PPCCoreCallback(queueEntry.deallocatorFunc, queueEntry.thread, queueEntry.stack);
 		}
 		osLib_returnFromFunction(hCPU, 0);
+	}
+
+	/* quick saves */
+
+	// The system function a thread is in, or nothing if it is in the game's own code
+	static std::string __OSSystemFunctionOf(OSThread_t* thread)
+	{
+		const uint32 address = thread->context.srr0;
+		const uint32 opcode = address ? memory_readU32(address) : 0;
+		return (opcode >> 26) == 1 ? osLib_getFunctionName(opcode & 0xFFFF) : std::string();
+	}
+
+	// The threads of the system itself: one host function that waits for work in a loop
+	static bool __OSIsSystemLoop(OSThread_t* thread)
+	{
+		const MPTR entry = thread->entrypoint.GetMPTR();
+		return entry != MPTR_NULL && (memory_readU32(entry) >> 26) == 1;
+	}
+
+	enum class RestoredBy
+	{
+		Nothing, // it has to go on first
+		Context, // continues from its registers
+		CallAgain, // the system function runs once more from its beginning
+		Cond, // goes on waiting for a signal, then takes the mutex
+		CondMutex, // got the signal and waits for the mutex
+		Skip, // the function has done its work; the thread only waits to be resumed
+	};
+
+	// What has to be done to bring back this thread
+	static RestoredBy __OSHowToRestore(OSThread_t* thread, OSHostThread* host)
+	{
+		using STATE = OSThread_t::THREAD_STATE;
+		const STATE state = thread->state;
+		if (state == STATE::STATE_NONE || state == STATE::STATE_MORIBUND)
+			return RestoredBy::Context; // ended, nothing of it runs any more
+		if (state == STATE::STATE_RUNNING || host->ppcInstance.callbackDepth != 0)
+			return RestoredBy::Nothing;
+		if (state == STATE::STATE_READY && host->condLockCount != 0)
+			return RestoredBy::CondMutex;
+		if (state == STATE::STATE_READY && host->contextIsAll)
+			return RestoredBy::Context;
+		const std::string function = __OSSystemFunctionOf(thread);
+		if (state == STATE::STATE_READY)
+		{
+			// these try again and again and may never succeed while the others are held
+			static const std::unordered_set<std::string_view> s_tryAgain{"coreinit.OSYieldThread", "coreinit.OSAcquireSpinLock", "coreinit.OSTryAcquireSpinLockWithTimeout",
+				"coreinit.OSUninterruptibleSpinLock_Acquire", "coreinit.OSUninterruptibleSpinLock_TryAcquireWithTimeout", "coreinit.MPWaitTaskQ", "coreinit.MPWaitTaskQWithTimeout", "coreinit.MPTermTaskQ"};
+			if (s_tryAgain.contains(function))
+				return RestoredBy::CallAgain;
+			if (function == "coreinit.OSSuspendThread" && thread->suspendCounter > 0)
+				return RestoredBy::Skip;
+			return RestoredBy::Nothing;
+		}
+		if (function == "coreinit.OSWaitCond" || function == "coreinit.OSFastCond_Wait")
+		{
+			const uint32 cond = _swapEndianU32(thread->context.gpr[3]);
+			const bool waitsForSignal = thread->currentWaitQueue.GetMPTR() == cond + offsetof(OSCond, threadQueue);
+			return waitsForSignal ? RestoredBy::Cond : RestoredBy::CondMutex;
+		}
+		if (thread->context.srr0 == thread->entrypoint.GetMPTR() && __OSIsSystemLoop(thread))
+			return RestoredBy::CallAgain;
+		static const std::unordered_set<std::string_view> s_waits{"coreinit.OSSleepTicks", "coreinit.OSWaitEvent", "coreinit.OSWaitEventWithTimeout", "coreinit.OSReceiveMessage",
+			"coreinit.OSSendMessage", "coreinit.OSLockMutex", "coreinit.OSFastMutex_Lock", "coreinit.OSWaitSemaphore", "coreinit.OSWaitRendezvous", "coreinit.OSSleepThread",
+			"coreinit.OSJoinThread", "coreinit.OSGetAlarmFromQueue", "coreinit.OSWaitAlarm", "coreinit.MPWaitTaskQ", "coreinit.__ghsLock", "coreinit.__ghs_flock_file", "coreinit.__ghs_mtx_lock",
+			"gx2.GX2WaitForVsync", "gx2.GX2WaitForFlip", "gx2.GX2DrawDone", "gx2.GX2WaitTimeStamp"};
+		return s_waits.contains(function) ? RestoredBy::CallAgain : RestoredBy::Nothing;
+	}
+
+	static bool __OSMayRunWhileHeld(OSThread_t* thread)
+	{
+		const auto host = s_threadToFiber.find(thread);
+		if (host == s_threadToFiber.end() || __OSIsSystemLoop(thread))
+			return true;
+		return host->second->ppcInstance.callbackDepth != 0 || __OSHowToRestore(thread, host->second) == RestoredBy::Nothing;
+	}
+
+	void EmuCoreD_KeepCondLockCount(int lockCount)
+	{
+		static_cast<OSHostThread*>(Fiber::GetFiberPrivateData())->condLockCount = lockCount;
+	}
+
+	void EmuCoreD_HoldGuestThreads(bool hold)
+	{
+		__OSLockScheduler();
+		s_holdThreads.store(hold);
+		for (size_t i = 0; i < Espresso::CORE_COUNT; i++)
+			g_coreRunQueueThreadCount[i].wakeWaiters();
+		s_emucoredMainCoreNews.count.fetch_add(1);
+		__OSUnlockScheduler();
+	}
+
+	bool EmuCoreD_GuestThreadsAtRest(std::string* whoIsNot)
+	{
+		ecd_assert_debug(__OSHasSchedulerLock());
+		for (OSThread_t* thread : __currentCoreThread)
+		{
+			if (!thread)
+				continue;
+			if (whoIsNot)
+				*whoIsNot = fmt::format("{:08x} runs", memory_getVirtualOffsetFromPointer(thread));
+			return false;
+		}
+		for (auto& [thread, host] : s_threadToFiber)
+		{
+			if (__OSHowToRestore(thread, host) != RestoredBy::Nothing)
+				continue;
+			if (whoIsNot)
+				*whoIsNot = fmt::format("{:08x} {} state {} depth {} in {}", memory_getVirtualOffsetFromPointer(thread), thread->threadName ? thread->threadName.GetPtr() : "-",
+					(uint32)(OSThread_t::THREAD_STATE)thread->state, host->ppcInstance.callbackDepth, __OSSystemFunctionOf(thread));
+			return false;
+		}
+		return true;
+	}
+
+	bool EmuCoreD_NoGuestThreadRuns()
+	{
+		ecd_assert_debug(__OSHasSchedulerLock());
+		return !__currentCoreThread[0] && !__currentCoreThread[1] && !__currentCoreThread[2];
+	}
+
+	// The second half of OSWaitCond or OSFastCond_Wait for a thread that a quick save has put back into it
+	static void __OSFinishRestoredCondWait(OSHostThread* host)
+	{
+		PPCInterpreter_t* hCPU = &host->ppcInstance;
+		const sint32 lockCount = std::exchange(host->condLockCount, 0);
+		if (__OSSystemFunctionOf(host->m_thread) == "coreinit.OSWaitCond")
+		{
+			OSMutex* mutex = MEMPTR<OSMutex>(hCPU->gpr[4]).GetPtr();
+			host->condLockCount = lockCount; // in case it is saved again while it waits here
+			OSLockMutexInternal(mutex);
+			mutex->lockCount = lockCount;
+		}
+		else
+		{
+			OSFastMutex* mutex = MEMPTR<OSFastMutex>(hCPU->gpr[4]).GetPtr();
+			host->condLockCount = lockCount;
+			__OSUnlockScheduler();
+			OSFastMutex_Lock(mutex);
+			mutex->lockCount = lockCount;
+			__OSLockScheduler();
+		}
+		host->condLockCount = 0;
+		hCPU->instructionPointer = hCPU->spr.LR;
+	}
+
+	// The guest's memory is part of the save and has already been given back when this runs
+	void EmuCoreD_GuestThreadsState(StateStream& stream)
+	{
+		ecd_assert_debug(__OSHasSchedulerLock());
+		stream.Section("threads");
+		stream.Value(ppcThreadQuantum);
+		stream.Value(s_lehmer_lcg);
+		sint32 count = activeThreadCount;
+		stream.Value(count);
+		if (stream.Loading())
+		{
+			if (!stream.Ok() || count < 0 || count > (sint32)std::size(activeThread))
+				return stream.Fail("too many threads");
+			for (auto& [thread, host] : s_threadToFiber)
+				delete host;
+			s_threadToFiber.clear();
+			srwlock_activeThreadList.LockWrite();
+			activeThreadCount = count;
+			srwlock_activeThreadList.UnlockWrite();
+		}
+		for (sint32 i = 0; i < count && stream.Ok(); i++)
+		{
+			MPTR address = activeThread[i];
+			OSThread_t* thread = stream.Loading() ? nullptr : MEMPTR<OSThread_t>(address).GetPtr();
+			OSHostThread* host = thread ? s_threadToFiber.at(thread) : nullptr;
+			RestoredBy how = host ? __OSHowToRestore(thread, host) : RestoredBy::Nothing;
+			sint32 systemStack = host ? host->ppcInstance.systemStack : 0, condLockCount = host ? host->condLockCount : 0;
+			stream.Value(address);
+			stream.Value(how);
+			stream.Value(systemStack);
+			stream.Value(condLockCount);
+			if (!stream.Loading() || !stream.Ok())
+				continue;
+			activeThread[i] = address;
+			thread = MEMPTR<OSThread_t>(address).GetPtr();
+			if (!thread || !thread->IsValidMagic())
+				return stream.Fail("a thread is missing in the game's memory");
+			host = new OSHostThread(thread);
+			s_threadToFiber.emplace(thread, host);
+			if (how == RestoredBy::Context)
+				continue;
+			thread->context.gpr[1] = _swapEndianU32(_swapEndianU32(thread->context.gpr[1]) + systemStack);
+			if (how == RestoredBy::Cond || how == RestoredBy::CondMutex)
+				host->condLockCount = condLockCount;
+			if (how == RestoredBy::Skip)
+				thread->context.srr0 = _swapEndianU32(thread->context.lr);
+			if (how == RestoredBy::CallAgain || how == RestoredBy::CondMutex)
+			{
+				if (thread->state == OSThread_t::THREAD_STATE::STATE_WAITING && thread->currentWaitQueue)
+					thread->currentWaitQueue->removeThread(thread, &thread->waitQueueLink);
+				thread->currentWaitQueue = nullptr;
+				thread->waitingForMutex = nullptr;
+				thread->waitingForFastMutex = nullptr;
+				thread->state = OSThread_t::THREAD_STATE::STATE_READY;
+			}
+		}
+		for (uint32 core = 0; core < Espresso::CORE_COUNT && stream.Loading() && stream.Ok(); core++)
+		{
+			// the queues themselves lie in the game's memory
+			sint32 waiting = 0;
+			for (OSThread_t* thread = g_coreRunQueue.GetPtr()[core].head.GetPtr(); thread; thread = thread->linkRun[core].next.GetPtr())
+				waiting++;
+			while (!g_coreRunQueueThreadCount[core].isZero())
+				g_coreRunQueueThreadCount[core].decrement();
+			for (sint32 i = 0; i < waiting; i++)
+				g_coreRunQueueThreadCount[core].increment();
+		}
+		for (sint32 i = 0; i < count && stream.Loading() && stream.Ok(); i++)
+			__OSAddReadyThreadToRunQueue(MEMPTR<OSThread_t>(activeThread[i]).GetPtr());
+		for (TerminatorThread& terminator : s_terminatorThreads)
+			if (stream.Loading())
+				terminator.queueDeallocators.clear();
 	}
 
 	// queue thread deallocation to run after current thread finishes

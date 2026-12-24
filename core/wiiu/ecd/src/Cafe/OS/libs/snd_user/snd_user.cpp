@@ -4,6 +4,7 @@
 #include "Cafe/OS/libs/coreinit/coreinit_MEM.h"
 #include "Cafe/HW/Espresso/PPCCallback.h"
 #include "Cafe/OS/RPL/rpl.h"
+#include "bridge/SavedValues.h"
 
 using namespace snd_core;
 
@@ -1147,7 +1148,9 @@ namespace snd_user
 	}
 
 	MEMPTR<void> s_fxAlloc = nullptr;
+	SAVED_VALUE(s_fxAlloc);
 	MEMPTR<void> s_fxFree = nullptr;
+	SAVED_VALUE(s_fxFree);
 
 	void _AXDefaultHook_alloc(PPCInterpreter_t* hCPU)
 	{

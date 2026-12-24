@@ -6,6 +6,7 @@
 #include "GX2_Resource.h"
 #include "Cafe/HW/Latte/LatteAddrLib/LatteAddrLib.h"
 #include "Cafe/HW/Latte/Core/LatteTextureLoader.h"
+#include "bridge/SavedValues.h"
 
 void LatteTextureLoader_begin(LatteTextureLoaderCtx* textureLoader, uint32 sliceIndex, uint32 mipIndex, MPTR physImagePtr, MPTR physMipPtr, Latte::E_GX2SURFFMT format, Latte::E_DIM dim, uint32 width, uint32 height, uint32 depth, uint32 mipLevels, uint32 pitch, Latte::E_HWTILEMODE tileMode, uint32 swizzle);
 
@@ -28,6 +29,8 @@ namespace GX2
 	TilingAperture s_tilingApertures[GX2_MAX_ACTIVE_TILING_APERTURES];
 	uint32 s_apertureUseMask{0};
 	std::atomic_int s_numActiveTilingThreads{0};
+	SAVED_VALUE(s_tilingApertures);
+	SAVED_VALUE(s_apertureUseMask);
 
 	MPTR GX2TilingAperture_AllocateTilingMemory(uint32 size)
 	{

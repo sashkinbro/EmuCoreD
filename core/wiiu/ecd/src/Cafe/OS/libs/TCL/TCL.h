@@ -25,6 +25,7 @@ namespace TCL
 	// take a token, check every work source, then wait with the token; any TCLGPUWake() after the token was taken ends the wait
 	uint32 TCLGPUWakeToken();
 	void TCLGPUWaitForWork(uint32 wakeToken, uint32 timeoutUs);
+	bool EmuCoreD_GpuIsIdle(); // everything submitted so far is done
 	void TCLGPUWake(); // new ring buffer data or another job for the GPU thread
 	void TCLGPUNotifyNewRetirementTimestamp();
 

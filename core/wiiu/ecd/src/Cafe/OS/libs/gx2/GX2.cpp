@@ -28,6 +28,7 @@ namespace GX2
 }
 
 #include <cinttypes>
+#include "bridge/SavedValues.h"
 
 #define GX2_TV_RENDER_NONE			0
 #define GX2_TV_RENDER_480			1
@@ -51,6 +52,7 @@ struct
 };
 
 uint64 lastSwapTime = 0;
+SAVED_VALUE(lastSwapTime);
 
 void gx2Export_GX2SwapScanBuffers(PPCInterpreter_t* hCPU)
 {

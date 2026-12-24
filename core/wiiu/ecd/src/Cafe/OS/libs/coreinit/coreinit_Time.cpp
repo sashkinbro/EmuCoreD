@@ -1,5 +1,7 @@
 #include "Cafe/OS/common/OSCommon.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Time.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include <sys/auxv.h>
 
 namespace coreinit
 {
@@ -23,6 +25,54 @@ namespace coreinit
 		uint64 osTime = OSGetTime();
 		return static_cast<uint32>(osTime);
 	}
+
+	// Games wait for the next frame in loops that do nothing but read the clock (Need for Speed: ten million times a second).
+	// After a tenth of a millisecond of that, the host core rests between the reads until the kernel's event stream wakes it,
+	// which takes about 100 us at most. The rest counts as work, so other threads of this core get their turn as before
+	template<auto TRead>
+	static auto ReadInLoop()
+	{
+		struct alignas(64) Loop
+		{
+			uint32 caller;
+			uint32 stack;
+			uint32 reads;
+			uint64 lastRead;
+		};
+		static Loop s_loops[Espresso::CORE_COUNT];
+		static const uint32 kRestAfter = (uint32)PerfLog::Tunable("clock_rest", 1000); // reads, 0 turns it off
+		// without the timer's event stream WFE could stop for much longer
+		static const bool s_canRest = kRestAfter != 0 && (getauxval(AT_HWCAP) & (1ul << 2 /* HWCAP_EVTSTRM */)) != 0;
+		constexpr uint64 kSameLoop = Espresso::TIMER_CLOCK / 2000000; // half a microsecond
+
+		const auto time = TRead();
+		PPCInterpreter_t* hCPU = PPCInterpreter_getCurrentInstance();
+		if (!s_canRest || !hCPU)
+			return time;
+		Loop& loop = s_loops[hCPU->spr.UPIR];
+		const uint64 now = (uint64)time;
+		const bool goesOn = loop.caller == hCPU->spr.LR && loop.stack == hCPU->gpr[1] && now - loop.lastRead <= kSameLoop;
+		loop.lastRead = now;
+		if (!goesOn)
+		{
+			loop.caller = hCPU->spr.LR;
+			loop.stack = hCPU->gpr[1];
+			loop.reads = 0;
+			return time;
+		}
+		if (++loop.reads < kRestAfter)
+			return time;
+		loop.reads -= std::min<uint32>(kRestAfter, 16);
+		const uint64 start = PPCInterpreter_getMainCoreCycleCounter();
+		asm volatile("wfe" : : : "memory");
+		hCPU->remainingCycles -= (sint32)std::min<uint64>(PPCInterpreter_getMainCoreCycleCounter() - start, 1000000);
+		const auto after = TRead();
+		loop.lastRead = (uint64)after;
+		return after;
+	}
+
+	static uint64 GuestGetSystemTime() { return ReadInLoop<OSGetSystemTime>(); }
+	static uint64 GuestGetTime() { return ReadInLoop<OSGetTime>(); }
 
 	uint32 getLeapDaysUntilYear(uint32 year)
 	{
@@ -436,8 +486,8 @@ namespace coreinit
 
 	void InitializeTimeAndCalendar()
 	{
-		cafeExportRegister("coreinit", OSGetTime, LogType::Placeholder);
-		cafeExportRegister("coreinit", OSGetSystemTime, LogType::Placeholder);
+		cafeExportRegisterFunc(GuestGetTime, "coreinit", "OSGetTime", LogType::Placeholder);
+		cafeExportRegisterFunc(GuestGetSystemTime, "coreinit", "OSGetSystemTime", LogType::Placeholder);
 		cafeExportRegister("coreinit", OSGetTick, LogType::Placeholder);
 		cafeExportRegister("coreinit", OSGetSystemTick, LogType::Placeholder);
 

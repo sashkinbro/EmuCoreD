@@ -17,6 +17,7 @@
 #include "HW/Espresso/Interpreter/PPCInterpreterHelper.h"
 #include "HW/Espresso/PPCState.h"
 #include "bridge/DirectLinks.h"
+#include "bridge/ThreadData.h"
 
 using namespace Xbyak_aarch64;
 
@@ -1441,24 +1442,12 @@ void AArch64GenContext_t::conditionalJumpCycleCheck(IMLSegment* imlSegment)
 	});
 }
 
-void* PPCRecompiler_virtualHLE(PPCInterpreter_t* ppcInterpreter, uint32 hleFuncId)
+// A system function that the game imports but we do not have
+static void PPCRecompiler_unknownHLE(PPCInterpreter_t* ppcInterpreter)
 {
-	void* prevRSPTemp = ppcInterpreter->rspTemp;
-	if (hleFuncId == 0xFFD0)
-	{
-		ppcInterpreter->remainingCycles -= 500; // let subtract about 500 cycles for each HLE call
-		ppcInterpreter->gpr[3] = 0;
-		PPCInterpreter_nextInstruction(ppcInterpreter);
-		return PPCInterpreter_getCurrentInstance();
-	}
-	else
-	{
-		auto hleCall = PPCInterpreter_getHLECall(hleFuncId);
-		ecd_assert(hleCall != nullptr);
-		hleCall(ppcInterpreter);
-	}
-	ppcInterpreter->rspTemp = prevRSPTemp;
-	return PPCInterpreter_getCurrentInstance();
+	ppcInterpreter->remainingCycles -= 500; // let subtract about 500 cycles for each HLE call
+	ppcInterpreter->gpr[3] = 0;
+	PPCInterpreter_nextInstruction(ppcInterpreter);
 }
 
 // Ends the segment with a call. The callee comes back to the instruction behind it, through the jump table.
@@ -1596,14 +1585,24 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 			str(CYCLES_REG.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, remainingCycles)));
 
 		mov(x0, HCPU_REG);
-		mov(w1, funcId);
-		// call HLE function
-
-		mov(TEMP_GPR1.XReg, (uint64)PPCRecompiler_virtualHLE);
+		const HLECALL hleCall = funcId == 0xFFD0 ? PPCRecompiler_unknownHLE : PPCInterpreter_getHLECall(funcId);
+		ecd_assert(hleCall != nullptr);
+		mov(TEMP_GPR1.XReg, (uint64)hleCall);
 		blr(TEMP_GPR1.XReg);
 
-		// the HLE call can switch to another thread, whose state is returned in x0
-		mov(HCPU_REG, x0);
+		// the call can come back on another host thread, which runs the state of another core
+		if (g_emucoredAppSlot)
+		{
+			mrs(TEMP_GPR1.XReg, 3, 3, 13, 0, 2); // tpidr_el0
+			ldr(TEMP_GPR1.XReg, AdrUimm(TEMP_GPR1.XReg, EMUCORED_TLS_SLOT_APP * sizeof(void*)));
+			ldr(HCPU_REG, AdrUimm(TEMP_GPR1.XReg, offsetof(EmuCoreDThreadData, interpreter)));
+		}
+		else
+		{
+			mov(TEMP_GPR1.XReg, (uint64)PPCInterpreter_getCurrentInstance);
+			blr(TEMP_GPR1.XReg);
+			mov(HCPU_REG, x0);
+		}
 
 		// check if cycles where decreased beyond zero, if yes -> leave recompiler
 		if (PPCRecompilerAArch64_cyclesInRegister())

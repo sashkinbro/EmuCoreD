@@ -38,8 +38,7 @@ class CoreCapabilities private constructor(
             basicActions + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "z", "home", "plus", "minus", "one", "two"))
         // Vulkan only; the resolution comes from the core's own option.
         private val wiiU = CoreCapabilities(listOf(14), 14, false, true, 2, mapOf(14 to MAX_SCALE),
-            basicActions - setOf("quick_save", "quick_load") + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "home", "l3", "r3", "mic", "swap_screens", "toggle_second_screen"),
-            supportsSaveStates = false)
+            basicActions + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "home", "l3", "r3", "mic", "swap_screens", "toggle_second_screen"))
         private val gba = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions + setOf("l", "r"))
         private val gameBoy = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions)
         private val snes = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions + setOf("x", "y", "l", "r"))

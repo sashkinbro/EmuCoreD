@@ -29,6 +29,12 @@ bool Renderer::UseRelativeWriteSwitch() const
 	return m_relativeWriteSwitch;
 }
 
+bool Renderer::UseSplitIntToFloat() const
+{
+	static const sint64 s_force = PerfLog::Tunable("split_int_to_float", -1);
+	return s_force >= 0 ? s_force != 0 : m_splitIntToFloat;
+}
+
 bool Renderer::UseStrictMulBits() const
 {
 	static const sint64 s_nanBits = PerfLog::Tunable("nan_bits", -1);

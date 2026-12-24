@@ -5,6 +5,7 @@
 #include "Cafe/OS/libs/coreinit/coreinit_Alarm.h"
 #include "Cafe/HW/Espresso/Recompiler/PPCRecompiler.h"
 #include "Cafe/OS/RPL/rpl.h"
+#include "bridge/StateStream.h"
 
 // #define ALARM_LOGGING
 
@@ -44,6 +45,11 @@ namespace coreinit
 		uint64 getFireTick() const
 		{
 			return m_nextFire;
+		}
+
+		uint64 getPeriod() const
+		{
+			return m_period;
 		}
 
 		void triggerAlarm(uint64 currentTick)
@@ -461,6 +467,39 @@ namespace coreinit
         __OSUnlockScheduler();
 	}
 
+	// Quick saves. The scheduler is locked and no guest thread runs
+	void OSAlarm_State(StateStream& stream)
+	{
+		stream.Section("alarms");
+		uint32 count = (uint32)g_activeAlarms.size();
+		stream.Value(count);
+		if (stream.Loading())
+		{
+			// those that OSSleepTicks and OSWaitEventWithTimeout left behind belong to threads that are gone
+			OSHostAlarm::Reset();
+			g_activeAlarms.clear();
+			for (uint32 i = 0; i < count && stream.Ok(); i++)
+			{
+				MPTR alarm{};
+				uint64 nextFire{}, period{};
+				stream.Value(alarm);
+				stream.Value(nextFire);
+				stream.Value(period);
+				if (stream.Ok())
+					g_activeAlarms[MEMPTR<OSAlarm_t>(alarm).GetPtr()] = OSHostAlarmCreate(nextFire, period, __OSHostAlarmTriggered, nullptr);
+			}
+			return;
+		}
+		for (auto& [guestAlarm, hostAlarm] : g_activeAlarms)
+		{
+			MPTR alarm = memory_getVirtualOffsetFromPointer(guestAlarm);
+			uint64 nextFire = hostAlarm->getFireTick(), period = hostAlarm->getPeriod();
+			stream.Value(alarm);
+			stream.Value(nextFire);
+			stream.Value(period);
+		}
+	}
+
 	void _OSAlarmThread(PPCInterpreter_t* hCPU)
 	{
 		while( true )
@@ -486,6 +525,7 @@ namespace coreinit
 						else if (alarm->period == 0)
 						{
 							// end alarm
+							OSHostAlarmDestroy(itr->second);
 							g_activeAlarms.erase(itr);
 							break;
 						}

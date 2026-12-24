@@ -142,6 +142,13 @@ class WiiUSession(private val host: WiiUHost, private val listener: Listener, pr
         call(Unit) { setPaused(value) }
     }
 
+    /** Null when it worked, otherwise what the core says. Takes a second or two. */
+    fun quickState(path: String, load: Boolean): String? {
+        val error = call("busy") { quickState(path, load) }.ifEmpty { return null }
+        if (error == "failed") link?.kill() // half of the old game and half of the new one: it can't go on
+        return error
+    }
+
     fun requestStop() {
         val starting = state.phase == WiiUPhase.STARTING
         if (!state.stopRequested()) return

@@ -31,7 +31,7 @@ class KeyboardMouseConsolePolicyTest {
     @Test fun consoleFiltersAreReadOnlyAndTwoScreenShortcutsMatchImplementedLayouts() {
         for (platform in ConsolePlatform.entries) {
             val policy = KeyboardMouseConsolePolicy(ConsoleOverlayPolicy.forPlatform(platform))
-            assertEquals(platform != ConsolePlatform.WIIU, policy.supportsAction("quick_save")) // the only core without save states
+            assertTrue(policy.supportsAction("quick_save"))
             assertEquals(platform in setOf(ConsolePlatform.NDS, ConsolePlatform.N3DS, ConsolePlatform.WIIU), policy.supportsAction("swap_screens"))
             assertEquals(platform in setOf(ConsolePlatform.N3DS, ConsolePlatform.WIIU), policy.supportsAction("toggle_second_screen"))
         }
