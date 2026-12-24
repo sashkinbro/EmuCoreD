@@ -333,6 +333,8 @@ void RendererShaderVk::CompileInternal(bool isRenderThread)
 			h2 ^= 0x4C4F4F5031ull; // entries from before loop counts existed must not be reused
 		if (m_glslCode.find("invariant precise vec4 gl_Position") != std::string::npos)
 			h2 ^= 0x4558504F5331ull;
+		if (m_glslCode.find("finalPos.z = finalPos.z * 2.0") != std::string::npos)
+			h2 ^= 0x57494E444F5731ull;
 		if (m_glslCode.find("relW0") != std::string::npos)
 			h2 ^= 0x52454C5731ull; // nor entries from before indexed GPR writes became a switch (array form crashes the Qualcomm compiler)
 		if (m_glslCode.find("uint keep = ") != std::string::npos)
@@ -452,6 +454,8 @@ void RendererShaderVk::CompileInternal(bool isRenderThread)
 			h2 ^= 0x4C4F4F5031ull;
 		if (m_glslCode.find("invariant precise vec4 gl_Position") != std::string::npos)
 			h2 ^= 0x4558504F5331ull;
+		if (m_glslCode.find("finalPos.z = finalPos.z * 2.0") != std::string::npos)
+			h2 ^= 0x57494E444F5731ull;
 		if (m_glslCode.find("relW0") != std::string::npos)
 			h2 ^= 0x52454C5731ull;
 		if (m_glslCode.find("uint keep = ") != std::string::npos)

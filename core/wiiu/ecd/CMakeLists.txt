@@ -43,6 +43,10 @@ elseif(ECD_PGO)
 	if(NOT EXISTS "${ECD_PGO}")
 		message(FATAL_ERROR "PGO profile not found: ${ECD_PGO}")
 	endif()
+	# A new profile has to rebuild every file: objects of two profiles do not link together.
+	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ECD_PGO}")
+	file(MD5 "${ECD_PGO}" ECD_PGO_HASH)
+	add_compile_definitions(ECD_PGO_PROFILE=0x${ECD_PGO_HASH})
 	add_compile_options(-fprofile-use=${ECD_PGO} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-profile-instr-missing)
 	# The profile names static functions by their file relative to this folder. It has them with / and with \ .
 	string(REGEX MATCHALL "/" slashes "${CMAKE_SOURCE_DIR}/")

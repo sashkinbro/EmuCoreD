@@ -3211,7 +3211,9 @@ static void _emitPixelColorSanitizeDiag(LatteDecompilerShaderContext* shaderCont
 		return;
 	}
 	src->addFmt("passPixelColor{0} = mix(passPixelColor{0}, vec4(0.0), equal(floatBitsToUint(passPixelColor{0}) & uvec4(0x7f800000u), uvec4(0x7f800000u)));" _CRLF, colorIndex);
-	if (s_mode >= 2)
+	if (s_mode == 4) // what 10 and 11 bit floats can hold, whichever way the driver rounds
+		src->addFmt("passPixelColor{0} = clamp(passPixelColor{0}, vec4(-64512.0), vec4(64512.0));" _CRLF, colorIndex);
+	else if (s_mode >= 2)
 		src->addFmt("passPixelColor{0} = clamp(passPixelColor{0}, vec4(-65504.0), vec4(65504.0));" _CRLF, colorIndex);
 }
 
@@ -3238,6 +3240,8 @@ void _emitExportCode(LatteDecompilerShaderContext* shaderContext, LatteDecompile
 				_emitExportGPRReadCode(shaderContext, cfInstruction, LATTE_DECOMPILER_DTYPE_FLOAT, 0);
 				src->add(";" _CRLF);
 				src->add("finalPos.xy = finalPos.xy * uf_windowSpaceToClipSpaceTransform - vec2(1.0,1.0);");
+				if (!shaderContext->contextRegistersNew->PA_CL_CLIP_CNTL.get_DX_CLIP_SPACE_DEF() && PerfLog::Tunable("window_coords", 1) != 0) // Vulkan's depth range
+					src->add("finalPos.z = finalPos.z * 2.0 - finalPos.w;");
 				src->add("SET_POSITION(finalPos);");
 			}
 			else

@@ -2180,7 +2180,7 @@ void VulkanRenderer::QueryAvailableFormats()
 	VkFormatProperties fmtProp{};
 	vkGetPhysicalDeviceFormatProperties(m_physicalDevice, VK_FORMAT_D24_UNORM_S8_UINT, &fmtProp);
 	// D24S8
-	if (fmtProp.optimalTilingFeatures != 0) // todo - more restrictive check
+	if (fmtProp.optimalTilingFeatures != 0 && PerfLog::Tunable("depth_d24", 1) != 0)
 	{
 		m_supportedFormatInfo.fmt_d24_unorm_s8_uint = true;
 	}

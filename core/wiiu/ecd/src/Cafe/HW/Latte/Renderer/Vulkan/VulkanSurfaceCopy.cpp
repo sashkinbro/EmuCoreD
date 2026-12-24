@@ -1,9 +1,16 @@
+#include "bridge/DepthToColor.h"
 #include "bridge/ResolutionScale.h"
 #include "bridge/HiddenScreen.h"
 #include "bridge/PendingClears.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/VulkanAPI.h"
+
+static bool EmuCoreD_UnpacksColor(const LatteTexture* source, const LatteTexture* destination)
+{
+	static const bool s_enabled = PerfLog::Tunable("depth_unpack", 1) != 0; // 0 in perf/tuning.txt: as before
+	return s_enabled && EmuCoreD_IsPackedColorFromDepth(source, destination);
+}
 
 struct CopyShaderPushConstantData_t
 {
@@ -137,7 +144,7 @@ uint64 VulkanRenderer::copySurface_getPipelineStateHash(VkCopySurfaceState_t& st
 	h += (uintptr_t)state.destinationTexture->GetFormat();
 	h = std::rotr<uint64>(h, 7);
 
-	h += state.sourceTexture->isDepth ? 0x1111ull : 0;
+	h += state.sourceTexture->isDepth ? (EmuCoreD_UnpacksColor(state.sourceTexture, state.destinationTexture) ? 0x1114ull : 0x1111ull) : 0;
 	h = std::rotr<uint64>(h, 7);
 	h += state.destinationTexture->isDepth ? 0x1112ull : 0;
 	h = std::rotr<uint64>(h, 7);
@@ -208,6 +215,18 @@ RendererShaderVk* _vkGenSurfaceCopyShader_ps_colorToDepth()
 	return vkShader;
 }
 
+static RendererShaderVk* s_emucoredPackedColor{};
+
+static RendererShaderVk* EmuCoreD_PackedColorShader()
+{
+	if (!s_emucoredPackedColor)
+	{
+		s_emucoredPackedColor = new RendererShaderVk(RendererShader::ShaderType::kFragment, 0, 0, false, false, EmuCoreD_PackedColorFromDepthShader());
+		s_emucoredPackedColor->PreponeCompilation(true);
+	}
+	return s_emucoredPackedColor;
+}
+
 RendererShaderVk* _vkGenSurfaceCopyShader_ps_depthToColor()
 {
 	const char* psShaderSrc = ""
@@ -218,7 +237,7 @@ RendererShaderVk* _vkGenSurfaceCopyShader_ps_depthToColor()
 		"in vec4 gl_FragCoord;\r\n"
 		"\r\n"
 		"void main(){\r\n"
-		"colorOut0.r = texelFetch(textureSrc, passSrcTexelOffset + ivec2(gl_FragCoord.xy), 0).r;\r\n"
+		"colorOut0 = vec4(texelFetch(textureSrc, passSrcTexelOffset + ivec2(gl_FragCoord.xy), 0).r, 0.0, 0.0, 0.0);\r\n"
 		"}\r\n";
 
 	std::string shaderStr(psShaderSrc);
@@ -265,7 +284,7 @@ CopySurfacePipelineInfo* VulkanRenderer::copySurface_getOrCreateGraphicsPipeline
 	RendererShaderVk* vertexShader = defaultShaders.copySurface_vs;
 	RendererShaderVk* pixelShader = nullptr;
 	if (state.sourceTexture->isDepth && !state.destinationTexture->isDepth)
-		pixelShader = defaultShaders.copySurface_psDepth2Color;
+		pixelShader = EmuCoreD_UnpacksColor(state.sourceTexture, state.destinationTexture) ? EmuCoreD_PackedColorShader() : defaultShaders.copySurface_psDepth2Color;
 	else if (!state.sourceTexture->isDepth && state.destinationTexture->isDepth)
 		pixelShader = defaultShaders.copySurface_psColor2Depth;
 	else
@@ -841,6 +860,8 @@ void VulkanRenderer::surfaceCopy_notifyTextureRelease(LatteTextureVk* hostTextur
 void VulkanRenderer::surfaceCopy_cleanup()
 {
 	EmuCoreD_ReleaseClearPasses();
+	delete s_emucoredPackedColor;
+	s_emucoredPackedColor = nullptr;
 	for(auto& i : m_copySurfacePipelineCache)
 	{
 		delete i.second;

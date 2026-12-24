@@ -41,14 +41,8 @@ void LatteDraw_handleSpecialState8_clearAsDepth()
 		sint32 effectiveClearHeight = view->baseTexture->height;
 		LatteTexture_scaleToEffectiveSize(view->baseTexture, &effectiveClearWidth, &effectiveClearHeight, 0);
 
-		// hacky way to get clear color
+		// hacky way to get clear color. Not cut to 8 bits: float pictures are cleared to values above 1
 		float* regClearColor = (float*)(LatteGPUState.contextRegister + 0xC000 + 0); // REG_BASE_ALU_CONST
-
-		uint8 clearColor[4] = { 0 };
-		clearColor[0] = (uint8)(regClearColor[0] * 255.0f);
-		clearColor[1] = (uint8)(regClearColor[1] * 255.0f);
-		clearColor[2] = (uint8)(regClearColor[2] * 255.0f);
-		clearColor[3] = (uint8)(regClearColor[3] * 255.0f);
 
 		// todo - use fragment shader software emulation (evoke for one pixel) to determine clear color
 		// todo - dont clear entire slice, use effectiveClearWidth, effectiveClearHeight
@@ -60,7 +54,7 @@ void LatteDraw_handleSpecialState8_clearAsDepth()
 			if (view->baseTexture->isDepth)
 				g_renderer->texture_clearDepthSlice(view->baseTexture, sliceIndex + view->firstSlice, mipIndex + view->firstMip, true, view->baseTexture->hasStencil, 0.0f, 0);
 			else
-				g_renderer->texture_clearColorSlice(view->baseTexture, sliceIndex + view->firstSlice, mipIndex + view->firstMip, clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+				g_renderer->texture_clearColorSlice(view->baseTexture, sliceIndex + view->firstSlice, mipIndex + view->firstMip, regClearColor[0], regClearColor[1], regClearColor[2], regClearColor[3]);
 		}
 		}
 	}

@@ -1,4 +1,5 @@
 #include "bridge/HiddenScreen.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
 
 #include "Cafe/HW/Latte/Core/Latte.h"
@@ -403,6 +404,47 @@ uint8 LatteMRT::GetActiveColorBufferMask(const LatteDecompilerShader* pixelShade
 	return colorBufferMask;
 }
 
+// --- Idle depth buffers: games leave the depth buffer of the last pass set while they draw full-screen effects.
+// Attached, it would be loaded and stored for nothing and could cut the render area to its own size.
+
+static bool EmuCoreD_DepthFitsColor(const LatteContextRegister& lcr)
+{
+	const uint32* regs = lcr.GetRawView();
+	for (uint32 i = 0; i < Latte::GPU_LIMITS::NUM_COLOR_ATTACHMENTS; i++)
+	{
+		if (((lcr.CB_TARGET_MASK.get_MASK() >> (i * 4)) & 0xF) == 0 || regs[mmCB_COLOR0_BASE + i] == MPTR_NULL)
+			continue;
+		// pitch and size of a slice in tiles, laid out the same way in both registers
+		return ((regs[mmCB_COLOR0_SIZE + i] ^ regs[mmDB_DEPTH_SIZE]) & 0x3FFFFFFF) == 0;
+	}
+	return true;
+}
+
+static bool EmuCoreD_HasColor(const LatteContextRegister& lcr)
+{
+	for (uint32 i = 0; i < Latte::GPU_LIMITS::NUM_COLOR_ATTACHMENTS; i++)
+		if (((lcr.CB_TARGET_MASK.get_MASK() >> (i * 4)) & 0xF) != 0 && lcr.GetRawView()[mmCB_COLOR0_BASE + i] != MPTR_NULL)
+			return true;
+	return false;
+}
+
+// idle_depth in perf/tuning.txt. 0: the buffer is looked up but not attached. For comparison 1: attached as before,
+// 2: not even looked up, 3: only when its size differs from the picture's
+static sint64 EmuCoreD_IdleMode()
+{
+	static const sint64 s_mode = PerfLog::Tunable("idle_depth", 0);
+	return s_mode;
+}
+
+// The depth buffer is set, but this draw neither reads nor writes it
+static bool EmuCoreD_IdleDepth(const LatteContextRegister& lcr)
+{
+	const auto& control = lcr.DB_DEPTH_CONTROL;
+	if (EmuCoreD_IdleMode() == 1 || control.get_Z_ENABLE() || control.get_STENCIL_ENABLE() || !control.get_BACK_STENCIL_ENABLE())
+		return false;
+	return EmuCoreD_HasColor(lcr) && (EmuCoreD_IdleMode() != 3 || !EmuCoreD_DepthFitsColor(lcr));
+}
+
 // returns true if depth/stencil buffer is used
 bool LatteMRT::GetActiveDepthBufferMask(const LatteContextRegister& lcr)
 {
@@ -412,7 +454,7 @@ bool LatteMRT::GetActiveDepthBufferMask(const LatteContextRegister& lcr)
 	bool stencilTestEnable = lcr.DB_DEPTH_CONTROL.get_STENCIL_ENABLE();
 	bool backStencilEnable = lcr.DB_DEPTH_CONTROL.get_BACK_STENCIL_ENABLE();
 
-	if (!depthEnable && !stencilTestEnable && !backStencilEnable)
+	if ((!depthEnable && !stencilTestEnable && !backStencilEnable) || EmuCoreD_IdleDepth(lcr))
 		depthBufferMask = false;
 
 	return depthBufferMask;
@@ -470,7 +512,8 @@ bool LatteMRT::UpdateCurrentFBO()
 	// combine color buffer mask with pixel output mask from pixel shader
 	LatteDecompilerShader* pixelShader = LatteSHRC_GetActivePixelShader();
 	uint8 colorBufferMask = GetActiveColorBufferMask(pixelShader, LatteGPUState.contextNew);
-	bool depthBufferMask = GetActiveDepthBufferMask(LatteGPUState.contextNew);
+	const bool depthIdle = EmuCoreD_IdleDepth(LatteGPUState.contextNew);
+	bool depthBufferMask = GetActiveDepthBufferMask(LatteGPUState.contextNew) || (depthIdle && EmuCoreD_IdleMode() != 2);
 
 	bool hasResizedTexture = false; // set to true if any of the color buffers or the depth buffer reference a resized texture (via graphic pack texture rules)
 	sLatteRenderTargetState.renderTargetIsResized = false;
@@ -625,7 +668,7 @@ bool LatteMRT::UpdateCurrentFBO()
 				// after the drawcall mark the texture as updated
 				sLatteRenderTargetState.rtUpdateList[sLatteRenderTargetState.rtUpdateListCount] = depthBufferView;
 				sLatteRenderTargetState.rtUpdateListCount++;
-				SetDepthAndStencilAttachment(depthBufferView, depthBufferView->baseTexture->hasStencil);
+				SetDepthAndStencilAttachment(depthIdle ? nullptr : depthBufferView, !depthIdle && depthBufferView->baseTexture->hasStencil);
 			}
 		}
 		else
@@ -1044,6 +1087,34 @@ void LatteRenderTarget_copyToBackbuffer(LatteTextureView* textureView, bool isPa
 	g_renderer->ImguiEnd();
 }
 
+// For finding faults: show1 to show8 in perf/tuning.txt are addresses of pictures shown in turn instead of the screen
+static LatteTextureView* EmuCoreD_InspectedPicture(LatteTextureView* real)
+{
+	static const std::vector<MPTR> s_list = [] {
+		std::vector<MPTR> list;
+		for (sint32 i = 1; i <= 8; i++)
+			if (const sint64 address = PerfLog::Tunable(fmt::format("show{}", i), 0))
+				list.push_back((MPTR)address);
+		return list;
+	}();
+	if (s_list.empty())
+		return real;
+	const size_t turn = (size_t)(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count() / 3) % (s_list.size() + 1);
+	static size_t s_last = 0;
+	if (turn != s_last)
+		ecdLog_log(LogType::Force, "Showing picture {} {:08x}", turn, turn ? s_list[turn - 1] : 0);
+	s_last = turn;
+	if (turn == 0)
+		return real;
+	std::vector<LatteTexture*> found;
+	LatteTC_LookupTexturesByPhysAddr(s_list[turn - 1], found);
+	LatteTexture* best = nullptr;
+	for (LatteTexture* texture : found)
+		if (!texture->isDepth && (!best || texture->width * texture->height > best->width * best->height))
+			best = texture;
+	return best ? best->baseView : real;
+}
+
 struct EmuCoreDShown
 {
 	MPTR address = MPTR_NULL;
@@ -1064,6 +1135,7 @@ void LatteRenderTarget_itHLECopyColorBufferToScanBuffer(MPTR colorBufferPtr, uin
 	{
 		return;
 	}
+	texView = EmuCoreD_InspectedPicture(texView);
 
 	auto getVPADScreenActive = [](size_t n) -> std::pair<bool, bool> {
 		auto controller = InputManager::instance().get_vpad_controller(n);
@@ -1138,8 +1210,34 @@ void LatteRenderTarget_updateViewport()
 		nearZ = b;
 	}
 
+	// Without a viewport the shader gives window coordinates: they count pixels of the picture, not of the old viewport
+	const auto& vte = LatteGPUState.contextNew.PA_CL_VTE_CNTL;
+	static const bool s_window = PerfLog::Tunable("window_coords", 1) != 0; // 0 in perf/tuning.txt: as before
+	const bool window = s_window && (!vte.get_VPORT_X_SCALE_ENA() || !vte.get_VPORT_Y_SCALE_ENA() || !vte.get_VPORT_Z_SCALE_ENA());
+	if (window)
+	{
+		bool FrameMap_Enabled(); void FrameMap_Note(const std::string& text);
+		if (FrameMap_Enabled())
+		{
+			const float* c = (const float*)(LatteGPUState.contextRegister + mmSQ_ALU_CONSTANT0_0 + 0x400);
+			const auto& r = LatteGPUState.contextNew;
+			FrameMap_Note(fmt::format("WINDOW vte {:08x} viewport {}x{} at {} {} z {} {} target {}x{} scissor {} {} - {} {} clip {:08x} su {:08x} | {} {} {} {} | {} {} {} {} | {} {} {} {} | {} {} {} {}", vte.getRawValue(), vpWidth, vpHeight, vpX, vpY, nearZ, farZ, sLatteRenderTargetState.currentRenderSize.width, sLatteRenderTargetState.currentRenderSize.height,
+				(uint32)r.PA_SC_GENERIC_SCISSOR_TL.get_TL_X(), (uint32)r.PA_SC_GENERIC_SCISSOR_TL.get_TL_Y(), (uint32)r.PA_SC_GENERIC_SCISSOR_BR.get_BR_X(), (uint32)r.PA_SC_GENERIC_SCISSOR_BR.get_BR_Y(), r.PA_CL_CLIP_CNTL.getRawValue(), r.PA_SU_SC_MODE_CNTL.getRawValue(),
+				c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12], c[13], c[14], c[15]));
+		}
+		vpX = vpY = 0.0f;
+		vpWidth = (float)std::max<sint32>(sLatteRenderTargetState.currentRenderSize.width, 1);
+		vpHeight = (float)std::max<sint32>(sLatteRenderTargetState.currentRenderSize.height, 1);
+		nearZ = 0.0f;
+		farZ = 1.0f;
+	}
 	sLatteRenderTargetState.currentGuestViewport.width = vpWidth;
 	sLatteRenderTargetState.currentGuestViewport.height = vpHeight;
+	if (window)
+	{
+		vpY = vpHeight;
+		vpHeight = -vpHeight;
+	}
 	if (sLatteRenderTargetState.renderTargetIsResized)
 	{
 		vpX *= ((float)sLatteRenderTargetState.currentEffectiveSize.width / (float)sLatteRenderTargetState.currentRenderSize.width);

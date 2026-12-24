@@ -1779,6 +1779,24 @@ void VulkanRenderer::draw_handleSpecialState5()
 
 	sint32 vpWidth, vpHeight;
 	LatteMRT::GetVirtualViewportDimensions(vpWidth, vpHeight);
+	const auto& regs = LatteGPUState.contextNew;
+	if (!colorBuffer || !depthBuffer)
+		return;
+	static const bool s_window = PerfLog::Tunable("window_coords", 1) != 0;
+	// Without a viewport the clear covers the picture up to the scissor
+	if (s_window && (!regs.PA_CL_VTE_CNTL.get_VPORT_X_SCALE_ENA() || !regs.PA_CL_VTE_CNTL.get_VPORT_Y_SCALE_ENA()))
+	{
+		sint32 depthWidth, depthHeight;
+		colorBuffer->baseTexture->GetSize(vpWidth, vpHeight, colorBuffer->firstMip);
+		depthBuffer->baseTexture->GetSize(depthWidth, depthHeight, depthBuffer->firstMip);
+		vpWidth = std::min({vpWidth, depthWidth, (sint32)regs.PA_SC_GENERIC_SCISSOR_BR.get_BR_X()});
+		vpHeight = std::min({vpHeight, depthHeight, (sint32)regs.PA_SC_GENERIC_SCISSOR_BR.get_BR_Y()});
+	}
+	bool FrameMap_Enabled();
+	void FrameMap_Note(const std::string& text);
+	if (FrameMap_Enabled())
+		FrameMap_Note(fmt::format("DEPTH TO COLOR {:08x} fmt {:04x} -> {:08x} fmt {:04x} size {}x{}", depthBuffer->baseTexture->physAddress, (uint32)depthBuffer->baseTexture->format,
+			colorBuffer->baseTexture->physAddress, (uint32)colorBuffer->baseTexture->format, vpWidth, vpHeight));
 
 	surfaceCopy_copySurfaceWithFormatConversion(
 		depthBuffer->baseTexture, depthBuffer->firstMip, depthBuffer->firstSlice,
@@ -2156,6 +2174,23 @@ void VulkanRenderer::draw_deindexVertexBuffersForStreamout(const void* hostIndic
 	g_bufferCacheNodeMoved = true;
 }
 
+static void EmuCoreD_NoteState(CachedFBOVk* fbo, const VkViewport& v, const VkRect2D& s, uint32 prim, uint32 indices, bool noStore)
+{
+	if (!FrameMap_Enabled() || !fbo)
+		return;
+	static std::string s_last;
+	std::string t = fmt::format("STATE area {}x{} viewport {} {} {}x{} z {}-{} scissor {} {} {}x{} prim {} n {} nostore {}", fbo->GetExtend().width, fbo->GetExtend().height, v.x, v.y, v.width, v.height, v.minDepth, v.maxDepth, s.offset.x, s.offset.y, s.extent.width, s.extent.height, prim, prim == 6 || prim == 0x11 ? indices : 0, noStore);
+	for (int i = 0; i < 8; i++)
+		if (auto* c = fbo->colorBuffer[i].texture)
+			t += fmt::format(" c{} {:08x} {}x{}", i, c->baseTexture->physAddress, c->baseTexture->width, c->baseTexture->height);
+	if (auto* d = fbo->depthBuffer.texture)
+		t += fmt::format(" depth {:08x} {}x{} fmt {:x} tex {}", d->baseTexture->physAddress, d->baseTexture->width, d->baseTexture->height, (uint32)d->baseTexture->format, (void*)d->baseTexture);
+	if (t == s_last)
+		return;
+	s_last = t;
+	FrameMap_Note(t);
+}
+
 void VulkanRenderer::draw_execute_first(uint32 baseVertex, uint32 baseInstance, uint32 instanceCount, uint32 count, MPTR indexDataMPTR, Latte::LATTE_VGT_DMA_INDEX_TYPE::E_INDEX_TYPE indexType, const LatteDrawcallContext& drawcallContext)
 {
 	if (m_state.drawSequenceSkip)
@@ -2166,6 +2201,8 @@ void VulkanRenderer::draw_execute_first(uint32 baseVertex, uint32 baseInstance, 
 	// fast clear color as depth
 	if (LatteGPUState.contextNew.GetSpecialStateValues()[8] != 0)
 	{
+		if (FrameMap_Enabled())
+			FrameMap_Note(fmt::format("CLEAR AS DEPTH {:08x}", LatteGPUState.contextRegister[mmDB_HTILE_DATA_BASE] << 8));
 		LatteDraw_handleSpecialState8_clearAsDepth();
 		return;
 	}
@@ -2302,6 +2339,7 @@ void VulkanRenderer::draw_execute_first(uint32 baseVertex, uint32 baseInstance, 
 		draw_updateVkBlendConstants();
 	// update descriptor sets
 	draw_bindDescriptorSets(pipeline_info, vkObjPipeline->m_pipelineLayout, vertexDS, pixelDS, geometryDS, 0x7);
+	EmuCoreD_NoteState(m_state.activeFBO, m_state.currentViewport, m_state.currentScissorRect, (uint32)primitiveMode, hostIndexCount, m_state.renderPassDepthStoreNone);
 	// draw
 	MarkSampledTexturesUsed();
 	if (!DiagSkipDraw(m_state.activePixelDS, hostIndexCount))
@@ -2329,6 +2367,8 @@ void VulkanRenderer::draw_execute_continued(uint32 baseVertex, uint32 baseInstan
 	// fast clear color as depth
 	if (LatteGPUState.contextNew.GetSpecialStateValues()[8] != 0)
 	{
+		if (FrameMap_Enabled())
+			FrameMap_Note(fmt::format("CLEAR AS DEPTH {:08x}", LatteGPUState.contextRegister[mmDB_HTILE_DATA_BASE] << 8));
 		LatteDraw_handleSpecialState8_clearAsDepth();
 		return;
 	}
