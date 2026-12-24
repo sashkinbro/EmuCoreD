@@ -700,6 +700,12 @@ void PipelineCompiler::InitBlendState(const LatteContextRegister& latteRegister,
 		usesBlendConstants |= ConsumesBlendConstants(entry.dstColorBlendFactor);
 		usesBlendConstants |= ConsumesBlendConstants(entry.srcAlphaBlendFactor);
 		usesBlendConstants |= ConsumesBlendConstants(entry.dstAlphaBlendFactor);
+
+		// diagnostics: passes that fill only the alpha of a target, which no picture shows directly
+		if (entry.colorWriteMask == 0x8 && pipelineInfo->pixelShader)
+			PerfLog::Event(fmt::format("alpha_only_{:016x}", pipelineInfo->pixelShader->baseHash),
+				fmt::format("target {} format {} blend {} op {} src {} dst {}", i, (uint32)renderPassObj->GetColorFormat(i),
+					entry.blendEnable, (uint32)entry.alphaBlendOp, (uint32)entry.srcAlphaBlendFactor, (uint32)entry.dstAlphaBlendFactor));
 	}
 
 	// setup VkPipelineColorBlendStateCreateInfo

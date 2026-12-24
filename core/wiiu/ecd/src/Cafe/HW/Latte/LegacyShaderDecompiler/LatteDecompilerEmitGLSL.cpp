@@ -3210,6 +3210,15 @@ static void _emitPixelColorSanitizeDiag(LatteDecompilerShaderContext* shaderCont
 		src->addFmt("{{ uvec4 b = floatBitsToUint(passPixelColor{0}) & uvec4(0x7fffffffu); if (any(greaterThan(b, uvec4(0x7f800000u)))) passPixelColor{0} = vec4(1.0, 0.0, 1.0, 1.0); else if (any(equal(b, uvec4(0x7f800000u)))) passPixelColor{0} = vec4(0.0, 1.0, 1.0, 1.0); }}" _CRLF, colorIndex);
 		return;
 	}
+	if (s_mode == 5 || s_mode == 6) // 6: only where alpha is negative or NaN
+	{
+		// a shader whose color is beyond ps_big (or NaN) writes the top 16 bits of its hash there instead, one stripe of six lines
+		// for each bit from the highest down: blue twice, then green for 1 and red for 0
+		static const sint64 s_big = PerfLog::Tunable("ps_big", 100);
+		src->addFmt(s_mode == 6 ? "if (!(passPixelColor{0}.a >= -0.01)) {{ passPixelColor{0}.a = 0.0;" : "if (!all(lessThan(abs(passPixelColor{0}.rgb), vec3({1}.0)))) {{", colorIndex, s_big);
+		src->addFmt(" int s = int(gl_FragCoord.y / 6.0) % 18; passPixelColor{0}.rgb = s < 2 ? vec3(0.0, 0.0, 2.0) : ((0x{1:x}u >> uint(17 - s)) & 1u) != 0u ? vec3(0.0, 2.0, 0.0) : vec3(2.0, 0.0, 0.0); }}" _CRLF, colorIndex, (uint32)prefix);
+		return;
+	}
 	src->addFmt("passPixelColor{0} = mix(passPixelColor{0}, vec4(0.0), equal(floatBitsToUint(passPixelColor{0}) & uvec4(0x7f800000u), uvec4(0x7f800000u)));" _CRLF, colorIndex);
 	if (s_mode == 4) // what 10 and 11 bit floats can hold, whichever way the driver rounds
 		src->addFmt("passPixelColor{0} = clamp(passPixelColor{0}, vec4(-64512.0), vec4(64512.0));" _CRLF, colorIndex);
