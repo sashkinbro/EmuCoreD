@@ -2,8 +2,10 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <type_traits>
 #include "common/alignment.h"
 #include "common/assert.h"
+#include "common/hash.h"
 #include "common/literals.h"
 #include "common/logging/log.h"
 #include "common/math_util.h"
@@ -98,7 +100,6 @@ RasterizerOpenGL::RasterizerOpenGL(Memory::MemorySystem& memory, Pica::PicaCore&
 
     // Generate VAO
     sw_vao.Create();
-    hw_vao.Create();
 
     glGetIntegerv(GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &uniform_buffer_alignment);
     uniform_size_aligned_vs_pica =
@@ -157,11 +158,6 @@ RasterizerOpenGL::RasterizerOpenGL(Memory::MemorySystem& memory, Pica::PicaCore&
     glTexBuffer(GL_TEXTURE_BUFFER, GL_RG32F, texture_buffer.GetHandle());
     glActiveTexture(TextureUnits::TextureBufferLUT_RGBA.Enum());
     glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, texture_buffer.GetHandle());
-
-    // Bind index buffer for hardware shader path
-    state.draw.vertex_array = hw_vao.handle;
-    state.Apply();
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, index_buffer.GetHandle());
 
     glEnable(GL_BLEND);
 }
@@ -370,11 +366,20 @@ void RasterizerOpenGL::SetupVertexArray(u8* array_ptr, GLintptr buffer_offset,
     const auto& vertex_attributes = regs.pipeline.vertex_attributes;
     PAddr base_address = vertex_attributes.GetPhysicalBaseAddress();
 
-    state.draw.vertex_array = hw_vao.handle;
-    state.draw.vertex_buffer = vertex_buffer.GetHandle();
-    state.Apply();
-
-    std::array<bool, 16> enable_attributes{};
+    struct Attribute {
+        u32 type;
+        u8 size; // Zero when the shader input is not read from memory
+        u8 binding;
+        u16 offset;
+    };
+    struct Layout {
+        std::array<Attribute, 16> attributes;
+        std::array<u32, 12> strides;
+    };
+    static_assert(std::has_unique_object_representations_v<Layout>);
+    Layout layout{};
+    std::array<GLintptr, 12> offsets{};
+    u32 binding_count = 0;
 
     for (const auto& loader : vertex_attributes.attribute_loaders) {
         if (loader.component_count == 0 || loader.byte_count == 0) {
@@ -383,19 +388,19 @@ void RasterizerOpenGL::SetupVertexArray(u8* array_ptr, GLintptr buffer_offset,
 
         u32 offset = 0;
         for (u32 comp = 0; comp < loader.component_count && comp < 12; ++comp) {
-            u32 attribute_index = loader.GetComponent(comp);
+            const u32 attribute_index = loader.GetComponent(comp);
             if (attribute_index < 12) {
                 if (vertex_attributes.GetNumElements(attribute_index) != 0) {
                     offset = Common::AlignUp(
                         offset, vertex_attributes.GetElementSizeInBytes(attribute_index));
 
-                    u32 input_reg = regs.vs.GetRegisterForAttribute(attribute_index);
-                    GLint size = vertex_attributes.GetNumElements(attribute_index);
-                    GLenum type = MakeAttributeType(vertex_attributes.GetFormat(attribute_index));
-                    GLsizei stride = loader.byte_count;
-                    glVertexAttribPointer(input_reg, size, type, GL_FALSE, stride,
-                                          reinterpret_cast<GLvoid*>(buffer_offset + offset));
-                    enable_attributes[input_reg] = true;
+                    const u32 input_reg = regs.vs.GetRegisterForAttribute(attribute_index);
+                    layout.attributes[input_reg] = {
+                        .type = MakeAttributeType(vertex_attributes.GetFormat(attribute_index)),
+                        .size = static_cast<u8>(vertex_attributes.GetNumElements(attribute_index)),
+                        .binding = static_cast<u8>(binding_count),
+                        .offset = static_cast<u16>(offset),
+                    };
 
                     offset += vertex_attributes.GetStride(attribute_index);
                 }
@@ -416,23 +421,44 @@ void RasterizerOpenGL::SetupVertexArray(u8* array_ptr, GLintptr buffer_offset,
         res_cache.FlushRegion(data_addr, data_size);
         std::memcpy(array_ptr, memory.GetPhysicalPointer(data_addr), data_size);
 
+        layout.strides[binding_count] = loader.byte_count;
+        offsets[binding_count] = buffer_offset;
+        ++binding_count;
+
         array_ptr += data_size;
         buffer_offset += data_size;
     }
 
-    for (std::size_t i = 0; i < enable_attributes.size(); ++i) {
-        if (enable_attributes[i] != hw_vao_enabled_attributes[i]) {
-            if (enable_attributes[i]) {
-                glEnableVertexAttribArray(static_cast<GLuint>(i));
-            } else {
-                glDisableVertexAttribArray(static_cast<GLuint>(i));
-            }
-            hw_vao_enabled_attributes[i] = enable_attributes[i];
-        }
+    OGLVertexArray& vao = hw_vaos[Common::ComputeStructHash64(layout)];
+    const bool is_new = vao.handle == 0;
+    if (is_new) {
+        vao.Create();
+    }
+    state.draw.vertex_array = vao.handle;
+    state.draw.vertex_buffer = vertex_buffer.GetHandle();
+    state.Apply();
 
+    if (is_new) {
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, index_buffer.GetHandle());
+        for (u32 reg = 0; reg < layout.attributes.size(); ++reg) {
+            const Attribute& attribute = layout.attributes[reg];
+            if (attribute.size == 0) {
+                continue;
+            }
+            glVertexAttribFormat(reg, attribute.size, attribute.type, GL_FALSE, attribute.offset);
+            glVertexAttribBinding(reg, attribute.binding);
+            glEnableVertexAttribArray(reg);
+        }
+    }
+    for (u32 binding = 0; binding < binding_count; ++binding) {
+        glBindVertexBuffer(binding, vertex_buffer.GetHandle(), offsets[binding],
+                           static_cast<GLsizei>(layout.strides[binding]));
+    }
+
+    for (std::size_t i = 0; i < layout.attributes.size(); ++i) {
         if (vertex_attributes.IsDefaultAttribute(i)) {
             const u32 reg = regs.vs.GetRegisterForAttribute(i);
-            if (!enable_attributes[reg]) {
+            if (layout.attributes[reg].size == 0) {
                 const auto& attr = pica.input_default_attributes[i];
                 glVertexAttrib4f(reg, attr.x.ToFloat32(), attr.y.ToFloat32(), attr.z.ToFloat32(),
                                  attr.w.ToFloat32());

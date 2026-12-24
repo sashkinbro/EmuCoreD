@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <unordered_map>
 #include "video_core/rasterizer_accelerated.h"
 #include "video_core/rasterizer_interface.h"
 #include "video_core/renderer_opengl/gl_shader_manager.h"
@@ -112,8 +113,9 @@ private:
     RasterizerCache res_cache;
 
     OGLVertexArray sw_vao; // VAO for software shader draw
-    OGLVertexArray hw_vao; // VAO for hardware shader / accelerate draw
-    std::array<bool, 16> hw_vao_enabled_attributes{};
+    /// VAOs for hardware shader / accelerate draw, one for each vertex layout. Changing the layout
+    /// of a single VAO between draws makes Adreno fetch vertices with the wrong one.
+    std::unordered_map<u64, OGLVertexArray> hw_vaos;
 
     OGLStreamBuffer vertex_buffer;
     OGLStreamBuffer uniform_buffer;

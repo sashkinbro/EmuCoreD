@@ -473,8 +473,10 @@ bool Instance::CreateDevice() {
         is_nvidia && nvidia_version < (580 << 16 | 119 << 8 | 2);
     const bool has_vertex_input_dynamic_state =
         add_extension(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME,
-                      is_intel_windows || is_nvidia_before_580_119_02,
-                      "it is broken on Intel Windows and Nvidia drivers older than 580.119.02");
+                      is_qualcomm || is_intel_windows || is_nvidia_before_580_119_02,
+                      // Adreno fetches some vertices of a draw with the layout of another draw:
+                      // skinned models get impossible bone numbers and explode.
+                      "it is broken on Qualcomm, Intel Windows and Nvidia older than 580.119.02");
     const bool has_custom_border_color =
         add_extension(VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME, is_qualcomm,
                       "it is broken on most Qualcomm driver versions");
