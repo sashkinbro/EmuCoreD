@@ -348,7 +348,7 @@
     <string name="cia_install_success">Pacote instalado. O jogo está pronto para jogar.</string>
     <string name="cia_install_cancelled">A instalação foi cancelada.</string>
     <string name="cia_install_error_invalid">O pacote não é um título 3DS válido.</string>
-    <string name="cia_install_error_encrypted">O pacote está encriptado. São necessárias imagens desencriptadas ou chaves de sistema.</string>
+    <string name="cia_install_error_encrypted">O pacote é criptografado e faltam as chaves dele. Adicione o arquivo de chaves do seu próprio console ou use uma cópia descriptografada.</string>
     <string name="cia_install_error_not_found">Não foi possível abrir o pacote. O ficheiro pode ter sido movido ou já não está acessível.</string>
     <string name="cia_install_error_generic">Não foi possível instalar o pacote.</string>
     <string name="home_game_menu_continue">Continuar jogo</string>
@@ -2909,7 +2909,6 @@
     <string name="wiiu_keys_desc">Imagens WUD e WUX só abrem com a chave do respectivo disco. Escolha um keys.txt com as chaves dos seus próprios discos. O aplicativo não contém chaves.</string>
     <string name="wiiu_keys_count">Chaves adicionadas: %1$d</string>
     <string name="wiiu_keys_none">Não adicionadas</string>
-    <string name="wiiu_keys_invalid">Este arquivo não contém chaves de disco</string>
     <string name="wiiu_packs_title">Pacotes gráficos</string>
     <string name="wiiu_packs_desc">Os pacotes da comunidade mudam a resolução e corrigem a imagem em jogos específicos. Baixe-os uma vez ou escolha um arquivo ZIP.</string>
     <string name="wiiu_packs_count">Pacotes: %1$d</string>
@@ -2923,12 +2922,10 @@
     <string name="wiiu_error_stopped">O núcleo do Wii U parou. Inicie o jogo novamente. Se acontecer no mesmo ponto, diminua a resolução ou restaure as configurações padrão.</string>
     <string name="wiiu_files_title">Chaves do Wii U</string>
     <string name="wiiu_keys_add">Adicionar chaves</string>
-    <string name="wiiu_keys_card">Só para imagens de disco WUD e WUX: escolha um keys.txt com as chaves dos seus discos. Você também pode fazer isso depois nas configurações do Wii U.</string>
     <string name="wiiu_optional">Opcional</string>
     <string name="wiiu_otp_title">Arquivo do console otp.bin</string>
     <string name="wiiu_otp_desc">Contém a chave comum do seu próprio console. Imagens de disco e jogos em formato de instalação (title.tmd) precisam dela, a menos que o seu keys.txt já a contenha. Arquivos WUA funcionam sem ela.</string>
     <string name="wiiu_otp_added">Adicionado</string>
-    <string name="wiiu_otp_invalid">Isto não é um otp.bin de Wii U: o arquivo precisa ter exatamente 1024 bytes e conter a chave comum</string>
     <string name="wiiu_files_remove">Remover chaves e otp.bin</string>
     <string name="wiiu_driver_fallback">O driver de GPU escolhido não carregou; o jogo usa o do sistema</string>
     <string name="wiiu_common_key_missing">Chaves adicionadas: %1$d. Falta a chave comum do console</string>
@@ -2939,4 +2936,16 @@
     <string name="wii_tilt">Inclinação</string>
     <string name="core_option_wiiu_other_controllers">Controles dos outros jogadores</string>
     <string name="core_option_help_wiiu_other_controllers">O que os jogadores 2 a 4 seguram; cada um entra com o primeiro toque no seu controle. O Pro Controller serve para a maioria dos jogos. Alguns jogos de festa só aceitam um Wii Remote: o analógico direito aponta, o esquerdo o inclina ou é o do Nunchuk, e ZR o sacode.</string>
+    <string name="console_keys_section">Chaves dos jogos</string>
+    <string name="console_keys_title">Arquivo de chaves</string>
+    <string name="console_keys_partial">Adicionado, mas faltam algumas chaves</string>
+    <string name="console_keys_remove">Remover chaves</string>
+    <string name="console_keys_invalid">Este arquivo não contém chaves adequadas</string>
+    <string name="console_keys_card">Para jogos criptografados de 3DS, Wii e Wii U: escolha o arquivo de chaves do seu próprio console. O aplicativo não contém chaves. Você também pode fazer isso depois nas configurações.</string>
+    <string name="console_keys_added_for">Adicionado: %1$s</string>
+    <string name="n3ds_keys_desc">Jogos criptografados de 3DS só abrem com as chaves do seu próprio console. Escolha o keys.txt, aes_keys.txt ou boot9.bin dele. Alguns jogos digitais também precisam do seeddb.bin, que é adicionado aqui mesmo. Jogos descriptografados funcionam sem chaves. O aplicativo não contém chaves.</string>
+    <string name="wii_keys_desc">Imagens de disco do Wii (ISO, WBFS, GCZ, CISO) e pacotes WAD só abrem com a chave do seu próprio console. Escolha o keys.bin, otp.bin dele ou um arquivo de texto com a chave. Imagens RVZ funcionam sem ela. O aplicativo não contém chaves.</string>
+    <string name="n3ds_error_keys">Este jogo é criptografado e faltam as chaves dele. Adicione o keys.txt, aes_keys.txt ou boot9.bin do seu próprio console; alguns jogos digitais também precisam do seeddb.bin. Uma cópia descriptografada funciona sem chaves.</string>
+    <string name="wii_error_keys">Este jogo de Wii é criptografado e falta a chave dele. Adicione o keys.bin ou otp.bin do seu próprio console, ou um arquivo de texto com a chave. Uma imagem RVZ funciona sem ela.</string>
+    <string name="formats_wii_body">Imagens RVZ abrem diretamente. Imagens ISO, WBFS, GCZ e CISO e pacotes WAD de jogos de Wii são criptografados e precisam da chave do seu próprio console, adicionada nas configurações do Wii.</string>
 </resources>

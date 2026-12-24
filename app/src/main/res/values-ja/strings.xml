@@ -495,7 +495,7 @@
     <string name="cia_install_success">パッケージをインストールしました。ゲームで遊べる状態です。</string>
     <string name="cia_install_cancelled">インストールはキャンセルされました。</string>
     <string name="cia_install_error_invalid">このパッケージは有効な3DSタイトルではありません。</string>
-    <string name="cia_install_error_encrypted">パッケージは暗号化されています。復号済みのイメージまたはシステムキーが必要です。</string>
+    <string name="cia_install_error_encrypted">パッケージは暗号化されていますが、キーがありません。ご自身の本体のキーファイルを追加するか、復号済みのコピーを使用してください。</string>
     <string name="cia_install_error_not_found">パッケージを開けませんでした。ファイルが移動されたか、アクセスできなくなった可能性があります。</string>
     <string name="cia_install_error_generic">パッケージをインストールできませんでした。</string>
     <string name="home_game_menu_continue">ゲームを再開</string>
@@ -2906,7 +2906,6 @@
     <string name="wiiu_keys_desc">WUD・WUXイメージを開くには、そのディスクのキーが必要です。ご自身のディスクのキーが入ったkeys.txtを選択してください。アプリにキーは含まれていません。</string>
     <string name="wiiu_keys_count">追加済みのキー：%1$d</string>
     <string name="wiiu_keys_none">未追加</string>
-    <string name="wiiu_keys_invalid">このファイルにはディスクキーが含まれていません</string>
     <string name="wiiu_packs_title">グラフィックパック</string>
     <string name="wiiu_packs_desc">コミュニティのパックを使うと、ゲームごとに解像度を変更したり、映像の問題を修正したりできます。一度ダウンロードするか、ZIPファイルを選択してください。</string>
     <string name="wiiu_packs_count">パック：%1$d</string>
@@ -2920,12 +2919,10 @@
     <string name="wiiu_error_stopped">Wii Uコアが停止しました。ゲームをもう一度起動してください。同じ場所で繰り返し起こる場合は、解像度を下げるか、設定をデフォルトに戻してください。</string>
     <string name="wiiu_files_title">Wii Uのキー</string>
     <string name="wiiu_keys_add">キーを追加</string>
-    <string name="wiiu_keys_card">WUDとWUXのディスクイメージ専用です。お持ちのディスクのキーが入ったkeys.txtを選んでください。後からWii Uの設定でも追加できます。</string>
     <string name="wiiu_optional">任意</string>
     <string name="wiiu_otp_title">本体ファイル otp.bin</string>
     <string name="wiiu_otp_desc">ご自身の本体の共通キーが入っています。ディスクイメージとインストール形式(title.tmd)のゲームには、keys.txtにこのキーがまだない場合に必要です。WUAファイルには不要です。</string>
     <string name="wiiu_otp_added">追加済み</string>
-    <string name="wiiu_otp_invalid">Wii Uのotp.binではありません。ファイルは正確に1024バイトで、共通キーを含んでいる必要があります</string>
     <string name="wiiu_files_remove">キーとotp.binを削除</string>
     <string name="wiiu_driver_fallback">選択したGPUドライバーを読み込めなかったため、システムのドライバーを使用します</string>
     <string name="wiiu_common_key_missing">追加済みのキー：%1$d。本体の共通キーがありません</string>
@@ -2936,4 +2933,16 @@
     <string name="wii_tilt">傾ける</string>
     <string name="core_option_wiiu_other_controllers">他のプレイヤーのコントローラー</string>
     <string name="core_option_help_wiiu_other_controllers">プレイヤー2～4が使うコントローラーです。各自のゲームパッドで最初にボタンを押すと参加します。ほとんどのゲームには Pro Controller が向いています。一部のパーティーゲームは Wiiリモコンしか受け付けません。その場合、右スティックでポインター、左スティックで傾きまたはヌンチャク、ZR で振る操作になります。</string>
+    <string name="console_keys_section">ゲームのキー</string>
+    <string name="console_keys_title">キーファイル</string>
+    <string name="console_keys_partial">追加済み（一部のキーが不足）</string>
+    <string name="console_keys_remove">キーを削除</string>
+    <string name="console_keys_invalid">このファイルに該当するキーはありません</string>
+    <string name="console_keys_card">暗号化された3DS、Wii、Wii Uのゲーム用です。ご自身の本体のキーファイルを選んでください。アプリにキーは含まれていません。後から設定で追加することもできます。</string>
+    <string name="console_keys_added_for">追加済み: %1$s</string>
+    <string name="n3ds_keys_desc">暗号化された3DSゲームは、ご自身の本体のキーがないと開けません。本体のkeys.txt、aes_keys.txt、またはboot9.binを選んでください。一部のダウンロード版ゲームにはseeddb.binも必要で、同じくここから追加します。復号済みのゲームはキーなしで動作します。アプリにキーは含まれていません。</string>
+    <string name="wii_keys_desc">Wiiのディスクイメージ（ISO、WBFS、GCZ、CISO）とWADパッケージは、ご自身の本体のキーがないと開けません。本体のkeys.bin、otp.bin、またはキーを含むテキストファイルを選んでください。RVZイメージはキーなしで動作します。アプリにキーは含まれていません。</string>
+    <string name="n3ds_error_keys">このゲームは暗号化されていますが、キーがありません。ご自身の本体のkeys.txt、aes_keys.txt、またはboot9.binを追加してください。一部のダウンロード版ゲームにはseeddb.binも必要です。復号済みのコピーはキーなしで動作します。</string>
+    <string name="wii_error_keys">このWiiゲームは暗号化されていますが、キーがありません。ご自身の本体のkeys.binかotp.bin、またはキーを含むテキストファイルを追加してください。RVZイメージはキーなしで動作します。</string>
+    <string name="formats_wii_body">RVZイメージはそのまま開けます。WiiゲームのISO、WBFS、GCZ、CISOイメージとWADパッケージは暗号化されているため、ご自身の本体のキーが必要です。キーはWiiの設定で追加します。</string>
 </resources>

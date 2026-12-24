@@ -4,10 +4,19 @@ package com.sbro.emucored.core.gcwii
 import android.view.Surface
 import androidx.annotation.Keep
 
+/** Where the user's Wii keys are; set at the start of the app, before the core is first asked about a disc. */
+internal object GcWiiKeyFolder { @Volatile var path: String? = null }
+
 /** Own JNI ABI; classes of another Android front end are never loaded. */
 @Keep
 internal object EcdGcWiiNative {
-    val available: Boolean = runCatching { System.loadLibrary("emucored_gcwii") }.isSuccess
+    val available: Boolean = runCatching {
+        System.loadLibrary("emucored_gcwii")
+        GcWiiKeyFolder.path?.let(::keyDirectory)
+    }.isSuccess
+    external fun keyDirectory(path: String)
+    /** The game opens only with a console key that is not there. RVZ images do without it. */
+    external fun needsKey(path: String): Boolean
     external fun configureGpuDriver(root: String, hook: String, name: String): Boolean
     external fun activeGpuDriverId(): Int
     external fun start(path: String, user: String, sys: String, wii: Boolean, paused: Boolean,

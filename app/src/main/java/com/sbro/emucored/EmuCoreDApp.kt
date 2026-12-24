@@ -40,6 +40,7 @@ class EmuCoreDApp : Application() {
         if (getProcessName().endsWith(":discord") || getProcessName().endsWith(":wiiu")) return
         // CrashLogger must be the very first thing — it catches crashes in all subsequent init steps
         CrashLogger.init(this)
+        com.sbro.emucored.core.gcwii.GcWiiKeyFolder.path = com.sbro.emucored.core.keys.ConsoleKeyFiles.wiiFolder(this).absolutePath
         // Close play sessions a killed process left open, at their last heartbeat. Queued on the
         // play-time writer ahead of any new session; sessions of this process are never touched.
         val processStartedAtMs = System.currentTimeMillis()

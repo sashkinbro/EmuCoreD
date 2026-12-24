@@ -620,7 +620,7 @@
     <string name="cia_install_success">Pakiet zainstalowany. Gra jest gotowa do uruchomienia.</string>
     <string name="cia_install_cancelled">Instalacja została anulowana.</string>
     <string name="cia_install_error_invalid">Pakiet nie jest prawidłowym tytułem 3DS.</string>
-    <string name="cia_install_error_encrypted">Pakiet jest zaszyfrowany. Wymagane są odszyfrowane obrazy lub klucze systemowe.</string>
+    <string name="cia_install_error_encrypted">Pakiet jest zaszyfrowany, a kluczy do niego brakuje. Dodaj plik kluczy własnej konsoli lub użyj odszyfrowanej kopii.</string>
     <string name="cia_install_error_not_found">Nie udało się otworzyć pakietu. Plik mógł zostać przeniesiony lub jest niedostępny.</string>
     <string name="cia_install_error_generic">Nie można zainstalować pakietu.</string>
     <string name="home_game_menu_continue">Kontynuuj grę</string>
@@ -2928,7 +2928,6 @@
     <string name="wiiu_keys_desc">Obrazy WUD i WUX otwierają się tylko z kluczem swojej płyty. Wybierz plik keys.txt z kluczami własnych płyt. Aplikacja nie zawiera żadnych kluczy.</string>
     <string name="wiiu_keys_count">Dodane klucze: %1$d</string>
     <string name="wiiu_keys_none">Nie dodano</string>
-    <string name="wiiu_keys_invalid">Ten plik nie zawiera kluczy płyt</string>
     <string name="wiiu_packs_title">Pakiety graficzne</string>
     <string name="wiiu_packs_desc">Pakiety społeczności zmieniają rozdzielczość i poprawiają obraz w poszczególnych grach. Pobierz je raz lub wybierz plik ZIP.</string>
     <string name="wiiu_packs_count">Pakiety: %1$d</string>
@@ -2942,12 +2941,10 @@
     <string name="wiiu_error_stopped">Rdzeń Wii U przestał działać. Uruchom grę ponownie. Jeśli dzieje się to w tym samym miejscu, zmniejsz rozdzielczość lub przywróć ustawienia domyślne.</string>
     <string name="wiiu_files_title">Klucze Wii U</string>
     <string name="wiiu_keys_add">Dodaj klucze</string>
-    <string name="wiiu_keys_card">Tylko dla obrazów płyt WUD i WUX: wybierz plik keys.txt z kluczami swoich płyt. Możesz to zrobić także później w ustawieniach Wii U.</string>
     <string name="wiiu_optional">Opcjonalnie</string>
     <string name="wiiu_otp_title">Plik konsoli otp.bin</string>
     <string name="wiiu_otp_desc">Zawiera wspólny klucz twojej konsoli. Potrzebują go obrazy płyt i gry w formacie instalacyjnym (title.tmd), chyba że twój plik keys.txt już go zawiera. Pliki WUA działają bez niego.</string>
     <string name="wiiu_otp_added">Dodano</string>
-    <string name="wiiu_otp_invalid">To nie jest otp.bin z Wii U: plik musi mieć dokładnie 1024 bajty i zawierać wspólny klucz</string>
     <string name="wiiu_files_remove">Usuń klucze i otp.bin</string>
     <string name="wiiu_driver_fallback">Wybrany sterownik GPU nie wczytał się, gra korzysta z systemowego</string>
     <string name="wiiu_common_key_missing">Dodane klucze: %1$d. Brakuje wspólnego klucza konsoli</string>
@@ -2958,4 +2955,16 @@
     <string name="wii_tilt">Przechylenie</string>
     <string name="core_option_wiiu_other_controllers">Kontrolery pozostałych graczy</string>
     <string name="core_option_help_wiiu_other_controllers">Co trzymają gracze 2–4; każdy dołącza pierwszym naciśnięciem na swoim padzie. Do większości gier pasuje Pro Controller. Niektóre gry imprezowe przyjmują tylko Wii Remote: wtedy prawa gałka nim celuje, lewa go przechyla albo jest gałką Nunchuka, a ZR nim potrząsa.</string>
+    <string name="console_keys_section">Klucze do gier</string>
+    <string name="console_keys_title">Plik kluczy</string>
+    <string name="console_keys_partial">Dodano, ale części kluczy brakuje</string>
+    <string name="console_keys_remove">Usuń klucze</string>
+    <string name="console_keys_invalid">Ten plik nie zawiera pasujących kluczy</string>
+    <string name="console_keys_card">Dla zaszyfrowanych gier 3DS, Wii i Wii U: wybierz plik kluczy z własnej konsoli. Aplikacja nie zawiera kluczy. Można to zrobić także później w ustawieniach.</string>
+    <string name="console_keys_added_for">Dodano: %1$s</string>
+    <string name="n3ds_keys_desc">Zaszyfrowane gry 3DS otwierają się tylko z kluczami twojej konsoli. Wybierz jej keys.txt, aes_keys.txt lub boot9.bin. Niektóre gry cyfrowe potrzebują też seeddb.bin, który dodaje się w tym samym miejscu. Odszyfrowane gry działają bez kluczy. Aplikacja nie zawiera kluczy.</string>
+    <string name="wii_keys_desc">Obrazy płyt Wii (ISO, WBFS, GCZ, CISO) i pakiety WAD otwierają się tylko z kluczem twojej konsoli. Wybierz jej keys.bin, otp.bin lub plik tekstowy z kluczem. Obrazy RVZ działają bez niego. Aplikacja nie zawiera kluczy.</string>
+    <string name="n3ds_error_keys">Ta gra jest zaszyfrowana, a kluczy do niej brakuje. Dodaj keys.txt, aes_keys.txt lub boot9.bin z własnej konsoli; niektóre gry cyfrowe potrzebują też seeddb.bin. Odszyfrowana kopia działa bez kluczy.</string>
+    <string name="wii_error_keys">Ta gra Wii jest zaszyfrowana, a klucza do niej brakuje. Dodaj keys.bin lub otp.bin z własnej konsoli albo plik tekstowy z kluczem. Obraz RVZ działa bez niego.</string>
+    <string name="formats_wii_body">Obrazy RVZ otwierają się od razu. Obrazy ISO, WBFS, GCZ i CISO oraz pakiety WAD gier Wii są zaszyfrowane i wymagają klucza twojej konsoli, który dodaje się w ustawieniach Wii.</string>
 </resources>

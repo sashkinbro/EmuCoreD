@@ -2389,6 +2389,8 @@ private fun SettingsContent(
                 SettingsTab.Emulation -> {
                     if (platform == ConsolePlatform.WIIU) {
                         SettingsSection(title = stringResource(R.string.wiiu_files_title)) { WiiUKeysSettingsItems() }
+                    } else if (platform in keyConsoles) {
+                        SettingsSection(title = stringResource(R.string.console_keys_section)) { ConsoleKeysSettingsItems(platform) }
                     }
                     ConsoleCoreOptionsPanel(platform, SettingsCategory.Emulation, consoleCoreOptions,
                         onChange = { key, value -> viewModel.setConsoleCoreOption(platform, key, value) })
@@ -4532,7 +4534,9 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.DualScreen, R.string.settings_companion_display_mode),
         entry(SettingsTab.DualScreen, R.string.settings_companion_show_performance)
     )
-    return legacy + CoreOptionSchema.options(platform).map { option ->
+    val keys = if (platform in keyConsoles) listOf(SettingsSearchEntry(SettingsTab.Emulation, stringResource(
+        if (platform == ConsolePlatform.WIIU) R.string.wiiu_files_title else R.string.console_keys_section), SettingsTab.Emulation.label())) else emptyList()
+    return legacy + keys + CoreOptionSchema.options(platform).map { option ->
         SettingsSearchEntry(option.category, coreOptionTitle(option), option.category.label())
     }
 

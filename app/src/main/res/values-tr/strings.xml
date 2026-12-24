@@ -495,7 +495,7 @@
     <string name="cia_install_success">Paket yüklendi. Oyun oynamaya hazır.</string>
     <string name="cia_install_cancelled">Yükleme iptal edildi.</string>
     <string name="cia_install_error_invalid">Paket geçerli bir 3DS başlığı değil.</string>
-    <string name="cia_install_error_encrypted">Paket şifreli. Şifresi çözülmüş imajlar veya sistem anahtarları gerekli.</string>
+    <string name="cia_install_error_encrypted">Paket şifreli ve anahtarları eksik. Kendi konsolunuzun anahtar dosyasını ekleyin veya şifresi çözülmüş bir kopya kullanın.</string>
     <string name="cia_install_error_not_found">Paket açılamadı. Dosya taşınmış veya artık erişilebilir olmayabilir.</string>
     <string name="cia_install_error_generic">Paket yüklenemedi.</string>
     <string name="home_game_menu_continue">Oyuna devam et</string>
@@ -2907,7 +2907,6 @@
     <string name="wiiu_keys_desc">WUD ve WUX görüntüleri yalnızca kendi diskinin anahtarıyla açılır. Kendi disklerinizin anahtarlarını içeren bir keys.txt seçin. Uygulamada anahtar bulunmaz.</string>
     <string name="wiiu_keys_count">Eklenen anahtar: %1$d</string>
     <string name="wiiu_keys_none">Eklenmedi</string>
-    <string name="wiiu_keys_invalid">Bu dosyada disk anahtarı yok</string>
     <string name="wiiu_packs_title">Grafik paketleri</string>
     <string name="wiiu_packs_desc">Topluluk paketleri çözünürlüğü değiştirir ve belirli oyunlarda görüntüyü düzeltir. Bir kez indirin veya bir ZIP dosyası seçin.</string>
     <string name="wiiu_packs_count">Paket: %1$d</string>
@@ -2921,12 +2920,10 @@
     <string name="wiiu_error_stopped">Wii U çekirdeği durdu. Oyunu yeniden başlatın. Aynı yerde tekrar olursa çözünürlüğü düşürün veya varsayılan ayarları geri yükleyin.</string>
     <string name="wiiu_files_title">Wii U anahtarları</string>
     <string name="wiiu_keys_add">Anahtar ekle</string>
-    <string name="wiiu_keys_card">Yalnızca WUD ve WUX disk kalıpları için: disklerinizin anahtarlarını içeren bir keys.txt seçin. Bunu daha sonra Wii U ayarlarında da yapabilirsiniz.</string>
     <string name="wiiu_optional">İsteğe bağlı</string>
     <string name="wiiu_otp_title">Konsol dosyası otp.bin</string>
     <string name="wiiu_otp_desc">Kendi konsolunuzun ortak anahtarını içerir. Disk kalıpları ve kurulum biçimindeki oyunlar (title.tmd), keys.txt dosyanızda bu anahtar yoksa buna ihtiyaç duyar. WUA dosyaları onsuz çalışır.</string>
     <string name="wiiu_otp_added">Eklendi</string>
-    <string name="wiiu_otp_invalid">Bu bir Wii U otp.bin dosyası değil: dosya tam olarak 1024 bayt olmalı ve ortak anahtarı içermeli</string>
     <string name="wiiu_files_remove">Anahtarları ve otp.bin dosyasını kaldır</string>
     <string name="wiiu_driver_fallback">Seçilen GPU sürücüsü yüklenmedi, oyun sistem sürücüsünü kullanıyor</string>
     <string name="wiiu_common_key_missing">Eklenen anahtar: %1$d. Konsolun ortak anahtarı eksik</string>
@@ -2937,4 +2934,16 @@
     <string name="wii_tilt">Eğme</string>
     <string name="core_option_wiiu_other_controllers">Diğer oyuncuların kolları</string>
     <string name="core_option_help_wiiu_other_controllers">2–4. oyuncuların tuttuğu kol; her biri kendi oyun kolunda ilk tuşa basınca katılır. Çoğu oyuna Pro Controller uygundur. Bazı parti oyunları yalnızca Wii Remote kabul eder: o zaman sağ çubuk işaret eder, sol çubuk kumandayı eğer ya da Nunchuk çubuğu olur, ZR ise sallar.</string>
+    <string name="console_keys_section">Oyun anahtarları</string>
+    <string name="console_keys_title">Anahtar dosyası</string>
+    <string name="console_keys_partial">Eklendi, ancak bazı anahtarlar eksik</string>
+    <string name="console_keys_remove">Anahtarları kaldır</string>
+    <string name="console_keys_invalid">Bu dosyada uygun anahtar yok</string>
+    <string name="console_keys_card">Şifreli 3DS, Wii ve Wii U oyunları için: kendi konsolunuzun anahtar dosyasını seçin. Uygulamada anahtar bulunmaz. Bunu daha sonra ayarlardan da yapabilirsiniz.</string>
+    <string name="console_keys_added_for">Eklendi: %1$s</string>
+    <string name="n3ds_keys_desc">Şifreli 3DS oyunları yalnızca kendi konsolunuzun anahtarlarıyla açılır. Konsolun keys.txt, aes_keys.txt veya boot9.bin dosyasını seçin. Bazı dijital oyunlar seeddb.bin dosyasına da ihtiyaç duyar; o da buradan eklenir. Şifresi çözülmüş oyunlar anahtarsız çalışır. Uygulamada anahtar bulunmaz.</string>
+    <string name="wii_keys_desc">Wii disk kalıpları (ISO, WBFS, GCZ, CISO) ve WAD paketleri yalnızca kendi konsolunuzun anahtarıyla açılır. Konsolun keys.bin veya otp.bin dosyasını ya da anahtarı içeren bir metin dosyası seçin. RVZ kalıpları anahtarsız çalışır. Uygulamada anahtar bulunmaz.</string>
+    <string name="n3ds_error_keys">Bu oyun şifreli ve anahtarları eksik. Kendi konsolunuzun keys.txt, aes_keys.txt veya boot9.bin dosyasını ekleyin; bazı dijital oyunlar seeddb.bin dosyasına da ihtiyaç duyar. Şifresi çözülmüş kopya anahtarsız çalışır.</string>
+    <string name="wii_error_keys">Bu Wii oyunu şifreli ve anahtarı eksik. Kendi konsolunuzun keys.bin veya otp.bin dosyasını ya da anahtarı içeren bir metin dosyası ekleyin. RVZ kalıbı anahtarsız çalışır.</string>
+    <string name="formats_wii_body">RVZ kalıpları doğrudan açılır. Wii oyunlarının ISO, WBFS, GCZ ve CISO kalıpları ile WAD paketleri şifrelidir ve kendi konsolunuzun anahtarını gerektirir; anahtar Wii ayarlarından eklenir.</string>
 </resources>

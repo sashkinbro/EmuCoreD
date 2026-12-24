@@ -348,7 +348,7 @@
     <string name="cia_install_success">Paket installiert. Das Spiel ist spielbereit.</string>
     <string name="cia_install_cancelled">Die Installation wurde abgebrochen.</string>
     <string name="cia_install_error_invalid">Das Paket ist kein gültiger 3DS-Titel.</string>
-    <string name="cia_install_error_encrypted">Das Paket ist verschlüsselt. Entschlüsselte Abbilder oder Systemschlüssel sind erforderlich.</string>
+    <string name="cia_install_error_encrypted">Das Paket ist verschlüsselt und die Schlüssel dafür fehlen. Füge die Schlüsseldatei deiner eigenen Konsole hinzu oder verwende eine entschlüsselte Kopie.</string>
     <string name="cia_install_error_not_found">Das Paket konnte nicht geöffnet werden. Die Datei wurde möglicherweise verschoben oder ist nicht mehr zugänglich.</string>
     <string name="cia_install_error_generic">Das Paket konnte nicht installiert werden.</string>
     <string name="home_game_menu_continue">Spiel fortsetzen</string>
@@ -2909,7 +2909,6 @@
     <string name="wiiu_keys_desc">WUD- und WUX-Abbilder lassen sich nur mit dem Schlüssel ihrer Disc öffnen. Wähle eine keys.txt mit den Schlüsseln deiner eigenen Discs. Die App enthält keine Schlüssel.</string>
     <string name="wiiu_keys_count">Hinzugefügte Schlüssel: %1$d</string>
     <string name="wiiu_keys_none">Nicht hinzugefügt</string>
-    <string name="wiiu_keys_invalid">Diese Datei enthält keine Disc-Schlüssel</string>
     <string name="wiiu_packs_title">Grafikpakete</string>
     <string name="wiiu_packs_desc">Pakete der Community ändern die Auflösung und beheben Bildfehler in einzelnen Spielen. Lade sie einmal herunter oder wähle eine ZIP-Datei.</string>
     <string name="wiiu_packs_count">Pakete: %1$d</string>
@@ -2923,12 +2922,10 @@
     <string name="wiiu_error_stopped">Der Wii-U-Kern wurde beendet. Starte das Spiel erneut. Wenn es an derselben Stelle wieder passiert, verringere die Auflösung oder stelle die Standardeinstellungen wieder her.</string>
     <string name="wiiu_files_title">Wii-U-Schlüssel</string>
     <string name="wiiu_keys_add">Schlüssel hinzufügen</string>
-    <string name="wiiu_keys_card">Nur für Disc-Abbilder im Format WUD und WUX: Wähle eine keys.txt mit den Schlüsseln deiner Discs. Das geht auch später in den Wii-U-Einstellungen.</string>
     <string name="wiiu_optional">Optional</string>
     <string name="wiiu_otp_title">Konsolendatei otp.bin</string>
     <string name="wiiu_otp_desc">Enthält den gemeinsamen Schlüssel deiner eigenen Konsole. Disc-Abbilder und Spiele im Installationsformat (title.tmd) brauchen ihn, falls er nicht schon in deiner keys.txt steht. WUA-Dateien funktionieren ohne ihn.</string>
     <string name="wiiu_otp_added">Hinzugefügt</string>
-    <string name="wiiu_otp_invalid">Das ist keine otp.bin einer Wii U: Die Datei muss genau 1024 Byte groß sein und den gemeinsamen Schlüssel enthalten</string>
     <string name="wiiu_files_remove">Schlüssel und otp.bin entfernen</string>
     <string name="wiiu_driver_fallback">Der gewählte GPU-Treiber wurde nicht geladen, das Spiel nutzt den Systemtreiber</string>
     <string name="wiiu_common_key_missing">Hinzugefügte Schlüssel: %1$d. Der gemeinsame Schlüssel der Konsole fehlt</string>
@@ -2939,4 +2936,16 @@
     <string name="wii_tilt">Neigen</string>
     <string name="core_option_wiiu_other_controllers">Controller der anderen Spieler</string>
     <string name="core_option_help_wiiu_other_controllers">Was die Spieler 2 bis 4 halten; jeder steigt mit dem ersten Tastendruck auf seinem Gamepad ein. Für die meisten Spiele passt der Pro Controller. Manche Partyspiele nehmen nur eine Wii-Fernbedienung an: Dann zielt der rechte Stick, der linke neigt sie oder ist der Stick des Nunchuk, und ZR schüttelt sie.</string>
+    <string name="console_keys_section">Schlüssel für Spiele</string>
+    <string name="console_keys_title">Schlüsseldatei</string>
+    <string name="console_keys_partial">Hinzugefügt, aber einige Schlüssel fehlen</string>
+    <string name="console_keys_remove">Schlüssel entfernen</string>
+    <string name="console_keys_invalid">Diese Datei enthält keine passenden Schlüssel</string>
+    <string name="console_keys_card">Für verschlüsselte 3DS-, Wii- und Wii-U-Spiele: Wähle die Schlüsseldatei deiner eigenen Konsole. Die App enthält keine Schlüssel. Das geht auch später in den Einstellungen.</string>
+    <string name="console_keys_added_for">Hinzugefügt: %1$s</string>
+    <string name="n3ds_keys_desc">Verschlüsselte 3DS-Spiele lassen sich nur mit den Schlüsseln deiner eigenen Konsole öffnen. Wähle ihre keys.txt, aes_keys.txt oder boot9.bin. Manche digitalen Spiele brauchen auch die seeddb.bin, die du ebenfalls hier hinzufügst. Entschlüsselte Spiele funktionieren ohne Schlüssel. Die App enthält keine Schlüssel.</string>
+    <string name="wii_keys_desc">Wii-Disc-Abbilder (ISO, WBFS, GCZ, CISO) und WAD-Pakete lassen sich nur mit dem Schlüssel deiner eigenen Konsole öffnen. Wähle ihre keys.bin, otp.bin oder eine Textdatei mit dem Schlüssel. RVZ-Abbilder funktionieren ohne ihn. Die App enthält keine Schlüssel.</string>
+    <string name="n3ds_error_keys">Dieses Spiel ist verschlüsselt und die Schlüssel dafür fehlen. Füge die keys.txt, aes_keys.txt oder boot9.bin deiner eigenen Konsole hinzu; manche digitalen Spiele brauchen auch die seeddb.bin. Eine entschlüsselte Kopie funktioniert ohne Schlüssel.</string>
+    <string name="wii_error_keys">Dieses Wii-Spiel ist verschlüsselt und der Schlüssel dafür fehlt. Füge die keys.bin oder otp.bin deiner eigenen Konsole oder eine Textdatei mit dem Schlüssel hinzu. Ein RVZ-Abbild funktioniert ohne ihn.</string>
+    <string name="formats_wii_body">RVZ-Abbilder lassen sich direkt öffnen. ISO-, WBFS-, GCZ- und CISO-Abbilder sowie WAD-Pakete von Wii-Spielen sind verschlüsselt und brauchen den Schlüssel deiner eigenen Konsole, den du in den Wii-Einstellungen hinzufügst.</string>
 </resources>

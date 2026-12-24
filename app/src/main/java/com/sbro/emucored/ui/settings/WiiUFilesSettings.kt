@@ -5,12 +5,10 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -19,34 +17,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.sbro.emucored.R
+import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.wiiu.WiiUUserFiles
-import com.sbro.emucored.ui.common.AppAlertDialog
-import com.sbro.emucored.ui.theme.style.TextButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** Lets the user choose a keys.txt; [onAdded] runs once its keys are there. Returns what opens the chooser. */
-@Composable
-internal fun rememberWiiUKeysPicker(onAdded: () -> Unit): () -> Unit {
-    val context = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
-    val added by rememberUpdatedState(onAdded)
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) scope.launch {
-            val count = withContext(Dispatchers.IO) { runCatching { WiiUUserFiles(context).importKeys(uri) }.getOrNull() }
-            if (count == null) Toast.makeText(context, R.string.wiiu_keys_invalid, Toast.LENGTH_LONG).show() else added()
-        }
-    }
-    // Some file managers call a .txt something else, so every file can be chosen; its content decides.
-    return { picker.launch(arrayOf("*/*")) }
-}
 
 @Composable
 internal fun rememberWiiUKeyStatus(): WiiUKeyStatusState {
@@ -73,51 +53,25 @@ internal fun wiiUKeysText(status: WiiUUserFiles.KeyStatus, none: String): String
 internal fun WiiUKeysSettingsItems() {
     val context = LocalContext.current.applicationContext
     val files = remember(context) { WiiUUserFiles(context) }
-    val scope = rememberCoroutineScope()
     val keys = rememberWiiUKeyStatus()
-    val chooseKeys = rememberWiiUKeysPicker(keys.refresh)
-    val otpPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) scope.launch {
-            val added = withContext(Dispatchers.IO) { runCatching { files.importOtp(uri) }.getOrDefault(false) }
-            if (added) keys.refresh() else Toast.makeText(context, R.string.wiiu_otp_invalid, Toast.LENGTH_LONG).show()
-        }
-    }
+    val choose = rememberConsoleKeysPicker(ConsolePlatform.WIIU, keys.refresh)
     SettingsItem(
         icon = Icons.Rounded.Key,
         label = stringResource(R.string.wiiu_keys_title),
         value = wiiUKeysText(keys.value, stringResource(R.string.wiiu_keys_none)),
-        onClick = chooseKeys,
+        onClick = choose,
         helpText = stringResource(R.string.wiiu_keys_desc)
     )
     SettingsItem(
         icon = Icons.Rounded.Memory,
         label = stringResource(R.string.wiiu_otp_title),
         value = stringResource(if (keys.value.hasOtp) R.string.wiiu_otp_added else R.string.wiiu_keys_none),
-        onClick = { otpPicker.launch(arrayOf("*/*")) },
+        onClick = choose,
         helpText = stringResource(R.string.wiiu_otp_desc)
     )
-    if (keys.value.count > 0 || keys.value.hasOtp) {
-        var confirm by remember { mutableStateOf(false) }
-        SettingsItem(
-            icon = Icons.Rounded.DeleteOutline,
-            label = stringResource(R.string.wiiu_files_remove),
-            value = "",
-            onClick = { confirm = true }
-        )
-        if (confirm) AppAlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text(stringResource(R.string.wiiu_files_remove)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirm = false
-                    scope.launch {
-                        withContext(Dispatchers.IO) { files.removeKeys() }
-                        keys.refresh()
-                    }
-                }) { Text(stringResource(R.string.delete)) }
-            },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } }
-        )
+    if (keys.value.count > 0 || keys.value.hasOtp) RemoveKeysItem(stringResource(R.string.wiiu_files_remove)) {
+        withContext(Dispatchers.IO) { files.removeKeys() }
+        keys.refresh()
     }
 }
 

@@ -115,6 +115,9 @@ object N3dsGameMetadataReader {
         val productCode: String?
     )
 
+    /** What was read without the console's keys has no title in it. */
+    fun forget() = metadataCache.clear()
+
     fun read(context: Context, path: String): N3dsGameMetadata? = runCatching {
         val identity = cacheIdentity(context, path)
         metadataCache[identity]?.let { return@runCatching it }

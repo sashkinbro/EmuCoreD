@@ -43,6 +43,9 @@ RsaSlot local_friend_code_seed_slot;
 
 std::vector<u8> RsaSlot::ModularExponentiation(std::span<const u8> message,
                                                int out_size_bytes) const {
+    if (modulus.empty()) { // no key: the user added none
+        return std::vector<u8>(out_size_bytes == -1 ? 0 : out_size_bytes);
+    }
     CryptoPP::Integer sig =
         CryptoPP::ModularExponentiation(CryptoPP::Integer(message.data(), message.size()),
                                         CryptoPP::Integer(exponent.data(), exponent.size()),
@@ -74,6 +77,9 @@ std::vector<u8> RsaSlot::Sign(std::span<const u8> message) const {
 }
 
 bool RsaSlot::Verify(std::span<const u8> message, std::span<const u8> signature) const {
+    if (modulus.empty()) {
+        return false;
+    }
     CryptoPP::RSASS<CryptoPP::PKCS1v15, CryptoPP::SHA256>::PublicKey public_key;
     public_key.Initialize(CryptoPP::Integer(modulus.data(), modulus.size()),
                           CryptoPP::Integer(exponent.data(), exponent.size()));
@@ -106,6 +112,9 @@ std::optional<std::pair<std::size_t, char>> ParseKeySlotName(const std::string& 
 }
 
 std::vector<u8> RsaSlot::GetSignature(std::span<const u8> message) const {
+    if (modulus.empty()) {
+        return {};
+    }
     CryptoPP::Integer sig =
         CryptoPP::ModularExponentiation(CryptoPP::Integer(message.data(), message.size()),
                                         CryptoPP::Integer(exponent.data(), exponent.size()),
@@ -120,9 +129,9 @@ std::vector<u8> RsaSlot::GetSignature(std::span<const u8> message) const {
     return HexToBytes(ss.str());
 }
 
-void InitSlots() {
+void InitSlots(bool force) {
     static bool initialized = false;
-    if (initialized)
+    if (initialized && !force)
         return;
     initialized = true;
 
@@ -150,7 +159,7 @@ void InitSlots() {
 
         const auto parts = Common::SplitString(line, '=');
         if (parts.size() != 2) {
-            LOG_ERROR(HW_RSA, "Failed to parse {}", line);
+            LOG_ERROR(HW_RSA, "A line of the key file is not name=value");
             continue;
         }
 
@@ -160,7 +169,7 @@ void InitSlots() {
         try {
             key = HexToVector(parts[1]);
         } catch (const std::logic_error& e) {
-            LOG_ERROR(HW_RSA, "Invalid key {}: {}", parts[1], e.what());
+            LOG_ERROR(HW_RSA, "Invalid key {}: {}", name, e.what());
             continue;
         }
 

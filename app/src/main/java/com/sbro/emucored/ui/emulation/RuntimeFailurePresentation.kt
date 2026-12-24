@@ -15,6 +15,8 @@ internal val EmulationUiState.supportsSaveStates: Boolean
 internal fun runtimeFailureHint(code: String): Int? = when (code) {
     "wiiu_missing_disc_key" -> R.string.wiiu_error_disc_key
     "wiiu_missing_common_key" -> R.string.wiiu_error_common_key
+    "wii_missing_common_key" -> R.string.wii_error_keys
+    "n3ds_missing_keys" -> R.string.n3ds_error_keys
     "wiiu_no_ticket" -> R.string.wiiu_error_ticket
     "wiiu_base_files_missing" -> R.string.wiiu_error_base_missing
     "wiiu_vulkan_unavailable", "wiiu_vulkan_unsupported" -> R.string.wiiu_error_vulkan

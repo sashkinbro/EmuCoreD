@@ -843,6 +843,11 @@ jboolean Java_com_sbro_emucored_core_EmuCoreNative_areKeysAvailable([[maybe_unus
            HW::AES::IsKeyXAvailable(HW::AES::KeySlotID::NCCHSecure2);
 }
 
+void Java_com_sbro_emucored_core_EmuCoreNative_reloadKeys([[maybe_unused]] JNIEnv* env,
+                                                          [[maybe_unused]] jobject obj) {
+    HW::AES::InitKeys(true);
+}
+
 jstring Java_com_sbro_emucored_core_EmuCoreNative_getHomeMenuPath(JNIEnv* env,
                                                                 [[maybe_unused]] jobject obj,
                                                                 jint region) {

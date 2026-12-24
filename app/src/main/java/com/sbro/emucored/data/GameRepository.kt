@@ -266,7 +266,7 @@ class GameRepository {
                         cachedGame.platform == platform &&
                         cachedGame.fileSize == entrySize &&
                         cachedGame.lastModified == file.lastModified() &&
-                        cachedGame.fileName == name && !cachedGame.lacksWiiUKey()
+                        cachedGame.fileName == name && !cachedGame.mayLackKey()
                     val metadata = if (canReuseCachedMetadata) {
                         com.sbro.emucored.core.GameMetadata(cachedGame.title, cachedGame.serial)
                     } else {
@@ -408,7 +408,7 @@ class GameRepository {
                         cachedGame.platform == platform &&
                         cachedGame.fileSize == entrySize &&
                         cachedGame.lastModified == lastModified &&
-                        cachedGame.fileName == name && !cachedGame.lacksWiiUKey()
+                        cachedGame.fileName == name && !cachedGame.mayLackKey()
                     val metadata = if (canReuseCachedMetadata) {
                         com.sbro.emucored.core.GameMetadata(cachedGame.title, cachedGame.serial)
                     } else {
@@ -543,9 +543,12 @@ class GameRepository {
         covers.hasIndexedCover(serial, titles.firstOrNull().orEmpty(), platform, titles.drop(1))) null
     else WiiUGameMetadataReader.icon(context, path)
 
-    /** A disc image scanned before its key was added knows only its file name; it is read again. */
-    private fun GameItem.lacksWiiUKey(): Boolean = platform == GamePlatform.WIIU && serial == null &&
-        fileName.substringAfterLast('.', "").lowercase() in setOf("wud", "wux")
+    /** An encrypted game scanned before its key was added knows only its file name; it is read again. */
+    private fun GameItem.mayLackKey(): Boolean = when (platform) {
+        GamePlatform.WIIU -> serial == null && fileName.substringAfterLast('.', "").lowercase() in setOf("wud", "wux")
+        GamePlatform.N3DS -> title == EmulatorBridge.cleanGameDisplayTitle(null, fileName)
+        else -> false
+    }
 
     private fun readContainerMetadata(
         platform: GamePlatform,

@@ -1731,6 +1731,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             if (!started && !cancelPendingStart && !isShuttingDown) {
                 showLaunchFailure(AdditionalConsoleSession.startFailure
                     ?.takeIf { activeGamePlatform() !in setOf(GamePlatform.N3DS, GamePlatform.NDS) }
+                    ?: CoreRuntime.MISSING_KEYS.takeIf {
+                        activeGamePlatform() == GamePlatform.N3DS && EmulatorBridge.runtimeFailure.value?.detail == it
+                    }
                     ?: "core_start_failed")
             }
         }

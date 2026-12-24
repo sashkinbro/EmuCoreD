@@ -57,9 +57,9 @@ std::vector<u8> HexToVector(const std::string& hex) {
     return vector;
 }
 
-void InitSlots() {
+void InitSlots(bool force) {
     static bool initialized = false;
-    if (initialized)
+    if (initialized && !force)
         return;
     initialized = true;
 
@@ -87,7 +87,7 @@ void InitSlots() {
 
         const auto parts = Common::SplitString(line, '=');
         if (parts.size() != 2) {
-            LOG_ERROR(HW_RSA, "Failed to parse {}", line);
+            LOG_ERROR(HW_RSA, "A line of the key file is not name=value");
             continue;
         }
 
@@ -97,7 +97,7 @@ void InitSlots() {
         try {
             key = HexToVector(parts[1]);
         } catch (const std::logic_error& e) {
-            LOG_ERROR(HW_RSA, "Invalid key {}: {}", parts[1], e.what());
+            LOG_ERROR(HW_RSA, "Invalid key {}: {}", name, e.what());
             continue;
         }
 

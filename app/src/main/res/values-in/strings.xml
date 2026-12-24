@@ -592,7 +592,7 @@
     <string name="cia_install_success">Paket terpasang. Game siap dimainkan.</string>
     <string name="cia_install_cancelled">Pemasangan dibatalkan.</string>
     <string name="cia_install_error_invalid">Paket bukan judul 3DS yang valid.</string>
-    <string name="cia_install_error_encrypted">Paket terenkripsi. Diperlukan image terdekripsi atau kunci sistem.</string>
+    <string name="cia_install_error_encrypted">Paket terenkripsi dan kuncinya belum ada. Tambahkan file kunci dari konsol Anda sendiri atau gunakan salinan yang sudah didekripsi.</string>
     <string name="cia_install_error_not_found">Paket tidak dapat dibuka. File mungkin telah dipindahkan atau tidak lagi dapat diakses.</string>
     <string name="cia_install_error_generic">Paket tidak dapat dipasang.</string>
     <string name="home_game_menu_continue">Lanjutkan game</string>
@@ -2921,7 +2921,6 @@
     <string name="wiiu_keys_desc">Image WUD dan WUX hanya terbuka dengan kunci disknya. Pilih keys.txt berisi kunci dari disk milik Anda sendiri. Aplikasi ini tidak berisi kunci apa pun.</string>
     <string name="wiiu_keys_count">Kunci ditambahkan: %1$d</string>
     <string name="wiiu_keys_none">Belum ditambahkan</string>
-    <string name="wiiu_keys_invalid">File ini tidak berisi kunci disk</string>
     <string name="wiiu_packs_title">Paket grafis</string>
     <string name="wiiu_packs_desc">Paket dari komunitas mengubah resolusi dan memperbaiki gambar di game tertentu. Unduh sekali saja atau pilih file ZIP.</string>
     <string name="wiiu_packs_count">Paket: %1$d</string>
@@ -2935,12 +2934,10 @@
     <string name="wiiu_error_stopped">Inti Wii U berhenti. Mulai lagi game-nya. Jika terjadi di tempat yang sama, turunkan resolusi atau pulihkan pengaturan default.</string>
     <string name="wiiu_files_title">Kunci Wii U</string>
     <string name="wiiu_keys_add">Tambah kunci</string>
-    <string name="wiiu_keys_card">Hanya untuk image disk WUD dan WUX: pilih keys.txt berisi kunci disk Anda. Ini juga bisa dilakukan nanti di pengaturan Wii U.</string>
     <string name="wiiu_optional">Opsional</string>
     <string name="wiiu_otp_title">File konsol otp.bin</string>
     <string name="wiiu_otp_desc">Berisi kunci bersama dari konsol Anda sendiri. Image disk dan game dalam format instalasi (title.tmd) memerlukannya, kecuali keys.txt Anda sudah memuat kunci itu. File WUA berjalan tanpanya.</string>
     <string name="wiiu_otp_added">Ditambahkan</string>
-    <string name="wiiu_otp_invalid">Ini bukan otp.bin Wii U: ukuran file harus tepat 1024 byte dan berisi kunci bersama</string>
     <string name="wiiu_files_remove">Hapus kunci dan otp.bin</string>
     <string name="wiiu_driver_fallback">Driver GPU yang dipilih gagal dimuat, game memakai driver sistem</string>
     <string name="wiiu_common_key_missing">Kunci ditambahkan: %1$d. Kunci bersama konsol belum ada</string>
@@ -2951,4 +2948,16 @@
     <string name="wii_tilt">Miringkan</string>
     <string name="core_option_wiiu_other_controllers">Kontroler pemain lain</string>
     <string name="core_option_help_wiiu_other_controllers">Yang dipegang pemain 2 sampai 4; masing-masing bergabung dengan tekanan pertama di gamepad-nya. Pro Controller cocok untuk sebagian besar game. Beberapa game pesta hanya menerima Wii Remote: stik kanan mengarahkannya, stik kiri memiringkannya atau menjadi stik Nunchuk, dan ZR mengguncangnya.</string>
+    <string name="console_keys_section">Kunci game</string>
+    <string name="console_keys_title">File kunci</string>
+    <string name="console_keys_partial">Ditambahkan, tetapi sebagian kunci belum ada</string>
+    <string name="console_keys_remove">Hapus kunci</string>
+    <string name="console_keys_invalid">File ini tidak berisi kunci yang cocok</string>
+    <string name="console_keys_card">Untuk game 3DS, Wii, dan Wii U terenkripsi: pilih file kunci dari konsol Anda sendiri. Aplikasi tidak berisi kunci. Ini juga dapat dilakukan nanti di pengaturan.</string>
+    <string name="console_keys_added_for">Ditambahkan: %1$s</string>
+    <string name="n3ds_keys_desc">Game 3DS terenkripsi hanya dapat dibuka dengan kunci dari konsol Anda sendiri. Pilih keys.txt, aes_keys.txt, atau boot9.bin miliknya. Beberapa game digital juga memerlukan seeddb.bin, yang ditambahkan di sini juga. Game yang sudah didekripsi berjalan tanpa kunci. Aplikasi tidak berisi kunci.</string>
+    <string name="wii_keys_desc">Image disk Wii (ISO, WBFS, GCZ, CISO) dan paket WAD hanya dapat dibuka dengan kunci dari konsol Anda sendiri. Pilih keys.bin, otp.bin, atau file teks yang berisi kunci tersebut. Image RVZ berjalan tanpa kunci. Aplikasi tidak berisi kunci.</string>
+    <string name="n3ds_error_keys">Game ini terenkripsi dan kuncinya belum ada. Tambahkan keys.txt, aes_keys.txt, atau boot9.bin dari konsol Anda sendiri; beberapa game digital juga memerlukan seeddb.bin. Salinan yang sudah didekripsi berjalan tanpa kunci.</string>
+    <string name="wii_error_keys">Game Wii ini terenkripsi dan kuncinya belum ada. Tambahkan keys.bin atau otp.bin dari konsol Anda sendiri, atau file teks yang berisi kunci tersebut. Image RVZ berjalan tanpa kunci.</string>
+    <string name="formats_wii_body">Image RVZ langsung terbuka. Image ISO, WBFS, GCZ, dan CISO serta paket WAD game Wii terenkripsi dan memerlukan kunci dari konsol Anda sendiri, yang ditambahkan di pengaturan Wii.</string>
 </resources>

@@ -495,10 +495,6 @@ add_library(ecd_core STATIC EXCLUDE_FROM_ALL
     zip_pass_stub.cpp
 )
 
-if (ENABLE_BUILTIN_KEYBLOB)
-    target_sources(ecd_core PRIVATE hw/default_keys.h)
-endif()
-
 create_target_directory_groups(ecd_core)
 
 target_link_libraries(ecd_core PUBLIC ecd_common PRIVATE audio_core network video_core)

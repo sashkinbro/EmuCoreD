@@ -495,7 +495,7 @@
     <string name="cia_install_success">패키지가 설치되었습니다. 게임을 플레이할 준비가 되었습니다.</string>
     <string name="cia_install_cancelled">설치가 취소되었습니다.</string>
     <string name="cia_install_error_invalid">유효한 3DS 타이틀이 아닙니다.</string>
-    <string name="cia_install_error_encrypted">패키지가 암호화되어 있습니다. 복호화된 이미지 또는 시스템 키가 필요합니다.</string>
+    <string name="cia_install_error_encrypted">패키지가 암호화되어 있는데 키가 없습니다. 본인 콘솔의 키 파일을 추가하거나 복호화된 사본을 사용하세요.</string>
     <string name="cia_install_error_not_found">패키지를 열 수 없습니다. 파일이 이동되었거나 더 이상 접근할 수 없을 수 있습니다.</string>
     <string name="cia_install_error_generic">패키지를 설치할 수 없습니다.</string>
     <string name="home_game_menu_continue">이어서 하기</string>
@@ -2906,7 +2906,6 @@
     <string name="wiiu_keys_desc">WUD 및 WUX 이미지는 해당 디스크의 키가 있어야 열립니다. 본인 디스크의 키가 들어 있는 keys.txt를 선택하세요. 앱에는 키가 포함되어 있지 않습니다.</string>
     <string name="wiiu_keys_count">추가된 키: %1$d</string>
     <string name="wiiu_keys_none">추가되지 않음</string>
-    <string name="wiiu_keys_invalid">이 파일에는 디스크 키가 없습니다</string>
     <string name="wiiu_packs_title">그래픽 팩</string>
     <string name="wiiu_packs_desc">커뮤니티의 팩은 게임별로 해상도를 바꾸고 화면 문제를 고쳐 줍니다. 한 번만 다운로드하거나 ZIP 파일을 선택하세요.</string>
     <string name="wiiu_packs_count">팩: %1$d</string>
@@ -2920,12 +2919,10 @@
     <string name="wiiu_error_stopped">Wii U 코어가 중지되었습니다. 게임을 다시 시작하세요. 같은 곳에서 계속 발생하면 해상도를 낮추거나 설정을 기본값으로 되돌리세요.</string>
     <string name="wiiu_files_title">Wii U 키</string>
     <string name="wiiu_keys_add">키 추가</string>
-    <string name="wiiu_keys_card">WUD 및 WUX 디스크 이미지에만 필요합니다. 내 디스크의 키가 담긴 keys.txt를 선택하세요. 나중에 Wii U 설정에서도 추가할 수 있습니다.</string>
     <string name="wiiu_optional">선택 사항</string>
     <string name="wiiu_otp_title">본체 파일 otp.bin</string>
     <string name="wiiu_otp_desc">내 본체의 공용 키가 들어 있습니다. keys.txt에 이 키가 없다면 디스크 이미지와 설치 형식(title.tmd) 게임에 필요합니다. WUA 파일에는 필요하지 않습니다.</string>
     <string name="wiiu_otp_added">추가됨</string>
-    <string name="wiiu_otp_invalid">Wii U의 otp.bin이 아닙니다. 파일은 정확히 1024바이트여야 하며 공용 키를 포함해야 합니다</string>
     <string name="wiiu_files_remove">키와 otp.bin 삭제</string>
     <string name="wiiu_driver_fallback">선택한 GPU 드라이버를 불러오지 못해 시스템 드라이버를 사용합니다</string>
     <string name="wiiu_common_key_missing">추가된 키: %1$d. 본체의 공용 키가 없습니다</string>
@@ -2936,4 +2933,16 @@
     <string name="wii_tilt">기울이기</string>
     <string name="core_option_wiiu_other_controllers">다른 플레이어의 컨트롤러</string>
     <string name="core_option_help_wiiu_other_controllers">2~4번 플레이어가 쥐는 컨트롤러입니다. 각자 자기 게임패드의 버튼을 처음 누르면 참가합니다. 대부분의 게임에는 Pro Controller가 알맞습니다. 일부 파티 게임은 Wii 리모컨만 받습니다. 이때 오른쪽 스틱은 가리키기, 왼쪽 스틱은 기울이기 또는 눈차크 스틱, ZR은 흔들기입니다.</string>
+    <string name="console_keys_section">게임 키</string>
+    <string name="console_keys_title">키 파일</string>
+    <string name="console_keys_partial">추가됨, 일부 키가 없음</string>
+    <string name="console_keys_remove">키 제거</string>
+    <string name="console_keys_invalid">이 파일에는 맞는 키가 없습니다</string>
+    <string name="console_keys_card">암호화된 3DS, Wii, Wii U 게임용입니다. 본인 콘솔의 키 파일을 선택하세요. 앱에는 키가 들어 있지 않습니다. 나중에 설정에서도 추가할 수 있습니다.</string>
+    <string name="console_keys_added_for">추가됨: %1$s</string>
+    <string name="n3ds_keys_desc">암호화된 3DS 게임은 본인 콘솔의 키가 있어야만 열립니다. 콘솔의 keys.txt, aes_keys.txt 또는 boot9.bin을 선택하세요. 일부 다운로드 게임에는 seeddb.bin도 필요하며 여기에서 함께 추가합니다. 복호화된 게임은 키 없이 실행됩니다. 앱에는 키가 들어 있지 않습니다.</string>
+    <string name="wii_keys_desc">Wii 디스크 이미지(ISO, WBFS, GCZ, CISO)와 WAD 패키지는 본인 콘솔의 키가 있어야만 열립니다. 콘솔의 keys.bin, otp.bin 또는 키가 담긴 텍스트 파일을 선택하세요. RVZ 이미지는 키 없이 실행됩니다. 앱에는 키가 들어 있지 않습니다.</string>
+    <string name="n3ds_error_keys">이 게임은 암호화되어 있는데 키가 없습니다. 본인 콘솔의 keys.txt, aes_keys.txt 또는 boot9.bin을 추가하세요. 일부 다운로드 게임에는 seeddb.bin도 필요합니다. 복호화된 사본은 키 없이 실행됩니다.</string>
+    <string name="wii_error_keys">이 Wii 게임은 암호화되어 있는데 키가 없습니다. 본인 콘솔의 keys.bin이나 otp.bin 또는 키가 담긴 텍스트 파일을 추가하세요. RVZ 이미지는 키 없이 실행됩니다.</string>
+    <string name="formats_wii_body">RVZ 이미지는 바로 열립니다. Wii 게임의 ISO, WBFS, GCZ, CISO 이미지와 WAD 패키지는 암호화되어 있어 본인 콘솔의 키가 필요하며, Wii 설정에서 추가합니다.</string>
 </resources>

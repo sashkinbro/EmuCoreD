@@ -495,7 +495,7 @@
     <string name="cia_install_success">تم تثبيت الحزمة. اللعبة جاهزة للتشغيل.</string>
     <string name="cia_install_cancelled">تم إلغاء التثبيت.</string>
     <string name="cia_install_error_invalid">الحزمة ليست لعبة 3DS صالحة.</string>
-    <string name="cia_install_error_encrypted">الحزمة مشفّرة. يلزم صور مميزة للتشفير أو مفاتيح النظام.</string>
+    <string name="cia_install_error_encrypted">الحزمة مشفّرة ومفاتيحها غير موجودة. أضف ملف المفاتيح من جهازك أو استخدم نسخة فُك تشفيرها.</string>
     <string name="cia_install_error_not_found">تعذر فتح الحزمة. ربما نُقل الملف أو لم يعد متاحًا.</string>
     <string name="cia_install_error_generic">تعذّر تثبيت الحزمة.</string>
     <string name="home_game_menu_continue">متابعة اللعبة</string>
@@ -2915,7 +2915,6 @@
     <string name="wiiu_keys_desc">لا تُفتح صور WUD وWUX إلا بمفتاح القرص الخاص بها. اختر ملف keys.txt يحتوي على مفاتيح أقراصك أنت. لا يحتوي التطبيق على أي مفاتيح.</string>
     <string name="wiiu_keys_count">المفاتيح المضافة: %1$d</string>
     <string name="wiiu_keys_none">غير مضافة</string>
-    <string name="wiiu_keys_invalid">لا يحتوي هذا الملف على مفاتيح أقراص</string>
     <string name="wiiu_packs_title">حزم الرسومات</string>
     <string name="wiiu_packs_desc">حزم من المجتمع تغيّر الدقة وتصلح الصورة في ألعاب معينة. نزّلها مرة واحدة أو اختر ملف ZIP.</string>
     <string name="wiiu_packs_count">الحزم: %1$d</string>
@@ -2929,12 +2928,10 @@
     <string name="wiiu_error_stopped">توقفت نواة Wii U. شغّل اللعبة من جديد. إذا تكرر ذلك في الموضع نفسه، فاخفض الدقة أو استعد الإعدادات الافتراضية.</string>
     <string name="wiiu_files_title">مفاتيح Wii U</string>
     <string name="wiiu_keys_add">إضافة مفاتيح</string>
-    <string name="wiiu_keys_card">لصور الأقراص WUD وWUX فقط: اختر ملف keys.txt يحتوي على مفاتيح أقراصك. يمكنك فعل ذلك لاحقًا أيضًا من إعدادات Wii U.</string>
     <string name="wiiu_optional">اختياري</string>
     <string name="wiiu_otp_title">ملف الجهاز otp.bin</string>
     <string name="wiiu_otp_desc">يحتوي على المفتاح المشترك لجهاز Wii U الخاص بك. تحتاج إليه صور الأقراص والألعاب بصيغة التثبيت (title.tmd) ما لم يكن موجودًا في ملف keys.txt لديك. ملفات WUA تعمل بدونه.</string>
     <string name="wiiu_otp_added">تمت الإضافة</string>
-    <string name="wiiu_otp_invalid">هذا ليس ملف otp.bin من Wii U: يجب أن يكون حجم الملف 1024 بايت بالضبط وأن يحتوي على المفتاح المشترك</string>
     <string name="wiiu_files_remove">إزالة المفاتيح وotp.bin</string>
     <string name="wiiu_driver_fallback">لم يتم تحميل برنامج تشغيل GPU المختار، لذا تستخدم اللعبة برنامج النظام</string>
     <string name="wiiu_common_key_missing">المفاتيح المضافة: %1$d. المفتاح المشترك للجهاز مفقود</string>
@@ -2945,4 +2942,16 @@
     <string name="wii_tilt">إمالة</string>
     <string name="core_option_wiiu_other_controllers">وحدات تحكم اللاعبين الآخرين</string>
     <string name="core_option_help_wiiu_other_controllers">ما يمسكه اللاعبون من 2 إلى 4؛ ينضم كل منهم بأول ضغطة على يد التحكم الخاصة به. يناسب Pro Controller معظم الألعاب. بعض ألعاب الحفلات لا تقبل إلا Wii Remote: عندها توجّهه العصا اليمنى، وتميله اليسرى أو تكون عصا Nunchuk، ويهزّه الزر ZR.</string>
+    <string name="console_keys_section">مفاتيح الألعاب</string>
+    <string name="console_keys_title">ملف المفاتيح</string>
+    <string name="console_keys_partial">تمت الإضافة، لكن بعض المفاتيح ناقصة</string>
+    <string name="console_keys_remove">إزالة المفاتيح</string>
+    <string name="console_keys_invalid">لا يحتوي هذا الملف على مفاتيح مناسبة</string>
+    <string name="console_keys_card">لألعاب 3DS وWii وWii U المشفّرة: اختر ملف المفاتيح من جهازك. لا يحتوي التطبيق على أي مفاتيح. يمكنك فعل ذلك لاحقًا من الإعدادات أيضًا.</string>
+    <string name="console_keys_added_for">تمت الإضافة: %1$s</string>
+    <string name="n3ds_keys_desc">لا تُفتح ألعاب 3DS المشفّرة إلا بمفاتيح جهازك. اختر ملف keys.txt أو aes_keys.txt أو boot9.bin الخاص به. تحتاج بعض الألعاب الرقمية أيضًا إلى seeddb.bin، ويُضاف من هنا كذلك. تعمل الألعاب التي فُك تشفيرها دون مفاتيح. لا يحتوي التطبيق على أي مفاتيح.</string>
+    <string name="wii_keys_desc">لا تُفتح صور أقراص Wii ‏(ISO وWBFS وGCZ وCISO) وحزم WAD إلا بمفتاح جهازك. اختر ملف keys.bin أو otp.bin الخاص به، أو ملفًا نصيًا يحتوي على المفتاح. تعمل صور RVZ دونه. لا يحتوي التطبيق على أي مفاتيح.</string>
+    <string name="n3ds_error_keys">هذه اللعبة مشفّرة ومفاتيحها غير موجودة. أضف ملف keys.txt أو aes_keys.txt أو boot9.bin من جهازك؛ وتحتاج بعض الألعاب الرقمية أيضًا إلى seeddb.bin. تعمل النسخة التي فُك تشفيرها دون مفاتيح.</string>
+    <string name="wii_error_keys">لعبة Wii هذه مشفّرة ومفتاحها غير موجود. أضف ملف keys.bin أو otp.bin من جهازك، أو ملفًا نصيًا يحتوي على المفتاح. تعمل صورة RVZ دونه.</string>
+    <string name="formats_wii_body">تُفتح صور RVZ مباشرة. أما صور ISO وWBFS وGCZ وCISO وحزم WAD لألعاب Wii فهي مشفّرة وتحتاج إلى مفتاح جهازك، ويُضاف من إعدادات Wii.</string>
 </resources>

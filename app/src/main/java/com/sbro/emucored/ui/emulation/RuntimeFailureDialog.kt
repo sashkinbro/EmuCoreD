@@ -16,13 +16,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sbro.emucored.R
 import com.sbro.emucored.core.RuntimeFailure
-import com.sbro.emucored.ui.settings.rememberWiiUKeysPicker
+import com.sbro.emucored.core.platform.ConsolePlatform
+import com.sbro.emucored.ui.settings.rememberConsoleKeysPicker
 
-private val MISSING_KEYS = setOf("wiiu_missing_disc_key", "wiiu_missing_common_key")
+private val MISSING_KEYS = mapOf(
+    "wiiu_missing_disc_key" to ConsolePlatform.WIIU,
+    "wiiu_missing_common_key" to ConsolePlatform.WIIU,
+    "wii_missing_common_key" to ConsolePlatform.WII,
+    "n3ds_missing_keys" to ConsolePlatform.N3DS
+)
 
 @Composable
 internal fun RuntimeFailureDialog(failure: RuntimeFailure, onExit: () -> Unit, onRetry: (() -> Unit)? = null) {
-    val addKeys = rememberWiiUKeysPicker { onRetry?.invoke() }
+    val addKeys = rememberConsoleKeysPicker(MISSING_KEYS[failure.detail]) { onRetry?.invoke() }
     AlertDialog(
         // A failed native device cannot resume by dismissing a dialog. Exit
         // uses the normal owned-session shutdown; it does not auto-save a fault.

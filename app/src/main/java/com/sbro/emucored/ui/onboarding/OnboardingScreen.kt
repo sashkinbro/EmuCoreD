@@ -132,9 +132,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
-import com.sbro.emucored.ui.settings.rememberWiiUKeyStatus
-import com.sbro.emucored.ui.settings.rememberWiiUKeysPicker
-import com.sbro.emucored.ui.settings.wiiUKeysText
+import com.sbro.emucored.core.keys.ConsoleKeyFiles
+import com.sbro.emucored.ui.settings.keyConsoles
+import com.sbro.emucored.ui.settings.rememberConsoleKeyStates
+import com.sbro.emucored.ui.settings.rememberConsoleKeysPicker
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.neon.neonButtonShape
 
@@ -1523,18 +1524,20 @@ private fun OnboardingSetupContent(
                 onClick = openEmulatorDataLocationDialog
             )
 
-            if (ConsolePlatform.WIIU.isLaunchable) {
-                Spacer(modifier = Modifier.height(8.dp))
-                val wiiUKeys = rememberWiiUKeyStatus()
-                SetupCard(
-                    icon = Icons.Rounded.Key,
-                    title = stringResource(R.string.wiiu_files_title),
-                    description = stringResource(R.string.wiiu_keys_card),
-                    status = wiiUKeysText(wiiUKeys.value, stringResource(R.string.wiiu_optional)),
-                    statusColor = if (wiiUKeys.value.commonKey) Color(0xFF1B8A5A) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    onClick = rememberWiiUKeysPicker(wiiUKeys.refresh)
-                )
-            }
+            Spacer(modifier = Modifier.height(8.dp))
+            val (keyStates, refreshKeys) = rememberConsoleKeyStates()
+            val withKeys = keyConsoles.filter { (keyStates[it] ?: ConsoleKeyFiles.State.NONE) != ConsoleKeyFiles.State.NONE }
+            SetupCard(
+                icon = Icons.Rounded.Key,
+                title = stringResource(R.string.console_keys_section),
+                description = stringResource(R.string.console_keys_card),
+                status = if (withKeys.isEmpty()) stringResource(R.string.wiiu_optional) else stringResource(
+                    R.string.console_keys_added_for,
+                    withKeys.map { stringResource(gamePlatformLabelResource(GamePlatform.valueOf(it.name))) }.joinToString()
+                ),
+                statusColor = if (withKeys.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFF1B8A5A),
+                onClick = rememberConsoleKeysPicker(null, refreshKeys)
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 

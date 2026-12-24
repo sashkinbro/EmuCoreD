@@ -32,10 +32,9 @@ class WiiUUserFiles(context: Context) {
         return KeyStatus(listed.size, otpKey != null, otpKey != null || listed.any(::isCommonKey))
     }
 
-    /** Adds the keys of a chosen file to those already there. Returns how many there are now, or null when it has none. */
-    fun importKeys(source: Uri): Int? {
-        val text = open(source).use { String(it.readNBytesCompat(MAX_KEYS_BYTES), Charsets.UTF_8) }
-        val chosen = keysIn(text)
+    /** Adds the keys of a list to those already there. Returns how many there are now, or null when it has none. */
+    fun importKeys(text: String, foreign: (String) -> Boolean = { false }): Int? {
+        val chosen = keysIn(text).filterNotTo(LinkedHashSet(), foreign)
         if (chosen.isEmpty()) return null
         val all = (if (keys.isFile) keysIn(keys.readText()) else emptySet()) + chosen
         check(root.isDirectory || root.mkdirs())
@@ -46,8 +45,7 @@ class WiiUUserFiles(context: Context) {
     }
 
     /** The memory of the user's own console, which holds its common key. False when it is another file. */
-    fun importOtp(source: Uri): Boolean {
-        val bytes = open(source).use { it.readNBytesCompat(OTP_BYTES.toInt() + 1) }
+    fun importOtp(bytes: ByteArray): Boolean {
         if (commonKeyOf(bytes) == null) return false
         check(root.isDirectory || root.mkdirs())
         otp.writeBytes(bytes)
@@ -138,7 +136,6 @@ class WiiUUserFiles(context: Context) {
     companion object {
         private const val RELEASE = "https://api.github.com/repos/cemu-project/cemu_graphic_packs/releases/latest"
         private const val OTP_BYTES = 1024L
-        private const val MAX_KEYS_BYTES = 4 * 1024 * 1024
         private const val MAX_PACK_BYTES = 512L * 1024 * 1024
         private const val MAX_PACK_FILES = 60_000
         private val KEY = Regex("[0-9a-fA-F]{32}")
@@ -195,18 +192,6 @@ class WiiUUserFiles(context: Context) {
                 }
             }
             return packs
-        }
-
-        /** InputStream.readNBytes came with Android 13. */
-        private fun InputStream.readNBytesCompat(limit: Int): ByteArray {
-            val output = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(16 * 1024)
-            while (output.size() < limit) {
-                val read = read(buffer, 0, minOf(buffer.size, limit - output.size()))
-                if (read < 0) break
-                output.write(buffer, 0, read)
-            }
-            return output.toByteArray()
         }
     }
 }

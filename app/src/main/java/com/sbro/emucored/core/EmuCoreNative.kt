@@ -131,6 +131,8 @@ object EmuCoreNative {
     external fun uninstallSystemFiles(old3Ds: Boolean)
     external fun setInsertedCartridge(path: String)
     external fun areKeysAvailable(): Boolean
+    /** After the user's key files changed. */
+    external fun reloadKeys()
     external fun uninstallTitle(titleId: Long, mediaType: Int): Boolean
     external fun nativeFileExists(path: String): Boolean
     external fun deleteOpenGLShaderCache(titleId: Long)

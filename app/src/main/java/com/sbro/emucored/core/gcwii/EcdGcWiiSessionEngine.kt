@@ -111,6 +111,9 @@ class EcdGcWiiSessionEngine : CoreSessionEngine {
                 if ((detected == 1 && wii) || (detected == 2 && !wii)) {
                     return@withLock EngineStartResult.Failed("gcwii_platform_mismatch")
                 }
+                if (wii && EcdGcWiiNative.needsKey(request.launchPath)) {
+                    return@withLock EngineStartResult.Failed("wii_missing_common_key")
+                }
                 val options = request.options.toSortedMap().apply { remove("wii_motion") }
                 check(com.sbro.emucored.core.GpuDriverRuntime.configureGcWii(request.context, request.platform,
                     request.identityPath, options["graphics_backend"].orEmpty().let { it.isEmpty() || it == "vulkan" }))

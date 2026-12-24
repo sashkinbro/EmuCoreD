@@ -7,6 +7,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.sbro.emucored.core.keys.ConsoleKeyFiles
 import com.sbro.emucored.R
 import com.sbro.emucored.core.CiaInstallWorker
 import com.sbro.emucored.core.CoreBinaryFingerprint
@@ -54,6 +55,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.core.net.toUri
@@ -197,6 +199,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         val hasSessionSelection =
             savedStateHandle.contains(LIBRARY_PLATFORMS_STATE_KEY) ||
                 savedStateHandle.contains(LIBRARY_PLATFORM_STATE_KEY)
+        viewModelScope.launch { ConsoleKeyFiles.changes.drop(1).collect { refreshGames() } }
         viewModelScope.persistLibraryPlatforms(_uiState.map { it.platformFilter }, savedStateHandle)
         viewModelScope.launch {
             if (!hasSessionSelection && !libraryPlatformFilterTouched) {

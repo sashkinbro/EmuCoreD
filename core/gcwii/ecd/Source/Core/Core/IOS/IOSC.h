@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <utility>
+#include <string>
 #include <vector>
 
 #include "Common/CommonTypes.h"
@@ -185,6 +186,11 @@ public:
     Version = 6
   };
 
+  // Where keys.bin and wii_keys.txt of the user are; empty means the Wii folder of the current user directory.
+  static void SetUserKeyDirectory(std::string directory);
+  // Whether the console key was added: ECD brings none, and one that is missing is all zeros.
+  bool HasKey(Handle handle) const;
+
   IOSC(ConsoleType console_type = ConsoleType::Retail);
   ~IOSC();
 
@@ -253,6 +259,7 @@ private:
   };
 
   void LoadDefaultEntries();
+  void LoadUserKeys();
   void LoadEntries();
 
   KeyEntries::iterator FindFreeEntry();

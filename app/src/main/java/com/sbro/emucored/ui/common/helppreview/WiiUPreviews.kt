@@ -259,12 +259,67 @@ private val wiiUBootSound = PreviewDrawer { c, w, h, t, sound, _, _ ->
     Dsk.rr(c, w * 0.2f, h * 0.76f, w * (0.2f + 0.6f * progress.coerceAtLeast(0.05f)), h * 0.81f, h * 0.025f, EmuKit.BLUE)
 }
 
+/** An encrypted game: locked without the console's key, and playing once the key has turned in the lock. */
+private val consoleKeys = PreviewDrawer { c, w, h, t, added, scene, _ ->
+    EmuKit.backdrop(c, w, h)
+    val l = w * 0.24f
+    val r = w * 0.76f
+    val top = h * 0.14f
+    val b = top + (r - l) * 9f / 16f
+    val phase = Dsk.frac(t / 5f)
+    // The key slides in, turns, and the lock goes away; at the end of the loop it is locked again.
+    val near = if (added) Dsk.smooth(0.04f, 0.2f, phase) else 0f
+    val turn = if (added) Dsk.smooth(0.2f, 0.3f, phase) else 0f
+    val open = if (added) Dsk.window(phase, 0.3f, 0.4f, 0.94f, 1f) else 0f
+    Dsk.rr(c, l - w * 0.012f, top - w * 0.012f, r + w * 0.012f, b + w * 0.012f, w * 0.02f, BODY)
+    if (open > 0f) picture(c, scene, l, top, r, b, t)
+    Dsk.fill.color = EmuKit.alpha(Dsk.PANEL, 1f - open)
+    c.drawRect(l, top, r, b, Dsk.fill)
+    if (open < 1f) {
+        val shown = 1f - open
+        val cx = w / 2f
+        val cy = (top + b) / 2f + h * 0.04f
+        val size = h * 0.13f
+        val metal = EmuKit.alpha(EmuKit.MUTED, shown)
+        Dsk.stroke.color = metal
+        Dsk.stroke.strokeWidth = size * 0.26f
+        val lift = turn * size * 0.45f
+        c.drawArc(cx - size * 0.55f, cy - size * 1.55f - lift, cx + size * 0.55f, cy - size * 0.45f - lift, 180f, 180f, false, Dsk.stroke)
+        Dsk.line(c, cx - size * 0.55f, cy - size - lift, cx - size * 0.55f, cy - size * 0.4f, metal, size * 0.26f)
+        if (turn == 0f) Dsk.line(c, cx + size * 0.55f, cy - size, cx + size * 0.55f, cy - size * 0.4f, metal, size * 0.26f)
+        Dsk.rr(c, cx - size, cy - size * 0.55f, cx + size, cy + size * 0.95f, size * 0.24f, EmuKit.alpha(if (added) EmuKit.TEAL else EmuKit.CORAL, shown))
+        Dsk.dot(c, cx, cy + size * 0.2f, size * 0.24f, EmuKit.alpha(BODY, shown))
+        if (added) {
+            c.save()
+            c.translate(cx + (1f - near) * w * 0.4f, cy + size * 0.2f)
+            c.rotate(90f * turn)
+            val gold = EmuKit.alpha(EmuKit.AMBER, shown)
+            Dsk.line(c, 0f, 0f, size * 1.5f, 0f, gold, size * 0.2f)
+            Dsk.line(c, size * 0.15f, 0f, size * 0.15f, size * 0.35f, gold, size * 0.18f)
+            Dsk.line(c, size * 0.5f, 0f, size * 0.5f, size * 0.28f, gold, size * 0.18f)
+            Dsk.stroke.color = gold
+            Dsk.stroke.strokeWidth = size * 0.22f
+            c.drawCircle(size * 1.95f, 0f, size * 0.42f, Dsk.stroke)
+            c.restore()
+        }
+    }
+    Dsk.rr(c, l, h * 0.83f, r, h * 0.87f, h * 0.02f, Dsk.PANEL_HI)
+    if (open > 0f) Dsk.rr(c, l, h * 0.83f, l + (r - l) * open, h * 0.87f, h * 0.02f, EmuKit.TEAL)
+}
+
+private val keysPreview = CustomPreview(consoleKeys, usesScene = true, layout = PreviewLayout.SideBySide,
+    labels = R.string.wiiu_keys_none to R.string.wiiu_otp_added)
+
 /** Help previews for the Wii U options. What works as on another console shows the same picture as there. */
 internal val wiiUPreviews: List<Pair<Int, CustomPreview>> by lazy {
     val same = (gcWiiPreviews + gcWiiSysPreviews + handheldPreviews + controlsPreviews + retroPreviews).toMap()
     fun like(help: Int) = same.getValue(help)
     val auto = R.string.settings_aspect_ratio_auto
     listOf(
+        R.string.n3ds_keys_desc to keysPreview,
+        R.string.wii_keys_desc to keysPreview,
+        R.string.wiiu_keys_desc to keysPreview,
+        R.string.wiiu_otp_desc to keysPreview,
         R.string.core_option_help_wiiu_resolution to like(R.string.core_option_help_resolution).labeled(labelText = previewTexts("1x", "3x")),
         R.string.core_option_help_wiiu_aspect_ratio to CustomPreview(wiiUAspect, usesScene = true,
             layout = PreviewLayout.SideBySide, labels = auto to R.string.settings_core_choice_stretch),

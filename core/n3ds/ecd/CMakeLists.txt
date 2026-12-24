@@ -71,7 +71,6 @@ option(ENABLE_SSE42 "Enable SSE4.2 optimizations on x86_64" OFF)
 
 option(ENABLE_DEVELOPER_OPTIONS "Enable functionality targeted at emulator developers" OFF)
 
-option(ENABLE_BUILTIN_KEYBLOB "Enable the inclusion of the default crypto keys blob" ON)
 
 # Compile options
 option(ENABLE_LTO "Enable link time optimization" ${IS_RELEASE_BUILD})

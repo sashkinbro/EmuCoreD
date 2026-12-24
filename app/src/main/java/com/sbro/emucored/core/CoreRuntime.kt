@@ -411,9 +411,13 @@ internal object CoreRuntime {
     // Core callbacks
     // ---------------------------------------------------------------------
 
+    /** An encrypted game whose keys the user has not added yet. */
+    const val MISSING_KEYS = "n3ds_missing_keys"
+
     fun reportNativeExit(resultCode: Int) {
         Log.e(TAG, "Core exited with result $resultCode")
-        _failure.value = RuntimeFailure("core_exit_$resultCode")
+        _failure.value = if (resultCode == EmuCoreNative.CoreError.ErrorLoaderErrorEncrypted.value)
+            RuntimeFailure(MISSING_KEYS, atLaunch = true) else RuntimeFailure("core_exit_$resultCode")
         running = false
         starting = false
     }

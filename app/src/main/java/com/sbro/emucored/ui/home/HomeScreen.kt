@@ -1,5 +1,7 @@
 package com.sbro.emucored.ui.home
 
+import com.sbro.emucored.ui.settings.rememberConsoleKeysPicker
+import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.ui.common.safeLaunch
 import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import com.sbro.emucored.ui.common.FadingLazyRow
@@ -423,6 +425,12 @@ private fun HomeScreenContent(
             val launchedFromNativeUi = ciaInstallState.launchedFromNativeUi
             viewModel.dismissCiaInstall()
             onGameClick(game, installedPath, launchedFromNativeUi)
+        },
+        onRetry = {
+            val game = ciaInstallState.game
+            val launchedFromNativeUi = ciaInstallState.launchedFromNativeUi
+            viewModel.dismissCiaInstall()
+            if (game != null) viewModel.installCia(game, launchedFromNativeUi)
         },
         onDismiss = viewModel::dismissCiaInstall
     )
@@ -2564,9 +2572,11 @@ internal fun formatCompactFileSize(bytes: Long): String {
 private fun CiaInstallDialog(
     state: CiaInstallUiState,
     onBoot: (GameItem, String) -> Unit,
+    onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val game = state.game ?: return
+    val addKeys = rememberConsoleKeysPicker(ConsolePlatform.N3DS, onRetry)
 
     // A successful install boots the title right away; there is nothing to
     // acknowledge, so skip the result dialog entirely.
@@ -2625,6 +2635,9 @@ private fun CiaInstallDialog(
                 }
             }
         },
+        dismissButton = if (state.isFinished && state.messageResId == R.string.cia_install_error_encrypted) {
+            { TextButton(onClick = addKeys) { Text(text = stringResource(R.string.wiiu_keys_add)) } }
+        } else null,
         confirmButton = {
             if (state.isFinished) {
                 TextButton(onClick = onDismiss) {

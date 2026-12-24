@@ -772,7 +772,12 @@ bool DSi::LoadNAND()
         return false;
     }
 
-    FileHandle* nand = image->GetFile();
+    if (!FullBIOSBoot)
+    {
+        // Starting the second stage without the boot ROM takes a key that ECD does not bring.
+        EMUCORED_DIAGNOSTIC_LOG(Log(LogLevel::Error, "The DSi NAND starts only through the DSi boot ROM\n"));
+        return false;
+    }
 
     // Make sure NWRAM is accessible.
     // The Bits are set to the startup values in Reset() and we might
@@ -793,183 +798,31 @@ bool DSi::LoadNAND()
     memset(NWRAMEnd, 0, sizeof(NWRAMEnd));
     memset(NWRAMMask, 0, sizeof(NWRAMMask));
 
-    u32 bootparams[8];
-    if (FullBIOSBoot)
+    // TODO: figure out default MBK mapping
+    // MBK1..5: disable mappings
+    for (int i = 0; i < 8; ++i)
     {
-        // TODO: figure out default MBK mapping
-        // MBK1..5: disable mappings
-        for (int i = 0; i < 8; ++i)
-        {
-            if (i < 4)
-                MapNWRAM_A(i, 0);
-            MapNWRAM_B(i, 0);
-            MapNWRAM_C(i, 0);
-        }
-        // MBK6..8: address mappings: nothing mapped
-        for (int i = 0; i < 6; ++i)
-        {
-            MapNWRAMRange(i & 1, i >> 1, 0);
-        }
-        // MBK9: ARM9 allowed to write
-        MBK[0][8] = 0;
-        MBK[1][8] = 0;
+        if (i < 4)
+            MapNWRAM_A(i, 0);
+        MapNWRAM_B(i, 0);
+        MapNWRAM_C(i, 0);
     }
-    else
+    // MBK6..8: address mappings: nothing mapped
+    for (int i = 0; i < 6; ++i)
     {
-        FileSeek(nand, 0x220, FileSeekOrigin::Start);
-        FileRead(bootparams, 4, 8, nand);
-
-        EMUCORED_DIAGNOSTIC_LOG(Log(LogLevel::Debug, "ARM9: offset=%08X size=%08X RAM=%08X size_aligned=%08X\n",
-               bootparams[0], bootparams[1], bootparams[2], bootparams[3]));
-        EMUCORED_DIAGNOSTIC_LOG(Log(LogLevel::Debug, "ARM7: offset=%08X size=%08X RAM=%08X size_aligned=%08X\n",
-               bootparams[4], bootparams[5], bootparams[6], bootparams[7]));
-
-        // read and apply new-WRAM settings
-
-        MBK[0][8] = 0;
-        MBK[1][8] = 0;
-
-        u32 mbk[12];
-        FileSeek(nand, 0x380, FileSeekOrigin::Start);
-        FileRead(mbk, 4, 12, nand);
-
-        MapNWRAM_A(0, mbk[0] & 0xFF);
-        MapNWRAM_A(1, (mbk[0] >> 8) & 0xFF);
-        MapNWRAM_A(2, (mbk[0] >> 16) & 0xFF);
-        MapNWRAM_A(3, mbk[0] >> 24);
-
-        MapNWRAM_B(0, mbk[1] & 0xFF);
-        MapNWRAM_B(1, (mbk[1] >> 8) & 0xFF);
-        MapNWRAM_B(2, (mbk[1] >> 16) & 0xFF);
-        MapNWRAM_B(3, mbk[1] >> 24);
-        MapNWRAM_B(4, mbk[2] & 0xFF);
-        MapNWRAM_B(5, (mbk[2] >> 8) & 0xFF);
-        MapNWRAM_B(6, (mbk[2] >> 16) & 0xFF);
-        MapNWRAM_B(7, mbk[2] >> 24);
-
-        MapNWRAM_C(0, mbk[3] & 0xFF);
-        MapNWRAM_C(1, (mbk[3] >> 8) & 0xFF);
-        MapNWRAM_C(2, (mbk[3] >> 16) & 0xFF);
-        MapNWRAM_C(3, mbk[3] >> 24);
-        MapNWRAM_C(4, mbk[4] & 0xFF);
-        MapNWRAM_C(5, (mbk[4] >> 8) & 0xFF);
-        MapNWRAM_C(6, (mbk[4] >> 16) & 0xFF);
-        MapNWRAM_C(7, mbk[4] >> 24);
-
-        MapNWRAMRange(0, 0, mbk[5]);
-        MapNWRAMRange(0, 1, mbk[6]);
-        MapNWRAMRange(0, 2, mbk[7]);
-
-        MapNWRAMRange(1, 0, mbk[8]);
-        MapNWRAMRange(1, 1, mbk[9]);
-        MapNWRAMRange(1, 2, mbk[10]);
-
-        // TODO: find out why it is 0xFF000000
-        mbk[11] &= 0x00FFFF0F;
-        MBK[0][8] = mbk[11];
-        MBK[1][8] = mbk[11];
-
-        // load boot2 binaries
-
-        AES_ctx ctx;
-        const u8 boot2key[16] = {0xAD, 0x34, 0xEC, 0xF9, 0x62, 0x6E, 0xC2, 0x3A, 0xF6, 0xB4, 0x6C, 0x00, 0x80, 0x80, 0xEE, 0x98};
-        u8 boot2iv[16];
-        u8 tmp[16];
-        u32 dstaddr;
-
-        *(u32*)&tmp[0] = bootparams[3];
-        *(u32*)&tmp[4] = -bootparams[3];
-        *(u32*)&tmp[8] = ~bootparams[3];
-        *(u32*)&tmp[12] = 0;
-        Bswap128(boot2iv, tmp);
-
-        AES_init_ctx_iv(&ctx, boot2key, boot2iv);
-
-        FileSeek(nand, bootparams[0], FileSeekOrigin::Start);
-        dstaddr = bootparams[2];
-        for (u32 i = 0; i < bootparams[3]; i += 16)
-        {
-            u32 data[4];
-            FileRead(data, 16, 1, nand);
-
-            Bswap128(tmp, data);
-            AES_CTR_xcrypt_buffer(&ctx, tmp, 16);
-            Bswap128(data, tmp);
-
-            ARM9Write32(dstaddr, data[0]); dstaddr += 4;
-            ARM9Write32(dstaddr, data[1]); dstaddr += 4;
-            ARM9Write32(dstaddr, data[2]); dstaddr += 4;
-            ARM9Write32(dstaddr, data[3]); dstaddr += 4;
-        }
-
-        *(u32*)&tmp[0] = bootparams[7];
-        *(u32*)&tmp[4] = -bootparams[7];
-        *(u32*)&tmp[8] = ~bootparams[7];
-        *(u32*)&tmp[12] = 0;
-        Bswap128(boot2iv, tmp);
-
-        AES_init_ctx_iv(&ctx, boot2key, boot2iv);
-
-        FileSeek(nand, bootparams[4], FileSeekOrigin::Start);
-        dstaddr = bootparams[6];
-        for (u32 i = 0; i < bootparams[7]; i += 16)
-        {
-            u32 data[4];
-            FileRead(data, 16, 1, nand);
-
-            Bswap128(tmp, data);
-            AES_CTR_xcrypt_buffer(&ctx, tmp, 16);
-            Bswap128(data, tmp);
-
-            ARM7Write32(dstaddr, data[0]); dstaddr += 4;
-            ARM7Write32(dstaddr, data[1]); dstaddr += 4;
-            ARM7Write32(dstaddr, data[2]); dstaddr += 4;
-            ARM7Write32(dstaddr, data[3]); dstaddr += 4;
-        }
+        MapNWRAMRange(i & 1, i >> 1, 0);
     }
+    // MBK9: ARM9 allowed to write
+    MBK[0][8] = 0;
+    MBK[1][8] = 0;
 
     const DSi_NAND::DSiKey& emmccid = image->GetEMMCID();
     EMUCORED_DIAGNOSTIC_LOG(Log(LogLevel::Debug, "eMMC CID: %08llX%08llX\n", *(const u64*)&emmccid[0], *(const u64*)&emmccid[8]));
     EMUCORED_DIAGNOSTIC_LOG(Log(LogLevel::Debug, "Console ID: %" PRIx64 "\n", image->GetConsoleID()));
 
-    if (FullBIOSBoot)
-    {
-        // point CPUs to boot ROM reset vectors
-        ARM9.JumpTo(0xFFFF0000);
-        ARM7.JumpTo(0x00000000);
-    }
-    else
-    {
-        u32 eaddr = 0x03FFE6E4;
-        ARM7Write32(eaddr+0x00, *(const u32*)&emmccid[0]);
-        ARM7Write32(eaddr+0x04, *(const u32*)&emmccid[4]);
-        ARM7Write32(eaddr+0x08, *(const u32*)&emmccid[8]);
-        ARM7Write32(eaddr+0x0C, *(const u32*)&emmccid[12]);
-        ARM7Write16(eaddr+0x2C, 0x0001);
-        ARM7Write16(eaddr+0x2E, 0x0001);
-        ARM7Write16(eaddr+0x3C, 0x0100);
-        ARM7Write16(eaddr+0x3E, 0x40E0);
-        ARM7Write16(eaddr+0x42, 0x0001);
-
-        memcpy(&ARM9.ITCM[0x4400], &ARM9iBIOS[0x87F4], 0x400);
-        memcpy(&ARM9.ITCM[0x4800], &ARM9iBIOS[0x9920], 0x80);
-        memcpy(&ARM9.ITCM[0x4894], &ARM9iBIOS[0x99A0], 0x1048);
-        memcpy(&ARM9.ITCM[0x58DC], &ARM9iBIOS[0xA9E8], 0x1048);
-
-        u8 ARM7Init[0x3C00];
-        memset(ARM7Init, 0, 0x3C00);
-        memcpy(&ARM7Init[0x0000], &ARM7iBIOS[0x8188], 0x200);
-        memcpy(&ARM7Init[0x0200], &ARM7iBIOS[0xB5D8], 0x40);
-        memcpy(&ARM7Init[0x0254], &ARM7iBIOS[0xC6D0], 0x1048);
-        memcpy(&ARM7Init[0x129C], &ARM7iBIOS[0xD718], 0x1048);
-
-        for (u32 i = 0; i < 0x3C00; i+=4)
-            ARM7Write32(0x03FFC400+i, *(u32*)&ARM7Init[i]);
-
-        // repoint the CPUs to the boot2 binaries
-        ARM9.JumpTo(bootparams[2]);
-        ARM7.JumpTo(bootparams[6]);
-    }
+    // point CPUs to boot ROM reset vectors
+    ARM9.JumpTo(0xFFFF0000);
+    ARM7.JumpTo(0x00000000);
 
     // user data is now expected to be patched by the frontend
 

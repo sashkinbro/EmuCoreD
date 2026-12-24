@@ -623,7 +623,7 @@
     <string name="cia_install_success">Balíček byl nainstalován. Hra je připravena ke spuštění.</string>
     <string name="cia_install_cancelled">Instalace byla zrušena.</string>
     <string name="cia_install_error_invalid">Balíček není platným titulem 3DS.</string>
-    <string name="cia_install_error_encrypted">Balíček je zašifrovaný. Jsou vyžadovány dešifrované obrazy nebo systémové klíče.</string>
+    <string name="cia_install_error_encrypted">Balíček je šifrovaný a klíče k němu chybí. Přidejte soubor s klíči z vlastní konzole nebo použijte dešifrovanou kopii.</string>
     <string name="cia_install_error_not_found">Balíček se nepodařilo otevřít. Soubor byl možná přesunut nebo již není dostupný.</string>
     <string name="cia_install_error_generic">Balíček nelze nainstalovat.</string>
     <string name="home_game_menu_continue">Pokračovat ve hře</string>
@@ -2928,7 +2928,6 @@
     <string name="wiiu_keys_desc">Obrazy WUD a WUX lze otevřít jen s klíčem jejich disku. Vyberte keys.txt s klíči ze svých vlastních disků. Aplikace žádné klíče neobsahuje.</string>
     <string name="wiiu_keys_count">Přidané klíče: %1$d</string>
     <string name="wiiu_keys_none">Nepřidáno</string>
-    <string name="wiiu_keys_invalid">Tento soubor neobsahuje žádné klíče disků</string>
     <string name="wiiu_packs_title">Grafické balíčky</string>
     <string name="wiiu_packs_desc">Balíčky od komunity mění rozlišení a opravují obraz v jednotlivých hrách. Stáhněte je jednou, nebo vyberte soubor ZIP.</string>
     <string name="wiiu_packs_count">Balíčky: %1$d</string>
@@ -2942,12 +2941,10 @@
     <string name="wiiu_error_stopped">Jádro Wii U se zastavilo. Spusťte hru znovu. Pokud se to stane na stejném místě, snižte rozlišení nebo obnovte výchozí nastavení.</string>
     <string name="wiiu_files_title">Klíče Wii U</string>
     <string name="wiiu_keys_add">Přidat klíče</string>
-    <string name="wiiu_keys_card">Jen pro obrazy disků WUD a WUX: vyberte keys.txt s klíči svých disků. Můžete to udělat i později v nastavení Wii U.</string>
     <string name="wiiu_optional">Volitelné</string>
     <string name="wiiu_otp_title">Soubor konzole otp.bin</string>
     <string name="wiiu_otp_desc">Obsahuje společný klíč vaší vlastní konzole. Potřebují ho obrazy disků a hry v instalačním formátu (title.tmd), pokud ho už neobsahuje váš keys.txt. Soubory WUA fungují bez něj.</string>
     <string name="wiiu_otp_added">Přidáno</string>
-    <string name="wiiu_otp_invalid">Toto není otp.bin z Wii U: soubor musí mít přesně 1024 bajtů a obsahovat společný klíč</string>
     <string name="wiiu_files_remove">Odstranit klíče a otp.bin</string>
     <string name="wiiu_driver_fallback">Vybraný ovladač GPU se nenačetl, hra používá systémový</string>
     <string name="wiiu_common_key_missing">Přidané klíče: %1$d. Chybí společný klíč konzole</string>
@@ -2958,4 +2955,16 @@
     <string name="wii_tilt">Náklon</string>
     <string name="core_option_wiiu_other_controllers">Ovladače ostatních hráčů</string>
     <string name="core_option_help_wiiu_other_controllers">Co drží hráči 2 až 4; každý se připojí prvním stiskem na svém gamepadu. Pro většinu her se hodí Pro Controller. Některé společenské hry přijmou jen Wii Remote: pravá páčka jím pak míří, levá ho naklání nebo je páčkou Nunchuku a ZR jím zatřese.</string>
+    <string name="console_keys_section">Klíče ke hrám</string>
+    <string name="console_keys_title">Soubor s klíči</string>
+    <string name="console_keys_partial">Přidáno, ale některé klíče chybí</string>
+    <string name="console_keys_remove">Odebrat klíče</string>
+    <string name="console_keys_invalid">Tento soubor neobsahuje vhodné klíče</string>
+    <string name="console_keys_card">Pro šifrované hry pro 3DS, Wii a Wii U: vyberte soubor s klíči z vlastní konzole. Aplikace žádné klíče neobsahuje. Můžete to udělat i později v nastavení.</string>
+    <string name="console_keys_added_for">Přidáno: %1$s</string>
+    <string name="n3ds_keys_desc">Šifrované hry pro 3DS se otevřou jen s klíči z vaší konzole. Vyberte její keys.txt, aes_keys.txt nebo boot9.bin. Některé digitální hry potřebují také seeddb.bin, který se přidává rovněž zde. Dešifrované hry fungují bez klíčů. Aplikace žádné klíče neobsahuje.</string>
+    <string name="wii_keys_desc">Obrazy disků Wii (ISO, WBFS, GCZ, CISO) a balíčky WAD se otevřou jen s klíčem z vaší konzole. Vyberte její keys.bin, otp.bin nebo textový soubor s klíčem. Obrazy RVZ fungují bez něj. Aplikace žádné klíče neobsahuje.</string>
+    <string name="n3ds_error_keys">Tato hra je šifrovaná a klíče k ní chybí. Přidejte keys.txt, aes_keys.txt nebo boot9.bin z vlastní konzole; některé digitální hry potřebují také seeddb.bin. Dešifrovaná kopie funguje bez klíčů.</string>
+    <string name="wii_error_keys">Tato hra pro Wii je šifrovaná a klíč k ní chybí. Přidejte keys.bin nebo otp.bin z vlastní konzole, případně textový soubor s klíčem. Obraz RVZ funguje bez něj.</string>
+    <string name="formats_wii_body">Obrazy RVZ se otevřou přímo. Obrazy ISO, WBFS, GCZ a CISO a balíčky WAD her pro Wii jsou šifrované a potřebují klíč z vaší konzole, který se přidává v nastavení Wii.</string>
 </resources>

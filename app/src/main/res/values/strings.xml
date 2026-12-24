@@ -669,7 +669,7 @@
     <string name="cia_install_success">Package installed. The game is ready to play.</string>
     <string name="cia_install_cancelled">Installation was cancelled.</string>
     <string name="cia_install_error_invalid">The package is not a valid 3DS title.</string>
-    <string name="cia_install_error_encrypted">The package is encrypted. Decrypted images or system keys are required.</string>
+    <string name="cia_install_error_encrypted">The package is encrypted, and the keys for it are missing. Add the key file of your own console or use a decrypted copy.</string>
     <string name="cia_install_error_not_found">The package could not be opened. The file may have been moved or is no longer accessible.</string>
     <string name="cia_install_error_generic">The package could not be installed.</string>
     <string name="home_game_menu_continue">Continue game</string>
@@ -2931,7 +2931,6 @@
     <string name="wiiu_keys_desc">WUD and WUX images open only with the key of their disc. Choose a keys.txt with keys from your own discs. The app contains no keys.</string>
     <string name="wiiu_keys_count">Keys added: %1$d</string>
     <string name="wiiu_keys_none">Not added</string>
-    <string name="wiiu_keys_invalid">This file contains no disc keys</string>
     <string name="wiiu_packs_title">Graphic packs</string>
     <string name="wiiu_packs_desc">Community packs change the resolution and fix the picture in single games. Download them once or choose a ZIP file.</string>
     <string name="wiiu_packs_count">Packs: %1$d</string>
@@ -2945,12 +2944,10 @@
     <string name="wiiu_error_stopped">The Wii U core has stopped. Start the game again. If it happens in the same place, turn the resolution down or restore the default settings.</string>
     <string name="wiiu_files_title">Wii U keys</string>
     <string name="wiiu_keys_add">Add keys</string>
-    <string name="wiiu_keys_card">Only for WUD and WUX disc images: choose a keys.txt with the keys of your discs. You can also do this later in the Wii U settings.</string>
     <string name="wiiu_optional">Optional</string>
     <string name="wiiu_otp_title">Console file otp.bin</string>
     <string name="wiiu_otp_desc">Holds the common key of your own console. Disc images and games in installation format (title.tmd) need it, unless your keys.txt already contains that key. WUA files work without it.</string>
     <string name="wiiu_otp_added">Added</string>
-    <string name="wiiu_otp_invalid">This is not a Wii U otp.bin: the file must be exactly 1024 bytes and hold the common key</string>
     <string name="wiiu_files_remove">Remove keys and otp.bin</string>
     <string name="wiiu_driver_fallback">The chosen GPU driver did not load, so the game uses the system one</string>
     <string name="wiiu_common_key_missing">Keys added: %1$d. The console\'s common key is missing</string>
@@ -2961,4 +2958,16 @@
     <string name="wii_tilt">Tilt</string>
     <string name="core_option_wiiu_other_controllers">Other players’ controllers</string>
     <string name="core_option_help_wiiu_other_controllers">What players 2 to 4 hold; each joins with the first press on their gamepad. The Pro Controller suits most games. Some party games only accept a Wii Remote: the right stick then points it, the left one tilts it or is the Nunchuk’s stick, and the ZR trigger shakes it.</string>
+    <string name="console_keys_section">Game keys</string>
+    <string name="console_keys_title">Key file</string>
+    <string name="console_keys_partial">Added, but some keys are missing</string>
+    <string name="console_keys_remove">Remove keys</string>
+    <string name="console_keys_invalid">This file contains no matching keys</string>
+    <string name="console_keys_card">For encrypted 3DS, Wii and Wii U games: choose the key file from your own console. The app contains no keys. You can also do this later in the settings.</string>
+    <string name="console_keys_added_for">Added: %1$s</string>
+    <string name="n3ds_keys_desc">Encrypted 3DS games open only with the keys of your own console. Choose its keys.txt, aes_keys.txt or boot9.bin. Some digital games also need seeddb.bin, which is added here too. Decrypted games work without keys. The app contains no keys.</string>
+    <string name="wii_keys_desc">Wii disc images (ISO, WBFS, GCZ, CISO) and WAD packages open only with the key of your own console. Choose its keys.bin, otp.bin or a text file with the key. RVZ images work without it. The app contains no keys.</string>
+    <string name="n3ds_error_keys">This game is encrypted, and the keys for it are missing. Add the keys.txt, aes_keys.txt or boot9.bin of your own console; some digital games also need seeddb.bin. A decrypted copy works without keys.</string>
+    <string name="wii_error_keys">This Wii game is encrypted, and the key for it is missing. Add the keys.bin or otp.bin of your own console, or a text file with the key. An RVZ image works without it.</string>
+    <string name="formats_wii_body">RVZ images open directly. ISO, WBFS, GCZ and CISO images and WAD packages of Wii games are encrypted and need the key of your own console, which you add in the Wii settings.</string>
 </resources>

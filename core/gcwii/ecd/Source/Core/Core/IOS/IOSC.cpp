@@ -5,9 +5,11 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cstddef>
 #include <cstring>
 #include <map>
+#include <mutex>
 #include <utility>
 #include <vector>
 
@@ -23,6 +25,7 @@
 #include "Common/FileUtil.h"
 #include "Common/IOFile.h"
 #include "Common/ScopeGuard.h"
+#include "Common/StringUtil.h"
 #include "Common/Swap.h"
 #include "Core/IOS/Device.h"
 #include "Core/IOS/ES/Formats.h"
@@ -172,10 +175,14 @@ constexpr std::array<u8, 512> ROOT_PUBLIC_KEY_DEV = {
 constexpr u32 DEFAULT_DEVICE_ID = 0x0403AC68;
 constexpr u32 DEFAULT_KEY_ID = 0x6AAB8C59;
 
-constexpr std::array<u8, 30> DEFAULT_PRIVATE_KEY = {{
-    0x00, 0xAB, 0xEE, 0xC1, 0xDD, 0xB4, 0xA6, 0x16, 0x6B, 0x70, 0xFD, 0x7E, 0x56, 0x67, 0x70,
-    0x57, 0x55, 0x27, 0x38, 0xA3, 0x26, 0xC5, 0x46, 0x16, 0xF7, 0x62, 0xC9, 0xED, 0x73, 0xF2,
-}};
+// Not a console's key: the smallest valid one. A signature that a real console accepts needs the user's own keys.bin.
+constexpr std::array<u8, 30> MakePlaceholderPrivateKey()
+{
+  std::array<u8, 30> key{};
+  key.back() = 1;
+  return key;
+}
+constexpr std::array<u8, 30> DEFAULT_PRIVATE_KEY = MakePlaceholderPrivateKey();
 
 // clang-format off
 constexpr Common::ec::Signature DEFAULT_SIGNATURE = {{
@@ -559,7 +566,7 @@ void IOSC::LoadDefaultEntries()
   // NOTE: IOS on real hardware supplies defaulted values if common key is not blown in OTP.
   // In some cases, the default values used differ between retail and dev builds of IOS.
   // ECD does not use the same "default" values as IOS does, as we do not emulate unblown
-  // scenario.
+  // scenario. The keys of the console stay zero here: ECD brings none, LoadEntries takes the user's own.
 
   m_key_entries[HANDLE_CONSOLE_KEY] = {TYPE_SECRET_KEY,
                                        ObjectSubType::ECC233,
@@ -578,8 +585,7 @@ void IOSC::LoadDefaultEntries()
   case ConsoleType::Retail:
     m_key_entries[HANDLE_COMMON_KEY] = {TYPE_SECRET_KEY,
                                         ObjectSubType::AES128,
-                                        {{0xeb, 0xe4, 0x2a, 0x22, 0x5e, 0x85, 0x93, 0xe4, 0x48,
-                                          0xd9, 0xc5, 0x45, 0x73, 0x81, 0xaa, 0xf7}},
+                                        std::vector<u8>(AES128_KEY_SIZE),
                                         3};
     m_root_key_entry = {TYPE_PUBLIC_KEY, ObjectSubType::RSA4096,
                         std::vector<u8>(ROOT_PUBLIC_KEY.begin(), ROOT_PUBLIC_KEY.end()),
@@ -592,8 +598,7 @@ void IOSC::LoadDefaultEntries()
   case ConsoleType::RVT:
     m_key_entries[HANDLE_COMMON_KEY] = {TYPE_SECRET_KEY,
                                         ObjectSubType::AES128,
-                                        {{0xa1, 0x60, 0x4a, 0x6a, 0x71, 0x23, 0xb5, 0x29, 0xae,
-                                          0x8b, 0xec, 0x32, 0xc8, 0x16, 0xfc, 0xaa}},
+                                        std::vector<u8>(AES128_KEY_SIZE),
                                         3};
     m_root_key_entry = {TYPE_PUBLIC_KEY, ObjectSubType::RSA4096,
                         std::vector<u8>(ROOT_PUBLIC_KEY_DEV.begin(), ROOT_PUBLIC_KEY_DEV.end()),
@@ -608,8 +613,7 @@ void IOSC::LoadDefaultEntries()
 
   m_key_entries[HANDLE_SD_KEY] = {TYPE_SECRET_KEY,
                                   ObjectSubType::AES128,
-                                  {{0xab, 0x01, 0xb9, 0xd8, 0xe1, 0x62, 0x2b, 0x08, 0xaf, 0xba,
-                                    0xd8, 0x4d, 0xbf, 0xc2, 0xa5, 0x5d}},
+                                  std::vector<u8>(AES128_KEY_SIZE),
                                   3};
 
   m_key_entries[HANDLE_BOOT2_VERSION] = {TYPE_DATA, ObjectSubType::Version, {}, 3};
@@ -619,19 +623,68 @@ void IOSC::LoadDefaultEntries()
 
   m_key_entries[HANDLE_NEW_COMMON_KEY] = {TYPE_SECRET_KEY,
                                           ObjectSubType::AES128,
-                                          {{0x63, 0xb8, 0x2b, 0xb4, 0xf4, 0x61, 0x4e, 0x2e, 0x13,
-                                            0xf2, 0xfe, 0xfb, 0xba, 0x4c, 0x9b, 0x7e}},
+                                          std::vector<u8>(AES128_KEY_SIZE),
                                           3};
+}
+
+static std::mutex s_user_key_mutex;
+static std::string s_user_key_directory;
+
+void IOSC::SetUserKeyDirectory(std::string directory)
+{
+  std::lock_guard lock(s_user_key_mutex);
+  s_user_key_directory = std::move(directory);
+}
+
+static std::string UserKeyDirectory()
+{
+  std::lock_guard lock(s_user_key_mutex);
+  return s_user_key_directory.empty() ? File::GetUserPath(D_WIIROOT_IDX) : s_user_key_directory;
+}
+
+bool IOSC::HasKey(Handle handle) const
+{
+  const KeyEntry* entry = FindEntry(handle);
+  return entry && std::ranges::any_of(entry->data, [](u8 value) { return value != 0; });
+}
+
+// wii_keys.txt, which the app writes from the user's file: name=32 hex digits
+void IOSC::LoadUserKeys()
+{
+  if (m_console_type != ConsoleType::Retail)
+    return;
+  std::string text;
+  if (!File::ReadFileToString(UserKeyDirectory() + "wii_keys.txt", text))
+    return;
+  for (const std::string& raw : SplitString(text, '\n'))
+  {
+    const std::string line(StripWhitespace(raw));
+    const size_t split = line.find('=');
+    if (split == std::string::npos || line.size() - split - 1 != AES128_KEY_SIZE * 2)
+      continue;
+    const std::string name = line.substr(0, split);
+    const Handle handle = name == "common" ? HANDLE_COMMON_KEY :
+                          name == "korean" ? HANDLE_NEW_COMMON_KEY :
+                          name == "sd"     ? HANDLE_SD_KEY :
+                                             HANDLE_CONSOLE_KEY;
+    std::vector<u8> key(AES128_KEY_SIZE);
+    bool valid = handle != HANDLE_CONSOLE_KEY;
+    for (size_t i = 0; valid && i < key.size(); ++i)
+    {
+      const char* digits = line.data() + split + 1 + i * 2;
+      valid = std::from_chars(digits, digits + 2, key[i], 16).ptr == digits + 2;
+    }
+    if (valid)
+      m_key_entries[handle].data = std::move(key);
+  }
 }
 
 void IOSC::LoadEntries()
 {
-  File::IOFile file{File::GetUserPath(D_WIIROOT_IDX) + "keys.bin", "rb"};
+  LoadUserKeys();
+  File::IOFile file{UserKeyDirectory() + "keys.bin", "rb"};
   if (!file)
-  {
-    WARN_LOG_FMT(IOS, "keys.bin could not be found. Default values will be used.");
     return;
-  }
 
   BootMiiKeyDump dump;
   if (!file.ReadBytes(&dump, sizeof(dump)))
@@ -640,6 +693,12 @@ void IOSC::LoadEntries()
     return;
   }
 
+  const auto fill = [this](Handle handle, const std::array<u8, 16>& key) {
+    if (m_console_type == ConsoleType::Retail && !HasKey(handle))
+      m_key_entries[handle].data = {key.begin(), key.end()};
+  };
+  fill(HANDLE_COMMON_KEY, dump.common_key);
+  fill(HANDLE_NEW_COMMON_KEY, dump.korean_key);
   m_key_entries[HANDLE_CONSOLE_KEY].data = {dump.ng_priv.begin(), dump.ng_priv.end()};
   m_console_signature = dump.ng_sig;
   m_ms_id = Common::swap32(dump.ms_id);
@@ -710,6 +769,12 @@ void IOSC::DoState(PointerWrap& p)
   p.Do(m_ms_id);
   p.Do(m_ca_id);
   p.Do(m_console_key_id);
+  // A state from before the user added keys, or from an older version, must not take them away.
+  if (p.IsReadMode())
+  {
+    LoadDefaultEntries();
+    LoadEntries();
+  }
 }
 
 void IOSC::KeyEntry::DoState(PointerWrap& p)

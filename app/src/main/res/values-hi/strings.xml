@@ -453,7 +453,7 @@
     <string name="cia_install_success">पैकेज इंस्टॉल हो गया। गेम खेलने के लिए तैयार है।</string>
     <string name="cia_install_cancelled">इंस्टॉलेशन रद्द कर दिया गया।</string>
     <string name="cia_install_error_invalid">पैकेज मान्य 3DS टाइटल नहीं है।</string>
-    <string name="cia_install_error_encrypted">पैकेज एन्क्रिप्टेड है। डिक्रिप्टेड इमेज या सिस्टम कीज़ आवश्यक हैं।</string>
+    <string name="cia_install_error_encrypted">पैकेज एन्क्रिप्टेड है और इसकी कुंजियाँ नहीं हैं। अपने कंसोल की कुंजी फ़ाइल जोड़ें या डिक्रिप्ट की गई कॉपी इस्तेमाल करें।</string>
     <string name="cia_install_error_not_found">पैकेज नहीं खोला जा सका। फ़ाइल हटा दी गई हो सकती है या अब उपलब्ध नहीं है।</string>
     <string name="cia_install_error_generic">पैकेज इंस्टॉल नहीं किया जा सका।</string>
     <string name="home_game_menu_continue">गेम जारी रखें</string>
@@ -2907,7 +2907,6 @@
     <string name="wiiu_keys_desc">WUD और WUX इमेज केवल अपनी डिस्क की कुंजी से खुलती हैं। अपनी खुद की डिस्क की कुंजियों वाली keys.txt चुनें। ऐप में कोई कुंजी शामिल नहीं है।</string>
     <string name="wiiu_keys_count">जोड़ी गई कुंजियाँ: %1$d</string>
     <string name="wiiu_keys_none">नहीं जोड़ी गईं</string>
-    <string name="wiiu_keys_invalid">इस फ़ाइल में डिस्क की कोई कुंजी नहीं है</string>
     <string name="wiiu_packs_title">ग्राफ़िक्स पैक</string>
     <string name="wiiu_packs_desc">समुदाय के पैक रिज़ॉल्यूशन बदलते हैं और कुछ गेम की तस्वीर ठीक करते हैं। इन्हें एक बार डाउनलोड करें या कोई ZIP फ़ाइल चुनें।</string>
     <string name="wiiu_packs_count">पैक: %1$d</string>
@@ -2921,12 +2920,10 @@
     <string name="wiiu_error_stopped">Wii U कोर रुक गया है। गेम फिर से शुरू करें। अगर यह उसी जगह दोबारा हो, तो रिज़ॉल्यूशन घटाएँ या डिफ़ॉल्ट सेटिंग्स बहाल करें।</string>
     <string name="wiiu_files_title">Wii U कुंजियाँ</string>
     <string name="wiiu_keys_add">कुंजियाँ जोड़ें</string>
-    <string name="wiiu_keys_card">केवल WUD और WUX डिस्क इमेज के लिए: अपनी डिस्क की कुंजियों वाली keys.txt चुनें। यह बाद में Wii U सेटिंग्स में भी किया जा सकता है।</string>
     <string name="wiiu_optional">वैकल्पिक</string>
     <string name="wiiu_otp_title">कंसोल फ़ाइल otp.bin</string>
     <string name="wiiu_otp_desc">इसमें आपके अपने कंसोल की कॉमन कुंजी होती है। डिस्क इमेज और इंस्टॉलेशन फ़ॉर्मेट (title.tmd) वाले गेम को यह चाहिए, जब तक आपकी keys.txt में यह कुंजी पहले से न हो। WUA फ़ाइलें इसके बिना चलती हैं।</string>
     <string name="wiiu_otp_added">जोड़ी गई</string>
-    <string name="wiiu_otp_invalid">यह Wii U की otp.bin नहीं है: फ़ाइल ठीक 1024 बाइट की होनी चाहिए और उसमें कॉमन कुंजी होनी चाहिए</string>
     <string name="wiiu_files_remove">कुंजियाँ और otp.bin हटाएँ</string>
     <string name="wiiu_driver_fallback">चुना गया GPU ड्राइवर लोड नहीं हुआ, इसलिए गेम सिस्टम ड्राइवर का उपयोग कर रहा है</string>
     <string name="wiiu_common_key_missing">जोड़ी गई कुंजियाँ: %1$d। कंसोल की कॉमन कुंजी नहीं है</string>
@@ -2937,4 +2934,16 @@
     <string name="wii_tilt">झुकाव</string>
     <string name="core_option_wiiu_other_controllers">अन्य खिलाड़ियों के कंट्रोलर</string>
     <string name="core_option_help_wiiu_other_controllers">खिलाड़ी 2 से 4 क्या पकड़ते हैं; हर कोई अपने गेमपैड पर पहला बटन दबाते ही जुड़ जाता है। ज़्यादातर गेम के लिए Pro Controller ठीक है। कुछ पार्टी गेम केवल Wii Remote स्वीकार करते हैं: तब दायाँ स्टिक निशाना लगाता है, बायाँ उसे झुकाता है या Nunchuk का स्टिक बनता है, और ZR उसे हिलाता है।</string>
+    <string name="console_keys_section">गेम की कुंजियाँ</string>
+    <string name="console_keys_title">कुंजी फ़ाइल</string>
+    <string name="console_keys_partial">जोड़ी गई, लेकिन कुछ कुंजियाँ नहीं हैं</string>
+    <string name="console_keys_remove">कुंजियाँ हटाएँ</string>
+    <string name="console_keys_invalid">इस फ़ाइल में कोई उपयुक्त कुंजी नहीं है</string>
+    <string name="console_keys_card">एन्क्रिप्टेड 3DS, Wii और Wii U गेम के लिए: अपने कंसोल की कुंजी फ़ाइल चुनें। ऐप में कोई कुंजी नहीं है। यह बाद में सेटिंग में भी किया जा सकता है।</string>
+    <string name="console_keys_added_for">जोड़ी गई: %1$s</string>
+    <string name="n3ds_keys_desc">एन्क्रिप्टेड 3DS गेम केवल आपके अपने कंसोल की कुंजियों से खुलते हैं। उसकी keys.txt, aes_keys.txt या boot9.bin चुनें। कुछ डिजिटल गेम को seeddb.bin भी चाहिए, जिसे यहीं जोड़ा जाता है। डिक्रिप्ट किए गए गेम बिना कुंजियों के चलते हैं। ऐप में कोई कुंजी नहीं है।</string>
+    <string name="wii_keys_desc">Wii डिस्क इमेज (ISO, WBFS, GCZ, CISO) और WAD पैकेज केवल आपके अपने कंसोल की कुंजी से खुलते हैं। उसकी keys.bin, otp.bin या कुंजी वाली टेक्स्ट फ़ाइल चुनें। RVZ इमेज इसके बिना चलती हैं। ऐप में कोई कुंजी नहीं है।</string>
+    <string name="n3ds_error_keys">यह गेम एन्क्रिप्टेड है और इसकी कुंजियाँ नहीं हैं। अपने कंसोल की keys.txt, aes_keys.txt या boot9.bin जोड़ें; कुछ डिजिटल गेम को seeddb.bin भी चाहिए। डिक्रिप्ट की गई कॉपी बिना कुंजियों के चलती है।</string>
+    <string name="wii_error_keys">यह Wii गेम एन्क्रिप्टेड है और इसकी कुंजी नहीं है। अपने कंसोल की keys.bin या otp.bin, या कुंजी वाली टेक्स्ट फ़ाइल जोड़ें। RVZ इमेज इसके बिना चलती है।</string>
+    <string name="formats_wii_body">RVZ इमेज सीधे खुलती हैं। Wii गेम की ISO, WBFS, GCZ और CISO इमेज तथा WAD पैकेज एन्क्रिप्टेड होते हैं और उन्हें आपके अपने कंसोल की कुंजी चाहिए, जिसे Wii सेटिंग में जोड़ा जाता है।</string>
 </resources>

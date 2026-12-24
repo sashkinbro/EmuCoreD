@@ -390,7 +390,7 @@
     <string name="cia_install_success">Пакунки встановлено. Гра готова до запуску.</string>
     <string name="cia_install_cancelled">Встановлення скасовано.</string>
     <string name="cia_install_error_invalid">Пакунок не є коректним тайтлом 3DS.</string>
-    <string name="cia_install_error_encrypted">Пакунок зашифрований. Потрібні дешифровані образи або системні ключі.</string>
+    <string name="cia_install_error_encrypted">Пакунок зашифрований, а ключів до нього немає. Додайте файл ключів своєї консолі або візьміть дешифровану копію.</string>
     <string name="cia_install_error_not_found">Пакунок не вдалося відкрити. Файл переміщено або він недоступний.</string>
     <string name="cia_install_error_generic">Пакунок не вдалося встановити.</string>
     <string name="home_game_menu_continue">Продовжити гру</string>
@@ -2912,7 +2912,6 @@
     <string name="wiiu_keys_desc">Образи WUD і WUX відкриваються лише з ключем свого диска. Виберіть keys.txt із ключами власних дисків. У застосунку ключів немає.</string>
     <string name="wiiu_keys_count">Додано ключів: %1$d</string>
     <string name="wiiu_keys_none">Не додано</string>
-    <string name="wiiu_keys_invalid">У цьому файлі немає ключів дисків</string>
     <string name="wiiu_packs_title">Графічні паки</string>
     <string name="wiiu_packs_desc">Паки від спільноти змінюють роздільність і виправляють картинку в окремих іграх. Завантажте їх один раз або виберіть ZIP-файл.</string>
     <string name="wiiu_packs_count">Паків: %1$d</string>
@@ -2926,12 +2925,10 @@
     <string name="wiiu_error_stopped">Ядро Wii U зупинилося. Запустіть гру ще раз. Якщо це стається в тому самому місці, зменште роздільність або поверніть типові налаштування.</string>
     <string name="wiiu_files_title">Ключі Wii U</string>
     <string name="wiiu_keys_add">Додати ключі</string>
-    <string name="wiiu_keys_card">Лише для образів дисків WUD і WUX: виберіть keys.txt із ключами своїх дисків. Це можна зробити й пізніше в налаштуваннях Wii U.</string>
     <string name="wiiu_optional">Необов’язково</string>
     <string name="wiiu_otp_title">Файл консолі otp.bin</string>
     <string name="wiiu_otp_desc">Містить спільний ключ вашої консолі. Він потрібен образам дисків та іграм у форматі встановлення (title.tmd), якщо цього ключа ще немає у вашому keys.txt. Файли WUA працюють без нього.</string>
     <string name="wiiu_otp_added">Додано</string>
-    <string name="wiiu_otp_invalid">Це не otp.bin від Wii U: файл має бути рівно 1024 байти й містити спільний ключ</string>
     <string name="wiiu_files_remove">Видалити ключі й otp.bin</string>
     <string name="wiiu_driver_fallback">Вибраний драйвер GPU не завантажився, гра працює на системному</string>
     <string name="wiiu_common_key_missing">Додано ключів: %1$d. Бракує спільного ключа консолі</string>
@@ -2942,4 +2939,16 @@
     <string name="wii_tilt">Нахил</string>
     <string name="core_option_wiiu_other_controllers">Контролери інших гравців</string>
     <string name="core_option_help_wiiu_other_controllers">Що тримають гравці 2–4; кожен приєднується першим натисканням на своєму геймпаді. Для більшості ігор підходить Pro Controller. Деякі ігри для компанії приймають лише Wii Remote: тоді правий стік наводить його, лівий нахиляє або працює як стік Nunchuk, а курок ZR струшує.</string>
+    <string name="console_keys_section">Ключі для ігор</string>
+    <string name="console_keys_title">Файл ключів</string>
+    <string name="console_keys_partial">Додано, але частини ключів бракує</string>
+    <string name="console_keys_remove">Видалити ключі</string>
+    <string name="console_keys_invalid">У цьому файлі немає потрібних ключів</string>
+    <string name="console_keys_card">Для зашифрованих ігор 3DS, Wii та Wii U: виберіть файл ключів зі своєї консолі. У застосунку ключів немає. Це можна зробити й пізніше в налаштуваннях.</string>
+    <string name="console_keys_added_for">Додано: %1$s</string>
+    <string name="n3ds_keys_desc">Зашифровані ігри 3DS відкриваються лише з ключами вашої консолі. Виберіть її keys.txt, aes_keys.txt або boot9.bin. Деяким цифровим іграм потрібен ще seeddb.bin, він додається тут само. Дешифровані ігри працюють без ключів. У застосунку ключів немає.</string>
+    <string name="wii_keys_desc">Образи дисків Wii (ISO, WBFS, GCZ, CISO) та пакети WAD відкриваються лише з ключем вашої консолі. Виберіть її keys.bin, otp.bin або текстовий файл із ключем. Образи RVZ працюють без нього. У застосунку ключів немає.</string>
+    <string name="n3ds_error_keys">Ця гра зашифрована, а ключів до неї немає. Додайте keys.txt, aes_keys.txt або boot9.bin зі своєї консолі; деяким цифровим іграм потрібен ще seeddb.bin. Дешифрована копія працює без ключів.</string>
+    <string name="wii_error_keys">Ця гра Wii зашифрована, а ключа до неї немає. Додайте keys.bin чи otp.bin зі своєї консолі або текстовий файл із ключем. Образ RVZ працює без нього.</string>
+    <string name="formats_wii_body">Образи RVZ відкриваються одразу. Образи ISO, WBFS, GCZ і CISO та пакети WAD ігор Wii зашифровані й потребують ключа вашої консолі, який додається в налаштуваннях Wii.</string>
 </resources>

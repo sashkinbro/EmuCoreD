@@ -51,7 +51,7 @@ union Signature {
     std::array<u8, INT_SIZE * 2> rs;
 };
 
-void InitSlots();
+void InitSlots(bool force = false);
 
 PrivateKey CreateECCPrivateKey(std::span<const u8> private_key_x, bool fix_up = false);
 PublicKey CreateECCPublicKey(std::span<const u8> public_key_xy);

@@ -1154,7 +1154,9 @@ void FS_USER::ExportIntegrityVerificationSeed(Kernel::HLERequestContext& ctx) {
     IPC::RequestBuilder rb = rp.MakeBuilder(1, 0);
 
     auto& movable_struct = HW::UniqueData::GetMovableSed();
-    if (!movable_struct.IsValid()) {
+    const auto movable_cmac_key = HW::AES::GetMovableKey(true);
+    const auto movable_sed_key = HW::AES::GetMovableKey(false);
+    if (!movable_struct.IsValid() || !movable_cmac_key || !movable_sed_key) {
         rb.Push(Result(ErrorDescription::NotFound, ErrorModule::FS, ErrorSummary::NotFound,
                        ErrorLevel::Permanent));
         return;
@@ -1163,8 +1165,8 @@ void FS_USER::ExportIntegrityVerificationSeed(Kernel::HLERequestContext& ctx) {
     std::vector<u8> movable(cipher_movable_size);
     memcpy(movable.data(), &movable_struct, cipher_movable_size);
 
-    auto movable_cmac = HW::AES::GetMovableKey(true);
-    auto movable_key = HW::AES::GetMovableKey(false);
+    auto movable_cmac = *movable_cmac_key;
+    auto movable_key = *movable_sed_key;
 
     CryptoPP::SHA256 hash;
     std::array<u8, CryptoPP::SHA256::DIGESTSIZE> movable_digest;

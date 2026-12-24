@@ -592,7 +592,7 @@
     <string name="cia_install_success">بسته نصب شد. بازی آماده اجراست.</string>
     <string name="cia_install_cancelled">نصب لغو شد.</string>
     <string name="cia_install_error_invalid">بسته یک عنوان معتبر 3DS نیست.</string>
-    <string name="cia_install_error_encrypted">بسته رمزنگاری شده است. به تصاویر رمزگشایی‌شده یا کلیدهای سیستم نیاز است.</string>
+    <string name="cia_install_error_encrypted">بسته رمزگذاری شده و کلیدهای آن موجود نیست. فایل کلید کنسول خودتان را اضافه کنید یا از نسخهٔ رمزگشایی‌شده استفاده کنید.</string>
     <string name="cia_install_error_not_found">بسته باز نشد. ممکن است فایل جابه‌جا شده یا دیگر در دسترس نباشد.</string>
     <string name="cia_install_error_generic">نصب بسته ممکن نشد.</string>
     <string name="home_game_menu_continue">ادامه بازی</string>
@@ -2922,7 +2922,6 @@
     <string name="wiiu_keys_desc">ایمیج‌های WUD و WUX فقط با کلید دیسک خودشان باز می‌شوند. یک فایل keys.txt دارای کلیدهای دیسک‌های خودتان انتخاب کنید. برنامه هیچ کلیدی ندارد.</string>
     <string name="wiiu_keys_count">کلیدهای اضافه‌شده: %1$d</string>
     <string name="wiiu_keys_none">اضافه نشده</string>
-    <string name="wiiu_keys_invalid">این فایل هیچ کلید دیسکی ندارد</string>
     <string name="wiiu_packs_title">بسته‌های گرافیکی</string>
     <string name="wiiu_packs_desc">بسته‌های جامعهٔ کاربران وضوح را تغییر می‌دهند و تصویر بعضی بازی‌ها را اصلاح می‌کنند. یک بار آن‌ها را دریافت کنید یا یک فایل ZIP انتخاب کنید.</string>
     <string name="wiiu_packs_count">بسته‌ها: %1$d</string>
@@ -2936,12 +2935,10 @@
     <string name="wiiu_error_stopped">هستهٔ Wii U متوقف شد. بازی را دوباره شروع کنید. اگر در همان جا تکرار شد، وضوح را کم کنید یا تنظیمات پیش‌فرض را بازگردانید.</string>
     <string name="wiiu_files_title">کلیدهای Wii U</string>
     <string name="wiiu_keys_add">افزودن کلید</string>
-    <string name="wiiu_keys_card">فقط برای ایمیج‌های دیسک WUD و WUX: یک فایل keys.txt با کلیدهای دیسک‌های خود انتخاب کنید. بعداً هم می‌توانید این کار را در تنظیمات Wii U انجام دهید.</string>
     <string name="wiiu_optional">اختیاری</string>
     <string name="wiiu_otp_title">فایل کنسول otp.bin</string>
     <string name="wiiu_otp_desc">کلید مشترک کنسول خودتان را در بر دارد. ایمیج‌های دیسک و بازی‌های قالب نصبی (title.tmd) به آن نیاز دارند، مگر اینکه keys.txt شما این کلید را داشته باشد. فایل‌های WUA بدون آن کار می‌کنند.</string>
     <string name="wiiu_otp_added">افزوده شد</string>
-    <string name="wiiu_otp_invalid">این فایل otp.bin مربوط به Wii U نیست: حجم فایل باید دقیقاً ۱۰۲۴ بایت باشد و کلید مشترک را داشته باشد</string>
     <string name="wiiu_files_remove">حذف کلیدها و otp.bin</string>
     <string name="wiiu_driver_fallback">درایور GPU انتخاب‌شده بارگیری نشد و بازی از درایور سیستم استفاده می‌کند</string>
     <string name="wiiu_common_key_missing">کلیدهای اضافه‌شده: %1$d. کلید مشترک کنسول موجود نیست</string>
@@ -2952,4 +2949,16 @@
     <string name="wii_tilt">کج کردن</string>
     <string name="core_option_wiiu_other_controllers">دستهٔ بازیکنان دیگر</string>
     <string name="core_option_help_wiiu_other_controllers">دسته‌ای که بازیکنان ۲ تا ۴ در دست دارند؛ هر کدام با نخستین فشار روی دستهٔ خود وارد بازی می‌شود. برای بیشتر بازی‌ها Pro Controller مناسب است. برخی بازی‌های گروهی فقط Wii Remote را می‌پذیرند: آنگاه استیک راست آن را نشانه می‌گیرد، استیک چپ آن را کج می‌کند یا استیک Nunchuk است و ZR آن را تکان می‌دهد.</string>
+    <string name="console_keys_section">کلیدهای بازی</string>
+    <string name="console_keys_title">فایل کلید</string>
+    <string name="console_keys_partial">اضافه شد، اما برخی کلیدها موجود نیستند</string>
+    <string name="console_keys_remove">حذف کلیدها</string>
+    <string name="console_keys_invalid">این فایل کلید مناسبی ندارد</string>
+    <string name="console_keys_card">برای بازی‌های رمزگذاری‌شدهٔ 3DS، Wii و Wii U: فایل کلید کنسول خودتان را انتخاب کنید. برنامه هیچ کلیدی ندارد. این کار را بعداً در تنظیمات هم می‌توانید انجام دهید.</string>
+    <string name="console_keys_added_for">اضافه شد: %1$s</string>
+    <string name="n3ds_keys_desc">بازی‌های رمزگذاری‌شدهٔ 3DS فقط با کلیدهای کنسول خودتان باز می‌شوند. فایل keys.txt، aes_keys.txt یا boot9.bin آن را انتخاب کنید. برخی بازی‌های دیجیتال به seeddb.bin هم نیاز دارند که از همین‌جا اضافه می‌شود. بازی‌های رمزگشایی‌شده بدون کلید کار می‌کنند. برنامه هیچ کلیدی ندارد.</string>
+    <string name="wii_keys_desc">ایمیج‌های دیسک Wii ‏(ISO، WBFS، GCZ، CISO) و بسته‌های WAD فقط با کلید کنسول خودتان باز می‌شوند. فایل keys.bin یا otp.bin آن یا یک فایل متنی حاوی کلید را انتخاب کنید. ایمیج‌های RVZ بدون آن کار می‌کنند. برنامه هیچ کلیدی ندارد.</string>
+    <string name="n3ds_error_keys">این بازی رمزگذاری شده و کلیدهای آن موجود نیست. فایل keys.txt، aes_keys.txt یا boot9.bin کنسول خودتان را اضافه کنید؛ برخی بازی‌های دیجیتال به seeddb.bin هم نیاز دارند. نسخهٔ رمزگشایی‌شده بدون کلید کار می‌کند.</string>
+    <string name="wii_error_keys">این بازی Wii رمزگذاری شده و کلید آن موجود نیست. فایل keys.bin یا otp.bin کنسول خودتان یا یک فایل متنی حاوی کلید را اضافه کنید. ایمیج RVZ بدون آن کار می‌کند.</string>
+    <string name="formats_wii_body">ایمیج‌های RVZ مستقیماً باز می‌شوند. ایمیج‌های ISO، WBFS، GCZ و CISO و بسته‌های WAD بازی‌های Wii رمزگذاری شده‌اند و به کلید کنسول خودتان نیاز دارند که در تنظیمات Wii اضافه می‌شود.</string>
 </resources>

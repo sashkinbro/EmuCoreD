@@ -5,6 +5,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #include <cstddef>
 #include <istream>
 #include <vector>
@@ -100,7 +101,8 @@ const NfcSecret& GetNfcSecret(NfcSecretId secret_id);
 const AESIV& GetNfcIv();
 std::pair<AESKey, AESIV> GetOTPKeyIV();
 
-const AESKey& GetMovableKey(bool cmac_key);
+/// Empty without the user's own keys.
+std::optional<AESKey> GetMovableKey(bool cmac_key);
 
 const AESIV& GetDlpChecksumModIv();
 

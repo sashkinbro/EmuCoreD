@@ -35,6 +35,8 @@
 #include "Core/Boot/DolReader.h"
 #include "Core/Boot/ElfReader.h"
 #include "Core/BootManager.h"
+#include "Core/IOS/ES/Formats.h"
+#include "Core/IOS/IOSC.h"
 #include "Core/Config/GraphicsSettings.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/Config/WiimoteSettings.h"
@@ -1147,6 +1149,33 @@ JNIEXPORT jobjectArray JNICALL JNI_METHOD(probeIdentity)(JNIEnv* env,jobject,jst
   if(!result)return nullptr;
   for(jsize i=0;i<jsize(values.size());++i){auto item=env->NewStringUTF(values[i].c_str());env->SetObjectArrayElement(result,i,item);env->DeleteLocalRef(item);}
   return result;
+}
+JNIEXPORT void JNICALL JNI_METHOD(keyDirectory)(JNIEnv* env, jobject, jstring directory) {
+  IOS::HLE::IOSC::SetUserKeyDirectory(GetJString(env, directory) + "/");
+}
+// A disc or package that opens only with a console key the user has not added. RVZ holds the game decrypted.
+bool NeedsConsoleKey(const DiscIO::Volume& volume) {
+  using IOS::HLE::IOSC;
+  const auto platform = volume.GetVolumeType();
+  const auto partition = volume.GetGamePartition();
+  if (platform == DiscIO::Platform::WiiDisc) {
+    if (!volume.HasWiiEncryption() || !volume.HasWiiHashes()) return false;
+    const u64 data = volume.PartitionOffsetToRawOffset(0, partition);
+    if (volume.GetBlobReader().SupportsReadWiiDecrypted(0, 0x20, data)) return false;
+  } else if (platform != DiscIO::Platform::WiiWAD) {
+    return false;
+  }
+  const auto& ticket = volume.GetTicket(partition);
+  if (!ticket.IsValid()) return false;
+  const IOSC iosc(ticket.GetConsoleType());
+  const bool common = iosc.HasKey(IOSC::HANDLE_COMMON_KEY), korean = iosc.HasKey(IOSC::HANDLE_NEW_COMMON_KEY);
+  // Packages sometimes name the wrong key; the engine then tries the other one.
+  if (platform == DiscIO::Platform::WiiWAD) return !common && !korean;
+  return ticket.GetCommonKeyIndex() == 1 ? !korean : !common;
+}
+JNIEXPORT jboolean JNICALL JNI_METHOD(needsKey)(JNIEnv* env, jobject, jstring path) {
+  const auto volume = DiscIO::CreateVolume(GetJString(env, path));
+  return volume && NeedsConsoleKey(*volume);
 }
 JNIEXPORT jint JNICALL JNI_METHOD(probe)(JNIEnv* env, jobject, jstring path) {
   const auto file = GetJString(env, path);
