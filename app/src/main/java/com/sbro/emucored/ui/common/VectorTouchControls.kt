@@ -654,7 +654,8 @@ fun VectorOverlayButton(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    val usual = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    // As light as the letters of the vector art beside it.
+                    val usual = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium)
                     // Sized to the button, not the user's font scale: "R3" has to fit into a small round one.
                     val room = minOf(width / (labelOverride.length * 0.72f), height * 0.5f)
                     val largest = with(LocalDensity.current) { room.toSp() }

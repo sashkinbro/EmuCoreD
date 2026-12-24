@@ -47,6 +47,20 @@ class ConsoleOverlayCanvasLayoutTest {
             }
         }
     }
+    @Test fun hiddenWiiUButtonsStandBesideTheMiddleRow() {
+        val policy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WIIU)
+        val defaults = ConsoleControlsDefaults.layout(ConsoleControlsScope(ConsolePlatform.WIIU)).controlLayouts
+        val row = setOf("select", "home", "start", "l3", "r3", "mic")
+        for (hidden in listOf(setOf("mic"), setOf("l3", "mic"), setOf("l3", "r3", "mic"))) {
+            val controls = defaults + row.associateWith { defaults.getValue(it).copy(visible = it !in hidden) }
+            val buttons = layout(policy, controls).allButtons.filter { it.id in row }
+            for (a in buttons) for (b in buttons) if (a.id < b.id) {
+                val overlap = minOf(a.x + a.width, b.x + b.width) - maxOf(a.x, b.x)
+                assertTrue("$hidden: ${a.id} on ${b.id}", overlap.value <= 0.01f)
+            }
+        }
+    }
+
     @Test fun factoryLayoutsRenderBothSticksOnEveryAnalogConsole() {
         for (scope in ConsoleControlsScope.all) {
             val policy = ConsoleOverlayPolicy.forPlatform(scope.platform, scope.wiiProfile)

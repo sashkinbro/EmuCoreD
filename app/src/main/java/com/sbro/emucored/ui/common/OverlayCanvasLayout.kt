@@ -521,12 +521,20 @@ fun buildOverlayCanvasLayout(
 
     val fallbackCoreWidths = listOf(selectWidth, homeSize, touchSize, startWidth)
 
+    val coreCenterExtent = coreCenterWidths.fold(0.dp) { sum, width -> sum + width } +
+        centerInlineGap * (coreCenterWidths.size - 1).coerceAtLeast(0).toFloat()
+
     fun fallbackCenterX(id: String): Dp {
         return when (id) {
             "select" -> centerAnchorX + overlayInlineGroupOffset(fallbackCoreWidths, centerInlineGap, 0) + OverlayCenterSelectOpticalNudgeX
             "home" -> centerAnchorX + overlayInlineGroupOffset(fallbackCoreWidths, centerInlineGap, 1)
             "touch" -> centerAnchorX + overlayInlineGroupOffset(fallbackCoreWidths, centerInlineGap, 2)
             "start" -> centerAnchorX + overlayInlineGroupOffset(fallbackCoreWidths, centerInlineGap, 3) + OverlayCenterStartOpticalNudgeX
+            // Hidden buttons that the editor still shows stand beside the row, not on top of it.
+            "l3" -> centerAnchorX - coreCenterExtent / 2f - centerInlineGap - leftClickSize
+            "r3" -> centerAnchorX + coreCenterExtent / 2f + centerInlineGap
+            "mic" -> centerAnchorX + coreCenterExtent / 2f + centerInlineGap +
+                if (rightClickLayout.visible) 0.dp else rightClickSize + centerInlineGap
             else -> centerAnchorX
         }
     }

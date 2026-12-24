@@ -2,6 +2,5 @@
 <vector android:height="100.0dip" android:width="100.0dip" android:viewportWidth="52.917" android:viewportHeight="52.917"
   xmlns:android="http://schemas.android.com/apk/res/android">
     <path android:fillColor="#00000000" android:pathData="M51.594,26.458A25.135,25.135 0,0 1,26.458 51.594,25.135 25.135,0 0,1 1.323,26.458 25.135,25.135 0 0,1 26.458 1.323,25.135 25.135,0 0,1 51.594,26.458Z" android:strokeColor="#ffeeeeee" android:strokeWidth="1.05833" />
-    <path android:fillColor="#00000000" android:pathData="M16.5,16.5L36.5,36.5" android:strokeColor="#ffeeeeee" android:strokeWidth="4.2" android:strokeLineCap="round" />
-    <path android:fillColor="#00000000" android:pathData="M36.5,16.5L16.5,36.5" android:strokeColor="#ffeeeeee" android:strokeWidth="4.2" android:strokeLineCap="round" />
+    <path android:fillColor="#ffeeeeee" android:pathData="M17,15.095h3.6l5.858,8.805 5.842,-8.805h3.6l-7.7,11.105 8.4,11.622h-3.6l-6.542,-9.222 -6.558,9.222h-3.6l8.4,-11.622z" />
 </vector>
