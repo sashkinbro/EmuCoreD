@@ -170,7 +170,7 @@ void NintendoRenderer::DrawTopBar(const LayoutMetrics& m, const std::string& tit
     std::snprintf(batBuf, sizeof(batBuf), "%d%%%s", status_.batteryLevel, status_.batteryCharging ? "+" : "");
     char coreBuf[32];
     const size_t sysCount = display_tabs_.empty() ? 0 : (display_tabs_.size() - (has_recent_tab_ ? 1 : 0));
-    std::snprintf(coreBuf, sizeof(coreBuf), "%zu/10 SYS", sysCount);
+    std::snprintf(coreBuf, sizeof(coreBuf), "%zu/11 SYS", sysCount);
 
     std::string statusLine;
     if (!m.portrait) {
@@ -329,9 +329,9 @@ void NintendoRenderer::DrawMainMenu(const LayoutMetrics& m, float alpha) {
     const size_t sysCount = display_tabs_.empty() ? 0 : (display_tabs_.size() - (has_recent_tab_ ? 1 : 0));
     if (!games_.empty()) {
         std::snprintf(gamesBadge, sizeof(gamesBadge), "%zu", games_.size());
-        std::snprintf(gamesSub, sizeof(gamesSub), "%zu %s · %zu %s",
-                      games_.size(), TextOr("nintendoui_menu_games", "Games").c_str(),
-                      sysCount, TextOr("nintendoui_unit_consoles", "consoles").c_str());
+        std::snprintf(gamesSub, sizeof(gamesSub), "%s: %zu · %s: %zu",
+                      TextOr("nintendoui_menu_games", "Games").c_str(), games_.size(),
+                      TextOr("nintendoui_unit_consoles", "Consoles").c_str(), sysCount);
     } else {
         std::snprintf(gamesSub, sizeof(gamesSub), "%s", TextOr("nintendoui_empty_games", "No games found").c_str());
     }
