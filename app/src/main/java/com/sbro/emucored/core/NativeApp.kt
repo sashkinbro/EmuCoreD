@@ -104,7 +104,7 @@ object NativeApp {
     val surfaceSizeState get() = CoreRuntime.surfaceSizeState
     @JvmStatic fun getSurfaceSize(): Pair<Int, Int>? = CoreRuntime.surfaceSize()
 
-    @JvmStatic fun getCoreName(): String? = "Azahar"
+    @JvmStatic fun getCoreName(): String? = "ECD"
 
     @JvmStatic fun getCoreVersion(): String? =
         CoreRuntime.coreVersionString().takeIf { it.isNotBlank() }
@@ -401,7 +401,7 @@ object NativeApp {
     fun dataRoot(context: Context): File {
         val override = dataRootOverride
         if (!override.isNullOrBlank() && File(override).canWrite()) return File(override)
-        return File(context.filesDir, "azahar").apply { mkdirs() }
+        return CoreFolders.n3ds(context.filesDir).apply { mkdirs() }
     }
 
     @JvmStatic

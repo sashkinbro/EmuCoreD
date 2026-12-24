@@ -22,7 +22,6 @@ object EmulatorStorage {
 
     private val runtimeSubdirectories = buildList {
         add("sstates")
-        add("azahar")
         if (BuildConfig.DEBUG) add("logs")
     }
 
@@ -31,34 +30,33 @@ object EmulatorStorage {
         root(context, customRootPath)
 
     /**
-     * Azahar's active user directory. The EmuCoreD native bridge receives this
+     * The 3DS core's active user directory. The EmuCoreD native bridge receives this
      * path directly, so NAND, the virtual SD card (sdmc), states, cheats and
      * textures are all rooted here.
      */
-    fun azaharUserDir(
+    fun n3dsUserDir(
         context: Context,
         @Suppress("UNUSED_PARAMETER") customRootPath: String? = null
     ): File = coreUserDir(context)
 
     /** The user directory handed to the core before a session starts. */
-    fun azaharSaveRoot(
+    fun n3dsSaveRoot(
         context: Context,
         @Suppress("UNUSED_PARAMETER") customRootPath: String? = null
     ): File = coreUserDir(context)
 
     /** The virtual SD card the core exposes as `sdmc:/` to games and homebrew. */
     fun sdmcDir(context: Context, customRootPath: String? = null): File =
-        File(azaharUserDir(context, customRootPath), "sdmc").apply { mkdirs() }
+        File(n3dsUserDir(context, customRootPath), "sdmc").apply { mkdirs() }
 
     /**
-     * Directory the native Azahar bridge actually uses as its user directory.
+     * Directory the native 3DS bridge actually uses as its user directory.
      *
-     * The libretro build appended "/Azahar" to the save root; the EmuCoreD
-     * native bridge receives [CoreRuntime.userDirectory] directly, so its
-     * cheats, states and config live in `files/azahar`.
+     * The native bridge receives [CoreRuntime.userDirectory] directly, so its
+     * cheats, states and config live in [CoreFolders.n3ds].
      */
     fun coreUserDir(context: Context): File =
-        File(context.filesDir, "azahar").apply { mkdirs() }
+        CoreFolders.n3ds(context.filesDir).apply { mkdirs() }
 
     /** Directory the core writes its own save states into (`<TITLEID>.<slot>.cst`). */
     fun coreStatesDir(context: Context): File =
@@ -66,11 +64,11 @@ object EmulatorStorage {
 
     /** The emulated NAND (installed titles, settings and system saves). */
     fun nandDir(context: Context, customRootPath: String? = null): File =
-        File(azaharUserDir(context, customRootPath), "nand").apply { mkdirs() }
+        File(n3dsUserDir(context, customRootPath), "nand").apply { mkdirs() }
 
     /** System archives shared fonts, Mii data and other optional system files. */
     fun sysDataDir(context: Context, customRootPath: String? = null): File =
-        File(azaharUserDir(context, customRootPath), "sysdata").apply { mkdirs() }
+        File(n3dsUserDir(context, customRootPath), "sysdata").apply { mkdirs() }
 
     private fun defaultRoot(context: Context): File {
         return context.getExternalFilesDir(null) ?: context.filesDir
@@ -145,15 +143,15 @@ object EmulatorStorage {
     fun memoryCardsDir(context: Context, customRootPath: String? = null): File =
         File(root(context, customRootPath), "memcards").apply { mkdirs() }
 
-    /** Azahar's custom texture packs: `<user dir>/load/textures/<title id>`. */
+    /** The 3DS core's custom texture packs: `<user dir>/load/textures/<title id>`. */
     fun texturesDir(context: Context, customRootPath: String? = null): File =
-        File(azaharUserDir(context, customRootPath), "load/textures").apply { mkdirs() }
+        File(n3dsUserDir(context, customRootPath), "load/textures").apply { mkdirs() }
 
     fun cheatsDir(context: Context, @Suppress("UNUSED_PARAMETER") customRootPath: String? = null): File =
         File(coreUserDir(context), "cheats").apply { mkdirs() }
 
     fun patchesDir(context: Context, customRootPath: String? = null): File =
-        File(azaharUserDir(context, customRootPath), "patches").apply { mkdirs() }
+        File(n3dsUserDir(context, customRootPath), "patches").apply { mkdirs() }
 
     fun logDir(context: Context, customRootPath: String? = null): File =
         File(root(context, customRootPath), "logs").apply { if (BuildConfig.DEBUG) mkdirs() }

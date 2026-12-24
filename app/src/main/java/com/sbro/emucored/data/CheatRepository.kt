@@ -605,7 +605,7 @@ class CheatRepository(private val context: Context) {
     }
 
     private fun canonicalActiveCheatFile(serial: String?, crc: String): File {
-        // Azahar loads cheats/<TITLEID>.txt from its own user directory; the
+        // ECD loads cheats/<TITLEID>.txt from its own user directory; the
         // active directory already points at that folder.
         if (serial != null && serial.matches(Regex("[0-9a-fA-F]{16}"))) {
             return File(activeDir().canonicalFile, "${serial.uppercase(Locale.US)}.txt")
@@ -619,7 +619,7 @@ class CheatRepository(private val context: Context) {
     }
 
     /**
-     * Azahar reads Gateway cheat files (`[name]` sections with raw code lines)
+     * ECD reads Gateway cheat files (`[name]` sections with raw code lines)
      * from its own cheats directory, keyed by the 16 hex digit title ID.
      */
     private fun buildCoreCheatContents(
@@ -711,7 +711,7 @@ private fun JSONArray.toStringSet(): Set<String> {
     }
 }
 
-/** Parses the Gateway format used by Azahar: `[name]` sections with code lines. */
+/** Parses the Gateway format used by ECD: `[name]` sections with code lines. */
 internal fun parseGatewayCheatBlocks(raw: String): List<CheatBlock> {
     val lines = raw.trimStart('\uFEFF').lineSequence().map { it.trim() }.toList()
     if (lines.none { it.startsWith("[") && it.endsWith("]") }) return emptyList()

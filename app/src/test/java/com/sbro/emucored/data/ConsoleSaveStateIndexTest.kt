@@ -28,6 +28,13 @@ class ConsoleSaveStateIndexTest {
             assertEquals(1, index.entries().size)
             assertEquals(0, index.entries("content://another-game").size)
             assertEquals(0, index.entries(identity).single().slot)
+            for (core in listOf("MGBA", "ECD_GBA")) {
+                sidecar.writeText(json.put("core", core).toString())
+                assertEquals(core, 1, index.entries().size)
+            }
+            sidecar.writeText(json.put("core", "NESTOPIA").toString())
+            assertTrue(index.entries().isEmpty())
+            json.remove("core")
             sidecar.writeText(json.put("platform", "NES").toString())
             assertTrue(index.entries().isEmpty())
             sidecar.writeText(json.put("platform", "GBA").put("gamePath", "foreign-game").toString())

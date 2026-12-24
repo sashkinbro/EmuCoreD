@@ -1,8 +1,7 @@
 # EmuCoreD R8 rules.
 #
-# Seven engines serve nine consoles: Azahar, melonDS, Dolphin, mGBA, SameBoy,
-# Nestopia and bsnes, alongside the frontend shader bridge. Runtime name
-# lookups need explicit keeps, including the native performance snapshot APIs:
+# Nine cores serve eleven consoles, alongside the frontend shader bridge.
+# Runtime name lookups need explicit keeps, including the native performance snapshot APIs:
 # JNI entry points, classes resolved by the Discord partner SDK,
 # and kotlinx.serialization serializers used for persisted JSON and
 # typed Navigation Compose routes. Everything else is shrunk normally.
@@ -22,7 +21,7 @@
     native <methods>;
 }
 
-# --- JNI: bundled melonDS core ----------------------------------------------
+# --- JNI: Nintendo DS core ----------------------------------------------------
 # ds_jni.cpp exports Java_com_sbro_emucored_core_ds_EmuCoreDsNative_* symbols.
 # Keep this exact class and its native methods even if generic rules or @Keep
 # annotations change. onRumble is looked up by name from the emulation thread.
@@ -31,20 +30,20 @@
 }
 -keep,includedescriptorclasses class com.sbro.emucored.core.ds.EmuCoreDsNative { *; }
 
-# New framebuffer cores and Dolphin export JNI names from separate libraries.
--keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.gba.MgbaSessionEngine { native <methods>; }
--keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.gb.SameBoySessionEngine { native <methods>; }
--keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.nes.NestopiaSessionEngine { native <methods>; }
--keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.snes.BsnesSessionEngine { native <methods>; }
--keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.n64.Mupen64Native { native <methods>; }
--keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.dolphin.DolphinNative { native <methods>; }
+# The other cores export JNI names from libraries of their own.
+-keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.gba.EcdGbaSessionEngine { native <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.gb.EcdGbSessionEngine { native <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.nes.EcdNesSessionEngine { native <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.snes.EcdSnesSessionEngine { native <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.n64.EcdN64Native { native <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.gcwii.EcdGcWiiNative { native <methods>; }
 # Android audio/microphone callbacks are looked up by name in AndroidServices.cpp.
--keep,includedescriptorclasses class com.sbro.emucored.core.dolphin.DolphinServices { *; }
+-keep,includedescriptorclasses class com.sbro.emucored.core.gcwii.EcdGcWiiServices { *; }
 
-# --- JNI: bundled Azahar core -----------------------------------------------
-# libemucore_core.so is the vendored Android core. It resolves these Kotlin
+# --- JNI: Nintendo 3DS core ---------------------------------------------------
+# libemucore_core.so resolves these Kotlin
 # classes, fields, constructors and static callbacks by name from C++
-# (FindClass/GetMethodID/GetFieldID in core/src/android/app/src/main/jni).
+# (FindClass/GetMethodID/GetFieldID in core/n3ds/ecd/src/android/app/src/main/jni).
 # Keep the whole surface explicitly instead of relying on the default
 # "native <methods>" rule or @Keep annotations alone.
 -keepclasseswithmembernames,includedescriptorclasses class com.sbro.emucored.core.** {

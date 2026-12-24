@@ -4,43 +4,16 @@
 /app/release/
 /app/.cxx/
 /app/.externalNativeBuild/
-/core/build/
-/core/.cxx/
-/core-android/build/
-/core-android/.cxx/
-/core-android/.externalNativeBuild/
-/coreDS/build/
-/coreDS/.cxx/
 
-# New core build products; upstream source pins and integration code are tracked.
-/coreGameCube/build/
-/coreGameCube/.cxx/
-/coreGBA/build/
-/coreGBA/.cxx/
-/coreGB/build/
-/coreGB/.cxx/
-/coreNES/build/
-/coreNES/.cxx/
-/coreSNES/build/
-/coreSNES/.cxx/
-/core-dolphin/build/
-/core-dolphin/.cxx/
-/coreWiiU/build/
-/coreWiiU/.cxx/
-/core-wiiu/build/
-/core-wiiu/.cxx/
-/core-gba/build/
-/core-gba/.cxx/
-/core-gb/build/
-/core-gb/.cxx/
-/core-nes/build/
-/core-nes/.cxx/
-/core-snes/build/
-/core-snes/.cxx/
+# Build products of the cores
+/core/*/build/
+/core/*/android/build/
+/core/*/android/.cxx/
+/core/*/android/.externalNativeBuild/
+
 /native-ui/android/build/
 /native-ui/android/.cxx/
 /native-ui/android/.externalNativeBuild/
-/coreDS/.externalNativeBuild/
 /.gradle/
 /.kotlin/
 /out/
@@ -72,6 +45,8 @@ ehthumbs.db
 # Firmware / BIOS dumps - never commit
 /bios/
 *.bin
+# ... but data that the engines need
+!/core/gcwii/ecd/Data/Sys/**/*.bin
 
 # Commercial game images - never commit
 *.3ds
@@ -108,8 +83,3 @@ ui-debug.log
 # Release signing material
 *.jks
 *.keystore
-
-# Vendored DS core build output
-/core-ds/build/
-/core-ds/.cxx/
-/coreDS/.cxx/

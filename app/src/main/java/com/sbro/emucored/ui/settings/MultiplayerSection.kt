@@ -40,7 +40,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Azahar Room multiplayer controls shown in the settings Network tab. */
+/** ECD Room multiplayer controls shown in the settings Network tab. */
 @Composable
 fun MultiplayerSettingsSection() {
     val scope = rememberCoroutineScope()

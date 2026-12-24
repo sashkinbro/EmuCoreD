@@ -7,7 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sbro.emucored.core.ds.DsSession
 import com.sbro.emucored.core.ds.EmuCoreDsNative
-import com.sbro.emucored.core.dolphin.DolphinSessionEngine
+import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.session.CoreCheatCode
 import kotlinx.coroutines.delay
@@ -61,14 +61,14 @@ class TypedCheatDeviceInstrumentedTest {
             }finally{DsSession.stop();DsSession.setRenderer(oldRenderer);DsSession.setRenderScale(oldScale)}
         }
     }
-    @Test fun dolphinIdentityReadsHeaderGameIdAndRevisionWithoutBootOrFilenameGuess() {
+    @Test fun gcWiiIdentityReadsHeaderGameIdAndRevisionWithoutBootOrFilenameGuess() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("typedCheats")=="true")
         testStorageContext().use { context ->
             val image=ByteArray(64*1024)
             "GTSE01".toByteArray().copyInto(image);image[7]=3
             ByteBuffer.wrap(image).order(ByteOrder.BIG_ENDIAN).putInt(0x1c,0xc2339f3d.toInt())
             val file=File(context.cacheDir,"misleading-wii-name.iso").apply{writeBytes(image)}
-            val identity=DolphinSessionEngine.probeGameIdentity(file.path)
+            val identity=EcdGcWiiSessionEngine.probeGameIdentity(file.path)
             assertNotNull(identity);assertEquals(ConsolePlatform.GAMECUBE,identity!!.platform)
             assertEquals("GTSE01",identity.gameId);assertEquals(3,identity.revision)
         }

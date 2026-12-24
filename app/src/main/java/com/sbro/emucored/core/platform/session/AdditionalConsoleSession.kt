@@ -45,7 +45,7 @@ object AdditionalConsoleSession {
     val stoppedByCore: Boolean get() = host.session?.stoppedByCore == true
     val stopReason: String? get() = host.session?.failure
     val activeWiiControllerProfile: String? get() =
-        (host.session?.engine as? com.sbro.emucored.core.dolphin.DolphinSessionEngine)?.activeWiiProfile
+        (host.session?.engine as? com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine)?.activeWiiProfile
     val activeIdentityPath: String? get() = request?.identityPath.takeIf { isActive }
     fun performanceMetricsSnapshot(): CorePerformanceSnapshot? =
         host.session?.performanceSnapshot(android.os.SystemClock.elapsedRealtime())
@@ -58,13 +58,13 @@ object AdditionalConsoleSession {
         pad.reset()
         sticks.reset()
         try {
-            val opensDocuments = launch.platform.core == CoreId.DOLPHIN || launch.platform.core == CoreId.CEMU
+            val opensDocuments = launch.platform.core == CoreId.ECD_GCWII || launch.platform.core == CoreId.ECD_WIIU
             val document = if (opensDocuments &&
                 !ConsoleImageParts.isMultipart(launch.sourceDisplayName)
             ) DocumentPathResolver.openablePath(launch.context, launch.launchPath).takeIf { it.startsWith("content://") }
             else null
             if (document != null) {
-                // Dolphin and the Wii U core own SAF access through their Android file layer. Keeping
+                // ECD and the Wii U core own SAF access through their Android file layer. Keeping
                 // the document URI preserves the grant and avoids a multi-GB copy.
                 image = null
                 request = launch.copy(launchPath = document)

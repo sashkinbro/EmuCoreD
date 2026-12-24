@@ -45,7 +45,7 @@ object ConsoleMemorySaveRepository {
         val consolesDir = File(filesDir, "consoles")
         val excludedPrefixes = listOf(
             File(consolesDir, "states").canonicalPath,
-            File(consolesDir, "dolphin").canonicalPath,
+            com.sbro.emucored.core.CoreFolders.gcWii(filesDir).canonicalPath,
             File(consolesDir, "wiiu").canonicalPath
         )
         if (consolesDir.isDirectory) {
@@ -91,9 +91,10 @@ object ConsoleMemorySaveRepository {
                 }
         }
 
-        // 3. Dolphin GameCube memory cards & GCI folders (files/consoles/dolphin/GC or files/dolphin/GC)
-        for (rel in listOf("consoles/dolphin/GC", "dolphin/GC")) {
-            val gcDir = File(filesDir, rel)
+        // 3. GameCube memory cards & GCI folders
+        val gcWiiRoots = listOf(com.sbro.emucored.core.CoreFolders.gcWii(filesDir), File(filesDir, "dolphin"))
+        for (root in gcWiiRoots) {
+            val gcDir = File(root, "GC")
             if (!gcDir.isDirectory) continue
             gcDir.walkTopDown()
                 .filter { it.isFile && it.length() > 0L && it.extension.lowercase(Locale.ROOT) in gcExtensions }
@@ -110,9 +111,9 @@ object ConsoleMemorySaveRepository {
                 }
         }
 
-        // 4. Dolphin Wii title save data ONLY under title/<tid>/<tid>/data/
-        for (rel in listOf("consoles/dolphin/Wii/title", "dolphin/Wii/title")) {
-            val wiiDir = File(filesDir, rel)
+        // 4. Wii title save data ONLY under title/<tid>/<tid>/data/
+        for (root in gcWiiRoots) {
+            val wiiDir = File(root, "Wii/title")
             if (!wiiDir.isDirectory) continue
             wiiDir.walkTopDown()
                 .filter { file ->
@@ -136,8 +137,8 @@ object ConsoleMemorySaveRepository {
                 }
         }
 
-        // 5. Azahar 3DS virtual SD card save data under files/azahar/sdmc/Nintendo 3DS/
-        val n3dsDir = File(filesDir, "azahar/sdmc/Nintendo 3DS")
+        // 5. 3DS virtual SD card save data under sdmc/Nintendo 3DS/
+        val n3dsDir = File(com.sbro.emucored.core.CoreFolders.n3ds(filesDir), "sdmc/Nintendo 3DS")
         if (n3dsDir.isDirectory) {
             n3dsDir.walkTopDown()
                 .filter { file ->

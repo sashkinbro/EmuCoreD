@@ -180,7 +180,7 @@
     <string name="settings_version">Versione</string>
     <string name="settings_emulator_core">Core di emulazione</string>
     <string name="settings_about_app">Informazioni su EmuCoreD</string>
-    <string name="settings_about_app_desc">EmuCoreD è un emulatore Nintendo DS e Nintendo 3DS e una libreria di giochi basata su melonDS e Azahar, con configurazione rapida, navigazione chiara e interfaccia per dispositivi portatili.</string>
+    <string name="settings_about_app_desc">EmuCoreD è un emulatore e una libreria di giochi per undici console Nintendo, dal NES alla Wii U, basato sui core ECD, con configurazione rapida, navigazione chiara e interfaccia per dispositivi portatili.</string>
     <string name="settings_about_studio">Sviluppatore</string>
     <string name="settings_about_studio_desc">Creato da Sashkin Apps.</string>
     <string name="settings_about_support_project">Supporta il progetto</string>
@@ -591,7 +591,6 @@
     <string name="settings_about_app_source_desc">Apri il repository GitHub di EmuCoreD per l\'app e il codice sorgente del progetto.</string>
     <string name="settings_about_app_source_link">Apri EmuCoreD su GitHub</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source_link">Visualizza il sorgente del core su GitHub</string>
     <string name="settings_touch_haptics_strength">Intensità feedback aptico</string>
     <string name="settings_touch_haptics_test">Testa feedback aptico</string>
     <string name="settings_touch_haptics_test_desc">Riproduce una breve vibrazione utilizzando l\'attuale intensità del feedback aptico.</string>
@@ -1797,7 +1796,7 @@
     <string name="settings_core_label_aspect_ratio">Proporzioni</string>
     <string name="settings_core_label_motion_device">Sorgente movimento</string>
     <string name="settings_core_label_touch_device">Sorgente tocco</string>
-    <string name="settings_core_label_udp_pad_index">Pad CemuHook</string>
+    <string name="settings_core_label_udp_pad_index">Pad DSU</string>
     <string name="settings_help_core_region_free_patch">Rimuove il blocco regionale per avviare titoli di altre regioni Nintendo 3DS.</string>
     <string name="settings_help_core_audio_stretching">Ricampiona l\'audio per mantenerlo fluido quando il frame rate emulato scende sotto il tempo reale.</string>
     <string name="settings_help_core_realtime_audio">Riproduce l\'audio non appena viene prodotto invece di sincronizzarlo con l\'orologio emulato.</string>
@@ -1805,9 +1804,9 @@
     <string name="settings_help_core_use_vsync">Limita il frame rate alla frequenza di aggiornamento del display per rimuovere il tearing.</string>
     <string name="settings_help_core_skip_duplicate_frames">Scarta i fotogrammi la cui immagine non è cambiata per risparmiare energia.</string>
     <string name="settings_help_core_aspect_ratio">Allunga gli schermi emulati alle proporzioni scelte invece della loro forma nativa.</string>
-    <string name="settings_help_core_motion_device">Seleziona la sorgente del movimento: emulata dall\'input touch o un server UDP CemuHook.</string>
-    <string name="settings_help_core_touch_device">Seleziona la sorgente del tocco: la finestra di emulazione o un server UDP CemuHook.</string>
-    <string name="settings_help_core_udp_pad_index">Indice del pad a cui un server UDP CemuHook deve inviare l\'input (1-4).</string>
+    <string name="settings_help_core_motion_device">Seleziona la sorgente del movimento: emulata dall\'input touch o un server UDP DSU.</string>
+    <string name="settings_help_core_touch_device">Seleziona la sorgente del tocco: la finestra di emulazione o un server UDP DSU.</string>
+    <string name="settings_help_core_udp_pad_index">Indice del pad a cui un server UDP DSU deve inviare l\'input (1-4).</string>
     <string name="settings_gamepad_action_left_stick_up">Stick sinistro su</string>
     <string name="settings_gamepad_action_left_stick_down">Stick sinistro giù</string>
     <string name="settings_gamepad_action_left_stick_left">Stick sinistro sinistra</string>
@@ -1937,7 +1936,6 @@
     <string name="console_gb">Game Boy</string>
     <string name="console_gbc">Game Boy Color</string>
     <string name="console_coming_soon">%1$s (Prossimamente)</string>
-    <string name="settings_about_core_license">Licenza: %1$s</string>
     <string name="console_nes">NES</string>
     <string name="console_snes">SNES</string>
     <string name="settings_shader_presets_manage">Gestisci preimpostazioni</string>
@@ -1954,8 +1952,8 @@
         <string name="core_option_help_video_filter" formatted="false">Controlla l’ingrandimento dell’immagine finale: il vicino più prossimo mantiene bordi netti, il lineare mescola pixel adiacenti. Il lineare ammorbidisce testo e pixel art senza aggiungere dettagli. Scegli il primo per pixel nitidi o il lineare per un’immagine più morbida.</string>
         <string name="core_option_help_audio_enabled" formatted="false">Attiva o disattiva l’uscita audio del gioco. Silenziare non aumenta il clock emulato né garantisce maggiore velocità. Mantieni l’audio attivo normalmente e disattivalo per giocare in silenzio.</string>
         <string name="core_option_help_aspect_ratio_frame" formatted="false">Imposta la forma dell’immagine: auto usa il rapporto del core, pixel mantiene pixel sorgente quadrati, gli altri valori impongono un rapporto. Forzare 4:3 o 16:9 può deformare i personaggi senza mostrare altro scenario. Inizia con auto e scegli pixel per proporzioni non corrette.</string>
-        <string name="core_option_help_aspect_ratio_dolphin" formatted="false">Sceglie rilevamento automatico, 4:3 o 16:9 forzati, estensione all’intera area o proporzioni originali. Un rapporto forzato può deformare l’immagine senza ampliare da solo la telecamera 3D. Usa prima auto e modifica solo se gioco o schermo lo richiedono.</string>
-        <string name="core_option_help_graphics_backend" formatted="false">Seleziona Vulkan o OpenGL per la grafica Dolphin. Compatibilità dei driver, scatti degli shader e carico GPU cambiano per gioco e dispositivo: nessuno è sempre il più veloce. Inizia con Vulkan e confronta OpenGL in caso di errori o cadenza irregolare.</string>
+        <string name="core_option_help_aspect_ratio_gcwii" formatted="false">Sceglie rilevamento automatico, 4:3 o 16:9 forzati, estensione all’intera area o proporzioni originali. Un rapporto forzato può deformare l’immagine senza ampliare da solo la telecamera 3D. Usa prima auto e modifica solo se gioco o schermo lo richiedono.</string>
+        <string name="core_option_help_graphics_backend" formatted="false">Seleziona Vulkan o OpenGL per la grafica ECD. Compatibilità dei driver, scatti degli shader e carico GPU cambiano per gioco e dispositivo: nessuno è sempre il più veloce. Inizia con Vulkan e confronta OpenGL in caso di errori o cadenza irregolare.</string>
         <string name="core_option_help_resolution" formatted="false">Moltiplica la risoluzione interna del rendering 3D prima dell’uscita video. Valori maggiori rendono più nitida la geometria ma aumentano lavoro GPU e memoria, senza arricchire le texture originali. Inizia da 1x e aumenta solo mantenendo piena velocità.</string>
         <string name="core_option_help_widescreen_hack" formatted="false">Amplia la proiezione 3D dei giochi progettati per schermi più stretti. Oggetti ai bordi possono sparire e interfaccia o effetti disallinearsi perché il gioco si aspetta la vista originale. Lascialo spento salvo verifica corretta per questo gioco.</string>
         <string name="core_option_help_msaa" formatted="false">Levigatura dei bordi dei poligoni tramite più campioni per pixel. Più campioni consumano banda GPU e memoria e potrebbero non essere disponibili sul backend. Inizia con 1x, senza MSAA, e aumenta solo se i bordi disturbano e la velocità resta stabile.</string>
@@ -2011,36 +2009,36 @@
         <string name="core_option_help_wii_motion" formatted="false">Scuotendo il dispositivo si scuotono il telecomando Wii e il Nunchuk. «Scuoti e inclina» ruota anche il telecomando insieme al dispositivo; vale come dritta la posizione tenuta all\'avvio o alla ripresa del gioco. Su un gamepad scuote R2 e, senza estensione, lo stick sinistro inclina il telecomando.</string>
         <string name="core_option_help_n64_pak" formatted="false">Il Controller Pak salva i progressi dei giochi senza memoria nella cartuccia. Il Rumble Pak invece fa vibrare il gamepad o il telefono, ma quei giochi non potranno salvare. Come sulla console ne entra uno solo e la modifica vale dopo il riavvio.</string>
         <string name="core_option_help_frameskip" formatted="false">Salta il numero scelto di fotogrammi renderizzati fra quelli mostrati. Riduce il rendering su dispositivi lenti ma rende il movimento meno fluido senza rendere più precisa la logica. Mantieni zero e aumenta solo se altrimenti il gioco non mantiene velocità.</string>
-        <string name="core_option_help_idle_optimization" formatted="false">Controlla se mGBA rileva, rimuove o mantiene i cicli inattivi della CPU emulata. Evitare lavoro inutile accelera ma la rimozione forzata può influenzare tempi insoliti. Usa prima rilevamento e scegli ignora per indagare problemi temporali o di compatibilità.</string>
+        <string name="core_option_help_idle_optimization" formatted="false">Controlla se ECD rileva, rimuove o mantiene i cicli inattivi della CPU emulata. Evitare lavoro inutile accelera ma la rimozione forzata può influenzare tempi insoliti. Usa prima rilevamento e scegli ignora per indagare problemi temporali o di compatibilità.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">Consente direzioni opposte simultanee, come sinistra e destra. I controlli originali normalmente lo impediscono e alcuni giochi reagiscono in modo imprevedibile. Lascialo spento salvo programmi amatoriali o prove di input che lo richiedono.</string>
         <string name="core_option_help_highpass_filter" formatted="false">Seleziona il filtro passa-alto Game Boy: hardware accurato, sola rimozione della componente continua o nessun filtro. Cambia bassi e transienti e disattivarlo può introdurre una componente continua. Usa accurato normalmente e confronta gli altri modi per preferenze audio specifiche.</string>
         <string name="core_option_help_interference_volume" formatted="false">Aggiunge rumore d’interferenza dell’hardware Game Boy al livello scelto. Valori elevati rendono più udibile il rumore di fondo senza migliorare la fedeltà musicale. Mantieni zero per audio pulito o aumenta leggermente per il carattere originale dell’hardware.</string>
         <string name="core_option_help_palette" formatted="false">Sceglie le tonalità monocromatiche Game Boy, incluse DMG, grigio, Pocket e Light. Cambia solo colori, senza aggiungere grafica Game Boy Color o velocità. Scegli la tavolozza più leggibile o vicina allo schermo originale preferito.</string>
         <string name="core_option_help_color_correction" formatted="false">Regola le curve cromatiche Game Boy Color per approssimare lo schermo originale. I colori possono apparire meno vivaci dell’RGB grezzo ma disattivare può esagerare colori pensati per il portatile. Mantienila attiva per l’aspetto console o spegnila per la tavolozza grezza.</string>
         <string name="core_option_help_unlimited_sprites" formatted="false">Rimuove il limite NES di sprite per linea. Riduce lo sfarfallio hardware ma può rivelare sprite nascosti intenzionalmente o cambiare effetti. Lascialo spento per comportamento originale e verifica scene affollate prima di attivarlo.</string>
-        <string name="core_option_help_bsnes_ppu_fast" formatted="false">Usa l’implementazione video SNES rapida invece di quella più precisa. Riduce il lavoro e abilita HD Mode 7 ma alcuni effetti sensibili ai tempi possono cambiare. Mantienila attiva inizialmente e disattiva per problemi che richiedono la PPU accurata.</string>
-        <string name="core_option_help_bsnes_dsp_fast" formatted="false">Usa l’implementazione rapida del DSP audio SNES. Riduce talvolta il lavoro CPU ma può differire dal percorso accurato in suoni sensibili ai tempi. Inizia attiva e disattiva per errori audio riproducibili.</string>
-        <string name="core_option_help_bsnes_entropy" formatted="false">Controlla la randomizzazione di memoria e registri all’avvio. Bassa assomiglia al normale avvio SNES, alta verifica ipotesi sulla memoria non inizializzata e nessuna usa costanti attese da vecchi programmi amatoriali. Usa bassa nei giochi e cambia solo per sviluppo o incompatibilità note all’avvio.</string>
-        <string name="core_option_help_bsnes_blur_emulation" formatted="false">Emula la fusione orizzontale dell’immagine SNES, inclusa la pseudotrasparenza supportata. Rende corretti questi effetti ma ammorbidisce i bordi dei pixel. Lasciala spenta per nitidezza o attivala per giochi che richiedono trasparenza mescolata.</string>
-        <string name="core_option_help_bsnes_ppu_no_sprite_limit" formatted="false">Rimuove i limiti degli sprite SNES nella PPU rapida. Riduce sfarfallii o sparizioni ma può esporre oggetti o cambiare effetti dipendenti dai limiti hardware. Lascialo spento per grafica originale e controlla scene affollate prima di attivarlo.</string>
-        <string name="core_option_help_bsnes_ppu_show_overscan" formatted="false">Include linee normalmente nascoste nell’overscan SNES. Mostra più bordi ma alcuni giochi vi mettono linee vuote o dati grafici errati. Lascialo spento per il taglio usuale e attiva quando servono quelle linee.</string>
-        <string name="core_option_help_bsnes_hotfixes" formatted="false">Applica correzioni del core per bug presenti anche nei giochi originali. Possono migliorare la giocabilità ma modificano intenzionalmente il comportamento dell’hardware non corretto. Lasciale spente per fedeltà o attivale per le correzioni supportate.</string>
-        <string name="core_option_help_bsnes_mode7_scale" formatted="false">Aumenta la risoluzione degli sfondi Mode 7 nella PPU rapida. Strade e piani rotanti diventano più nitidi ma CPU e memoria aumentano senza ingrandire ogni sprite. Inizia da 1x e aumenta solo mantenendo piena velocità.</string>
-        <string name="core_option_help_bsnes_cpu_overclock" formatted="false">Cambia la velocità della CPU principale SNES emulata. Valori alti riducono rallentamenti originali ma richiedono più lavoro host e possono rompere i tempi. Inizia al 100 per cento e cambia solo per giochi verificati in scene diverse.</string>
-        <string name="core_option_help_bsnes_sa1_overclock" formatted="false">Cambia il clock del coprocessore SA-1 nelle cartucce che lo contengono. Valori alti riducono rallentamenti ma aumentano carico CPU e possono modificare tempi; le altre cartucce non ne beneficiano. Inizia al 100 per cento e aumenta solo per giochi SA-1 verificati.</string>
-        <string name="core_option_help_bsnes_sfx_overclock" formatted="false">Cambia il clock del coprocessore Super FX nelle cartucce supportate. Valori alti rendono più fluide alcune scene 3D ma aggiungono carico CPU e possono alterare tempi o velocità. Inizia al 100 per cento e aumenta cautamente solo nei giochi Super FX.</string>
-        <string name="core_option_help_bsnes_cpu_fastmath" formatted="false">Rende immediati i risultati di moltiplicazioni e divisioni della CPU SNES. Aiuta alcuni vecchi hack ROM ma altera i tempi hardware senza essere un miglioramento generale delle prestazioni. Lascialo spento salvo hack specifici che richiedono risultati immediati.</string>
-        <string name="core_option_help_bsnes_ppu_deinterlace" formatted="false">Cambia la presentazione delle immagini SNES interlacciate nella PPU rapida. Riduce talvolta lo sfarfallio ma modifica i campi alternati e può ammorbidire o cambiare dettagli fini. Mantienilo attivo inizialmente e disattiva per l’interlacciamento originale.</string>
-        <string name="core_option_help_bsnes_ppu_no_vram_blocking" formatted="false">Consente accesso alla VRAM quando il vero SNES lo blocca. Alcuni vecchi hack ROM richiedono questa imprecisione che può anche rallentare la PPU rapida. Lascialo spento salvo hack noti incompatibili che richiedono accesso VRAM libero.</string>
-        <string name="core_option_help_bsnes_mode7_perspective" formatted="false">Applica correzione prospettica agli sfondi Mode 7 ad alta risoluzione della PPU rapida. Rende più coerenti i piani inclinati ma cambia il campionamento originale e agisce solo sulle scene supportate. Mantienila attiva con HD Mode 7 e disattiva per scene errate.</string>
-        <string name="core_option_help_bsnes_mode7_supersample" formatted="false">Aggiunge campionamento nel rendering Mode 7 ad alta risoluzione. Riduce lo scintillio ma aumenta il costo CPU e non è un antialiasing generale per tutta la grafica SNES. Lascialo spento inizialmente e attiva solo con scintillio visibile e velocità stabile.</string>
-        <string name="core_option_help_bsnes_mode7_mosaic" formatted="false">Riporta HD Mode 7 alla scala originale durante gli effetti mosaico. Conserva transizioni volutamente a blocchi mentre disattivare le cambia a scale elevate. Mantienilo attivo salvo preferenza intenzionale per il mosaico ad alta risoluzione alterato.</string>
-        <string name="core_option_help_bsnes_dsp_cubic" formatted="false">Usa interpolazione cubica per i campioni DSP SNES supportati. Cambia il timbro rispetto all’interpolazione gaussiana originale senza migliorare l’accuratezza. Lasciala spenta per audio originale o attivala per preferenza sonora.</string>
-        <string name="core_option_help_bsnes_dsp_echo_shadow" formatted="false">Usa memoria ombra separata per il buffer eco DSP SNES. Supporta vecchi hack ROM che usano male la RAM eco ma altera l’interazione fra scritture audio e memoria normale. Lasciala spenta salvo hack specifici che richiedono questo comportamento.</string>
-        <string name="core_option_help_bsnes_coprocessor_delayed_sync" formatted="false">Rimanda la sincronizzazione dei coprocessori SNES supportati finché necessaria. Riduce il sovraccarico CPU ma rilassa i tempi e può influenzare comportamenti insoliti. Mantienila attiva inizialmente e disattiva per problemi riproducibili di compatibilità del coprocessore.</string>
-        <string name="core_option_help_bsnes_coprocessor_prefer_hle" formatted="false">Preferisce l’emulazione ad alto livello dei coprocessori quando disponibile. Riduce lavoro CPU ma è meno precisa; disattivare usa il basso livello se il firmware necessario è presente. Mantienila attiva normalmente e prova il basso livello per incompatibilità note.</string>
-        <string name="core_option_help_bsnes_run_ahead_frames" formatted="false">Simula fotogrammi extra ripristinando lo stato per ridurre il ritardo di input visualizzato. Più fotogrammi richiedono molta più CPU e possono causare rallentamenti o incompatibilità degli stati. Lascialo spento inizialmente e prova un fotogramma solo con prestazioni libere sufficienti.</string>
-        <string name="core_option_help_bsnes_video_filter" formatted="false">Simula collegamenti video analogici SNES, da RF e composito a S-Video e RGB. I filtri aggiungono fusione cromatica, artefatti o elaborazione anziché dettaglio originale. Scegli nessuno per pixel puliti o uno stile di connessione per l’effetto preferito.</string>
+        <string name="core_option_help_ecd_ppu_fast" formatted="false">Usa l’implementazione video SNES rapida invece di quella più precisa. Riduce il lavoro e abilita HD Mode 7 ma alcuni effetti sensibili ai tempi possono cambiare. Mantienila attiva inizialmente e disattiva per problemi che richiedono la PPU accurata.</string>
+        <string name="core_option_help_ecd_dsp_fast" formatted="false">Usa l’implementazione rapida del DSP audio SNES. Riduce talvolta il lavoro CPU ma può differire dal percorso accurato in suoni sensibili ai tempi. Inizia attiva e disattiva per errori audio riproducibili.</string>
+        <string name="core_option_help_ecd_entropy" formatted="false">Controlla la randomizzazione di memoria e registri all’avvio. Bassa assomiglia al normale avvio SNES, alta verifica ipotesi sulla memoria non inizializzata e nessuna usa costanti attese da vecchi programmi amatoriali. Usa bassa nei giochi e cambia solo per sviluppo o incompatibilità note all’avvio.</string>
+        <string name="core_option_help_ecd_blur_emulation" formatted="false">Emula la fusione orizzontale dell’immagine SNES, inclusa la pseudotrasparenza supportata. Rende corretti questi effetti ma ammorbidisce i bordi dei pixel. Lasciala spenta per nitidezza o attivala per giochi che richiedono trasparenza mescolata.</string>
+        <string name="core_option_help_ecd_ppu_no_sprite_limit" formatted="false">Rimuove i limiti degli sprite SNES nella PPU rapida. Riduce sfarfallii o sparizioni ma può esporre oggetti o cambiare effetti dipendenti dai limiti hardware. Lascialo spento per grafica originale e controlla scene affollate prima di attivarlo.</string>
+        <string name="core_option_help_ecd_ppu_show_overscan" formatted="false">Include linee normalmente nascoste nell’overscan SNES. Mostra più bordi ma alcuni giochi vi mettono linee vuote o dati grafici errati. Lascialo spento per il taglio usuale e attiva quando servono quelle linee.</string>
+        <string name="core_option_help_ecd_hotfixes" formatted="false">Applica correzioni del core per bug presenti anche nei giochi originali. Possono migliorare la giocabilità ma modificano intenzionalmente il comportamento dell’hardware non corretto. Lasciale spente per fedeltà o attivale per le correzioni supportate.</string>
+        <string name="core_option_help_ecd_mode7_scale" formatted="false">Aumenta la risoluzione degli sfondi Mode 7 nella PPU rapida. Strade e piani rotanti diventano più nitidi ma CPU e memoria aumentano senza ingrandire ogni sprite. Inizia da 1x e aumenta solo mantenendo piena velocità.</string>
+        <string name="core_option_help_ecd_cpu_overclock" formatted="false">Cambia la velocità della CPU principale SNES emulata. Valori alti riducono rallentamenti originali ma richiedono più lavoro host e possono rompere i tempi. Inizia al 100 per cento e cambia solo per giochi verificati in scene diverse.</string>
+        <string name="core_option_help_ecd_sa1_overclock" formatted="false">Cambia il clock del coprocessore SA-1 nelle cartucce che lo contengono. Valori alti riducono rallentamenti ma aumentano carico CPU e possono modificare tempi; le altre cartucce non ne beneficiano. Inizia al 100 per cento e aumenta solo per giochi SA-1 verificati.</string>
+        <string name="core_option_help_ecd_sfx_overclock" formatted="false">Cambia il clock del coprocessore Super FX nelle cartucce supportate. Valori alti rendono più fluide alcune scene 3D ma aggiungono carico CPU e possono alterare tempi o velocità. Inizia al 100 per cento e aumenta cautamente solo nei giochi Super FX.</string>
+        <string name="core_option_help_ecd_cpu_fastmath" formatted="false">Rende immediati i risultati di moltiplicazioni e divisioni della CPU SNES. Aiuta alcuni vecchi hack ROM ma altera i tempi hardware senza essere un miglioramento generale delle prestazioni. Lascialo spento salvo hack specifici che richiedono risultati immediati.</string>
+        <string name="core_option_help_ecd_ppu_deinterlace" formatted="false">Cambia la presentazione delle immagini SNES interlacciate nella PPU rapida. Riduce talvolta lo sfarfallio ma modifica i campi alternati e può ammorbidire o cambiare dettagli fini. Mantienilo attivo inizialmente e disattiva per l’interlacciamento originale.</string>
+        <string name="core_option_help_ecd_ppu_no_vram_blocking" formatted="false">Consente accesso alla VRAM quando il vero SNES lo blocca. Alcuni vecchi hack ROM richiedono questa imprecisione che può anche rallentare la PPU rapida. Lascialo spento salvo hack noti incompatibili che richiedono accesso VRAM libero.</string>
+        <string name="core_option_help_ecd_mode7_perspective" formatted="false">Applica correzione prospettica agli sfondi Mode 7 ad alta risoluzione della PPU rapida. Rende più coerenti i piani inclinati ma cambia il campionamento originale e agisce solo sulle scene supportate. Mantienila attiva con HD Mode 7 e disattiva per scene errate.</string>
+        <string name="core_option_help_ecd_mode7_supersample" formatted="false">Aggiunge campionamento nel rendering Mode 7 ad alta risoluzione. Riduce lo scintillio ma aumenta il costo CPU e non è un antialiasing generale per tutta la grafica SNES. Lascialo spento inizialmente e attiva solo con scintillio visibile e velocità stabile.</string>
+        <string name="core_option_help_ecd_mode7_mosaic" formatted="false">Riporta HD Mode 7 alla scala originale durante gli effetti mosaico. Conserva transizioni volutamente a blocchi mentre disattivare le cambia a scale elevate. Mantienilo attivo salvo preferenza intenzionale per il mosaico ad alta risoluzione alterato.</string>
+        <string name="core_option_help_ecd_dsp_cubic" formatted="false">Usa interpolazione cubica per i campioni DSP SNES supportati. Cambia il timbro rispetto all’interpolazione gaussiana originale senza migliorare l’accuratezza. Lasciala spenta per audio originale o attivala per preferenza sonora.</string>
+        <string name="core_option_help_ecd_dsp_echo_shadow" formatted="false">Usa memoria ombra separata per il buffer eco DSP SNES. Supporta vecchi hack ROM che usano male la RAM eco ma altera l’interazione fra scritture audio e memoria normale. Lasciala spenta salvo hack specifici che richiedono questo comportamento.</string>
+        <string name="core_option_help_ecd_coprocessor_delayed_sync" formatted="false">Rimanda la sincronizzazione dei coprocessori SNES supportati finché necessaria. Riduce il sovraccarico CPU ma rilassa i tempi e può influenzare comportamenti insoliti. Mantienila attiva inizialmente e disattiva per problemi riproducibili di compatibilità del coprocessore.</string>
+        <string name="core_option_help_ecd_coprocessor_prefer_hle" formatted="false">Preferisce l’emulazione ad alto livello dei coprocessori quando disponibile. Riduce lavoro CPU ma è meno precisa; disattivare usa il basso livello se il firmware necessario è presente. Mantienila attiva normalmente e prova il basso livello per incompatibilità note.</string>
+        <string name="core_option_help_ecd_run_ahead_frames" formatted="false">Simula fotogrammi extra ripristinando lo stato per ridurre il ritardo di input visualizzato. Più fotogrammi richiedono molta più CPU e possono causare rallentamenti o incompatibilità degli stati. Lascialo spento inizialmente e prova un fotogramma solo con prestazioni libere sufficienti.</string>
+        <string name="core_option_help_ecd_video_filter" formatted="false">Simula collegamenti video analogici SNES, da RF e composito a S-Video e RGB. I filtri aggiungono fusione cromatica, artefatti o elaborazione anziché dettaglio originale. Scegli nessuno per pixel puliti o uno stile di connessione per l’effetto preferito.</string>
         <string name="core_option_cpu_backend">Motore CPU</string>
         <string name="core_option_dual_core">Emulazione a doppio core</string>
         <string name="core_option_dsp_hle">DSP HLE</string>
@@ -2093,67 +2091,67 @@
         <string name="core_option_ignore">Ignora</string>
         <string name="core_option_hardware">Fedele all’hardware</string>
         <string name="core_option_greyscale">Scala di grigi</string>
-        <string name="dolphin_option_widescreen_hack">Hack widescreen</string>
-        <string name="dolphin_option_msaa">Anti-Aliasing</string>
-        <string name="dolphin_option_anisotropy">Filtro anisotropico</string>
-        <string name="dolphin_option_texture_filtering">Filtraggio texture</string>
-        <string name="dolphin_option_shader_compilation">Compilazione shader</string>
-        <string name="dolphin_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
-        <string name="dolphin_option_wait_for_shaders">Compila gli shader prima dell\'avvio</string>
-        <string name="dolphin_option_vsync">V-Sync</string>
-        <string name="dolphin_option_backend_multithreading">Multithreading backend</string>
-        <string name="dolphin_option_skip_efb_access">Salta accesso della CPU all\'EFB</string>
-        <string name="dolphin_option_efb_texture_only">Salva le copie dell\'EFB solo su texture</string>
-        <string name="dolphin_option_xfb_texture_only">Salva le copie dell\'XFB solo su texture</string>
-        <string name="dolphin_option_defer_efb_copies">Posponi copie EFB su RAM</string>
-        <string name="dolphin_option_immediate_xfb">XFB immediatamente presente</string>
-        <string name="dolphin_option_skip_duplicate_xfbs">Salta frame duplicati</string>
-        <string name="dolphin_option_scaled_efb_copy">Copia EFB in scala</string>
-        <string name="dolphin_option_ignore_format_changes">Ignora cambiamenti di formato</string>
-        <string name="dolphin_option_texture_cache_accuracy">Accuratezza cache texture</string>
-        <string name="dolphin_option_gpu_texture_decoding">Decodificatore texture GPU</string>
-        <string name="dolphin_option_fast_depth">Calcolo rapido della profondità</string>
-        <string name="dolphin_option_disable_bbox">Disabilita Bounding Box</string>
-        <string name="dolphin_option_vertex_rounding">Vertex Rounding</string>
-        <string name="dolphin_option_disable_fog">Disabilita nebbia</string>
-        <string name="dolphin_option_disable_copy_filter">Disabilita copia filtro</string>
-        <string name="dolphin_option_force_true_color">Forza colore 24-Bit</string>
-        <string name="dolphin_option_per_pixel_lighting">Illuminazione per-pixel</string>
-        <string name="dolphin_option_hires_textures">Carica texture personalizzate</string>
-        <string name="dolphin_option_cache_hires_textures">Precarica texture personalizzate</string>
-        <string name="dolphin_option_save_texture_cache">Salva cache texture su stato</string>
-        <string name="dolphin_option_mmu">Abilita MMU</string>
-        <string name="dolphin_option_accurate_cpu_cache">Abilita cache write-back (lento)</string>
-        <string name="dolphin_option_fprf">FPRF</string>
-        <string name="dolphin_option_accurate_nans">NaN accurati</string>
-        <string name="dolphin_option_accurate_fmadds">Moltiplicazione e somma fuse accurate</string>
-        <string name="dolphin_option_fastmem">Fastmem</string>
-        <string name="dolphin_option_fast_disc">Accelera il trasferimento del disco</string>
-        <string name="dolphin_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
-        <string name="dolphin_option_dsp_jit">Ricompilatore LLE (lento)</string>
-        <string name="dolphin_option_dsp_thread">DSP LLE su un thread separato</string>
-        <string name="dolphin_option_audio_backend">Backend audio</string>
-        <string name="dolphin_option_audio_buffer_size">Dimensione buffer audio:</string>
-        <string name="dolphin_option_audio_preserve_pitch">Mantieni tonalità audio</string>
-        <string name="dolphin_option_audio_fill_gaps">Riempi buchi audio</string>
-        <string name="dolphin_option_gc_language">Lingua</string>
-        <string name="dolphin_option_wii_speaker">Abilita dati altoparlante</string>
-        <string name="dolphin_choice_default">default</string>
-        <string name="dolphin_choice_stretch">Adatta a finestra</string>
-        <string name="dolphin_choice_specialized">Specializzato (default)</string>
-        <string name="dolphin_choice_hybrid">Ubershader ibridi</string>
-        <string name="dolphin_choice_exclusive">Ubershader esclusivi</string>
-        <string name="dolphin_choice_skip">Salta drawing</string>
-        <string name="dolphin_choice_safe">Sicura</string>
-        <string name="dolphin_choice_balanced">Bilanciata</string>
-        <string name="dolphin_choice_fast">Rapida</string>
-        <string name="dolphin_choice_cached_interpreter">Cached Interpreter (lento)</string>
-        <string name="dolphin_choice_english">Inglese</string>
-        <string name="dolphin_choice_german">Tedesco</string>
-        <string name="dolphin_choice_french">Francese</string>
-        <string name="dolphin_choice_spanish">Spagnolo</string>
-        <string name="dolphin_choice_italian">Italiano</string>
-        <string name="dolphin_choice_dutch">Olandese</string>
+        <string name="gcwii_option_widescreen_hack">Hack widescreen</string>
+        <string name="gcwii_option_msaa">Anti-Aliasing</string>
+        <string name="gcwii_option_anisotropy">Filtro anisotropico</string>
+        <string name="gcwii_option_texture_filtering">Filtraggio texture</string>
+        <string name="gcwii_option_shader_compilation">Compilazione shader</string>
+        <string name="gcwii_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
+        <string name="gcwii_option_wait_for_shaders">Compila gli shader prima dell\'avvio</string>
+        <string name="gcwii_option_vsync">V-Sync</string>
+        <string name="gcwii_option_backend_multithreading">Multithreading backend</string>
+        <string name="gcwii_option_skip_efb_access">Salta accesso della CPU all\'EFB</string>
+        <string name="gcwii_option_efb_texture_only">Salva le copie dell\'EFB solo su texture</string>
+        <string name="gcwii_option_xfb_texture_only">Salva le copie dell\'XFB solo su texture</string>
+        <string name="gcwii_option_defer_efb_copies">Posponi copie EFB su RAM</string>
+        <string name="gcwii_option_immediate_xfb">XFB immediatamente presente</string>
+        <string name="gcwii_option_skip_duplicate_xfbs">Salta frame duplicati</string>
+        <string name="gcwii_option_scaled_efb_copy">Copia EFB in scala</string>
+        <string name="gcwii_option_ignore_format_changes">Ignora cambiamenti di formato</string>
+        <string name="gcwii_option_texture_cache_accuracy">Accuratezza cache texture</string>
+        <string name="gcwii_option_gpu_texture_decoding">Decodificatore texture GPU</string>
+        <string name="gcwii_option_fast_depth">Calcolo rapido della profondità</string>
+        <string name="gcwii_option_disable_bbox">Disabilita Bounding Box</string>
+        <string name="gcwii_option_vertex_rounding">Vertex Rounding</string>
+        <string name="gcwii_option_disable_fog">Disabilita nebbia</string>
+        <string name="gcwii_option_disable_copy_filter">Disabilita copia filtro</string>
+        <string name="gcwii_option_force_true_color">Forza colore 24-Bit</string>
+        <string name="gcwii_option_per_pixel_lighting">Illuminazione per-pixel</string>
+        <string name="gcwii_option_hires_textures">Carica texture personalizzate</string>
+        <string name="gcwii_option_cache_hires_textures">Precarica texture personalizzate</string>
+        <string name="gcwii_option_save_texture_cache">Salva cache texture su stato</string>
+        <string name="gcwii_option_mmu">Abilita MMU</string>
+        <string name="gcwii_option_accurate_cpu_cache">Abilita cache write-back (lento)</string>
+        <string name="gcwii_option_fprf">FPRF</string>
+        <string name="gcwii_option_accurate_nans">NaN accurati</string>
+        <string name="gcwii_option_accurate_fmadds">Moltiplicazione e somma fuse accurate</string>
+        <string name="gcwii_option_fastmem">Fastmem</string>
+        <string name="gcwii_option_fast_disc">Accelera il trasferimento del disco</string>
+        <string name="gcwii_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
+        <string name="gcwii_option_dsp_jit">Ricompilatore LLE (lento)</string>
+        <string name="gcwii_option_dsp_thread">DSP LLE su un thread separato</string>
+        <string name="gcwii_option_audio_backend">Backend audio</string>
+        <string name="gcwii_option_audio_buffer_size">Dimensione buffer audio:</string>
+        <string name="gcwii_option_audio_preserve_pitch">Mantieni tonalità audio</string>
+        <string name="gcwii_option_audio_fill_gaps">Riempi buchi audio</string>
+        <string name="gcwii_option_gc_language">Lingua</string>
+        <string name="gcwii_option_wii_speaker">Abilita dati altoparlante</string>
+        <string name="gcwii_choice_default">default</string>
+        <string name="gcwii_choice_stretch">Adatta a finestra</string>
+        <string name="gcwii_choice_specialized">Specializzato (default)</string>
+        <string name="gcwii_choice_hybrid">Ubershader ibridi</string>
+        <string name="gcwii_choice_exclusive">Ubershader esclusivi</string>
+        <string name="gcwii_choice_skip">Salta drawing</string>
+        <string name="gcwii_choice_safe">Sicura</string>
+        <string name="gcwii_choice_balanced">Bilanciata</string>
+        <string name="gcwii_choice_fast">Rapida</string>
+        <string name="gcwii_choice_cached_interpreter">Cached Interpreter (lento)</string>
+        <string name="gcwii_choice_english">Inglese</string>
+        <string name="gcwii_choice_german">Tedesco</string>
+        <string name="gcwii_choice_french">Francese</string>
+        <string name="gcwii_choice_spanish">Spagnolo</string>
+        <string name="gcwii_choice_italian">Italiano</string>
+        <string name="gcwii_choice_dutch">Olandese</string>
         <string name="formats_images_body">Gli archivi ZIP sono supportati per i giochi GB, GBC, GBA, NES e SNES. Estrai gli archivi 7z e RAR prima di importarli.</string>
         <string name="formats_3ds_body">I pacchetti CIA e ZCIA vengono installati prima dell’avvio. I giochi cifrati richiedono le tue chiavi di sistema.</string>
         <string name="formats_ds_body">Le cartucce DS e quelle con miglioramenti DSi funzionano in modalità DS. I giochi esclusivi DSi richiedono un ambiente DSi.</string>
@@ -2196,9 +2194,9 @@
         <string name="legacy_help_3ds_swap_screen" formatted="false">Scambia i ruoli dei due schermi 3DS nel layout, incluso quello grande o mostrato da solo. Cambia presentazione e posizione tattile, non velocità del gioco. Mantieni l’ordine normale salvo migliore giocabilità dando risalto all’altro schermo.</string>
         <string name="legacy_help_3ds_aspect_ratio" formatted="false">Cambia la forma dell’immagine 3DS visualizzata. Un formato largo o allungato riempie più schermo ma deforma cerchi, testo e personaggi senza aggiungere dettagli nativi. Inizia con le proporzioni normali e allunga solo se preferisci il risultato.</string>
         <string name="legacy_help_3ds_use_virtual_sd" formatted="false">Fornisce al 3DS emulato una scheda SD nella cartella dati. Giochi e programmi amatoriali possono usarla per dati extra, che disattivandola diventano indisponibili. Mantienila attiva salvo diagnosi SD e salva i dati prima di cambiare impostazioni di archiviazione.</string>
-        <string name="legacy_help_3ds_motion_device" formatted="false">Seleziona la sorgente di movimento 3DS: emulazione dell’app o server CemuHook UDP esterno. Una sorgente senza dati rende i controlli di movimento inattivi e non aumenta velocità. Usa Emulato normalmente e UDP solo dopo aver configurato un server funzionante.</string>
-        <string name="legacy_help_3ds_touch_device" formatted="false">Sceglie input tattile 3DS dalla finestra di emulazione o da server CemuHook UDP esterno. UDP senza sorgente configurata può impedire il normale tocco. Usa Finestra di emulazione sul dispositivo e UDP solo per un ingresso esterno intenzionale.</string>
-        <string name="legacy_help_3ds_udp_pad_index" formatted="false">Seleziona uno dei quattro slot controller del server CemuHook UDP. Uno slot errato può bloccare input remoto senza cambiare assegnazione locale o prestazioni. Inizia con Pad 1 e modifica solo per corrispondere allo slot del server.</string>
+        <string name="legacy_help_3ds_motion_device" formatted="false">Seleziona la sorgente di movimento 3DS: emulazione dell’app o server DSU UDP esterno. Una sorgente senza dati rende i controlli di movimento inattivi e non aumenta velocità. Usa Emulato normalmente e UDP solo dopo aver configurato un server funzionante.</string>
+        <string name="legacy_help_3ds_touch_device" formatted="false">Sceglie input tattile 3DS dalla finestra di emulazione o da server DSU UDP esterno. UDP senza sorgente configurata può impedire il normale tocco. Usa Finestra di emulazione sul dispositivo e UDP solo per un ingresso esterno intenzionale.</string>
+        <string name="legacy_help_3ds_udp_pad_index" formatted="false">Seleziona uno dei quattro slot controller del server DSU UDP. Uno slot errato può bloccare input remoto senza cambiare assegnazione locale o prestazioni. Inizia con Pad 1 e modifica solo per corrispondere allo slot del server.</string>
         <string name="save_manager_list_failed">Impossibile caricare gli stati salvati. Riprova.</string>
         <string name="texture_manager_help">Importa un pacchetto di texture ZIP per 3DS, GameCube o Wii. L’importazione sostituisce il pacchetto installato del gioco selezionato.</string>
         <string name="texture_manager_import">Importa pacchetto di texture</string>
@@ -2255,7 +2253,7 @@
     <string name="core_option_n64_framebuffer">Emulazione del framebuffer</string>
     <string name="core_option_help_n64_framebuffer">Attiva effetti usati da molti giochi. Disattivala solo per verificare le prestazioni; riavvio necessario.</string>
     <string name="core_option_n64_rsp">Motore RSP</string>
-    <string name="core_option_help_n64_rsp">HLE è generalmente più veloce. ParaLLEl e CXD4 possono migliorare la compatibilità, ma usano più CPU. Riavvio necessario.</string>
+    <string name="core_option_help_n64_rsp">HLE è generalmente più veloce. Le modalità LLE possono migliorare la compatibilità, ma usano più CPU. Riavvio necessario.</string>
 
     <string name="settings_gpu_driver_active_title">Driver attivo</string>
     <string name="settings_gpu_driver_applied">Applicato</string>
@@ -2911,7 +2909,7 @@
     <string name="wiiu_keys_none">Non aggiunte</string>
     <string name="wiiu_keys_invalid">Questo file non contiene chiavi dei dischi</string>
     <string name="wiiu_packs_title">Pacchetti grafici</string>
-    <string name="wiiu_packs_desc">I pacchetti della comunità di Cemu cambiano la risoluzione e correggono l’immagine in singoli giochi. Scaricali una volta oppure scegli un file ZIP.</string>
+    <string name="wiiu_packs_desc">I pacchetti della comunità cambiano la risoluzione e correggono l’immagine in singoli giochi. Scaricali una volta oppure scegli un file ZIP.</string>
     <string name="wiiu_packs_count">Pacchetti: %1$d</string>
     <string name="wiiu_packs_download">Scarica</string>
     <string name="wiiu_packs_file">Scegli ZIP</string>

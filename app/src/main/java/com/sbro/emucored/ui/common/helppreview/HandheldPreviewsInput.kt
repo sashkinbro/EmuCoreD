@@ -10,7 +10,7 @@ import kotlin.math.sign
 import kotlin.math.sin
 
 /*
- * 3DS input previews: the motion and touch sources (the phone itself or a CemuHook UDP server), the UDP
+ * 3DS input previews: the motion and touch sources (the phone itself or a DSU UDP server), the UDP
  * pad slot, the camera image and its flip, and gyro inversion.
  */
 
@@ -40,7 +40,7 @@ private fun tiltingPad(c: Canvas, cx: Float, cy: Float, s: Float, deg: Float) {
 }
 
 /**
- * Motion source: Emulated uses the phone's own motion, so tilting the phone tilts the game. CemuHook UDP takes
+ * Motion source: Emulated uses the phone's own motion, so tilting the phone tilts the game. DSU UDP takes
  * motion from a server on the network: the phone lies still while a controller at the server tilts, and its
  * motion arrives as packets.
  */
@@ -82,7 +82,7 @@ internal val n3dsMotionSourceDrawer = PreviewDrawer { c, w, h, t, after, _, dens
 }
 
 /**
- * Touch source: Emulation Window takes touches from your finger on the phone's touch screen. CemuHook UDP takes
+ * Touch source: Emulation Window takes touches from your finger on the phone's touch screen. DSU UDP takes
  * them from a server: a remote pointer moves over the touch screen while the finger has no effect.
  */
 internal val n3dsTouchSourceDrawer = PreviewDrawer { c, w, h, t, after, _, density ->
@@ -125,7 +125,7 @@ internal val n3dsTouchSourceDrawer = PreviewDrawer { c, w, h, t, after, _, densi
 }
 
 /**
- * CemuHook pad: the server has four controller slots and the controller is plugged into slot 2. Pad 1 listens
+ * DSU pad: the server has four controller slots and the controller is plugged into slot 2. Pad 1 listens
  * to an empty slot, so nothing arrives and the hero stands still; Pad 2 matches and its input comes through.
  */
 internal val n3dsUdpPadDrawer = PreviewDrawer { c, w, h, t, after, _, density ->

@@ -92,7 +92,7 @@ class N3dsSavePreviewDeviceInstrumentedTest {
                 }
                 val titleId = EmuCoreNative.getRunningTitleId()
                 assertTrue("Use a save-capable title with a native program ID", titleId != 0L)
-                val state = File(context.filesDir, "azahar/states/%016X.01.cst".format(java.util.Locale.US, titleId))
+                val state = File(com.sbro.emucored.core.CoreFolders.n3ds(context.filesDir), "states/%016X.01.cst".format(java.util.Locale.US, titleId))
                 assertFalse("State fixture must start empty", state.exists())
                 CoreRuntime.pause()
                 // Wait for the current video frame to settle, then reset the native performance window.

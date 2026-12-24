@@ -210,7 +210,7 @@
     <string name="settings_version">Sürüm</string>
     <string name="settings_emulator_core">Emülasyon Çekirdeği</string>
     <string name="settings_about_app">EmuCoreD Hakkında</string>
-    <string name="settings_about_app_desc">EmuCoreD, melonDS ve Azahar tabanlı bir Nintendo DS ve Nintendo 3DS emülatörü ve oyun kitaplığıdır; hızlı kurulum, net gezinme ve taşınabilir cihazlara uygun bir arayüz sunar.</string>
+    <string name="settings_about_app_desc">EmuCoreD, NES\'ten Wii U\'ya on bir Nintendo konsolu için ECD çekirdekleriyle çalışan bir emülatör ve oyun kitaplığıdır; hızlı kurulum, net gezinme ve taşınabilir cihazlara uygun bir arayüz sunar.</string>
     <string name="settings_about_studio">Geliştirici</string>
     <string name="settings_about_studio_desc">Sashkin Apps tarafından oluşturuldu.</string>
     <string name="settings_about_support_project">Projeyi Destekle</string>
@@ -591,7 +591,6 @@
     <string name="settings_about_app_source_desc">Uygulama ve proje kaynağı için EmuCoreD GitHub deposunu açın.</string>
     <string name="settings_about_app_source_link">GitHub\'da EmuCoreD\'i açın</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source_link">Çekirdek kaynağını GitHub\'da görüntüle</string>
     <string name="settings_touch_haptics_strength">Dokunmatik titreşim gücü</string>
     <string name="settings_touch_haptics_test">Dokunmatik titreşimi test et</string>
     <string name="settings_touch_haptics_test_desc">Geçerli dokunmatik titreşim gücünü kullanarak kısa bir titreşim oynatır.</string>
@@ -1797,7 +1796,7 @@
     <string name="settings_core_label_aspect_ratio">En boy oranı</string>
     <string name="settings_core_label_motion_device">Hareket kaynağı</string>
     <string name="settings_core_label_touch_device">Dokunma kaynağı</string>
-    <string name="settings_core_label_udp_pad_index">CemuHook Pad</string>
+    <string name="settings_core_label_udp_pad_index">DSU Pad</string>
     <string name="settings_help_core_region_free_patch">Diğer Nintendo 3DS bölgelerindeki oyunların başlatılabilmesi için bölge kilidini kaldırır.</string>
     <string name="settings_help_core_audio_stretching">Emüle edilen kare hızı gerçek zamanın altına düştüğünde sesin akıcı kalması için yeniden örnekler.</string>
     <string name="settings_help_core_realtime_audio">Sesi emüle edilen saate senkronize etmek yerine üretildiği hızda oynatır.</string>
@@ -1805,9 +1804,9 @@
     <string name="settings_help_core_use_vsync">Görüntü yırtılmasını gidermek için kare hızını ekran yenileme hızına sınırlar.</string>
     <string name="settings_help_core_skip_duplicate_frames">Güç tasarrufu için görüntüsü değişmeyen kareleri atlar.</string>
     <string name="settings_help_core_aspect_ratio">Emüle edilen ekranları doğal şekilleri yerine seçilen en boy oranına göre esnetir.</string>
-    <string name="settings_help_core_motion_device">Hareket kaynağını seçer: dokunma girişinden emüle edilen veya bir CemuHook UDP sunucusu.</string>
-    <string name="settings_help_core_touch_device">Dokunma kaynağını seçer: emülasyon penceresi veya bir CemuHook UDP sunucusu.</string>
-    <string name="settings_help_core_udp_pad_index">Bir CemuHook UDP sunucusunun giriş göndermesi gereken pad dizini (1-4).</string>
+    <string name="settings_help_core_motion_device">Hareket kaynağını seçer: dokunma girişinden emüle edilen veya bir DSU UDP sunucusu.</string>
+    <string name="settings_help_core_touch_device">Dokunma kaynağını seçer: emülasyon penceresi veya bir DSU UDP sunucusu.</string>
+    <string name="settings_help_core_udp_pad_index">Bir DSU UDP sunucusunun giriş göndermesi gereken pad dizini (1-4).</string>
     <string name="settings_gamepad_action_left_stick_up">Sol çubuk yukarı</string>
     <string name="settings_gamepad_action_left_stick_down">Sol çubuk aşağı</string>
     <string name="settings_gamepad_action_left_stick_left">Sol çubuk sol</string>
@@ -1937,7 +1936,6 @@
     <string name="console_gb">Game Boy</string>
     <string name="console_gbc">Game Boy Color</string>
     <string name="console_coming_soon">%1$s (Yakında)</string>
-    <string name="settings_about_core_license">Lisans: %1$s</string>
     <string name="console_nes">NES</string>
     <string name="console_snes">SNES</string>
     <string name="settings_shader_presets_manage">Ön ayarları yönet</string>
@@ -1954,8 +1952,8 @@
         <string name="core_option_help_video_filter" formatted="false">Son görüntünün nasıl büyütüleceğini seçer: en yakın komşu filtresi piksel kenarlarını keskin tutar, doğrusal filtre ise komşu pikselleri karıştırır. Doğrusal filtre metni ve piksel çizimlerini yumuşatabilir, ancak oyuna yeni ayrıntı eklemez. Keskin pikseller için en yakın komşuyu, daha yumuşak bir görüntü için doğrusal filtreyi seçin.</string>
         <string name="core_option_help_audio_enabled" formatted="false">Oyunun ses çıkışını açar veya kapatır. Sessize alma, taklit edilen saati yükseltmez veya daha hızlı oynanışı garanti etmez. Sesi normal şekilde etkin tutun ve sessiz oynatmaya ihtiyacınız olduğunda devre dışı bırakın.</string>
         <string name="core_option_help_aspect_ratio_frame" formatted="false">Görüntülenen görüntünün şeklini ayarlar: otomatik çekirdek oranını kullanır, piksel kare kaynak piksellerini kullanır ve diğer seçenekler ekran oranını zorlar. 4:3 veya 16:9\'u zorlamak karakterleri uzatabilir ve ekstra manzara ortaya çıkarmaz. Otomatik ile başlayın ve düzeltilmemiş piksel oranları için piksel kullanın.</string>
-        <string name="core_option_help_aspect_ratio_dolphin" formatted="false">Otomatik oyun en boy algılamayı, zorunlu 4:3 veya 16:9\'u, tam alan genişletmeyi veya ham görüntü oranlarını seçer. Oranı zorlamak resmi bozabilir ve tek başına 3D kamerayı genişletmez. Önce otomatik seçeneğini kullanın ve yalnızca oyunun veya ekranınızın farklı bir şekle ihtiyacı olduğunda değiştirin.</string>
-        <string name="core_option_help_graphics_backend" formatted="false">Dolphin grafiklerinin oluşturulması için Vulkan veya OpenGL\'yi seçer. Sürücü uyumluluğu, gölgelendirici takılmaları ve GPU yükü oyuna ve cihaza göre değişir; dolayısıyla her iki arka uç da her yerde en hızlı değildir. Vulkan ile başlayın ve bir oyunda işleme hataları veya zayıf kare ilerleme hızı varsa OpenGL\'yi karşılaştırın.</string>
+        <string name="core_option_help_aspect_ratio_gcwii" formatted="false">Otomatik oyun en boy algılamayı, zorunlu 4:3 veya 16:9\'u, tam alan genişletmeyi veya ham görüntü oranlarını seçer. Oranı zorlamak resmi bozabilir ve tek başına 3D kamerayı genişletmez. Önce otomatik seçeneğini kullanın ve yalnızca oyunun veya ekranınızın farklı bir şekle ihtiyacı olduğunda değiştirin.</string>
+        <string name="core_option_help_graphics_backend" formatted="false">ECD grafiklerinin oluşturulması için Vulkan veya OpenGL\'yi seçer. Sürücü uyumluluğu, gölgelendirici takılmaları ve GPU yükü oyuna ve cihaza göre değişir; dolayısıyla her iki arka uç da her yerde en hızlı değildir. Vulkan ile başlayın ve bir oyunda işleme hataları veya zayıf kare ilerleme hızı varsa OpenGL\'yi karşılaştırın.</string>
         <string name="core_option_help_resolution" formatted="false">Görüntü ekrana ulaşmadan önce dahili 3D görüntü oluşturma çözünürlüğünü çarpar. Daha yüksek değerler geometriyi keskinleştirir ancak GPU çalışmasını ve bellek kullanımını artırır; orijinal dokular yeni ayrıntılar kazanmaz. 1x ile başlayın ve yalnızca oyun tam hızdayken yükseltin.</string>
         <string name="core_option_help_widescreen_hack" formatted="false">Daha dar bir ekran için tasarlanan oyunların 3D projeksiyonunu genişletir. Nesneler kenarlarda kaybolabilir ve oyun hâlâ orijinal görünümünü beklediğinden HUD veya efektler yanlış hizalanabilir. Bu özel oyun hack ile doğru görünmediği sürece bunu kapalı tutun.</string>
         <string name="core_option_help_msaa" formatted="false">İşlenen her pikseli birden çok kez örnekleyerek çokgen kenarlarını düzgünleştirir. Daha büyük örnek sayıları GPU bant genişliğine ve belleğe mal olur ve arka uçta kullanılamayabilir. MSAA\'yı devre dışı bırakan 1x ile başlayın ve yalnızca pürüzlü kenarlar sizi rahatsız ediyorsa ve hız sabit kalıyorsa artırın.</string>
@@ -2011,36 +2009,36 @@
         <string name="core_option_help_wii_motion" formatted="false">Cihazı sallamak Wii Remote ve Nunchuk\'ı sallar. “Sallama ve eğme” kumandayı cihazla birlikte de döndürür; oyun başlarken veya devam ederken cihazı tuttuğunuz konum düz sayılır. Oyun kolunda R2 sallar, eklenti yokken sol çubuk kumandayı eğer.</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak, kartuşunda bellek olmayan oyunların ilerlemesini kaydeder. Rumble Pak ise oyun kolunu veya telefonu titreştirir, ancak bu oyunlar onunla kayıt yapamaz. Konsoldaki gibi yalnızca biri takılabilir ve değişiklik yeniden başlatınca geçerli olur.</string>
         <string name="core_option_help_frameskip" formatted="false">Görüntülenen kareler arasında seçilen sayıda işlenmiş kareyi atlar. Bu, yavaş bir cihazda oluşturma işini azaltabilir ancak hareketi daha az düzgün hale getirir ve oyun mantığını daha doğru hale getirmez. Sıfırda tutun ve yalnızca oyun hızı koruyamazsa artırın.</string>
-        <string name="core_option_help_idle_optimization" formatted="false">mGBA\'nın taklit edilmiş CPU boşta döngülerini algılayıp kaldırmadığını veya bunlara dokunulmadan bırakılıp bırakılmadığını kontrol eder. Boşta çalışmaktan kaçınmak hızlanmaya yardımcı olabilir ancak zorla kaldırma, olağandışı zamanlamaya sahip oyunları etkileyebilir. Zamanlama veya uyumluluk sorunlarını araştırırken önce algıla\'yı kullanın ve yoksay\'ı seçin.</string>
+        <string name="core_option_help_idle_optimization" formatted="false">ECD\'nin taklit edilmiş CPU boşta döngülerini algılayıp kaldırmadığını veya bunlara dokunulmadan bırakılıp bırakılmadığını kontrol eder. Boşta çalışmaktan kaçınmak hızlanmaya yardımcı olabilir ancak zorla kaldırma, olağandışı zamanlamaya sahip oyunları etkileyebilir. Zamanlama veya uyumluluk sorunlarını araştırırken önce algıla\'yı kullanın ve yoksay\'ı seçin.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">Sol ve sağ gibi zıt yön düğmelerinin aynı anda oyuna iletilmesini sağlar. Özgün kontrolcüler normalde bu birleşimleri engeller; bazı oyunlar bunlara beklenmedik tepki verebilir. Belirli bir bağımsız konsol yazılımı veya giriş testi zıt yönlere ihtiyaç duymuyorsa kapalı tutun.</string>
         <string name="core_option_help_highpass_filter" formatted="false">Game Boy ses yüksek geçiş filtresini seçer: doğru donanım davranışı, yalnızca DC ofsetinin kaldırılması veya filtre yok. Seçenekler düşük frekanslı sesi ve geçişleri değiştirir ve filtrelemeyi kapatmak bir DC ofseti oluşturabilir. Normal oynatma için doğruyu kullanın ve diğer modları yalnızca belirli bir ses tercihi için karşılaştırın.</string>
         <string name="core_option_help_interference_volume" formatted="false">Seçilen seviyeye taklit edilmiş Game Boy donanım parazit gürültüsünü ekler. Daha yüksek değerler, müzik doğruluğunu artırmak yerine arka plandaki donanım gürültüsünü daha duyulabilir hale getirir. Temiz ses için sıfırda tutun veya orijinal donanım karakterini istiyorsanız hafifçe yükseltin.</string>
         <string name="core_option_help_palette" formatted="false">DMG, gri, Pocket ve Light görünümleri de dahil olmak üzere Game Boy oyunları için kullanılan monokrom tonları seçer. Yalnızca renkleri değiştirir ve Game Boy Color grafikleri eklemez veya hızı artırmaz. En okunabilir bulduğunuz veya tercih ettiğiniz orijinal ekrana en yakın paleti seçin.</string>
         <string name="core_option_help_color_correction" formatted="false">Game Boy Color renk eğrilerini orijinal ekran tepkisine yakın olacak şekilde ayarlar. Renkler, ham RGB çıkışından daha az canlı görünebilir ancak düzeltmenin devre dışı bırakılması, elde taşınan ekran için tasarlanan renkleri abartabilir. Konsol benzeri bir görünüm için onu etkin tutun veya ham paleti tercih ediyorsanız devre dışı bırakın.</string>
         <string name="core_option_help_unlimited_sprites" formatted="false">NES tarama çizgisi başına hareketli grafik sınırını kaldırır. Donanım tarzı hareketli görüntü titremesini azaltabilir ancak oyunun kasıtlı olarak gizlediği hareketli görüntüleri ortaya çıkarabilir veya görsel efektleri değiştirebilir. Orijinal davranış için bunu kapalı bırakın ve yalnızca birçok sprite kullanan oyun sahnelerini kontrol ettikten sonra etkinleştirin.</string>
-        <string name="core_option_help_bsnes_ppu_fast" formatted="false">Daha kesin yol yerine daha hızlı SNES resim işleme uygulamasını kullanır. Öykünme işini azaltır ve HD Modu 7\'yi etkinleştirir, ancak zamanlamaya duyarlı bazı efektler farklı şekilde oluşturulabilir. Başlangıçta açık tutun ve doğru PPU\'ya ihtiyaç duyan grafik sorunları için kapatın.</string>
-        <string name="core_option_help_bsnes_dsp_fast" formatted="false">SNES ses DSP biriminin daha hızlı uygulamasını kullanır. CPU yükünü azaltabilir, ancak zamanlamaya duyarlı seste daha doğru uygulamadan farklı davranabilir. Önce etkin tutun; oyunda tekrarlanabilir ses hataları varsa devre dışı bırakın.</string>
-        <string name="core_option_help_bsnes_entropy" formatted="false">Başlangıçta bellek ve yazmaç değerlerinin rastgeleleştirilmesini denetler. Düşük düzey normal SNES açılışına benzer; yüksek düzey, başlatılmamış bellek hakkındaki varsayımları sınar; yok seçeneği bazı eski bağımsız konsol yazılımlarının beklediği sabit değerleri kullanır. Oyunlar için düşük düzeyi seçin; yalnızca geliştirme veya bilinen bir açılış uyumsuzluğu için değiştirin.</string>
-        <string name="core_option_help_bsnes_blur_emulation" formatted="false">Desteklenen sözde şeffaflık efektleri de dahil olmak üzere, SNES görüntü yolu tarafından kullanılan yatay harmanlamayı taklit eder. Karıştırma bu efektlerin doğru görünmesini sağlayabilir ancak piksel kenarlarını yumuşatır. Keskin pikseller için bu özelliği kapalı bırakın veya bir oyun karma şeffaflığa bağlı olduğunda etkinleştirin.</string>
-        <string name="core_option_help_bsnes_ppu_no_sprite_limit" formatted="false">Hızlı PPU\'daki SNES sprite sınırlarını kaldırır. Titremeyi veya kaybolan hareketli görüntüleri azaltabilir ancak donanım sınırlarına bağlı olarak nesneleri açığa çıkarabilir veya efektleri değiştirebilir. Orijinal grafikler için kapalı bırakın ve yalnızca yoğun sahneleri kontrol ettikten sonra etkinleştirin.</string>
-        <string name="core_option_help_bsnes_ppu_show_overscan" formatted="false">Normalde SNES aşırı tarama alanı tarafından gizlenen görüntü çizgilerini içerir. Daha fazla kenarlık içeriği görünür hale geliyor, ancak bazı oyunlar buraya boş satırlar veya çöp koyuyor. Her zamanki kırpılmış görünüm için bunu kapalı bırakın ve ekstra çizgilere ihtiyaç duyduğunuzda etkinleştirin.</string>
-        <string name="core_option_help_bsnes_hotfixes" formatted="false">Orijinal oyunlarda da bulunan seçili hatalar için temel düzeltmeleri uygular. Bunlar oynanabilirliği artırabilir ancak değiştirilmemiş donanım yürütmesinden kaynaklanan davranışı kasıtlı olarak değiştirebilir. Aslına sadık davranış için bunu kapalı bırakın veya desteklenen oyun hata düzeltmelerini istiyorsanız etkinleştirin.</string>
-        <string name="core_option_help_bsnes_mode7_scale" formatted="false">Hızlı PPU içinde Mode 7 arka planlarının çizim çözünürlüğünü yükseltir. Yollar ve dönen düzlemler daha keskin görünebilir, ancak yüksek ölçekler CPU ve bellek yükünü artırır; her sprite büyütülmez. Önce 1x kullanın ve yalnızca oyun tam hızını koruyorsa yükseltin.</string>
-        <string name="core_option_help_bsnes_cpu_overclock" formatted="false">Öykünülmüş SNES ana CPU hızını normal donanıma göre değiştirir. Daha yüksek değerler orijinal oyun yavaşlamasını azaltabilir ancak daha fazla ana bilgisayar çalışması gerektirir ve zamanlamayı bozabilir. Yüzde 100 ile başlayın ve yalnızca farklı sahnelerde test ettiğiniz bir oyun için ayarlama yapın.</string>
-        <string name="core_option_help_bsnes_sa1_overclock" formatted="false">Onu içeren kartuşlardaki öykünülmüş SA-1 yardımcı işlemci saatini değiştirir. Daha yüksek değerler bu oyunlarda yavaşlamayı azaltabilir ancak CPU yükünü artırabilir ve zamanlamayı değiştirebilir; diğer kartuşlar hiçbir şey kazanmaz. Önce yüzde 100\'ü kullanın ve yalnızca test edilmiş bir SA-1 oyunu için yükseltin.</string>
-        <string name="core_option_help_bsnes_sfx_overclock" formatted="false">Onu içeren kartuşlardaki öykünülmüş Super FX yardımcı işlemci saatini değiştirir. Daha yüksek değerler, desteklenen 3B sahneleri daha düzgün hale getirebilir ancak CPU\'nun çalışmasını artırabilir ve zamanlamayı veya oyun hızını değiştirebilir. Yüzde 100 ile başlayın ve yalnızca Super FX oyunları için dikkatli bir şekilde artırın.</string>
-        <string name="core_option_help_bsnes_cpu_fastmath" formatted="false">SNES CPU çarpma ve bölme sonuçlarını orijinal gecikme olmadan kullanılabilir hale getirir. Bu, bazı eski ROM hack\'lerini destekler ancak genel bir performans yükseltmesi sağlamak yerine donanım zamanlamasını değiştirir. Belirli bir ROM modifikasyonunun anında matematik sonuçlarına ihtiyacı olmadığı sürece bunu kapalı bırakın.</string>
-        <string name="core_option_help_bsnes_ppu_deinterlace" formatted="false">Hızlı PPU biriminin geçmeli SNES görüntülerini sunma biçimini değiştirir. Titremeyi azaltabilir, ancak dönüşümlü alanların görünümünü değiştirir ve ince ayrıntıları yumuşatabilir. Önce etkin tutun; özgün geçmeli görüntüyü tercih ediyorsanız devre dışı bırakın.</string>
-        <string name="core_option_help_bsnes_ppu_no_vram_blocking" formatted="false">Gerçek SNES donanımının engelleyebileceği durumlarda video RAM erişimine izin verir. Bazı eski ROM modifikasyonları bu hatalı davranışı gerektirir ve aynı zamanda hızlı PPU performansını da düşürebilir. Bilinen uyumsuz bir ROM modifikasyonunun sınırsız VRAM erişimine ihtiyacı olmadığı sürece bunu kapalı bırakın.</string>
-        <string name="core_option_help_bsnes_mode7_perspective" formatted="false">Hızlı PPU\'daki yüksek çözünürlüklü Mod 7 arka planlarına perspektif düzeltmesi uygular. Eğimli düzlemleri daha tutarlı hale getirebilir ancak orijinal örneklemeyi değiştirir ve yalnızca desteklenen Mod 7 sahnelerini etkiler. HD Mode 7 ile bu özelliği etkin tutun ve bir sahne yanlış görünüyorsa devre dışı bırakın.</string>
-        <string name="core_option_help_bsnes_mode7_supersample" formatted="false">Yüksek çözünürlüklü Mod 7 arka planlarını işlerken örnekleme çalışması ekler. Parlamayı azaltabilir ancak CPU maliyetini artırır ve tüm SNES grafikleri için genel bir kenar yumuşatma seçeneği değildir. Başlangıçta kapalı bırakın ve yalnızca Mod 7 ışıltısı görünürse ve hız sabit kalırsa etkinleştirin.</string>
-        <string name="core_option_help_bsnes_mode7_mosaic" formatted="false">Oyun mozaik uyguladığında HD Modu 7 çıkışını orijinal ölçeğe düşürür. Bu, kasıtlı olarak bloklu geçişleri korurken, devre dışı bırakılması bu efektleri daha yüksek ölçeklerde değiştirebilir. Değiştirilen yüksek çözünürlüklü mozaik görünümünü kasıtlı olarak tercih etmediğiniz sürece bu özelliği etkin tutun.</string>
-        <string name="core_option_help_bsnes_dsp_cubic" formatted="false">Desteklenen SNES DSP örnek oynatımı için kübik enterpolasyon kullanır. Orijinal Gauss enterpolasyonuyla karşılaştırıldığında örneklenen müziğin tonunu değiştirir ve doğruluk yükseltmesi değildir. Orijinal ses için kapalı bırakın veya alternatif sesi tercih ediyorsanız etkinleştirin.</string>
-        <string name="core_option_help_bsnes_dsp_echo_shadow" formatted="false">SNES DSP yankı arabelleği için ayrı bir gölge belleği kullanır. Bu, yankı RAM\'ini kötüye kullanan eski ROM modifikasyonlarını destekleyebilir ancak ses yazma işlemlerinin normal bellekle etkileşimini değiştirir. Belirli bir hack bu uyumluluk davranışına ihtiyaç duymadığı sürece bunu kapalı tutun.</string>
-        <string name="core_option_help_bsnes_coprocessor_delayed_sync" formatted="false">Desteklenen SNES kartuş yardımcı işlemcileriyle eşzamanlamayı gerekli olana kadar erteler. CPU yükünü azaltabilir, ancak zamanlama eşgüdümünü gevşetir ve sıra dışı yardımcı işlemci davranışını etkileyebilir. Önce etkin tutun; tekrarlanabilir bir yardımcı işlemci uyumluluğu sorunu varsa devre dışı bırakın.</string>
-        <string name="core_option_help_bsnes_coprocessor_prefer_hle" formatted="false">Mevcut olduğunda kartuşlu yardımcı işlemciler için yüksek düzey öykünmeyi tercih eder. CPU çalışmasını azaltabilir ancak kesinliği daha azdır; devre dışı bırakılması, gerekli ürün yazılımı mevcut olduğunda düşük düzeyli öykünmeyi kullanır. Normal şekilde etkin bırakın ve bilinen bir uyumluluk sorunu için düşük düzeyli öykünmeyi deneyin.</string>
-        <string name="core_option_help_bsnes_run_ahead_frames" formatted="false">Ekranda gösterilen giriş gecikmesini azaltmak için durum geri alma özelliğiyle ekstra kareleri simüle eder. Daha fazla çerçeve, önemli ölçüde daha fazla CPU çalışması gerektirir ve yavaşlamalara veya durumla ilgili uyumsuzluklara neden olabilir. Önce kapalı tutun ve yalnızca cihaz yeterli yedek performansa sahip olduğunda bir kare deneyin.</string>
-        <string name="core_option_help_bsnes_video_filter" formatted="false">RF ve kompozitten daha temiz S-Video ve RGB görünümlerine kadar farklı analog SNES video bağlantılarını simüle eder. Bu filtreler, orijinal oyun ayrıntılarını artırmak yerine renk karışımı, yapay yapılar veya işleme çalışmaları ekler. Temiz pikseller için hiçbirini seçin veya tercih ettiğiniz görsel efekt için bir bağlantı stili seçin.</string>
+        <string name="core_option_help_ecd_ppu_fast" formatted="false">Daha kesin yol yerine daha hızlı SNES resim işleme uygulamasını kullanır. Öykünme işini azaltır ve HD Modu 7\'yi etkinleştirir, ancak zamanlamaya duyarlı bazı efektler farklı şekilde oluşturulabilir. Başlangıçta açık tutun ve doğru PPU\'ya ihtiyaç duyan grafik sorunları için kapatın.</string>
+        <string name="core_option_help_ecd_dsp_fast" formatted="false">SNES ses DSP biriminin daha hızlı uygulamasını kullanır. CPU yükünü azaltabilir, ancak zamanlamaya duyarlı seste daha doğru uygulamadan farklı davranabilir. Önce etkin tutun; oyunda tekrarlanabilir ses hataları varsa devre dışı bırakın.</string>
+        <string name="core_option_help_ecd_entropy" formatted="false">Başlangıçta bellek ve yazmaç değerlerinin rastgeleleştirilmesini denetler. Düşük düzey normal SNES açılışına benzer; yüksek düzey, başlatılmamış bellek hakkındaki varsayımları sınar; yok seçeneği bazı eski bağımsız konsol yazılımlarının beklediği sabit değerleri kullanır. Oyunlar için düşük düzeyi seçin; yalnızca geliştirme veya bilinen bir açılış uyumsuzluğu için değiştirin.</string>
+        <string name="core_option_help_ecd_blur_emulation" formatted="false">Desteklenen sözde şeffaflık efektleri de dahil olmak üzere, SNES görüntü yolu tarafından kullanılan yatay harmanlamayı taklit eder. Karıştırma bu efektlerin doğru görünmesini sağlayabilir ancak piksel kenarlarını yumuşatır. Keskin pikseller için bu özelliği kapalı bırakın veya bir oyun karma şeffaflığa bağlı olduğunda etkinleştirin.</string>
+        <string name="core_option_help_ecd_ppu_no_sprite_limit" formatted="false">Hızlı PPU\'daki SNES sprite sınırlarını kaldırır. Titremeyi veya kaybolan hareketli görüntüleri azaltabilir ancak donanım sınırlarına bağlı olarak nesneleri açığa çıkarabilir veya efektleri değiştirebilir. Orijinal grafikler için kapalı bırakın ve yalnızca yoğun sahneleri kontrol ettikten sonra etkinleştirin.</string>
+        <string name="core_option_help_ecd_ppu_show_overscan" formatted="false">Normalde SNES aşırı tarama alanı tarafından gizlenen görüntü çizgilerini içerir. Daha fazla kenarlık içeriği görünür hale geliyor, ancak bazı oyunlar buraya boş satırlar veya çöp koyuyor. Her zamanki kırpılmış görünüm için bunu kapalı bırakın ve ekstra çizgilere ihtiyaç duyduğunuzda etkinleştirin.</string>
+        <string name="core_option_help_ecd_hotfixes" formatted="false">Orijinal oyunlarda da bulunan seçili hatalar için temel düzeltmeleri uygular. Bunlar oynanabilirliği artırabilir ancak değiştirilmemiş donanım yürütmesinden kaynaklanan davranışı kasıtlı olarak değiştirebilir. Aslına sadık davranış için bunu kapalı bırakın veya desteklenen oyun hata düzeltmelerini istiyorsanız etkinleştirin.</string>
+        <string name="core_option_help_ecd_mode7_scale" formatted="false">Hızlı PPU içinde Mode 7 arka planlarının çizim çözünürlüğünü yükseltir. Yollar ve dönen düzlemler daha keskin görünebilir, ancak yüksek ölçekler CPU ve bellek yükünü artırır; her sprite büyütülmez. Önce 1x kullanın ve yalnızca oyun tam hızını koruyorsa yükseltin.</string>
+        <string name="core_option_help_ecd_cpu_overclock" formatted="false">Öykünülmüş SNES ana CPU hızını normal donanıma göre değiştirir. Daha yüksek değerler orijinal oyun yavaşlamasını azaltabilir ancak daha fazla ana bilgisayar çalışması gerektirir ve zamanlamayı bozabilir. Yüzde 100 ile başlayın ve yalnızca farklı sahnelerde test ettiğiniz bir oyun için ayarlama yapın.</string>
+        <string name="core_option_help_ecd_sa1_overclock" formatted="false">Onu içeren kartuşlardaki öykünülmüş SA-1 yardımcı işlemci saatini değiştirir. Daha yüksek değerler bu oyunlarda yavaşlamayı azaltabilir ancak CPU yükünü artırabilir ve zamanlamayı değiştirebilir; diğer kartuşlar hiçbir şey kazanmaz. Önce yüzde 100\'ü kullanın ve yalnızca test edilmiş bir SA-1 oyunu için yükseltin.</string>
+        <string name="core_option_help_ecd_sfx_overclock" formatted="false">Onu içeren kartuşlardaki öykünülmüş Super FX yardımcı işlemci saatini değiştirir. Daha yüksek değerler, desteklenen 3B sahneleri daha düzgün hale getirebilir ancak CPU\'nun çalışmasını artırabilir ve zamanlamayı veya oyun hızını değiştirebilir. Yüzde 100 ile başlayın ve yalnızca Super FX oyunları için dikkatli bir şekilde artırın.</string>
+        <string name="core_option_help_ecd_cpu_fastmath" formatted="false">SNES CPU çarpma ve bölme sonuçlarını orijinal gecikme olmadan kullanılabilir hale getirir. Bu, bazı eski ROM hack\'lerini destekler ancak genel bir performans yükseltmesi sağlamak yerine donanım zamanlamasını değiştirir. Belirli bir ROM modifikasyonunun anında matematik sonuçlarına ihtiyacı olmadığı sürece bunu kapalı bırakın.</string>
+        <string name="core_option_help_ecd_ppu_deinterlace" formatted="false">Hızlı PPU biriminin geçmeli SNES görüntülerini sunma biçimini değiştirir. Titremeyi azaltabilir, ancak dönüşümlü alanların görünümünü değiştirir ve ince ayrıntıları yumuşatabilir. Önce etkin tutun; özgün geçmeli görüntüyü tercih ediyorsanız devre dışı bırakın.</string>
+        <string name="core_option_help_ecd_ppu_no_vram_blocking" formatted="false">Gerçek SNES donanımının engelleyebileceği durumlarda video RAM erişimine izin verir. Bazı eski ROM modifikasyonları bu hatalı davranışı gerektirir ve aynı zamanda hızlı PPU performansını da düşürebilir. Bilinen uyumsuz bir ROM modifikasyonunun sınırsız VRAM erişimine ihtiyacı olmadığı sürece bunu kapalı bırakın.</string>
+        <string name="core_option_help_ecd_mode7_perspective" formatted="false">Hızlı PPU\'daki yüksek çözünürlüklü Mod 7 arka planlarına perspektif düzeltmesi uygular. Eğimli düzlemleri daha tutarlı hale getirebilir ancak orijinal örneklemeyi değiştirir ve yalnızca desteklenen Mod 7 sahnelerini etkiler. HD Mode 7 ile bu özelliği etkin tutun ve bir sahne yanlış görünüyorsa devre dışı bırakın.</string>
+        <string name="core_option_help_ecd_mode7_supersample" formatted="false">Yüksek çözünürlüklü Mod 7 arka planlarını işlerken örnekleme çalışması ekler. Parlamayı azaltabilir ancak CPU maliyetini artırır ve tüm SNES grafikleri için genel bir kenar yumuşatma seçeneği değildir. Başlangıçta kapalı bırakın ve yalnızca Mod 7 ışıltısı görünürse ve hız sabit kalırsa etkinleştirin.</string>
+        <string name="core_option_help_ecd_mode7_mosaic" formatted="false">Oyun mozaik uyguladığında HD Modu 7 çıkışını orijinal ölçeğe düşürür. Bu, kasıtlı olarak bloklu geçişleri korurken, devre dışı bırakılması bu efektleri daha yüksek ölçeklerde değiştirebilir. Değiştirilen yüksek çözünürlüklü mozaik görünümünü kasıtlı olarak tercih etmediğiniz sürece bu özelliği etkin tutun.</string>
+        <string name="core_option_help_ecd_dsp_cubic" formatted="false">Desteklenen SNES DSP örnek oynatımı için kübik enterpolasyon kullanır. Orijinal Gauss enterpolasyonuyla karşılaştırıldığında örneklenen müziğin tonunu değiştirir ve doğruluk yükseltmesi değildir. Orijinal ses için kapalı bırakın veya alternatif sesi tercih ediyorsanız etkinleştirin.</string>
+        <string name="core_option_help_ecd_dsp_echo_shadow" formatted="false">SNES DSP yankı arabelleği için ayrı bir gölge belleği kullanır. Bu, yankı RAM\'ini kötüye kullanan eski ROM modifikasyonlarını destekleyebilir ancak ses yazma işlemlerinin normal bellekle etkileşimini değiştirir. Belirli bir hack bu uyumluluk davranışına ihtiyaç duymadığı sürece bunu kapalı tutun.</string>
+        <string name="core_option_help_ecd_coprocessor_delayed_sync" formatted="false">Desteklenen SNES kartuş yardımcı işlemcileriyle eşzamanlamayı gerekli olana kadar erteler. CPU yükünü azaltabilir, ancak zamanlama eşgüdümünü gevşetir ve sıra dışı yardımcı işlemci davranışını etkileyebilir. Önce etkin tutun; tekrarlanabilir bir yardımcı işlemci uyumluluğu sorunu varsa devre dışı bırakın.</string>
+        <string name="core_option_help_ecd_coprocessor_prefer_hle" formatted="false">Mevcut olduğunda kartuşlu yardımcı işlemciler için yüksek düzey öykünmeyi tercih eder. CPU çalışmasını azaltabilir ancak kesinliği daha azdır; devre dışı bırakılması, gerekli ürün yazılımı mevcut olduğunda düşük düzeyli öykünmeyi kullanır. Normal şekilde etkin bırakın ve bilinen bir uyumluluk sorunu için düşük düzeyli öykünmeyi deneyin.</string>
+        <string name="core_option_help_ecd_run_ahead_frames" formatted="false">Ekranda gösterilen giriş gecikmesini azaltmak için durum geri alma özelliğiyle ekstra kareleri simüle eder. Daha fazla çerçeve, önemli ölçüde daha fazla CPU çalışması gerektirir ve yavaşlamalara veya durumla ilgili uyumsuzluklara neden olabilir. Önce kapalı tutun ve yalnızca cihaz yeterli yedek performansa sahip olduğunda bir kare deneyin.</string>
+        <string name="core_option_help_ecd_video_filter" formatted="false">RF ve kompozitten daha temiz S-Video ve RGB görünümlerine kadar farklı analog SNES video bağlantılarını simüle eder. Bu filtreler, orijinal oyun ayrıntılarını artırmak yerine renk karışımı, yapay yapılar veya işleme çalışmaları ekler. Temiz pikseller için hiçbirini seçin veya tercih ettiğiniz görsel efekt için bir bağlantı stili seçin.</string>
         <string name="core_option_cpu_backend">CPU motoru</string>
         <string name="core_option_dual_core">Çift çekirdekli emülasyon</string>
         <string name="core_option_dsp_hle">DSP HLE</string>
@@ -2093,67 +2091,67 @@
         <string name="core_option_ignore">Yoksay</string>
         <string name="core_option_hardware">Donanıma sadık</string>
         <string name="core_option_greyscale">Gri tonlama</string>
-        <string name="dolphin_option_widescreen_hack">Geniş Ekran Hilesi</string>
-        <string name="dolphin_option_msaa">Kenar Yumuşatma</string>
-        <string name="dolphin_option_anisotropy">Anizotropik filtreleme</string>
-        <string name="dolphin_option_texture_filtering">Doku filtreleme</string>
-        <string name="dolphin_option_shader_compilation">Gölgelendirici Derlemesi</string>
-        <string name="dolphin_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
-        <string name="dolphin_option_wait_for_shaders">Başlamadan önce gölgelendiricileri derle</string>
-        <string name="dolphin_option_vsync">Dikey Eşitleme</string>
-        <string name="dolphin_option_backend_multithreading">Arka Uç Çoklu İş Parçacığı</string>
-        <string name="dolphin_option_skip_efb_access">CPU\'dan EFB\'ye erişimi atla</string>
-        <string name="dolphin_option_efb_texture_only">EFB Kopyalarını Sadece Dokuya Kaydet</string>
-        <string name="dolphin_option_xfb_texture_only">XFB kopyalarını yalnızca dokuda sakla</string>
-        <string name="dolphin_option_defer_efb_copies">EFB Kopyalarını RAM\'e Ertele</string>
-        <string name="dolphin_option_immediate_xfb">XFB’yi hemen göster</string>
-        <string name="dolphin_option_skip_duplicate_xfbs">Yinelenen kareleri atla</string>
-        <string name="dolphin_option_scaled_efb_copy">Boyutlandırılmış EFB Kopyası</string>
-        <string name="dolphin_option_ignore_format_changes">Birim Değişimini Yoksay</string>
-        <string name="dolphin_option_texture_cache_accuracy">Doku önbelleği doğruluğu</string>
-        <string name="dolphin_option_gpu_texture_decoding">GPU Doku Çözücüsü</string>
-        <string name="dolphin_option_fast_depth">Hızlı Derinlik Hesaplaması</string>
-        <string name="dolphin_option_disable_bbox">Sınırlayıcı Kutusunu Devre Dışı Bırak</string>
-        <string name="dolphin_option_vertex_rounding">Vertex Yuvarlaması</string>
-        <string name="dolphin_option_disable_fog">Sisi Devre Dışı Bırak</string>
-        <string name="dolphin_option_disable_copy_filter">Kopyalama Filtresini Devre Dışı Bırak</string>
-        <string name="dolphin_option_force_true_color">24-Bit Renge Zorla</string>
-        <string name="dolphin_option_per_pixel_lighting">Piksel Aydınlatması</string>
-        <string name="dolphin_option_hires_textures">Özel Dokuları Yükle</string>
-        <string name="dolphin_option_cache_hires_textures">Özel dokuları önceden yükle</string>
-        <string name="dolphin_option_save_texture_cache">Doku önbelleğini kayıt durumuna ekle</string>
-        <string name="dolphin_option_mmu">MMU\'yu Etkinleştir</string>
-        <string name="dolphin_option_accurate_cpu_cache">Geri Yazma Önbelleğini Etkinleştir (yavaş)</string>
-        <string name="dolphin_option_fprf">FPRF</string>
-        <string name="dolphin_option_accurate_nans">Doğru NaN değerleri</string>
-        <string name="dolphin_option_accurate_fmadds">Doğru birleşik çarpma ve toplama</string>
-        <string name="dolphin_option_fastmem">Fastmem</string>
-        <string name="dolphin_option_fast_disc">Disk veri aktarımını hızlandır</string>
-        <string name="dolphin_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
-        <string name="dolphin_option_dsp_jit">DSP LLE yeniden derleyicisi</string>
-        <string name="dolphin_option_dsp_thread">DSP LLE’yi ayrı iş parçacığında çalıştır</string>
-        <string name="dolphin_option_audio_backend">Ses Arka Ucu:</string>
-        <string name="dolphin_option_audio_buffer_size">Ses arabelleği boyutu</string>
-        <string name="dolphin_option_audio_preserve_pitch">Ses perdesini koru</string>
-        <string name="dolphin_option_audio_fill_gaps">Ses boşluklarını doldur</string>
-        <string name="dolphin_option_gc_language">Dil:</string>
-        <string name="dolphin_option_wii_speaker">Hoparlör Verisini Etkinleştir</string>
-        <string name="dolphin_choice_default">varsayılan</string>
-        <string name="dolphin_choice_stretch">Pencereye Göre Ayarla</string>
-        <string name="dolphin_choice_specialized">Özelleştirilmiş (varsayılan)</string>
-        <string name="dolphin_choice_hybrid">Karma ubershader’lar</string>
-        <string name="dolphin_choice_exclusive">Ayrıcalıklı Uber Gölgelendiriciler</string>
-        <string name="dolphin_choice_skip">Çizimi atla</string>
-        <string name="dolphin_choice_safe">Güvenli</string>
-        <string name="dolphin_choice_balanced">Dengeli</string>
-        <string name="dolphin_choice_fast">Hızlı</string>
-        <string name="dolphin_choice_cached_interpreter">Önbellekli Yorumlayıcı (yavaş)</string>
-        <string name="dolphin_choice_english">İngilizce</string>
-        <string name="dolphin_choice_german">Almanca</string>
-        <string name="dolphin_choice_french">Fransızca</string>
-        <string name="dolphin_choice_spanish">İspanyolca</string>
-        <string name="dolphin_choice_italian">İtalyanca</string>
-        <string name="dolphin_choice_dutch">Flemenkçe</string>
+        <string name="gcwii_option_widescreen_hack">Geniş Ekran Hilesi</string>
+        <string name="gcwii_option_msaa">Kenar Yumuşatma</string>
+        <string name="gcwii_option_anisotropy">Anizotropik filtreleme</string>
+        <string name="gcwii_option_texture_filtering">Doku filtreleme</string>
+        <string name="gcwii_option_shader_compilation">Gölgelendirici Derlemesi</string>
+        <string name="gcwii_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
+        <string name="gcwii_option_wait_for_shaders">Başlamadan önce gölgelendiricileri derle</string>
+        <string name="gcwii_option_vsync">Dikey Eşitleme</string>
+        <string name="gcwii_option_backend_multithreading">Arka Uç Çoklu İş Parçacığı</string>
+        <string name="gcwii_option_skip_efb_access">CPU\'dan EFB\'ye erişimi atla</string>
+        <string name="gcwii_option_efb_texture_only">EFB Kopyalarını Sadece Dokuya Kaydet</string>
+        <string name="gcwii_option_xfb_texture_only">XFB kopyalarını yalnızca dokuda sakla</string>
+        <string name="gcwii_option_defer_efb_copies">EFB Kopyalarını RAM\'e Ertele</string>
+        <string name="gcwii_option_immediate_xfb">XFB’yi hemen göster</string>
+        <string name="gcwii_option_skip_duplicate_xfbs">Yinelenen kareleri atla</string>
+        <string name="gcwii_option_scaled_efb_copy">Boyutlandırılmış EFB Kopyası</string>
+        <string name="gcwii_option_ignore_format_changes">Birim Değişimini Yoksay</string>
+        <string name="gcwii_option_texture_cache_accuracy">Doku önbelleği doğruluğu</string>
+        <string name="gcwii_option_gpu_texture_decoding">GPU Doku Çözücüsü</string>
+        <string name="gcwii_option_fast_depth">Hızlı Derinlik Hesaplaması</string>
+        <string name="gcwii_option_disable_bbox">Sınırlayıcı Kutusunu Devre Dışı Bırak</string>
+        <string name="gcwii_option_vertex_rounding">Vertex Yuvarlaması</string>
+        <string name="gcwii_option_disable_fog">Sisi Devre Dışı Bırak</string>
+        <string name="gcwii_option_disable_copy_filter">Kopyalama Filtresini Devre Dışı Bırak</string>
+        <string name="gcwii_option_force_true_color">24-Bit Renge Zorla</string>
+        <string name="gcwii_option_per_pixel_lighting">Piksel Aydınlatması</string>
+        <string name="gcwii_option_hires_textures">Özel Dokuları Yükle</string>
+        <string name="gcwii_option_cache_hires_textures">Özel dokuları önceden yükle</string>
+        <string name="gcwii_option_save_texture_cache">Doku önbelleğini kayıt durumuna ekle</string>
+        <string name="gcwii_option_mmu">MMU\'yu Etkinleştir</string>
+        <string name="gcwii_option_accurate_cpu_cache">Geri Yazma Önbelleğini Etkinleştir (yavaş)</string>
+        <string name="gcwii_option_fprf">FPRF</string>
+        <string name="gcwii_option_accurate_nans">Doğru NaN değerleri</string>
+        <string name="gcwii_option_accurate_fmadds">Doğru birleşik çarpma ve toplama</string>
+        <string name="gcwii_option_fastmem">Fastmem</string>
+        <string name="gcwii_option_fast_disc">Disk veri aktarımını hızlandır</string>
+        <string name="gcwii_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
+        <string name="gcwii_option_dsp_jit">DSP LLE yeniden derleyicisi</string>
+        <string name="gcwii_option_dsp_thread">DSP LLE’yi ayrı iş parçacığında çalıştır</string>
+        <string name="gcwii_option_audio_backend">Ses Arka Ucu:</string>
+        <string name="gcwii_option_audio_buffer_size">Ses arabelleği boyutu</string>
+        <string name="gcwii_option_audio_preserve_pitch">Ses perdesini koru</string>
+        <string name="gcwii_option_audio_fill_gaps">Ses boşluklarını doldur</string>
+        <string name="gcwii_option_gc_language">Dil:</string>
+        <string name="gcwii_option_wii_speaker">Hoparlör Verisini Etkinleştir</string>
+        <string name="gcwii_choice_default">varsayılan</string>
+        <string name="gcwii_choice_stretch">Pencereye Göre Ayarla</string>
+        <string name="gcwii_choice_specialized">Özelleştirilmiş (varsayılan)</string>
+        <string name="gcwii_choice_hybrid">Karma ubershader’lar</string>
+        <string name="gcwii_choice_exclusive">Ayrıcalıklı Uber Gölgelendiriciler</string>
+        <string name="gcwii_choice_skip">Çizimi atla</string>
+        <string name="gcwii_choice_safe">Güvenli</string>
+        <string name="gcwii_choice_balanced">Dengeli</string>
+        <string name="gcwii_choice_fast">Hızlı</string>
+        <string name="gcwii_choice_cached_interpreter">Önbellekli Yorumlayıcı (yavaş)</string>
+        <string name="gcwii_choice_english">İngilizce</string>
+        <string name="gcwii_choice_german">Almanca</string>
+        <string name="gcwii_choice_french">Fransızca</string>
+        <string name="gcwii_choice_spanish">İspanyolca</string>
+        <string name="gcwii_choice_italian">İtalyanca</string>
+        <string name="gcwii_choice_dutch">Flemenkçe</string>
         <string name="formats_images_body">GB, GBC, GBA, NES ve SNES oyunları için ZIP arşivleri desteklenir. 7z ve RAR arşivlerini içe aktarmadan önce çıkarın.</string>
         <string name="formats_3ds_body">CIA ve ZCIA paketleri başlatılmadan önce kurulur. Şifreli oyunlar kendi sistem anahtarlarınızı gerektirir.</string>
         <string name="formats_ds_body">DS ve DSi geliştirmeli kartuşlar DS modunda çalışır. Yalnızca DSi oyunları bir DSi çalışma ortamı gerektirir.</string>
@@ -2196,9 +2194,9 @@
         <string name="legacy_help_3ds_swap_screen" formatted="false">Hangi ekranın büyük olduğu veya tek başına gösterildiği de dahil olmak üzere, seçilen düzende iki 3DS ekranının rollerini değiştirir. Oyunun hızını değil sunumu ve dokunmatik ekranın yerleşimini değiştirir. Oyunun diğer ekran öne çıkacak şekilde oynanması daha kolay olmadığı sürece normal sırayı koruyun.</string>
         <string name="legacy_help_3ds_aspect_ratio" formatted="false">3DS görüntüsünü görüntülemek için kullanılan şekli değiştirir. Daha geniş veya uzatılmış bir şekil, cihaz ekranının daha büyük bir kısmını doldurur ancak daireleri, metni ve karakterleri bozabilir; yerel görüntü ayrıntısı eklemez. Normal en boy oranıyla başlayın ve yalnızca sonucu tercih ediyorsanız uzatın.</string>
         <string name="legacy_help_3ds_use_virtual_sd" formatted="false">Öykünülmüş 3DS\'ye öykünücü veri klasöründe saklanan bir SD kart sağlar. Oyunlar ve homebrew bunu ekstra veri için kullanabilir; devre dışı bırakılması söz konusu içeriğin kullanılamaz hale gelmesine neden olabilir. SD ile ilgili bir sorun teşhis edilmediği sürece bu özelliği etkin tutun ve depolama ayarlarını değiştirmeden önce verileri yedekleyin.</string>
-        <string name="legacy_help_3ds_motion_device" formatted="false">Taklit edilmiş 3DS hareket girişinin kaynağını seçer: uygulama tarafından sağlanan emülasyon kaynağı veya harici bir CemuHook UDP sunucusu. Giriş olmadan bir kaynak seçmek, hareket kontrollerinin yanıt vermemesine neden olur ve oyun hızını artırmaz. Taklit edilmiş olanı normal şekilde kullanın; UDP\'yi yalnızca çalışan bir sunucuyu yapılandırdıktan sonra seçin.</string>
-        <string name="legacy_help_3ds_touch_device" formatted="false">3DS dokunmatik ekran girişinin emülasyon penceresinden mi yoksa harici bir CemuHook UDP sunucusundan mı geleceğini seçer. Yapılandırılmış bir kaynak olmadan UDP\'nin seçilmesi normal dokunmatik kontrolü durdurabilir. Cihazda oynatma için Emülasyon Penceresini ve yalnızca kasıtlı bir harici giriş kurulumu için UDP\'yi kullanın.</string>
-        <string name="legacy_help_3ds_udp_pad_index" formatted="false">Dört denetleyici yuvasından hangisinin CemuHook UDP sunucusundan girdi sağladığını seçer. Eşleşmeyen bir yuva, uzak girişi yanıt vermeyebilir; yerel denetleyici atamasını veya performansını değiştirmez. Pad 1 ile başlayın ve onu yalnızca sunucunuzun kullandığı yuvayla eşleşecek şekilde değiştirin.</string>
+        <string name="legacy_help_3ds_motion_device" formatted="false">Taklit edilmiş 3DS hareket girişinin kaynağını seçer: uygulama tarafından sağlanan emülasyon kaynağı veya harici bir DSU UDP sunucusu. Giriş olmadan bir kaynak seçmek, hareket kontrollerinin yanıt vermemesine neden olur ve oyun hızını artırmaz. Taklit edilmiş olanı normal şekilde kullanın; UDP\'yi yalnızca çalışan bir sunucuyu yapılandırdıktan sonra seçin.</string>
+        <string name="legacy_help_3ds_touch_device" formatted="false">3DS dokunmatik ekran girişinin emülasyon penceresinden mi yoksa harici bir DSU UDP sunucusundan mı geleceğini seçer. Yapılandırılmış bir kaynak olmadan UDP\'nin seçilmesi normal dokunmatik kontrolü durdurabilir. Cihazda oynatma için Emülasyon Penceresini ve yalnızca kasıtlı bir harici giriş kurulumu için UDP\'yi kullanın.</string>
+        <string name="legacy_help_3ds_udp_pad_index" formatted="false">Dört denetleyici yuvasından hangisinin DSU UDP sunucusundan girdi sağladığını seçer. Eşleşmeyen bir yuva, uzak girişi yanıt vermeyebilir; yerel denetleyici atamasını veya performansını değiştirmez. Pad 1 ile başlayın ve onu yalnızca sunucunuzun kullandığı yuvayla eşleşecek şekilde değiştirin.</string>
         <string name="save_manager_list_failed">Kayıt durumları yüklenemedi. Lütfen tekrar deneyin.</string>
         <string name="texture_manager_help">3DS, GameCube veya Wii için ZIP doku paketi içe aktarın. İçe aktarma, seçilen oyunun kurulu paketini değiştirir.</string>
         <string name="texture_manager_import">Doku paketi içe aktar</string>
@@ -2255,7 +2253,7 @@
     <string name="core_option_n64_framebuffer">Kare tamponu öykünmesi</string>
     <string name="core_option_help_n64_framebuffer">Birçok oyunda kullanılan efektleri etkinleştirir. Yalnızca performans testi için kapatın; yeniden başlatma gerekir.</string>
     <string name="core_option_n64_rsp">RSP motoru</string>
-    <string name="core_option_help_n64_rsp">HLE genellikle daha hızlıdır. ParaLLEl ve CXD4 uyumluluğu artırabilir ancak daha fazla CPU kullanır. Yeniden başlatma gerekir.</string>
+    <string name="core_option_help_n64_rsp">HLE genellikle daha hızlıdır. LLE modları uyumluluğu artırabilir ancak daha fazla CPU kullanır. Yeniden başlatma gerekir.</string>
 
     <string name="settings_gpu_driver_active_title">Aktif sürücü</string>
     <string name="settings_gpu_driver_applied">Uygulandı</string>
@@ -2911,7 +2909,7 @@
     <string name="wiiu_keys_none">Eklenmedi</string>
     <string name="wiiu_keys_invalid">Bu dosyada disk anahtarı yok</string>
     <string name="wiiu_packs_title">Grafik paketleri</string>
-    <string name="wiiu_packs_desc">Cemu topluluğunun paketleri çözünürlüğü değiştirir ve belirli oyunlarda görüntüyü düzeltir. Bir kez indirin veya bir ZIP dosyası seçin.</string>
+    <string name="wiiu_packs_desc">Topluluk paketleri çözünürlüğü değiştirir ve belirli oyunlarda görüntüyü düzeltir. Bir kez indirin veya bir ZIP dosyası seçin.</string>
     <string name="wiiu_packs_count">Paket: %1$d</string>
     <string name="wiiu_packs_download">İndir</string>
     <string name="wiiu_packs_file">ZIP seç</string>

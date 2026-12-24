@@ -3,7 +3,7 @@ package com.sbro.emucored.core
 
 import android.content.Context
 import androidx.core.net.toUri
-import com.sbro.emucored.core.dolphin.DolphinSessionEngine
+import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.data.GamePlatform
 import java.io.File
 
@@ -18,16 +18,16 @@ object ConsoleGameDiscovery {
         checkActive()
         if (ArchiveGameIdentity.parse(path) != null) return GamePlatform.forPath(path)
         val candidates = ConsoleGameFormats.candidatesForFileName(displayName)
-        val hasDolphinCandidate = candidates.any { it.core == com.sbro.emucored.core.platform.CoreId.DOLPHIN }
-        val detected = if (hasDolphinCandidate) probeDisc(context, path, displayName, siblingDocuments, checkActive) else null
+        val hasGcWiiCandidate = candidates.any { it.core == com.sbro.emucored.core.platform.CoreId.ECD_GCWII }
+        val detected = if (hasGcWiiCandidate) probeDisc(context, path, displayName, siblingDocuments, checkActive) else null
         val platform = when {
             detected != null -> GamePlatform.valueOf(detected.name)
             displayName.substringAfterLast('.').equals("elf", true) ->
                 if (isArmElf(context, path)) GamePlatform.N3DS else null
-            // Keep unambiguous Dolphin extensions (for example .gcm or .wad)
+            // Keep unambiguous ECD extensions (for example .gcm or .wad)
             // discoverable even if the native volume probe cannot open the
             // image; .iso and .rvz remain ambiguous and still require a probe.
-            hasDolphinCandidate -> candidates.singleOrNull()?.let { GamePlatform.valueOf(it.name) }
+            hasGcWiiCandidate -> candidates.singleOrNull()?.let { GamePlatform.valueOf(it.name) }
             else -> GamePlatform.fromFileName(displayName)
         }
         checkActive()
@@ -63,17 +63,17 @@ object ConsoleGameDiscovery {
         checkActive: () -> Unit
     ): com.sbro.emucored.core.platform.ConsolePlatform? {
         return runCatching {
-            // Dolphin can open a single SAF document directly through the app's
+            // ECD can open a single SAF document directly through the app's
             // ContentResolver. Only split images need the named sibling stage.
             if (!ConsoleImageParts.isMultipart(displayName)) {
                 checkActive()
-                return@runCatching DolphinSessionEngine.probePlatform(DocumentPathResolver.openablePath(context, path))
+                return@runCatching EcdGcWiiSessionEngine.probePlatform(DocumentPathResolver.openablePath(context, path))
             }
             // The probe needs the same sibling namespace and ownership as boot:
             // a bare FD loses WBFS and .part0.iso companion names.
             ConsoleImageAccess.prepareForProbe(context, path, siblings, checkActive)?.use {
                 checkActive()
-                DolphinSessionEngine.probePlatform(it.path)
+                EcdGcWiiSessionEngine.probePlatform(it.path)
             }
         }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; null }
     }

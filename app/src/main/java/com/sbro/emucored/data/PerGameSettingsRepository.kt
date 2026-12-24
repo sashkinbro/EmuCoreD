@@ -398,7 +398,8 @@ internal fun JSONObject.toPerGameSettings(): PerGameSettings {
             buildMap {
                 obj.keys().forEach { optionKey ->
                     obj.optString(optionKey).takeIf { it.isNotBlank() }?.let {
-                        put(optionKey, com.sbro.emucored.core.AzaharCoreOptions.currentValue(optionKey, it))
+                        put(com.sbro.emucored.core.platform.CoreOptionSchema.currentKey(optionKey),
+                            com.sbro.emucored.core.N3dsCoreOptions.currentValue(optionKey, it))
                     }
                 }
             }

@@ -27,7 +27,7 @@ enum class GamePlatform {
         private val discovered = ConcurrentHashMap<String, GamePlatform>()
 
         fun fromFileName(name: String): GamePlatform? {
-            // ELF remains the established Azahar homebrew route; compressed
+            // ELF remains the established ECD homebrew route; compressed
             // disc containers require an actual volume probe during discovery.
             if (name.substringAfterLast('.').equals("elf", true)) return N3DS
             val candidate = ConsolePlatform.candidatesForFileName(name).singleOrNull() ?: return null

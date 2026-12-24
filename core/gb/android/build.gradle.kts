@@ -1,0 +1,38 @@
+plugins { alias(libs.plugins.android.library) }
+android {
+ namespace = "com.sbro.emucored.core.gb"
+ compileSdk { version = release(37) }
+ ndkVersion = "29.0.14206865"
+ defaultConfig {
+  minSdk = 26
+  ndk { abiFilters += "arm64-v8a" }
+  externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static", "-DEMUCORED_BUILD_ANDROID_RUNTIME=ON"); targets += "emucored_gb" } }
+ }
+    buildTypes {
+        debug {
+            externalNativeBuild {
+                cmake {
+                    arguments += "-DEMUCORED_DIAGNOSTICS=ON"
+                    arguments += listOf(
+                        "-DCMAKE_C_FLAGS_DEBUG=-O3 -g",
+                        "-DCMAKE_CXX_FLAGS_DEBUG=-O3 -g"
+                    )
+                }
+            }
+        }
+        release {
+            externalNativeBuild {
+                cmake {
+                    arguments += "-DEMUCORED_DIAGNOSTICS=OFF"
+                    arguments += listOf(
+                        "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O3 -g -DNDEBUG -flto=thin",
+                        "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O3 -g -DNDEBUG -flto=thin",
+                        "-DCMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO=-flto=thin"
+                    )
+                }
+            }
+        }
+    }
+ externalNativeBuild { cmake { path = file("../CMakeLists.txt"); version = "3.30.5" } }
+ compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+}

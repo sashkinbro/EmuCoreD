@@ -1,6 +1,6 @@
 package com.sbro.emucored.data.drive
 
-/** User saves only. ROMs, firmware, keys, caches and Dolphin NAND content are excluded. */
+/** User saves only. ROMs, firmware, keys, caches and the Wii's system files are excluded. */
 internal object ConsoleBackupPaths {
     internal val framePlatforms = setOf("n64", "gba", "gb", "gbc", "nes", "snes")
     private val platforms = framePlatforms + setOf("gamecube", "wii")
@@ -9,9 +9,13 @@ internal object ConsoleBackupPaths {
 
     fun category(prefix: String): String = when (prefix) {
         "console-states", "ds-states" -> "save-states"
-        "console-data", "console-dolphin", "console-wiiu", "ds-saves" -> "memory-cards"
+        "console-data", "console-gcwii", "console-wiiu", "ds-saves" -> "memory-cards"
         else -> prefix
     }
+
+    /** Backups made before the ECD names. */
+    fun currentName(name: String): String =
+        if (name.startsWith("console-dolphin/")) "console-gcwii/" + name.substringAfter('/') else name
 
     fun allowed(name: String): Boolean {
         val p = name.split('/')
@@ -25,7 +29,7 @@ internal object ConsoleBackupPaths {
             "console-data" -> p.size == 4 && p[1] in framePlatforms && p[2].matches(hash) &&
                 (p[3] in setOf("battery.sav", "battery.sav.fds.ups", "game.srm", "game.rtc", "game.sav", "game.ram") ||
                     (p[1] == "n64" && p[3] == "battery.srm"))
-            "console-dolphin" -> when {
+            "console-gcwii" -> when {
                 p.size >= 3 && p[1] == "GC" -> p.last().substringAfterLast('.').lowercase() in setOf("raw", "gci", "gcs")
                 p.size >= 7 && p[1] == "Wii" && p[2] == "title" &&
                     p[3] in setOf("00010000", "00010001", "00010004") &&

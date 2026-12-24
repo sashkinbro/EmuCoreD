@@ -64,7 +64,7 @@ object ProfileDeviceInfoProvider {
         get() = if (DsSession.isActive) {
             EmuCoreDsNative.nativeGetVersion()
         } else {
-            NativeApp.getCoreVersion().orEmpty().takeIf { it.isNotBlank() } ?: "Azahar"
+            NativeApp.getCoreVersion().orEmpty().takeIf { it.isNotBlank() } ?: "ECD"
         }
 
     fun current(context: Context, isPublic: Boolean = false): PlayerDevice {
@@ -283,7 +283,7 @@ class ProfileDeviceRepository(context: Context) {
             ramMb = getLong("ramMb") ?: 0L,
             androidVersion = getString("androidVersion").orEmpty(),
             appVersion = getString("appVersion").orEmpty(),
-            coreVersion = getString("coreVersion").orEmpty(),
+            coreVersion = com.sbro.emucored.core.CoreFolders.currentVersion(getString("coreVersion").orEmpty()),
             isCurrent = getBoolean(FIELD_CURRENT) == true,
             isPublic = getBoolean(FIELD_PUBLIC) == true,
             lastSeenAtMs = getTimestamp(FIELD_LAST_SEEN)?.toDate()?.time

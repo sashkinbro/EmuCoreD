@@ -15,8 +15,8 @@ private fun sides(drawer: PreviewDrawer, labels: Pair<Int, Int>? = OFF_ON, text:
 private fun resAndText(res: Int, token: String) = PreviewLabelText { it.getString(res) to token }
 
 /**
- * Help previews for the retro cores: NES, SNES (bsnes), Game Boy / Color (SameBoy), GBA (mGBA) and N64
- * (mupen64plus) core options. Labels name the real choices the option rows show.
+ * Help previews for the retro cores: NES, SNES, Game Boy / Color, GBA and N64
+ * (ECD) core options. Labels name the real choices the option rows show.
  */
 internal val retroPreviews: List<Pair<Int, CustomPreview>> = listOf(
     // Picture: shared by the 2D consoles (and N64 for aspect ratio, every console for sound).
@@ -37,36 +37,36 @@ internal val retroPreviews: List<Pair<Int, CustomPreview>> = listOf(
     R.string.core_option_help_unlimited_sprites to split(retroSpriteLimit(nes = true)),
 
     // SNES picture.
-    R.string.core_option_help_bsnes_ppu_fast to sides(retroPpuFast),
-    R.string.core_option_help_bsnes_blur_emulation to split(retroBlur),
-    R.string.core_option_help_bsnes_ppu_no_sprite_limit to split(retroSpriteLimit(nes = false)),
-    R.string.core_option_help_bsnes_ppu_show_overscan to sides(retroOverscan),
-    R.string.core_option_help_bsnes_ppu_deinterlace to split(retroDeinterlace),
-    R.string.core_option_help_bsnes_ppu_no_vram_blocking to sides(retroVramBlocking),
-    R.string.core_option_help_bsnes_video_filter to split(retroVideoSignal, null, resAndText(R.string.settings_core_choice_disabled, "NTSC")),
-    R.string.core_option_help_bsnes_mode7_scale to split(retroMode7Scale, null, previewTexts("1x", "4x")),
-    R.string.core_option_help_bsnes_mode7_perspective to split(retroMode7Perspective),
-    R.string.core_option_help_bsnes_mode7_supersample to split(retroMode7Supersample),
-    R.string.core_option_help_bsnes_mode7_mosaic to split(retroMode7Mosaic),
+    R.string.core_option_help_ecd_ppu_fast to sides(retroPpuFast),
+    R.string.core_option_help_ecd_blur_emulation to split(retroBlur),
+    R.string.core_option_help_ecd_ppu_no_sprite_limit to split(retroSpriteLimit(nes = false)),
+    R.string.core_option_help_ecd_ppu_show_overscan to sides(retroOverscan),
+    R.string.core_option_help_ecd_ppu_deinterlace to split(retroDeinterlace),
+    R.string.core_option_help_ecd_ppu_no_vram_blocking to sides(retroVramBlocking),
+    R.string.core_option_help_ecd_video_filter to split(retroVideoSignal, null, resAndText(R.string.settings_core_choice_disabled, "NTSC")),
+    R.string.core_option_help_ecd_mode7_scale to split(retroMode7Scale, null, previewTexts("1x", "4x")),
+    R.string.core_option_help_ecd_mode7_perspective to split(retroMode7Perspective),
+    R.string.core_option_help_ecd_mode7_supersample to split(retroMode7Supersample),
+    R.string.core_option_help_ecd_mode7_mosaic to split(retroMode7Mosaic),
 
     // SNES processors and cartridge chips.
-    R.string.core_option_help_bsnes_cpu_overclock to sides(retroOverclock(RetroClock.CPU), LESS_MORE),
-    R.string.core_option_help_bsnes_sa1_overclock to sides(retroOverclock(RetroClock.SA1), LESS_MORE),
-    R.string.core_option_help_bsnes_sfx_overclock to sides(retroOverclock(RetroClock.SUPER_FX), LESS_MORE),
-    R.string.core_option_help_bsnes_cpu_fastmath to sides(retroFastMath),
-    R.string.core_option_help_bsnes_coprocessor_delayed_sync to sides(retroDelayedSync),
-    R.string.core_option_help_bsnes_coprocessor_prefer_hle to sides(retroPreferHle),
-    R.string.core_option_help_bsnes_run_ahead_frames to sides(retroRunAhead, null, resAndText(R.string.settings_core_choice_disabled, "1")),
-    R.string.core_option_help_bsnes_entropy to sides(retroEntropy, R.string.core_option_low to R.string.core_option_high),
-    R.string.core_option_help_bsnes_hotfixes to sides(retroHotfixes),
+    R.string.core_option_help_ecd_cpu_overclock to sides(retroOverclock(RetroClock.CPU), LESS_MORE),
+    R.string.core_option_help_ecd_sa1_overclock to sides(retroOverclock(RetroClock.SA1), LESS_MORE),
+    R.string.core_option_help_ecd_sfx_overclock to sides(retroOverclock(RetroClock.SUPER_FX), LESS_MORE),
+    R.string.core_option_help_ecd_cpu_fastmath to sides(retroFastMath),
+    R.string.core_option_help_ecd_coprocessor_delayed_sync to sides(retroDelayedSync),
+    R.string.core_option_help_ecd_coprocessor_prefer_hle to sides(retroPreferHle),
+    R.string.core_option_help_ecd_run_ahead_frames to sides(retroRunAhead, null, resAndText(R.string.settings_core_choice_disabled, "1")),
+    R.string.core_option_help_ecd_entropy to sides(retroEntropy, R.string.core_option_low to R.string.core_option_high),
+    R.string.core_option_help_ecd_hotfixes to sides(retroHotfixes),
 
     // SNES audio.
-    R.string.core_option_help_bsnes_dsp_fast to sides(retroDspFast),
-    R.string.core_option_help_bsnes_dsp_cubic to sides(retroDspCubic),
-    R.string.core_option_help_bsnes_dsp_echo_shadow to sides(retroEchoShadow),
+    R.string.core_option_help_ecd_dsp_fast to sides(retroDspFast),
+    R.string.core_option_help_ecd_dsp_cubic to sides(retroDspCubic),
+    R.string.core_option_help_ecd_dsp_echo_shadow to sides(retroEchoShadow),
 
     // N64.
     R.string.core_option_help_n64_resolution to split(retroN64Resolution, null, resAndText(R.string.settings_upscale_native, "4×")),
     R.string.core_option_help_n64_framebuffer to sides(retroN64Framebuffer),
-    R.string.core_option_help_n64_rsp to sides(retroN64Rsp, null, previewTexts("HLE", "ParaLLEl RSP"))
+    R.string.core_option_help_n64_rsp to sides(retroN64Rsp, null, previewTexts("HLE", "LLE (JIT)"))
 )

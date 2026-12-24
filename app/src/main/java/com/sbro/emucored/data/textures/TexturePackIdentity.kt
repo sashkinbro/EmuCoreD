@@ -12,7 +12,7 @@ internal object TexturePackIdentity {
     fun fromNativeTitleId(id: Long): TexturePackTarget? = if (id == 0L) null else
         TexturePackTarget(ConsolePlatform.N3DS, String.format(Locale.US, "%016X", id))
 
-    fun fromDolphin(selected: GamePlatform, actual: ConsolePlatform, gameId: String): TexturePackTarget? {
+    fun fromGcWii(selected: GamePlatform, actual: ConsolePlatform, gameId: String): TexturePackTarget? {
         if (selected !in setOf(GamePlatform.GAMECUBE, GamePlatform.WII) || selected.console != actual) return null
         return runCatching { TexturePackTarget(actual, gameId) }.getOrNull()
     }

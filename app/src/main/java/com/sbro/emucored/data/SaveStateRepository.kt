@@ -413,7 +413,7 @@ class SaveStateRepository(private val context: Context) {
                                 "Invalid core save state"
                             }
                             check(SaveStateFileIntegrity.validate(temporary, GamePlatform.N3DS) &&
-                                parseExternalSaveStateName(target.name)?.serial == SaveStateFileIntegrity.azaharTitleId(temporary)) {
+                                parseExternalSaveStateName(target.name)?.serial == SaveStateFileIntegrity.n3dsTitleId(temporary)) {
                                 "Invalid or foreign 3DS save state"
                             }
                             check(!target.exists()) { "Target slot is no longer empty" }

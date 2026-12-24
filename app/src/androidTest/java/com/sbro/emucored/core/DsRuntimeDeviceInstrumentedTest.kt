@@ -105,7 +105,7 @@ class DsRuntimeDeviceInstrumentedTest {
     /** NDSG contains guest RAM, CPU timing and NumFrames; renderer caches live in other sections. */
     private fun guestStateDigest(state: File): ByteArray {
         val bytes = state.readBytes()
-        assertTrue("Missing melonDS state header", bytes.size > 32)
+        assertTrue("Missing ECD state header", bytes.size > 32)
         assertEquals("MELN", String(bytes, 0, 4, Charsets.US_ASCII))
         assertEquals("NDSG", String(bytes, 16, 4, Charsets.US_ASCII))
         val length = ByteBuffer.wrap(bytes, 20, 4).order(ByteOrder.LITTLE_ENDIAN).int

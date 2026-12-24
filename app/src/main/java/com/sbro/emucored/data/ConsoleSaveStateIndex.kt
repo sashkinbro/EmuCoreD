@@ -44,7 +44,7 @@ internal class ConsoleSaveStateIndex(private val filesDirectory: File) {
         if (platform in setOf(GamePlatform.GAMECUBE, GamePlatform.WII) || digest.isNotBlank()) {
             require(digest.matches(Regex("[0-9a-f]{64}")) && SaveStateFileIntegrity.sha256(file) == digest)
         }
-        metadata.optString("core").takeIf(String::isNotBlank)?.let { require(it == platform.console.core.name) }
+        metadata.optString("core").takeIf(String::isNotBlank)?.let { require(platform.console.core.isNamed(it)) }
         ConsoleSaveStateRecord(file, platform, gamePath, slot,
             metadata.optString("title").takeIf(String::isNotBlank)?.take(4096) ?: File(gamePath).nameWithoutExtension, metadata)
     }.getOrNull()

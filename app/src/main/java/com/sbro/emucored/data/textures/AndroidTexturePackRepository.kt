@@ -7,7 +7,7 @@ import com.sbro.emucored.core.ConsoleImageAccess
 import com.sbro.emucored.core.ConsoleImageParts
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.EmuCoreNative
-import com.sbro.emucored.core.dolphin.DolphinSessionEngine
+import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.core.platform.CoreOptionPreferences
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.ContentLibraryRepository
@@ -149,25 +149,25 @@ internal class AndroidTexturePackRepository(context: Context) {
         job.ensureActive()
         if (!TexturePackIdentity.supports(game.platform)) return@withContext null
         if (game.platform != GamePlatform.N3DS) return@withContext runCatching {
-            // Single SAF documents stay URIs so Dolphin can use the document
+            // Single SAF documents stay URIs so ECD can use the document
             // grant. Only split ISO/WBFS images need an addressable sibling stage.
             if (!ConsoleImageParts.isMultipart(game.fileName)) {
-                val identity = DolphinSessionEngine.probeGameIdentity(game.path)
+                val identity = EcdGcWiiSessionEngine.probeGameIdentity(game.path)
                 job.ensureActive()
                 identity?.let {
-                    TexturePackIdentity.fromDolphin(game.platform, it.platform, it.gameId)
+                    TexturePackIdentity.fromGcWii(game.platform, it.platform, it.gameId)
                 }
             } else ConsoleImageAccess.prepareForProbe(context, game.path, checkActive = { job.ensureActive() })?.use { image ->
-                val identity = DolphinSessionEngine.probeGameIdentity(image.path)
+                val identity = EcdGcWiiSessionEngine.probeGameIdentity(image.path)
                 job.ensureActive()
                 identity?.let {
-                    TexturePackIdentity.fromDolphin(game.platform, it.platform, it.gameId)
+                    TexturePackIdentity.fromGcWii(game.platform, it.platform, it.gameId)
                 }
             }
         }.onFailure { if (it is CancellationException) throw it }.getOrNull()
         fun probe(path: String): TexturePackTarget? =
             if (!EmuCoreNative.isLoaded) null else {
-                // Azahar's Android file backend otherwise resolves absolute paths
+                // ECD's Android file backend otherwise resolves absolute paths
                 // relative to its user directory, including held /proc descriptors.
                 val nativePath = "!${path.removePrefix("!")}"
                 val titleId = runCatching { EmuCoreNative.getTitleId(nativePath) }.getOrDefault(0)

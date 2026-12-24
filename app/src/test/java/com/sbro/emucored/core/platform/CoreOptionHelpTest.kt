@@ -18,7 +18,7 @@ class CoreOptionHelpTest {
     }
 
     @Test fun aspectRatioExplainsTheActualBackendRatherThanSharingMisleadingHelp() {
-        assertEquals("core_option_help_aspect_ratio_dolphin", CoreOptionHelp.resourceName(ConsolePlatform.WII, "aspect_ratio"))
+        assertEquals("core_option_help_aspect_ratio_gcwii", CoreOptionHelp.resourceName(ConsolePlatform.WII, "aspect_ratio"))
         assertEquals("core_option_help_aspect_ratio_frame", CoreOptionHelp.resourceName(ConsolePlatform.GB, "aspect_ratio"))
     }
 
@@ -39,7 +39,7 @@ class CoreOptionHelpTest {
         }
         assertTrue(english.getValue("core_option_help_resolution").contains("GPU"))
         assertTrue(english.getValue("core_option_help_skip_efb_access").contains("CPU"))
-        assertTrue(english.getValue("core_option_help_bsnes_cpu_overclock").contains("timing"))
+        assertTrue(english.getValue("core_option_help_ecd_cpu_overclock").contains("timing"))
         assertTrue(english.getValue("core_option_help_audio_buffer_size").contains("latency"))
         assertTrue(english.getValue("core_option_help_shader_compilation").contains("missing"))
         assertTrue(english.values.none { it.contains("always faster", ignoreCase = true) })

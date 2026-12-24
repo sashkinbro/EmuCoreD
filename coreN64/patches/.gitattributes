@@ -1,2 +1,0 @@
-# The build applies these to files with LF.
-*.patch -text

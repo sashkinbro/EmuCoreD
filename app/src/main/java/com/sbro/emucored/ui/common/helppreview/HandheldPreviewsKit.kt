@@ -33,7 +33,7 @@ internal object Hh {
     const val DS_W = 256f
     const val DS_H = 192f
 
-    // Screen layouts, as the Azahar layout option numbers them.
+    // Screen layouts, as the ECD layout option numbers them.
     const val L_DEFAULT = 0
     const val L_SINGLE = 1
     const val L_LARGE = 2

@@ -8,6 +8,17 @@ import org.json.JSONObject
 class CoreOptionPreferences(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences("core_options", Context.MODE_PRIVATE)
 
+    init {
+        val renamed = preferences.all.keys.filter { currentStorageKey(it) != it }
+        if (renamed.isNotEmpty()) preferences.edit().apply {
+            renamed.forEach { old ->
+                val value = preferences.getString(old, null)
+                if (value != null && !preferences.contains(currentStorageKey(old))) putString(currentStorageKey(old), value)
+                remove(old)
+            }
+        }.apply()
+    }
+
     fun globalOptions(platform: ConsolePlatform): Map<String, String> = read(platform, "global")
     fun gameOverrides(platform: ConsolePlatform, gameIdentity: String): Map<String, String> =
         read(platform, gameScope(gameIdentity))
@@ -50,8 +61,9 @@ class CoreOptionPreferences(context: Context) {
     fun importJson(json: JSONObject) {
         require(json.optInt("version") == 1) { "Unsupported core option backup version" }
         val values = requireNotNull(json.optJSONObject("values")) { "Missing core option backup values" }
-        val entries = values.keys().asSequence().take(50_000).mapNotNull { key ->
-            val value = values.opt(key) as? String ?: return@mapNotNull null
+        val entries = values.keys().asSequence().take(50_000).mapNotNull { stored ->
+            val value = values.opt(stored) as? String ?: return@mapNotNull null
+            val key = currentStorageKey(stored)
             if (definitionForStorageKey(key)?.accepts(value) == true) key to value else null
         }.toList()
         preferences.edit().apply {
@@ -86,6 +98,8 @@ class CoreOptionPreferences(context: Context) {
         }.toMap()
     }
 
+    private fun currentStorageKey(key: String): String =
+        key.substringBeforeLast('.', "") + "." + CoreOptionSchema.currentKey(key.substringAfterLast('.'))
     private fun storageKey(platform: ConsolePlatform, scope: String, key: String) = "${platform.id}.$scope.$key"
     private fun definitionForStorageKey(key: String): CoreOptionDefinition? {
         val platform = ConsolePlatform.fromId(key.substringBefore('.')) ?: return null

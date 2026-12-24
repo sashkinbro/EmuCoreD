@@ -3,7 +3,7 @@
 package com.sbro.emucored.core
 
 /**
- * The core's own Azahar Room API. All calls are blocking and must be invoked
+ * The core's own ECD Room API. All calls are blocking and must be invoked
  * off the main thread. Room state is announced by the core itself, so this is
  * a thin mapping onto the core's JNI.
  */

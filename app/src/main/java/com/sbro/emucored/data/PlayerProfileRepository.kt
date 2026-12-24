@@ -927,7 +927,7 @@ class PlayerProfileRepository(context: Context) {
             ramMb = (device["ramMb"] as? Number)?.toLong() ?: 0L,
             androidVersion = device["androidVersion"] as? String ?: "",
             appVersion = device["appVersion"] as? String ?: "",
-            coreVersion = device["coreVersion"] as? String ?: ""
+            coreVersion = com.sbro.emucored.core.CoreFolders.currentVersion(device["coreVersion"] as? String ?: "")
         )
     }
 

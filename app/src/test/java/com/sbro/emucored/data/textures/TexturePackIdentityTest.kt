@@ -17,13 +17,13 @@ class TexturePackIdentityTest {
             TexturePackIdentity.fromNativeTitleId(0x0004000001234500L))
     }
 
-    @Test fun dolphinRequiresTheActualProbedConsoleAndFullGameId() {
+    @Test fun gcWiiRequiresTheActualProbedConsoleAndFullGameId() {
         assertEquals(TexturePackTarget(ConsolePlatform.GAMECUBE, "GM8E01"),
-            TexturePackIdentity.fromDolphin(GamePlatform.GAMECUBE, ConsolePlatform.GAMECUBE, "GM8E01"))
-        assertNull(TexturePackIdentity.fromDolphin(GamePlatform.WII, ConsolePlatform.GAMECUBE, "GM8E01"))
-        assertNull(TexturePackIdentity.fromDolphin(GamePlatform.GAMECUBE, ConsolePlatform.WII, "RMGE01"))
-        assertNull(TexturePackIdentity.fromDolphin(GamePlatform.NDS, ConsolePlatform.WII, "RMGE01"))
+            TexturePackIdentity.fromGcWii(GamePlatform.GAMECUBE, ConsolePlatform.GAMECUBE, "GM8E01"))
+        assertNull(TexturePackIdentity.fromGcWii(GamePlatform.WII, ConsolePlatform.GAMECUBE, "GM8E01"))
+        assertNull(TexturePackIdentity.fromGcWii(GamePlatform.GAMECUBE, ConsolePlatform.WII, "RMGE01"))
+        assertNull(TexturePackIdentity.fromGcWii(GamePlatform.NDS, ConsolePlatform.WII, "RMGE01"))
         for (id in listOf("RMG", "", "../../x", "000000", "0001000148414241"))
-            assertNull(TexturePackIdentity.fromDolphin(GamePlatform.WII, ConsolePlatform.WII, id))
+            assertNull(TexturePackIdentity.fromGcWii(GamePlatform.WII, ConsolePlatform.WII, id))
     }
 }

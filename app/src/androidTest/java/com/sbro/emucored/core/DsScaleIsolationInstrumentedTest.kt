@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DsScaleIsolationInstrumentedTest {
     @Test(timeout = 60_000)
-    fun activeDsScaleDoesNotChangeAzaharResolution() = runBlocking {
+    fun activeDsScaleDoesNotChangeN3dsResolution() = runBlocking {
         val romPath = InstrumentationRegistry.getArguments().getString("dsRomPath").orEmpty()
         assumeTrue("Supply dsRomPath to run the optional real-ROM regression", romPath.isNotBlank())
         assertTrue("DS JNI library must load", EmuCoreDsNative.isLoaded)
@@ -42,7 +42,7 @@ class DsScaleIsolationInstrumentedTest {
                 assertEquals("DS runtime scale must change", 3, DsSession.currentRenderScale())
                 // Reload the isolated store to check persisted data, not only its in-memory cache.
                 CoreOptionStore.initialize(context)
-                assertEquals("DS scale leaked into Azahar preferences", "7", CoreOptionStore.value("resolution_factor"))
+                assertEquals("DS scale leaked into ECD preferences", "7", CoreOptionStore.value("resolution_factor"))
             } finally {
                 DsSession.stop()
                 DsSession.setRenderer(oldRenderer)

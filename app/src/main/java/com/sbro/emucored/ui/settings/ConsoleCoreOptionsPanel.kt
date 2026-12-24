@@ -86,57 +86,57 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
     "n64_resolution" -> R.string.settings_upscale
     "n64_framebuffer" -> R.string.core_option_n64_framebuffer
     "n64_rsp" -> R.string.core_option_n64_rsp
-    "widescreen_hack" -> R.string.dolphin_option_widescreen_hack
-    "msaa" -> R.string.dolphin_option_msaa
-    "anisotropy" -> R.string.dolphin_option_anisotropy
-    "texture_filtering" -> R.string.dolphin_option_texture_filtering
-    "shader_compilation" -> R.string.dolphin_option_shader_compilation
-    "shader_cache" -> R.string.dolphin_option_shader_cache
-    "wait_for_shaders" -> R.string.dolphin_option_wait_for_shaders
-    "vsync" -> R.string.dolphin_option_vsync
-    "backend_multithreading" -> R.string.dolphin_option_backend_multithreading
-    "skip_efb_access" -> R.string.dolphin_option_skip_efb_access
-    "efb_texture_only" -> R.string.dolphin_option_efb_texture_only
-    "xfb_texture_only" -> R.string.dolphin_option_xfb_texture_only
-    "defer_efb_copies" -> R.string.dolphin_option_defer_efb_copies
-    "immediate_xfb" -> R.string.dolphin_option_immediate_xfb
-    "skip_duplicate_xfbs" -> R.string.dolphin_option_skip_duplicate_xfbs
-    "scaled_efb_copy" -> R.string.dolphin_option_scaled_efb_copy
-    "ignore_format_changes" -> R.string.dolphin_option_ignore_format_changes
-    "texture_cache_accuracy" -> R.string.dolphin_option_texture_cache_accuracy
-    "gpu_texture_decoding" -> R.string.dolphin_option_gpu_texture_decoding
-    "fast_depth" -> R.string.dolphin_option_fast_depth
-    "disable_bbox" -> R.string.dolphin_option_disable_bbox
-    "vertex_rounding" -> R.string.dolphin_option_vertex_rounding
-    "disable_fog" -> R.string.dolphin_option_disable_fog
-    "disable_copy_filter" -> R.string.dolphin_option_disable_copy_filter
-    "force_true_color" -> R.string.dolphin_option_force_true_color
-    "per_pixel_lighting" -> R.string.dolphin_option_per_pixel_lighting
-    "hires_textures" -> R.string.dolphin_option_hires_textures
-    "cache_hires_textures" -> R.string.dolphin_option_cache_hires_textures
-    "save_texture_cache" -> R.string.dolphin_option_save_texture_cache
-    "mmu" -> R.string.dolphin_option_mmu
-    "accurate_cpu_cache" -> R.string.dolphin_option_accurate_cpu_cache
-    "fprf" -> R.string.dolphin_option_fprf
-    "accurate_nans" -> R.string.dolphin_option_accurate_nans
-    "accurate_fmadds" -> R.string.dolphin_option_accurate_fmadds
-    "fastmem" -> R.string.dolphin_option_fastmem
-    "fast_disc" -> R.string.dolphin_option_fast_disc
-    "cpu_clock" -> R.string.dolphin_option_cpu_clock
-    "dsp_jit" -> R.string.dolphin_option_dsp_jit
-    "dsp_thread" -> R.string.dolphin_option_dsp_thread
-    "audio_backend" -> R.string.dolphin_option_audio_backend
-    "audio_buffer_size" -> R.string.dolphin_option_audio_buffer_size
-    "audio_preserve_pitch" -> R.string.dolphin_option_audio_preserve_pitch
-    "audio_fill_gaps" -> R.string.dolphin_option_audio_fill_gaps
-    "gc_language" -> R.string.dolphin_option_gc_language
-    "wii_speaker" -> R.string.dolphin_option_wii_speaker
+    "widescreen_hack" -> R.string.gcwii_option_widescreen_hack
+    "msaa" -> R.string.gcwii_option_msaa
+    "anisotropy" -> R.string.gcwii_option_anisotropy
+    "texture_filtering" -> R.string.gcwii_option_texture_filtering
+    "shader_compilation" -> R.string.gcwii_option_shader_compilation
+    "shader_cache" -> R.string.gcwii_option_shader_cache
+    "wait_for_shaders" -> R.string.gcwii_option_wait_for_shaders
+    "vsync" -> R.string.gcwii_option_vsync
+    "backend_multithreading" -> R.string.gcwii_option_backend_multithreading
+    "skip_efb_access" -> R.string.gcwii_option_skip_efb_access
+    "efb_texture_only" -> R.string.gcwii_option_efb_texture_only
+    "xfb_texture_only" -> R.string.gcwii_option_xfb_texture_only
+    "defer_efb_copies" -> R.string.gcwii_option_defer_efb_copies
+    "immediate_xfb" -> R.string.gcwii_option_immediate_xfb
+    "skip_duplicate_xfbs" -> R.string.gcwii_option_skip_duplicate_xfbs
+    "scaled_efb_copy" -> R.string.gcwii_option_scaled_efb_copy
+    "ignore_format_changes" -> R.string.gcwii_option_ignore_format_changes
+    "texture_cache_accuracy" -> R.string.gcwii_option_texture_cache_accuracy
+    "gpu_texture_decoding" -> R.string.gcwii_option_gpu_texture_decoding
+    "fast_depth" -> R.string.gcwii_option_fast_depth
+    "disable_bbox" -> R.string.gcwii_option_disable_bbox
+    "vertex_rounding" -> R.string.gcwii_option_vertex_rounding
+    "disable_fog" -> R.string.gcwii_option_disable_fog
+    "disable_copy_filter" -> R.string.gcwii_option_disable_copy_filter
+    "force_true_color" -> R.string.gcwii_option_force_true_color
+    "per_pixel_lighting" -> R.string.gcwii_option_per_pixel_lighting
+    "hires_textures" -> R.string.gcwii_option_hires_textures
+    "cache_hires_textures" -> R.string.gcwii_option_cache_hires_textures
+    "save_texture_cache" -> R.string.gcwii_option_save_texture_cache
+    "mmu" -> R.string.gcwii_option_mmu
+    "accurate_cpu_cache" -> R.string.gcwii_option_accurate_cpu_cache
+    "fprf" -> R.string.gcwii_option_fprf
+    "accurate_nans" -> R.string.gcwii_option_accurate_nans
+    "accurate_fmadds" -> R.string.gcwii_option_accurate_fmadds
+    "fastmem" -> R.string.gcwii_option_fastmem
+    "fast_disc" -> R.string.gcwii_option_fast_disc
+    "cpu_clock" -> R.string.gcwii_option_cpu_clock
+    "dsp_jit" -> R.string.gcwii_option_dsp_jit
+    "dsp_thread" -> R.string.gcwii_option_dsp_thread
+    "audio_backend" -> R.string.gcwii_option_audio_backend
+    "audio_buffer_size" -> R.string.gcwii_option_audio_buffer_size
+    "audio_preserve_pitch" -> R.string.gcwii_option_audio_preserve_pitch
+    "audio_fill_gaps" -> R.string.gcwii_option_audio_fill_gaps
+    "gc_language" -> R.string.gcwii_option_gc_language
+    "wii_speaker" -> R.string.gcwii_option_wii_speaker
     "graphics_backend" -> R.string.settings_renderer
     "resolution" -> R.string.settings_upscale
     "audio_enabled" -> R.string.settings_audio_tab
     "volume" -> R.string.settings_audio_volume
     "aspect_ratio" -> R.string.settings_aspect_ratio
-    "bsnes_cpu_overclock" -> R.string.settings_core_label_cpu_clock_percentage
+    "ecd_cpu_overclock" -> R.string.settings_core_label_cpu_clock_percentage
     "cpu_backend" -> R.string.core_option_cpu_backend
     "dual_core" -> R.string.core_option_dual_core
     "dsp_hle" -> R.string.core_option_dsp_hle
@@ -146,28 +146,28 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
     "n64_pak" -> R.string.core_option_n64_pak
     "video_filter" -> R.string.core_option_video_filter
     "color_correction" -> R.string.core_option_color_correction
-    "unlimited_sprites", "bsnes_ppu_no_sprite_limit" -> R.string.core_option_unlimited_sprites
-    "bsnes_ppu_fast" -> R.string.core_option_ppu_fast
-    "bsnes_dsp_fast" -> R.string.core_option_dsp_fast
-    "bsnes_entropy" -> R.string.core_option_entropy
-    "bsnes_blur_emulation" -> R.string.core_option_blur
-    "bsnes_ppu_show_overscan" -> R.string.core_option_overscan
-    "bsnes_hotfixes" -> R.string.core_option_hotfixes
-    "bsnes_mode7_scale" -> R.string.core_option_mode7_scale
-    "bsnes_sa1_overclock" -> R.string.core_option_sa1_clock
-    "bsnes_sfx_overclock" -> R.string.core_option_sfx_clock
-    "bsnes_cpu_fastmath" -> R.string.core_option_fast_math
-    "bsnes_ppu_deinterlace" -> R.string.core_option_deinterlace
-    "bsnes_ppu_no_vram_blocking" -> R.string.core_option_no_vram_blocking
-    "bsnes_mode7_perspective" -> R.string.core_option_mode7_perspective
-    "bsnes_mode7_supersample" -> R.string.core_option_mode7_supersample
-    "bsnes_mode7_mosaic" -> R.string.core_option_mode7_mosaic
-    "bsnes_dsp_cubic" -> R.string.core_option_dsp_cubic
-    "bsnes_dsp_echo_shadow" -> R.string.core_option_dsp_echo_shadow
-    "bsnes_coprocessor_delayed_sync" -> R.string.core_option_delayed_sync
-    "bsnes_coprocessor_prefer_hle" -> R.string.core_option_prefer_hle
-    "bsnes_run_ahead_frames", "run_ahead_frames" -> R.string.core_option_run_ahead
-    "bsnes_video_filter" -> R.string.core_option_video_signal
+    "unlimited_sprites", "ecd_ppu_no_sprite_limit" -> R.string.core_option_unlimited_sprites
+    "ecd_ppu_fast" -> R.string.core_option_ppu_fast
+    "ecd_dsp_fast" -> R.string.core_option_dsp_fast
+    "ecd_entropy" -> R.string.core_option_entropy
+    "ecd_blur_emulation" -> R.string.core_option_blur
+    "ecd_ppu_show_overscan" -> R.string.core_option_overscan
+    "ecd_hotfixes" -> R.string.core_option_hotfixes
+    "ecd_mode7_scale" -> R.string.core_option_mode7_scale
+    "ecd_sa1_overclock" -> R.string.core_option_sa1_clock
+    "ecd_sfx_overclock" -> R.string.core_option_sfx_clock
+    "ecd_cpu_fastmath" -> R.string.core_option_fast_math
+    "ecd_ppu_deinterlace" -> R.string.core_option_deinterlace
+    "ecd_ppu_no_vram_blocking" -> R.string.core_option_no_vram_blocking
+    "ecd_mode7_perspective" -> R.string.core_option_mode7_perspective
+    "ecd_mode7_supersample" -> R.string.core_option_mode7_supersample
+    "ecd_mode7_mosaic" -> R.string.core_option_mode7_mosaic
+    "ecd_dsp_cubic" -> R.string.core_option_dsp_cubic
+    "ecd_dsp_echo_shadow" -> R.string.core_option_dsp_echo_shadow
+    "ecd_coprocessor_delayed_sync" -> R.string.core_option_delayed_sync
+    "ecd_coprocessor_prefer_hle" -> R.string.core_option_prefer_hle
+    "ecd_run_ahead_frames", "run_ahead_frames" -> R.string.core_option_run_ahead
+    "ecd_video_filter" -> R.string.core_option_video_signal
     "rewind" -> R.string.settings_rewind
     "frameskip" -> R.string.core_option_frameskip
     "idle_optimization" -> R.string.core_option_idle_optimization
@@ -225,30 +225,30 @@ private fun n64ResolutionValue(value: String): String {
 private fun coreOptionChoiceValue(value: String): String = when (value) {
     "true", "ON" -> stringResource(R.string.settings_core_choice_enabled)
     "false", "OFF" -> stringResource(R.string.settings_core_choice_disabled)
-    "default" -> stringResource(R.string.dolphin_choice_default)
-    "stretch" -> stringResource(R.string.dolphin_choice_stretch)
-    "specialized" -> stringResource(R.string.dolphin_choice_specialized)
-    "hybrid" -> stringResource(R.string.dolphin_choice_hybrid)
-    "exclusive" -> stringResource(R.string.dolphin_choice_exclusive)
-    "skip" -> stringResource(R.string.dolphin_choice_skip)
-    "safe" -> stringResource(R.string.dolphin_choice_safe)
-    "balanced" -> stringResource(R.string.dolphin_choice_balanced)
-    "fast" -> stringResource(R.string.dolphin_choice_fast)
-    "cached_interpreter" -> stringResource(R.string.dolphin_choice_cached_interpreter)
-    "english" -> stringResource(R.string.dolphin_choice_english)
-    "german" -> stringResource(R.string.dolphin_choice_german)
-    "french" -> stringResource(R.string.dolphin_choice_french)
-    "spanish" -> stringResource(R.string.dolphin_choice_spanish)
-    "italian" -> stringResource(R.string.dolphin_choice_italian)
-    "dutch" -> stringResource(R.string.dolphin_choice_dutch)
+    "default" -> stringResource(R.string.gcwii_choice_default)
+    "stretch" -> stringResource(R.string.gcwii_choice_stretch)
+    "specialized" -> stringResource(R.string.gcwii_choice_specialized)
+    "hybrid" -> stringResource(R.string.gcwii_choice_hybrid)
+    "exclusive" -> stringResource(R.string.gcwii_choice_exclusive)
+    "skip" -> stringResource(R.string.gcwii_choice_skip)
+    "safe" -> stringResource(R.string.gcwii_choice_safe)
+    "balanced" -> stringResource(R.string.gcwii_choice_balanced)
+    "fast" -> stringResource(R.string.gcwii_choice_fast)
+    "cached_interpreter" -> stringResource(R.string.gcwii_choice_cached_interpreter)
+    "english" -> stringResource(R.string.gcwii_choice_english)
+    "german" -> stringResource(R.string.gcwii_choice_german)
+    "french" -> stringResource(R.string.gcwii_choice_french)
+    "spanish" -> stringResource(R.string.gcwii_choice_spanish)
+    "italian" -> stringResource(R.string.gcwii_choice_italian)
+    "dutch" -> stringResource(R.string.gcwii_choice_dutch)
     "vulkan" -> stringResource(R.string.settings_renderer_vulkan)
     "auto" -> stringResource(R.string.settings_aspect_ratio_auto)
     "pixel" -> "1:1"
     "opengl" -> stringResource(R.string.settings_renderer_opengl)
     "jit" -> "JIT"
     "hle" -> "HLE"
-    "parallel" -> "ParaLLEl RSP"
-    "cxd4" -> "CXD4"
+    "parallel" -> "LLE (JIT)"
+    "cxd4" -> "LLE (${stringResource(R.string.core_option_interpreter)})"
     "interpreter" -> stringResource(R.string.core_option_interpreter)
     "nearest" -> stringResource(R.string.core_option_nearest)
     "linear" -> stringResource(R.string.core_option_linear)

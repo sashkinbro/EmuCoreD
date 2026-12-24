@@ -192,10 +192,10 @@ import com.sbro.emucored.core.ds.EmuCoreDsNative
 import com.sbro.emucored.core.buildUpscaleOptions
 import com.sbro.emucored.core.upscaleKeyToMultiplier
 import com.sbro.emucored.core.upscaleMultiplierKey
-import com.sbro.emucored.core.AzaharCoreOptions
+import com.sbro.emucored.core.N3dsCoreOptions
 import com.sbro.emucored.core.CameraSettingsStore
-import com.sbro.emucored.core.azaharCoreOptionHelpRes
-import com.sbro.emucored.core.AzaharCoreOptionLocalization
+import com.sbro.emucored.core.n3dsCoreOptionHelpRes
+import com.sbro.emucored.core.N3dsCoreOptionLocalization
 import com.sbro.emucored.core.LocalTvUiEnvironment
 import com.sbro.emucored.core.ProPurchaseTier
 import com.sbro.emucored.core.availableProSupportOffers
@@ -206,8 +206,6 @@ import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.CoreOptionSchema
 import com.sbro.emucored.core.platform.ConsoleSettingsPolicy
 import com.sbro.emucored.core.platform.CoreCapabilities
-import com.sbro.emucored.core.platform.CoreId
-import com.sbro.emucored.core.platform.CoreSourceInfo
 import com.sbro.emucored.core.platform.SettingsCategory
 import com.sbro.emucored.core.TvInterfaceMode
 import com.sbro.emucored.core.TvUiPolicy
@@ -1158,7 +1156,7 @@ private fun SettingsContent(
     onOpenThemeManager: (() -> Unit)? = null,
     onOpenTouchControlCreator: (() -> Unit)? = null
 ) {
-    val supportsAzaharOptions = CoreCapabilities.forPlatform(platform).supportsAzaharOptions
+    val supportsN3dsOptions = CoreCapabilities.forPlatform(platform).supportsN3dsOptions
     val coreOptionsRevision by viewModel.coreOptionsRevision.collectAsState()
     val consoleCoreOptions = remember(platform, coreOptionsRevision) { viewModel.coreOptions(platform) }
     val gamepadConsolePolicy = remember(platform, consoleCoreOptions["wii_profile"]) {
@@ -1507,7 +1505,7 @@ private fun SettingsContent(
                             onClick = { onOpenControlsLayoutEditor?.invoke() },
                             enabled = onOpenControlsLayoutEditor != null
                         )
-                        if (supportsAzaharOptions) {
+                        if (supportsN3dsOptions) {
                             StickToggleTargetPicker(
                                 selected = uiState.stickToggleTarget,
                                 onSelect = viewModel::setStickToggleTarget
@@ -1537,7 +1535,7 @@ private fun SettingsContent(
                             helpText = stringResource(R.string.settings_help_overlay_opacity),
                             onResetToDefault = { viewModel.setOverlayOpacity(overlayDefaults.overlayOpacity) }
                         )
-                        if (supportsAzaharOptions) {
+                        if (supportsN3dsOptions) {
                             ToggleItem(
                                 icon = Icons.Rounded.TouchApp,
                                 title = stringResource(R.string.settings_touchscreen_left_stick),
@@ -1673,7 +1671,7 @@ private fun SettingsContent(
                                 helpText = stringResource(R.string.settings_help_touch_haptics_test)
                             )
                         }
-                        if (supportsAzaharOptions) {
+                        if (supportsN3dsOptions) {
                             ChoiceSection(
                                 title = stringResource(R.string.settings_gyro_mode),
                                 options = gyroModeOptions(),
@@ -1842,7 +1840,7 @@ private fun SettingsContent(
                             helpText = stringResource(R.string.settings_help_hide_overlay_on_gamepad),
                             onResetToDefault = { viewModel.setHideOverlayOnGamepad(overlayDefaults.hideOverlayOnGamepad) }
                         )
-                        if (supportsAzaharOptions) {
+                        if (supportsN3dsOptions) {
                             ToggleItem(
                                 icon = Icons.Rounded.Vibration,
                                 title = stringResource(R.string.settings_pad_vibration),
@@ -1903,7 +1901,7 @@ private fun SettingsContent(
                             helpText = stringResource(R.string.settings_help_gamepad_stick_deadzone),
                             onResetToDefault = { viewModel.setGamepadStickDeadzone(defaults.gamepadStickDeadzone) }
                         )
-                        if (supportsAzaharOptions) {
+                        if (supportsN3dsOptions) {
                             SliderItem(
                                 icon = Icons.Rounded.Gamepad,
                                 title = stringResource(R.string.settings_gamepad_left_stick_sensitivity),
@@ -2058,11 +2056,11 @@ private fun SettingsContent(
                     GlobalKeyboardMouseSettingsSection(consolePolicy =
                         com.sbro.emucored.ui.common.ConsoleOverlayPolicy.forPlatform(platform,
                             consoleCoreOptions["wii_profile"] ?: "nunchuk"))
-                    if (supportsAzaharOptions) {
+                    if (supportsN3dsOptions) {
                         SettingsSection(title = stringResource(R.string.settings_core_input)) {
                             var coreControlsVersion by remember { mutableIntStateOf(0) }
                             CoreOptionSettingsRows(
-                                options = remember { AzaharCoreOptions.controlsOptions() },
+                                options = remember { N3dsCoreOptions.controlsOptions() },
                                 version = coreControlsVersion,
                                 onValueChange = { key, value ->
                                     NativeApp.setCoreOption(key, value)
@@ -2223,7 +2221,7 @@ private fun SettingsContent(
                             }
                         ) else SettingsInlineNote(stringResource(R.string.settings_ds_software_native_resolution))
                     }
-                } else if (supportsAzaharOptions) {
+                } else if (supportsN3dsOptions) {
                     SettingsSection(title = stringResource(R.string.settings_graphics_tab)) {
                         ChoiceSection(
                             title = stringResource(R.string.settings_renderer),
@@ -2314,7 +2312,7 @@ private fun SettingsContent(
                             onClick = launchShaderPackPicker
                         )
                         CoreOptionSettingsRows(
-                            options = remember { AzaharCoreOptions.graphicsOptions() },
+                            options = remember { N3dsCoreOptions.graphicsOptions() },
                             version = coreGraphicsVersion,
                             onValueChange = { key, value ->
                                 NativeApp.setCoreOption(key, value)
@@ -2403,7 +2401,7 @@ private fun SettingsContent(
                             helpText = stringResource(R.string.settings_help_show_fps),
                             onResetToDefault = { viewModel.setShowFps(defaults.showFps) }
                         )
-                        if (supportsAzaharOptions) {
+                        if (supportsN3dsOptions) {
                             ToggleItem(
                                 icon = Icons.Rounded.FastForward,
                                 title = stringResource(R.string.settings_frame_limit),
@@ -2471,11 +2469,11 @@ private fun SettingsContent(
                         }
                     }
 
-                    if (supportsAzaharOptions) {
+                    if (supportsN3dsOptions) {
                         SettingsSection(title = stringResource(R.string.settings_core_cpu)) {
                             var coreEmulationVersion by remember { mutableIntStateOf(0) }
                             CoreOptionSettingsRows(
-                                options = remember { AzaharCoreOptions.emulationOptions() },
+                                options = remember { N3dsCoreOptions.emulationOptions() },
                                 version = coreEmulationVersion,
                                 onValueChange = { key, value ->
                                     NativeApp.setCoreOption(key, value)
@@ -2512,9 +2510,7 @@ private fun SettingsContent(
                     val activeCoreLabel = if (dsCoreActive) {
                         EmuCoreDsNative.nativeGetVersion()
                     } else {
-                        listOf(uiState.coreName, uiState.coreVersion)
-                            .filter(String::isNotBlank)
-                            .joinToString(" ")
+                        uiState.coreVersion.ifBlank { uiState.coreName }
                     }
                     SettingsSection(title = stringResource(R.string.settings_about)) {
                         SettingsItem(
@@ -2549,16 +2545,6 @@ private fun SettingsContent(
                             linkLabel = stringResource(R.string.settings_about_app_source_link),
                             linkUrl = stringResource(R.string.settings_about_app_source_url)
                         )
-                        CoreId.entries.forEach { core ->
-                            val source = CoreSourceInfo.forCore(core)
-                            val consoleNames = source.platforms.map { consolePlatformLabel(it) }.joinToString(" · ")
-                            AboutNote(
-                                title = if (source.isIntegrated) source.name else stringResource(R.string.console_coming_soon, source.name),
-                                body = consoleNames + "\n" + stringResource(R.string.settings_about_core_license, source.licenseFamily),
-                                linkLabel = stringResource(R.string.settings_about_core_source_link),
-                                linkUrl = source.repositoryUrl
-                            )
-                        }
                         AboutNote(
                             title = stringResource(R.string.settings_about_support_project),
                             body = stringResource(R.string.settings_about_support_project_desc),
@@ -5961,7 +5947,7 @@ internal fun ChoiceSection(
 @Suppress("UNUSED_EXPRESSION")
 @Composable
 internal fun CoreOptionSettingsRows(
-    options: List<AzaharCoreOptions.Option>,
+    options: List<N3dsCoreOptions.Option>,
     version: Int,
     onValueChange: (String, String) -> Unit
 ) {
@@ -5969,9 +5955,9 @@ internal fun CoreOptionSettingsRows(
     val context = LocalContext.current
     options.forEach { option ->
         val current = NativeApp.getCoreOption(option.key) ?: option.defaultValue
-        val localized = AzaharCoreOptionLocalization.resolve(context, option)
+        val localized = N3dsCoreOptionLocalization.resolve(context, option)
         val title = localized.label
-        val help = azaharCoreOptionHelpRes(option.key)?.let { stringResource(it) }
+        val help = n3dsCoreOptionHelpRes(option.key)?.let { stringResource(it) }
         if (option.isBooleanToggle) {
             ToggleItem(
                 icon = Icons.Rounded.Tune,

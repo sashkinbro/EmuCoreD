@@ -2,7 +2,7 @@ package com.sbro.emucored.core
 
 /**
  * Renderer identifiers used by the app UI. Only the two hardware backends the
- * Android core build supports are offered; the Azahar Android build compiles
+ * Android core build supports are offered; the ECD Android build compiles
  * without the software rasterizer.
  */
 object RendererDefaults {

@@ -79,10 +79,10 @@ class TexturePackStoreTest {
         val root = Files.createTempDirectory("texture-routing").toFile()
         try {
             val store = TexturePackStore(root)
-            assertEquals(File(root, "azahar/load/textures/0004000001234500"),
+            assertEquals(File(root, "n3ds/load/textures/0004000001234500"),
                 store.directory(TexturePackTarget(ConsolePlatform.N3DS, "0004000001234500")))
             for (platform in listOf(ConsolePlatform.GAMECUBE, ConsolePlatform.WII)) {
-                assertEquals(File(root, "consoles/dolphin/Load/Textures/GM8E01"),
+                assertEquals(File(root, "consoles/gcwii/Load/Textures/GM8E01"),
                     store.directory(TexturePackTarget(platform, "GM8E01")))
             }
             for (platform in ConsolePlatform.entries.filterNot { it in setOf(ConsolePlatform.N3DS, ConsolePlatform.GAMECUBE, ConsolePlatform.WII) })
@@ -92,7 +92,7 @@ class TexturePackStoreTest {
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun installsNativeWrapperAndExportsWithoutLosingAzaharConfiguration() {
+    @Test fun installsNativeWrapperAndExportsWithoutLosingN3dsConfiguration() {
         val root = Files.createTempDirectory("texture-roundtrip").toFile()
         try {
             val target = TexturePackTarget(ConsolePlatform.N3DS, "0004000001234500")
@@ -140,14 +140,14 @@ class TexturePackStoreTest {
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun dolphinRegionFreeWrapperMapsToTheSelectedActualGameId() {
+    @Test fun gcWiiRegionFreeWrapperMapsToTheSelectedActualGameId() {
         val root = Files.createTempDirectory("texture-region-free").toFile()
         try {
             val target = TexturePackTarget(ConsolePlatform.WII, "RMGE01")
             val store = TexturePackStore(root)
             store.install(target, zip(root, "RMG/tex1_1x1_ABCDEF0123456789_0.png" to png))
             assertTrue(File(store.directory(target), "tex1_1x1_ABCDEF0123456789_0.png").isFile)
-            assertFalse(File(root, "consoles/dolphin/Load/Textures/RMG").exists())
+            assertFalse(File(root, "consoles/gcwii/Load/Textures/RMG").exists())
         } finally { root.deleteRecursively() }
     }
 }

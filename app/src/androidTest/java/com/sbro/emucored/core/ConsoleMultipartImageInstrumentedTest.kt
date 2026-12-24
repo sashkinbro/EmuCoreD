@@ -5,7 +5,7 @@ import android.system.Os
 import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sbro.emucored.core.dolphin.DolphinSessionEngine
+import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.core.platform.ConsolePlatform
 import java.io.File
 import java.util.UUID
@@ -40,7 +40,7 @@ class ConsoleMultipartImageInstrumentedTest {
                 Os.readlink(named.path).also { assertTrue("Expected named held FD, not a multi-GB copy", it.startsWith("/proc/self/fd/")) }
             }
             try {
-                assertEquals(ConsolePlatform.WII, DolphinSessionEngine.probePlatform(prepared.path))
+                assertEquals(ConsolePlatform.WII, EcdGcWiiSessionEngine.probePlatform(prepared.path))
                 assertEquals("Original.WBFS", prepared.displayName)
             } finally { prepared.close(); prepared.close() }
             assertFalse(directory.exists())
@@ -65,7 +65,7 @@ class ConsoleMultipartImageInstrumentedTest {
             var marker: File? = null
             ConsoleImageAccess.prepare(fixture.context, first.path)!!.use { image ->
                 assertTrue(image.path.endsWith("image.part0.iso"))
-                assertEquals(ConsolePlatform.GAMECUBE, DolphinSessionEngine.probePlatform(image.path))
+                assertEquals(ConsolePlatform.GAMECUBE, EcdGcWiiSessionEngine.probePlatform(image.path))
                 assertArrayEquals(second.readBytes(), File(File(image.path).parentFile, "image.part1.iso").readBytes())
                 // A source can be replaced while a session owns its staged links.
                 // Cleanup must unlink the stage, never recurse into the new directory.

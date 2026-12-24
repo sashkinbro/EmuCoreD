@@ -106,7 +106,7 @@ class DriveBackupApi(private val context: Context, private val email: String) {
                 val props = file.getJSONObject("appProperties")
                 result += DriveBackupEntry(file.getString("id"), file.optString("name"), props.optString("device"),
                     props.optString("deviceId"), props.optString("createdAt").toLongOrNull() ?: 0,
-                    file.optString("size").toLongOrNull() ?: 0, props.optString("coreVersion"), file.optString("md5Checksum"))
+                    file.optString("size").toLongOrNull() ?: 0, com.sbro.emucored.core.CoreFolders.currentVersion(props.optString("coreVersion")), file.optString("md5Checksum"))
             }
             next = response.optString("nextPageToken")
         } while (next.isNotBlank())

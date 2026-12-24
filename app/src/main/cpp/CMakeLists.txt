@@ -14,7 +14,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# The emulator core (Azahar, vendored in /core) is built by the :core-android
+# The emulator core is built by the :core-n3ds
 # Gradle module and shipped as libemucore_core.so. EmuCoreD talks to it through
 # the core's own Android bridge (com.sbro.emucored.core.EmuCoreNative).
 #

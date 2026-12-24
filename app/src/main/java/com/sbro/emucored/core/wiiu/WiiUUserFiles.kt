@@ -63,7 +63,7 @@ class WiiUUserFiles(context: Context) {
 
     fun importPacks(source: Uri): Int = open(source).use(::installPacks)
 
-    /** The newest packs of the Cemu community, from its own release page. */
+    /** The newest packs of the ECD community, from its own release page. */
     fun downloadPacks(onProgress: (Float) -> Unit): Int {
         val release = connect(RELEASE).let { connection ->
             try { JSONObject(connection.inputStream.bufferedReader().use { it.readText() }) } finally { connection.disconnect() }

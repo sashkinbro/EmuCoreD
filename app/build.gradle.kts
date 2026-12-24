@@ -159,11 +159,6 @@ android {
             version = "3.30.5"
         }
     }
-    androidResources {
-        // Desktop files next to Dolphin's Sys folder, which the app never opens.
-        ignoreAssetsPatterns += listOf("!<dir>Themes", "!Dolphin.icns", "!51-usb-device.rules",
-            "!cpack_package_description.txt", "!dolphin-emu*")
-    }
     packaging {
         jniLibs {
             // adrenotools loads its hooks from applicationInfo.nativeLibraryDir.
@@ -183,9 +178,9 @@ android {
 }
 
 dependencies {
-    implementation(project(":core-android"))
-    implementation(project(":core-ds"))
-    implementation(project(":core-dolphin"))
+    implementation(project(":core-n3ds"))
+    implementation(project(":core-nds"))
+    implementation(project(":core-gcwii"))
     implementation(project(":core-gba"))
     implementation(project(":core-gb"))
     implementation(project(":core-nes"))

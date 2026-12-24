@@ -8,7 +8,7 @@ import java.nio.ByteOrder
 /** Original CPU programs. No commercial ROM, vendor logo or firmware is included. */
 internal object OriginalConsolePrograms {
     fun forPlatform(platform: ConsolePlatform): ByteArray = when (platform) {
-        ConsolePlatform.GAMECUBE, ConsolePlatform.WII -> dolphin(platform == ConsolePlatform.WII)
+        ConsolePlatform.GAMECUBE, ConsolePlatform.WII -> gcWii(platform == ConsolePlatform.WII)
         ConsolePlatform.GBA -> ByteArray(512).apply {
             put(0, 0x2e, 0, 0, 0xea) // ARM branch over cartridge header.
             this[0xb2] = 0x96.toByte()
@@ -55,7 +55,7 @@ internal object OriginalConsolePrograms {
         }
         else -> error("No framebuffer fixture for $platform")
     }
-    private fun dolphin(wii: Boolean): ByteArray {
+    private fun gcWii(wii: Boolean): ByteArray {
         val code = mutableListOf(0x3c60cc00, 0x60632000)
         for ((offset, value) in listOf(0 to ((240 shl 4) or 6), 2 to 5, 12 to 5,
             14 to 22, 16 to 4, 18 to 23, 72 to 0x1414)) {

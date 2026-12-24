@@ -27,7 +27,7 @@ import com.sbro.emucored.core.KeyboardMouseManager
 import com.sbro.emucored.core.MobileSocNameMapper
 import com.sbro.emucored.core.NativeApp
 import com.sbro.emucored.core.RuntimeFailure
-import com.sbro.emucored.core.AzaharCoreOptions
+import com.sbro.emucored.core.N3dsCoreOptions
 import com.sbro.emucored.core.CoreConfig
 import com.sbro.emucored.core.CoreOptionStore
 import com.sbro.emucored.core.PerformanceProfiles
@@ -1449,7 +1449,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         existingProfile
                             ?: safePath.takeIf { it.isNotBlank() }?.let(perGameSettingsRepository::get)
                         )?.coreOptions.orEmpty()
-                        .filterKeys { !AzaharCoreOptions.isManagedKey(it) && it != "swap_screen" }
+                        .filterKeys { !N3dsCoreOptions.isManagedKey(it) && it != "swap_screen" }
                     refreshCurrentGameCheats(metadata, config.enableCheats)
                     _uiState.update { latest -> latest.copy(
                         currentGameTitle = currentGameTitle,
@@ -1872,7 +1872,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     /**
-     * Applies an Azahar core option while a game session is running.
+     * Applies an ECD core option while a game session is running.
      *
      * Core options edited in-game belong to the running game, so they are stored
      * in that game's profile instead of the global core-option store. A change
@@ -1929,7 +1929,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             withContext(Dispatchers.IO) { perGameSettingsRepository.save(profile) }
             pendingPerGameCoreOptions =
-                coreOptions.filterKeys { !AzaharCoreOptions.isManagedKey(it) }
+                coreOptions.filterKeys { !N3dsCoreOptions.isManagedKey(it) }
             _uiState.update { latest -> latest.copy(
                 gameSettingsProfileActive = true,
                 perGameCoreOptions = pendingPerGameCoreOptions
@@ -2443,7 +2443,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 }
                 return@launch
             }
-            // Only Azahar's session recreation drops its core-option overrides.
+            // Only ECD's session recreation drops its core-option overrides.
             if (!isDs) withContext(Dispatchers.IO) { NativeApp.applyCoreOptions(pendingPerGameCoreOptions) }
             persistRuntimeState({ it.copy(renderer = normalized) }) {
                 if (isDs) preferences.setDsRenderer(normalized) else preferences.setRenderer(normalized)

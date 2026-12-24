@@ -248,7 +248,7 @@ object DsSession {
     @Synchronized
     fun replaceCheats(codes:List<com.sbro.emucored.core.platform.session.CoreCheatCode>):Boolean {
         if(!isActive || codes.size>4096 || codes.any{!com.sbro.emucored.core.platform.session.CoreCheatFormats.accepts(
-            com.sbro.emucored.core.platform.CoreId.MELONDS,it)})return false
+            com.sbro.emucored.core.platform.CoreId.ECD_NDS,it)})return false
         val applied=EmuCoreDsNative.nativeReplaceCheats(codes.map{it.format}.toTypedArray(),codes.map{it.code}.toTypedArray())
         if(applied)appliedCheats=codes.toList()
         return applied

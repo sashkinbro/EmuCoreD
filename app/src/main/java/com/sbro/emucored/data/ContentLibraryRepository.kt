@@ -7,7 +7,7 @@ import java.util.Locale
 import android.net.Uri
 import java.io.File
 import com.sbro.emucored.core.DocumentPathResolver
-import com.sbro.emucored.core.dolphin.DolphinSessionEngine
+import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.data.cheats.CheatGameIdentity
 import java.security.MessageDigest
 import java.util.zip.CRC32
@@ -42,7 +42,7 @@ class ContentLibraryRepository(context: Context) {
             ?.uppercase(Locale.US)
         val typed=runCatching {
             if(game.platform==GamePlatform.GAMECUBE || game.platform==GamePlatform.WII) {
-                fun probe(path:String)=DolphinSessionEngine.probeGameIdentity(path)?.let {
+                fun probe(path:String)=EcdGcWiiSessionEngine.probeGameIdentity(path)?.let {
                     if (it.platform != game.platform.console) null else
                         CheatGameIdentity(game.platform,gameId=it.gameId,titleId=it.titleId,revision=it.revision)
                 }

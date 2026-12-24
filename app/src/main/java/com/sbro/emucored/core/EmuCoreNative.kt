@@ -17,7 +17,7 @@ import java.io.File
 import java.util.Date
 
 /**
- * EmuCoreD's own bridge to the bundled Azahar core.
+ * EmuCoreD's own bridge to the bundled ECD core.
  *
  * The core ships its upstream Android frontend (compiled into
  * libemucore_core.so) with the JNI symbols renamed to this class, so the
@@ -72,7 +72,7 @@ object EmuCoreNative {
     /** RetroArch preset file (.slangp) to run over both screens; empty turns it off. */
     external fun setShaderPreset(path: String)
     external fun logDeviceInfo()
-    /** Human readable core build, e.g. "Azahar 2120.1 (master-abc1234)". */
+    /** Human readable core build, e.g. "ECD 2120.1 (master-abc1234)". */
     external fun getCoreVersionString(): String
     external fun updateFramebuffer(isPortrait: Boolean)
     external fun notifyOrientationChange(layoutOption: Int, rotation: Int, portrait: Boolean)

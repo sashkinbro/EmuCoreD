@@ -171,7 +171,7 @@ class CloudEmulatorSettingsRepository(context: Context) {
             name = getString("name").orEmpty(),
             sourceDeviceId = getString("sourceDeviceId").orEmpty(),
             appVersion = getString("appVersion").orEmpty(),
-            coreVersion = getString("coreVersion").orEmpty(),
+            coreVersion = com.sbro.emucored.core.CoreFolders.currentVersion(getString("coreVersion").orEmpty()),
             updatedAtMs = getTimestamp(FIELD_UPDATED_AT)?.toDate()?.time
         )
     }

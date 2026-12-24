@@ -5,7 +5,7 @@ import kotlin.math.roundToInt
 /** Largest emulated step a single frame may advance without it being a state jump. */
 internal const val MAX_EMULATED_FRAME_STEP_US = 1_000_000L
 
-/** 3DS refresh rate: Azahar reports a 60 Hz frame clock through AV info. */
+/** 3DS refresh rate: ECD reports a 60 Hz frame clock through AV info. */
 internal const val VBLANK_RATE_HZ = 60.0
 
 /** One emulated vblank at 60 Hz, in nanoseconds. */
@@ -23,7 +23,7 @@ internal fun vblankCount(stepUs: Long): Int =
     (stepUs / (VBLANK_NANOS / 1000.0)).roundToInt().coerceIn(MIN_STEP_VBLANKS, MAX_STEP_VBLANKS)
 
 /**
- * Mirrors Azahar's DoFrameTiming() (Core/HLE/sceDisplay.cpp).
+ * Mirrors ECD's DoFrameTiming() (Core/HLE/sceDisplay.cpp).
  *
  * Pacing is scheduled per emulated vblank: a frame that advanced two vblanks (a
  * 30 fps game) waits two vblank periods, and a frame that skipped vblanks during
@@ -55,7 +55,7 @@ internal class FramePacer {
         val next = if (lastDeadlineNanos == 0L) {
             nowNanos + stepNanos
         } else {
-            // Azahar: max(lastFrameTime + scaledTimestep, now - maxFallBehindFrames * scaledTimestep).
+            // ECD: max(lastFrameTime + scaledTimestep, now - maxFallBehindFrames * scaledTimestep).
             maxOf(lastDeadlineNanos + stepNanos,
                 nowNanos - (MAX_FALL_BEHIND_STEPS * stepNanos).toLong())
         }

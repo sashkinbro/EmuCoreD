@@ -157,7 +157,7 @@ data class SettingsUiState(
     val coverArtStyle: Int = AppPreferences.COVER_ART_STYLE_3D,
     val setupComplete: Boolean = false,
     val appVersion: String = BuildConfig.VERSION_NAME,
-    val coreName: String = "Azahar",
+    val coreName: String = "ECD",
     val coreVersion: String = "",
     // Extended settings
     val enableCheats: Boolean = false,
@@ -290,7 +290,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             application.packageManager.getPackageInfo(application.packageName, 0).versionName
         }.getOrNull()?.takeIf { it.isNotBlank() } ?: BuildConfig.VERSION_NAME
         val dsActive = DsSession.isActive
-        val coreName = if (dsActive) "melonDS" else NativeApp.getCoreName().orEmpty().ifBlank { "Azahar" }
+        val coreName = if (dsActive) "ECD" else NativeApp.getCoreName().orEmpty().ifBlank { "ECD" }
         val coreVersion = if (dsActive) {
             EmuCoreDsNative.nativeGetVersion()
         } else {

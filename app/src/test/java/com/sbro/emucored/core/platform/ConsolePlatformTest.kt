@@ -32,12 +32,12 @@ class ConsolePlatformTest {
     }
 
     @Test fun sharedEnginesKeepIndependentConsoleIdentities() {
-        assertEquals(CoreId.DOLPHIN, ConsolePlatform.GAMECUBE.core)
-        assertEquals(CoreId.DOLPHIN, ConsolePlatform.WII.core)
-        assertEquals(CoreId.CEMU, ConsolePlatform.WIIU.core)
-        assertEquals(CoreId.SAMEBOY, ConsolePlatform.GB.core)
-        assertEquals(CoreId.SAMEBOY, ConsolePlatform.GBC.core)
-        assertEquals(CoreId.MGBA, ConsolePlatform.GBA.core)
+        assertEquals(CoreId.ECD_GCWII, ConsolePlatform.GAMECUBE.core)
+        assertEquals(CoreId.ECD_GCWII, ConsolePlatform.WII.core)
+        assertEquals(CoreId.ECD_WIIU, ConsolePlatform.WIIU.core)
+        assertEquals(CoreId.ECD_GB, ConsolePlatform.GB.core)
+        assertEquals(CoreId.ECD_GB, ConsolePlatform.GBC.core)
+        assertEquals(CoreId.ECD_GBA, ConsolePlatform.GBA.core)
         assertEquals(11, ConsolePlatform.entries.map { it.catalogPlatformId }.toSet().size)
     }
 

@@ -10,7 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.sbro.emucored.R
 import com.sbro.emucored.core.CiaInstallWorker
 import com.sbro.emucored.core.CoreBinaryFingerprint
-import com.sbro.emucored.core.dolphin.DolphinSessionEngine
+import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.core.DeviceGpuInfoProvider
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.HardwareWarningPolicy
@@ -181,7 +181,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
     private var deferredCoverSync = false
     private var pendingCoreFingerprint: String? = null
     private val publishPending = AtomicBoolean(false)
-    private var dolphinPrepared = false
+    private var gcWiiPrepared = false
     private var publishJob: Job? = null
 
     private val _uiState = MutableStateFlow(HomeUiState(platformFilter = restoreLibraryPlatforms(savedStateHandle)))
@@ -516,7 +516,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                 if (candidate.isAbsolute && candidate.exists()) {
                     installedPath
                 } else {
-                    File(File(context.filesDir, "azahar"), relative).absolutePath
+                    File(com.sbro.emucored.core.CoreFolders.n3ds(context.filesDir), relative).absolutePath
                 }
             }
     }
@@ -889,13 +889,13 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         updateBootstrapState()
     }
 
-    /** Dolphin's 3000 system files are unpacked while the library is on screen, not when a game starts. */
-    private fun prepareDolphin() {
-        if (dolphinPrepared || allGames.none { it.platform == GamePlatform.GAMECUBE || it.platform == GamePlatform.WII }) return
-        dolphinPrepared = true
+    /** The 3000 system files of the GameCube and Wii core are unpacked while the library is on screen, not when a game starts. */
+    private fun prepareGcWii() {
+        if (gcWiiPrepared || allGames.none { it.platform == GamePlatform.GAMECUBE || it.platform == GamePlatform.WII }) return
+        gcWiiPrepared = true
         viewModelScope.launch(Dispatchers.IO) {
             delay(2000.milliseconds)
-            runCatching { DolphinSessionEngine.prepareSystemData(getApplication()) }
+            runCatching { EcdGcWiiSessionEngine.prepareSystemData(getApplication()) }
         }
     }
 
@@ -908,7 +908,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
      */
     private fun publishVisibleGames() {
         publishVisibleGamesNow()
-        prepareDolphin()
+        prepareGcWii()
         if (!publishPending.compareAndSet(false, true)) return
         if (publishJob?.isActive == true) return
         publishJob = viewModelScope.launch(Dispatchers.Default) {

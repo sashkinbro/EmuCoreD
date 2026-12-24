@@ -47,7 +47,7 @@ class TexturePackRepositoryInstrumentedTest {
             file.writeBytes(image)
             val threeDs = GameItem("Header fixture", file.path, file.name, file.length(), 0,
                 serial = "0004000009999900", platform = GamePlatform.N3DS)
-            assertEquals("Native fixture must be readable through Azahar's absolute-path protocol",
+            assertEquals("Native fixture must be readable through ECD's absolute-path protocol",
                 0x0004000001234500L, EmuCoreNative.getTitleId("!${file.path}"))
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 assertEquals("Held descriptors require the same native absolute-path protocol",
@@ -73,7 +73,7 @@ class TexturePackRepositoryInstrumentedTest {
                 val installed = repository.inspect(game, target)
                 assertEquals(1, installed.stats.textureCount)
                 assertEquals(listOf("test.png"), installed.files)
-                assertTrue(File(context.filesDir, "consoles/dolphin/Load/Textures/GTSE01/test.png").isFile)
+                assertTrue(File(com.sbro.emucored.core.CoreFolders.gcWii(context.filesDir), "Load/Textures/GTSE01/test.png").isFile)
                 repository.setEnabled(game, target, true)
                 assertEquals("true", CoreOptionPreferences(context).effectiveOptions(ConsolePlatform.GAMECUBE, game.path)["hires_textures"])
                 assertEquals("true", PerGameSettingsRepository(context).get(game.path)?.coreOptions?.get("hires_textures"))
@@ -112,7 +112,7 @@ class TexturePackRepositoryInstrumentedTest {
                     try { operation(); fail("Mutation was allowed during gameplay") }
                     catch (error: DriveBackupException) { assertEquals("busy", error.reason) }
                 }
-                assertFalse(File(context.filesDir, "consoles/dolphin/Load/Textures/GTSE01").exists())
+                assertFalse(File(com.sbro.emucored.core.CoreFolders.gcWii(context.filesDir), "Load/Textures/GTSE01").exists())
                 assertFalse(File(context.cacheDir, "must-not-exist.zip").exists())
                 assertTrue(CoreOptionPreferences(context).gameOverrides(ConsolePlatform.GAMECUBE, game.path).isEmpty())
             } finally { BackupSessionGate.stopped() }

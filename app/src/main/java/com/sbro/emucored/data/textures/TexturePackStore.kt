@@ -35,16 +35,16 @@ internal data class TexturePackStats(
 
 /** Bounded ZIP installation at the native core's existing directory, with recoverable directory publication. */
 internal class TexturePackStore(private val filesDirectory: File, private val limits: TexturePackLimits = TexturePackLimits()) {
+    private val n3dsTextures get() = File(com.sbro.emucored.core.CoreFolders.n3ds(filesDirectory), "load/textures")
+    private val gcWiiTextures get() = File(com.sbro.emucored.core.CoreFolders.gcWii(filesDirectory), "Load/Textures")
+
     fun directory(target: TexturePackTarget): File = (if (target.platform == ConsolePlatform.N3DS)
-        File(filesDirectory, "azahar/load/textures/${target.id}")
-    else File(filesDirectory, "consoles/dolphin/Load/Textures/${target.id}")).also {
+        File(n3dsTextures, target.id)
+    else File(gcWiiTextures, target.id)).also {
         require(it.canonicalPath.startsWith(filesDirectory.canonicalPath + File.separator))
     }
 
-    fun storageRoots(): List<File> = listOf(
-        File(filesDirectory, "azahar/load/textures"),
-        File(filesDirectory, "consoles/dolphin/Load/Textures")
-    )
+    fun storageRoots(): List<File> = listOf(n3dsTextures, gcWiiTextures)
 
     fun inspect(target: TexturePackTarget): TexturePackStats = synchronized(lock) {
         recover(target)
@@ -52,20 +52,18 @@ internal class TexturePackStore(private val filesDirectory: File, private val li
     }
 
     /**
-     * Lists installed pack directories from both core storage roots. Dolphin
+     * Lists installed pack directories from both core storage roots. The core
      * shares one texture folder between GameCube and Wii, so those packs carry
      * the GameCube target identity for storage operations.
      */
     fun listInstalled(): List<TexturePackTarget> = synchronized(lock) {
         buildList {
-            val n3dsRoot = File(filesDirectory, "azahar/load/textures")
-            n3dsRoot.listFiles()?.filter { it.isDirectory && it.name.matches(N3DS_ID) }?.forEach {
+            n3dsTextures.listFiles()?.filter { it.isDirectory && it.name.matches(N3DS_ID) }?.forEach {
                 TexturePackTarget(ConsolePlatform.N3DS, it.name.uppercase(Locale.ROOT))
                     .takeIf { target -> runCatching { recover(target) }.isSuccess }
                     ?.let(::add)
             }
-            val dolphinRoot = File(filesDirectory, "consoles/dolphin/Load/Textures")
-            dolphinRoot.listFiles()?.filter { it.isDirectory && it.name.matches(DOLPHIN_ID) }?.forEach {
+            gcWiiTextures.listFiles()?.filter { it.isDirectory && it.name.matches(GCWII_ID) }?.forEach {
                 TexturePackTarget(ConsolePlatform.GAMECUBE, it.name.uppercase(Locale.ROOT))
                     .takeIf { target -> runCatching { recover(target) }.isSuccess }
                     ?.let(::add)
@@ -88,7 +86,7 @@ internal class TexturePackStore(private val filesDirectory: File, private val li
                                 part.uppercase(Locale.ROOT)
                             )
                         }
-                        if (part.matches(DOLPHIN_ID)) {
+                        if (part.matches(GCWII_ID)) {
                             return@use TexturePackTarget(
                                 ConsolePlatform.GAMECUBE,
                                 part.uppercase(Locale.ROOT)
@@ -330,7 +328,7 @@ internal class TexturePackStore(private val filesDirectory: File, private val li
     companion object {
         private val lock = Any()
         private val N3DS_ID = Regex("[0-9A-Fa-f]{16}")
-        private val DOLPHIN_ID = Regex("[A-Za-z0-9]{6}")
+        private val GCWII_ID = Regex("[A-Za-z0-9]{6}")
         private val PNG = byteArrayOf(137.toByte(), 80, 78, 71, 13, 10, 26, 10)
         private val KTX1 = byteArrayOf(171.toByte(),75,84,88,32,49,49,187.toByte(),13,10,26,10)
         private val KTX2 = byteArrayOf(171.toByte(),75,84,88,32,50,48,187.toByte(),13,10,26,10)

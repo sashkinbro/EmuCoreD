@@ -16,11 +16,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sbro.emucored.core.gb.SameBoySessionEngine
-import com.sbro.emucored.core.gba.MgbaSessionEngine
-import com.sbro.emucored.core.nes.NestopiaSessionEngine
-import com.sbro.emucored.core.snes.BsnesSessionEngine
-import com.sbro.emucored.core.dolphin.DolphinSessionEngine
+import com.sbro.emucored.core.gb.EcdGbSessionEngine
+import com.sbro.emucored.core.gba.EcdGbaSessionEngine
+import com.sbro.emucored.core.nes.EcdNesSessionEngine
+import com.sbro.emucored.core.snes.EcdSnesSessionEngine
+import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.session.*
 import java.io.File
@@ -47,11 +47,11 @@ class FrameCoreAdaptersDeviceTest {
     private lateinit var view: SurfaceView
 
     private fun engine(platform: ConsolePlatform): CoreSessionEngine = when (platform) {
-        ConsolePlatform.GAMECUBE, ConsolePlatform.WII -> DolphinSessionEngine()
-        ConsolePlatform.GBA -> MgbaSessionEngine()
-        ConsolePlatform.GB, ConsolePlatform.GBC -> SameBoySessionEngine()
-        ConsolePlatform.NES -> NestopiaSessionEngine()
-        ConsolePlatform.SNES -> BsnesSessionEngine()
+        ConsolePlatform.GAMECUBE, ConsolePlatform.WII -> EcdGcWiiSessionEngine()
+        ConsolePlatform.GBA -> EcdGbaSessionEngine()
+        ConsolePlatform.GB, ConsolePlatform.GBC -> EcdGbSessionEngine()
+        ConsolePlatform.NES -> EcdNesSessionEngine()
+        ConsolePlatform.SNES -> EcdSnesSessionEngine()
         else -> error("Unsupported fixture $platform")
     }
 
@@ -116,7 +116,7 @@ class FrameCoreAdaptersDeviceTest {
                     if (platform == ConsolePlatform.SNES) {
                         val other = engine(platform)
                         try {
-                            assertTrue("Concurrent bsnes must reject a second owner", other.start(request) is EngineStartResult.Failed)
+                            assertTrue("Concurrent ECD must reject a second owner", other.start(request) is EngineStartResult.Failed)
                             assertTrue("Rejected owner stopped the first guest", core.isRunning)
                             assertTrue(core.saveState(state))
                         } finally { other.stop() }
@@ -169,7 +169,7 @@ class FrameCoreAdaptersDeviceTest {
                     val core = engine(platform)
                     try {
                         core.attachSurface(view.holder.surface, 640, 480)
-                        val request = EngineLaunchRequest(context, platform, rom.path, "dolphin-${platform.id}",
+                        val request = EngineLaunchRequest(context, platform, rom.path, "gcwii-${platform.id}",
                             File(context.filesDir, "${platform.id}-$backend"), mapOf("graphics_backend" to backend), true)
                         assertEquals("$platform/$backend start", EngineStartResult.Started, core.start(request))
                         assertTrue(core.isPaused)
@@ -200,7 +200,7 @@ class FrameCoreAdaptersDeviceTest {
                         core.pause()
                         assertPixel(platform)
                     } finally { core.stop(); retired += core }
-                    println("DolphinAppAdapter PASS $platform/$backend retired=${retired.size}")
+                    println("GcWiiAppAdapter PASS $platform/$backend retired=${retired.size}")
                 }
             }
             val entered = CountDownLatch(1)
@@ -213,7 +213,7 @@ class FrameCoreAdaptersDeviceTest {
                 }
             }
             val rom = File(context.cacheDir, "cancelled.dol").apply { writeBytes(OriginalConsolePrograms.forPlatform(ConsolePlatform.GAMECUBE)) }
-            val core = DolphinSessionEngine()
+            val core = EcdGcWiiSessionEngine()
             core.attachSurface(view.holder.surface, 640, 480)
             val request = EngineLaunchRequest(context, ConsolePlatform.GAMECUBE, rom.path, "cancelled-start", blockedDirectory, startPaused = true)
             val start = async(Dispatchers.Default) { core.start(request) }
@@ -223,7 +223,7 @@ class FrameCoreAdaptersDeviceTest {
                 continueStart.countDown()
                 withTimeout(15_000) { start.join() }
                 assertFalse("Cancelled startup retained native ownership", core.isRunning)
-                val replacement = DolphinSessionEngine()
+                val replacement = EcdGcWiiSessionEngine()
                 try {
                     replacement.attachSurface(view.holder.surface, 640, 480)
                     assertEquals(EngineStartResult.Started,
@@ -261,7 +261,7 @@ class FrameCoreAdaptersDeviceTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("frameCoreAdapters") == "true")
         testStorageContext().use { context ->
             val rom = File(context.cacheDir, "original.gba").apply { writeBytes(OriginalConsolePrograms.forPlatform(ConsolePlatform.GBA)) }
-            val core = MgbaSessionEngine()
+            val core = EcdGbaSessionEngine()
             val request = EngineLaunchRequest(context, ConsolePlatform.GBA, rom.path, "bad-options", context.filesDir, startPaused = true)
             try {
                 assertTrue("Unsupported settings were silently accepted", core.start(request.copy(options = mapOf("unsupported" to "true"))) is EngineStartResult.Failed)

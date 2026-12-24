@@ -5,11 +5,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ActiveCorePerformanceHeaderTest {
-    @Test fun eachConsoleShowsItsActualEngineName() {
-        val expected = listOf("Azahar", "melonDS", "Mupen64Plus-Next", "Dolphin", "Dolphin", "Fractal (Cemu)", "mGBA", "SameBoy", "SameBoy", "Nestopia JG", "bsnes")
-        ConsolePlatform.entries.zip(expected).forEach { (console, engine) ->
-            assertEquals("EmuCoreD 0.5 | $engine", performanceCoreHeader("0.5", console))
-        }
+    @Test fun everyConsoleRunsOnAnEcdCore() {
+        ConsolePlatform.entries.forEach { console -> assertEquals("EmuCoreD 0.5 | ECD", performanceCoreHeader("0.5", console)) }
     }
 
     @Test fun aLiveSessionWinsAndStoppedSessionsNeverKeepAnotherCoreLabel() {

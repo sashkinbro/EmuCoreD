@@ -43,7 +43,7 @@ internal class SaveStateArchive(private val filesDirectory: File, private val le
                 }
                 require(owned(file) && SaveStateFileIntegrity.validate(file, platform))
                 if (platform == GamePlatform.N3DS) require(
-                    parseExternalSaveStateName(file.name)?.serial == SaveStateFileIntegrity.azaharTitleId(file))
+                    parseExternalSaveStateName(file.name)?.serial == SaveStateFileIntegrity.n3dsTitleId(file))
                 val sidecar = File("${file.path}.json")
                 val metadata = if (sidecar.isFile && sidecar.length() in 1..65_536)
                     JSONObject(sidecar.readText()) else JSONObject()
@@ -136,7 +136,7 @@ internal class SaveStateArchive(private val filesDirectory: File, private val le
                     zip.getInputStream(zip.getEntry(record.source)).use { input -> state.outputStream().use { boundedCopy(input, it, SaveStateFileIntegrity.MAX_STATE_BYTES) } }
                     require(SaveStateFileIntegrity.sha256(state) == record.checksum && SaveStateFileIntegrity.validate(state, record.platform))
                     if (record.platform == GamePlatform.N3DS) require(
-                        parseExternalSaveStateName(record.spec.getString("fileName"))?.serial == SaveStateFileIntegrity.azaharTitleId(state))
+                        parseExternalSaveStateName(record.spec.getString("fileName"))?.serial == SaveStateFileIntegrity.n3dsTitleId(state))
                     record.spec.optLong("savedAt").takeIf { it > 0 }?.let(state::setLastModified)
                     val preview = record.preview?.let { name ->
                         temporary("png").also { file ->
@@ -181,7 +181,7 @@ internal class SaveStateArchive(private val filesDirectory: File, private val le
             require(record.spec.optString("title").length <= 4096 && record.spec.optString("serial").length <= 128)
             require(record.spec.getString("fileName") == File(record.spec.getString("fileName")).name)
             record.metadata.optString("platform").takeIf(String::isNotBlank)?.let { require(it == record.platform.name) }
-            record.metadata.optString("core").takeIf(String::isNotBlank)?.let { require(it == record.platform.console.core.name) }
+            record.metadata.optString("core").takeIf(String::isNotBlank)?.let { require(record.platform.console.core.isNamed(it)) }
             record.metadata.optString("gamePath").takeIf(String::isNotBlank)?.let { require(it == record.path) }
             record.metadata.optString("sha256").takeIf(String::isNotBlank)?.let { require(it == record.checksum) }
             if (record.platform != GamePlatform.N3DS) require(!record.path.isNullOrBlank())

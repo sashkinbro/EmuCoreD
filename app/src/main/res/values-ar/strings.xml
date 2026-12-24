@@ -210,7 +210,7 @@
     <string name="settings_version">الإصدار</string>
     <string name="settings_emulator_core">نواة المحاكاة</string>
     <string name="settings_about_app">حول EmuCoreD</string>
-    <string name="settings_about_app_desc">EmuCoreD هو محاكي Nintendo DS وNintendo 3DS ومكتبة ألعاب تعتمد على melonDS وAzahar، مع إعداد سريع وتنقل واضح وواجهة مناسبة للأجهزة المحمولة.</string>
+    <string name="settings_about_app_desc">EmuCoreD هو محاكٍ ومكتبة ألعاب لإحدى عشرة وحدة تحكم من Nintendo، من NES إلى Wii U، يعمل بأنوية ECD، مع إعداد سريع وتنقل واضح وواجهة مناسبة للأجهزة المحمولة.</string>
     <string name="settings_about_studio">المطور</string>
     <string name="settings_about_studio_desc">تم الإنشاء بواسطة Sashkin Apps.</string>
     <string name="settings_about_support_project">ادعم المشروع</string>
@@ -591,7 +591,6 @@
     <string name="settings_about_app_source_desc">افتح مستودع GitHub لـ EmuCoreD للحصول على التطبيق ومصدر المشروع.</string>
     <string name="settings_about_app_source_link">افتح EmuCoreD على GitHub</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source_link">عرض مصدر النواة على GitHub</string>
     <string name="settings_touch_haptics_strength">قوة استجابة اللمس</string>
     <string name="settings_touch_haptics_test">اختبار استجابة اللمس</string>
     <string name="settings_touch_haptics_test_desc">يشغل نبضة قصيرة باستخدام قوة استجابة اللمس الحالية.</string>
@@ -1805,7 +1804,7 @@
     <string name="settings_core_label_aspect_ratio">نسبة العرض إلى الارتفاع</string>
     <string name="settings_core_label_motion_device">مصدر الحركة</string>
     <string name="settings_core_label_touch_device">مصدر اللمس</string>
-    <string name="settings_core_label_udp_pad_index">لوحة CemuHook</string>
+    <string name="settings_core_label_udp_pad_index">لوحة DSU</string>
     <string name="settings_help_core_region_free_patch">يزيل قفل المنطقة حتى تتمكن الألعاب من مناطق Nintendo 3DS الأخرى من البدء.</string>
     <string name="settings_help_core_audio_stretching">يعيد أخذ عينات الصوت ليبقى سلسًا عندما ينخفض معدل الإطارات المحاكى عن الوقت الفعلي.</string>
     <string name="settings_help_core_realtime_audio">يشغّل الصوت بأسرع ما يتم إنتاجه بدلاً من مزامنته مع الساعة المحاكاة.</string>
@@ -1813,9 +1812,9 @@
     <string name="settings_help_core_use_vsync">يحدّ معدل الإطارات من معدل تحديث الشاشة لإزالة التمزق.</string>
     <string name="settings_help_core_skip_duplicate_frames">يتجاهل الإطارات التي لم تتغير صورتها لتوفير الطاقة.</string>
     <string name="settings_help_core_aspect_ratio">يمدد الشاشات المحاكاة إلى نسبة العرض المختارة بدلاً من شكلها الأصلي.</string>
-    <string name="settings_help_core_motion_device">يختار مصدر الحركة: محاكى من إدخال اللمس أو خادم UDP CemuHook.</string>
-    <string name="settings_help_core_touch_device">يختار مصدر اللمس: نافذة المحاكاة أو خادم UDP CemuHook.</string>
-    <string name="settings_help_core_udp_pad_index">فهرس اللوحة الذي يجب أن يرسل إليه خادم UDP CemuHook الإدخال (من 1 إلى 4).</string>
+    <string name="settings_help_core_motion_device">يختار مصدر الحركة: محاكى من إدخال اللمس أو خادم UDP DSU.</string>
+    <string name="settings_help_core_touch_device">يختار مصدر اللمس: نافذة المحاكاة أو خادم UDP DSU.</string>
+    <string name="settings_help_core_udp_pad_index">فهرس اللوحة الذي يجب أن يرسل إليه خادم UDP DSU الإدخال (من 1 إلى 4).</string>
     <string name="settings_gamepad_action_left_stick_up">الذراع الأيسر أعلى</string>
     <string name="settings_gamepad_action_left_stick_down">الذراع الأيسر أسفل</string>
     <string name="settings_gamepad_action_left_stick_left">الذراع الأيسر يسار</string>
@@ -1945,7 +1944,6 @@
     <string name="console_gb">Game Boy</string>
     <string name="console_gbc">Game Boy Color</string>
     <string name="console_coming_soon">%1$s (قريبًا)</string>
-    <string name="settings_about_core_license">الترخيص: %1$s</string>
     <string name="console_nes">NES</string>
     <string name="console_snes">SNES</string>
     <string name="settings_shader_presets_manage">إدارة الإعدادات المسبقة</string>
@@ -1962,8 +1960,8 @@
         <string name="core_option_help_video_filter" formatted="false">يحدد طريقة تكبير الصورة النهائية: يحافظ مرشح أقرب جار على حواف البكسلات الحادة، بينما يمزج المرشح الخطي البكسلات المتجاورة. قد ينعّم الترشيح الخطي النص والرسوم البكسلية دون إضافة تفاصيل جديدة للعبة. اختر أقرب جار لبكسلات واضحة، أو الخطي إذا كنت تفضل صورة أنعم.</string>
         <string name="core_option_help_audio_enabled" formatted="false">يقوم بتشغيل أو إيقاف إخراج صوت اللعبة. لا يؤدي كتم الصوت إلى رفع الساعة التي تمت محاكاتها أو ضمان سرعة اللعب. حافظ على تمكين الصوت بشكل طبيعي وقم بتعطيله عندما تحتاج إلى تشغيل صامت.</string>
         <string name="core_option_help_aspect_ratio_frame" formatted="false">يضبط شكل الصورة المعروضة: يستخدم تلقائي النسبة الأساسية، ويستخدم البكسل وحدات البكسل المربعة المصدر، وتفرض الاختيارات الأخرى نسبة الشاشة. يمكن أن يؤدي فرض 4:3 أو 16:9 إلى توسيع الأحرف ولا يكشف عن مشهد إضافي. ابدأ بالتلقائي واستخدم البكسل لنسب البكسل غير المصححة.</string>
-        <string name="core_option_help_aspect_ratio_dolphin" formatted="false">يختار الاكتشاف التلقائي لجوانب اللعبة، أو القسري 4:3 أو 16:9، أو امتداد المنطقة الكاملة، أو نسب الصورة الأولية. يمكن أن يؤدي فرض نسبة ما إلى تشويه الصورة ولا يؤدي في حد ذاته إلى توسيع الكاميرا ثلاثية الأبعاد. استخدم الوضع التلقائي أولاً وقم بتغييره فقط عندما تحتاج اللعبة أو شاشتك إلى شكل مختلف.</string>
-        <string name="core_option_help_graphics_backend" formatted="false">يحدد Vulkan أو OpenGL لعرض رسومات Dolphin. يختلف توافق برنامج التشغيل وتلعثم التظليل وتحميل وحدة معالجة الرسومات حسب اللعبة والجهاز، لذلك لا تكون أي من الواجهة الخلفية هي الأسرع في كل مكان. ابدأ بـ Vulkan وقارن OpenGL إذا كانت اللعبة تحتوي على أخطاء في العرض أو سرعة إطارات ضعيفة.</string>
+        <string name="core_option_help_aspect_ratio_gcwii" formatted="false">يختار الاكتشاف التلقائي لجوانب اللعبة، أو القسري 4:3 أو 16:9، أو امتداد المنطقة الكاملة، أو نسب الصورة الأولية. يمكن أن يؤدي فرض نسبة ما إلى تشويه الصورة ولا يؤدي في حد ذاته إلى توسيع الكاميرا ثلاثية الأبعاد. استخدم الوضع التلقائي أولاً وقم بتغييره فقط عندما تحتاج اللعبة أو شاشتك إلى شكل مختلف.</string>
+        <string name="core_option_help_graphics_backend" formatted="false">يحدد Vulkan أو OpenGL لعرض رسومات ECD. يختلف توافق برنامج التشغيل وتلعثم التظليل وتحميل وحدة معالجة الرسومات حسب اللعبة والجهاز، لذلك لا تكون أي من الواجهة الخلفية هي الأسرع في كل مكان. ابدأ بـ Vulkan وقارن OpenGL إذا كانت اللعبة تحتوي على أخطاء في العرض أو سرعة إطارات ضعيفة.</string>
         <string name="core_option_help_resolution" formatted="false">مضاعفة دقة العرض الداخلي ثلاثي الأبعاد قبل أن تصل الصورة إلى الشاشة. تعمل القيم الأعلى على زيادة حدة الهندسة ولكنها تزيد من عمل وحدة معالجة الرسومات واستخدام الذاكرة؛ القوام الأصلي لا يكتسب تفاصيل جديدة. ابدأ بـ 1x وارفعه فقط بينما تظل اللعبة بأقصى سرعة.</string>
         <string name="core_option_help_widescreen_hack" formatted="false">يوسع العرض ثلاثي الأبعاد للألعاب المصممة لشاشة أضيق. قد تختفي الكائنات عند الحواف، ويمكن أن تصبح شاشة عرض المعلومات (HUD) أو التأثيرات غير محاذية لأن اللعبة لا تزال تتوقع عرضها الأصلي. اتركها متوقفة ما لم تبدو هذه اللعبة المحددة صحيحة مع الاختراق.</string>
         <string name="core_option_help_msaa" formatted="false">يعمل على تنعيم حواف المضلع عن طريق أخذ عينات من كل بكسل معروض عدة مرات. تكلف أعداد العينات الأكبر حجمًا النطاق الترددي والذاكرة لوحدة معالجة الرسومات وقد لا تكون متاحة على الواجهة الخلفية. ابدأ بـ 1x، الذي يعطل MSAA، وقم بزيادته فقط إذا كانت الحواف الخشنة تزعجك وتبقى السرعة مستقرة.</string>
@@ -2019,36 +2017,36 @@
         <string name="core_option_help_wii_motion" formatted="false">هز الجهاز يهز Wii Remote وNunchuk. خيار «الهز والإمالة» يدير جهاز التحكم أيضاً مع حركة جهازك، ويُعد وضعه عند بدء اللعبة أو استئنافها مستوياً. على يد التحكم يقوم R2 بالهز، ومن دون ملحق تميل العصا اليسرى جهاز التحكم.</string>
         <string name="core_option_help_n64_pak" formatted="false">يحفظ Controller Pak تقدم الألعاب التي لا تحتوي خرطوشتها على ذاكرة. أما Rumble Pak فيجعل يد التحكم أو الهاتف يهتز، لكن هذه الألعاب لا تستطيع الحفظ معه. وكما في الجهاز الأصلي يمكن تركيب واحد فقط، ويسري التغيير بعد إعادة التشغيل.</string>
         <string name="core_option_help_frameskip" formatted="false">لتخطي عدد محدد من الإطارات المعروضة بين الإطارات المعروضة. يمكن أن يؤدي هذا إلى تقليل عمل العرض على جهاز بطيء ولكنه يجعل الحركة أقل سلاسة ولا يجعل منطق اللعبة أكثر دقة. أبقِها عند الصفر وقم بزيادتها فقط إذا لم تتمكن اللعبة من الحفاظ على السرعة.</string>
-        <string name="core_option_help_idle_optimization" formatted="false">يتحكم في ما إذا كان mGBA يكتشف أو يزيل حلقات خاملة وحدة المعالجة المركزية التي تمت محاكاتها، أو يتركها دون تغيير. يمكن أن يساعد تجنب العمل الخامل في زيادة السرعة، لكن الإزالة القسرية قد تؤثر على الألعاب ذات التوقيت غير المعتاد. استخدم الاكتشاف أولاً واختر التجاهل عند التحقق من مشاكل التوقيت أو التوافق.</string>
+        <string name="core_option_help_idle_optimization" formatted="false">يتحكم في ما إذا كان ECD يكتشف أو يزيل حلقات خاملة وحدة المعالجة المركزية التي تمت محاكاتها، أو يتركها دون تغيير. يمكن أن يساعد تجنب العمل الخامل في زيادة السرعة، لكن الإزالة القسرية قد تؤثر على الألعاب ذات التوقيت غير المعتاد. استخدم الاكتشاف أولاً واختر التجاهل عند التحقق من مشاكل التوقيت أو التوافق.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">يسمح بوصول زري اتجاه متعاكسين، مثل اليسار واليمين، إلى اللعبة معًا. تمنع وحدات التحكم الأصلية هذه التركيبات عادة، وقد تتصرف بعض الألعاب معها بشكل غير متوقع. اتركه معطلاً إلا إذا احتاج برنامج مستقل مخصص للجهاز أو اختبار إدخال إلى الاتجاهين المتعاكسين.</string>
         <string name="core_option_help_highpass_filter" formatted="false">يحدد مرشح تمرير الصوت العالي لـ Game Boy: سلوك الأجهزة الدقيق، أو إزالة إزاحة التيار المستمر فقط، أو بدون مرشح. تعمل الاختيارات على تغيير الصوت منخفض التردد والأصوات العابرة، ويمكن أن يؤدي إيقاف تشغيل التصفية إلى إدخال إزاحة التيار المستمر. استخدم الدقة للتشغيل العادي وقارن بين الأوضاع الأخرى فقط لتفضيلات صوتية محددة.</string>
         <string name="core_option_help_interference_volume" formatted="false">يضيف ضوضاء تداخل أجهزة Game Boy المحاكية على المستوى المحدد. تعمل القيم الأعلى على جعل ضوضاء الأجهزة في الخلفية أكثر وضوحًا بدلاً من تحسين دقة الموسيقى. احتفظ به عند الصفر للحصول على صوت نظيف أو ارفعه قليلاً إذا كنت تريد شخصية الجهاز الأصلية.</string>
         <string name="core_option_help_palette" formatted="false">يختار الظلال الأحادية اللون المستخدمة في ألعاب Game Boy، بما في ذلك مظهر DMG والرمادي وPocket وLight. إنه يغير الألوان فقط ولا يضيف رسومات Game Boy Color أو يحسن السرعة. اختر اللوحة التي تجدها أكثر قابلية للقراءة أو الأقرب إلى شاشتك الأصلية المفضلة.</string>
         <string name="core_option_help_color_correction" formatted="false">يضبط منحنيات ألوان Game Boy Color لتقريب استجابة العرض الأصلية. يمكن أن تبدو الألوان أقل حيوية من مخرجات RGB الأولية، لكن تعطيل التصحيح قد يؤدي إلى تضخيم الألوان المصممة للشاشة المحمولة باليد. أبقِه ممكّنًا للحصول على مظهر يشبه وحدة التحكم أو قم بتعطيله إذا كنت تفضل اللوحة الأولية.</string>
         <string name="core_option_help_unlimited_sprites" formatted="false">يزيل حد الكائنات NES لكل خط مسح. يمكن أن يقلل من وميض الكائنات على غرار الأجهزة ولكنه قد يكشف عن الكائنات التي تخفيها اللعبة عن قصد أو تغير التأثيرات المرئية. اتركه متوقفًا عن السلوك الأصلي وقم بتمكينه فقط بعد التحقق من مشاهد اللعبة التي تستخدم العديد من العناصر الرسومية.</string>
-        <string name="core_option_help_bsnes_ppu_fast" formatted="false">يستخدم تنفيذ معالجة الصور SNES الأسرع بدلاً من المسار الأكثر دقة. فهو يقلل من عمل المحاكاة ويمكّن وضع HD 7، ولكن قد يتم عرض بعض التأثيرات الحساسة للتوقيت بشكل مختلف. احتفظ به في البداية وقم بإيقاف تشغيله في حالة حدوث مشكلات في الرسومات التي تحتاج إلى وحدة PPU دقيقة.</string>
-        <string name="core_option_help_bsnes_dsp_fast" formatted="false">يستخدم أسرع تنفيذ SNES audio DSP. يمكن أن يقلل من عمل وحدة المعالجة المركزية ولكنه قد يختلف عن المسار الدقيق في السلوك الصوتي الحساس للتوقيت. ابدأ ممكّنًا وقم بتعطيله إذا كانت اللعبة تحتوي على أخطاء صوتية قابلة للتكرار.</string>
-        <string name="core_option_help_bsnes_entropy" formatted="false">يتحكم في عشوائية الذاكرة والسجلات عند بدء التشغيل. يشبه الوضع المنخفض بدء SNES المعتاد، ويختبر الوضع المرتفع اعتماد البرامج على ذاكرة لم تُهيّأ، بينما يستخدم وضع بدون قيمًا ثابتة تتوقعها بعض البرامج المستقلة القديمة. استخدم المنخفض للألعاب، ولا تغيّره إلا للتطوير أو لمشكلة بدء تشغيل معروفة.</string>
-        <string name="core_option_help_bsnes_blur_emulation" formatted="false">يحاكي المزج الأفقي الذي يستخدمه مسار صورة SNES، بما في ذلك تأثيرات الشفافية الزائفة المدعومة. يمكن أن يؤدي المزج إلى جعل هذه التأثيرات تبدو صحيحة ولكنه يخفف حواف البكسل. اتركه متوقفًا عن العمل للحصول على وحدات بكسل حادة أو قم بتمكينه عندما تعتمد اللعبة على الشفافية الممزوجة.</string>
-        <string name="core_option_help_bsnes_ppu_no_sprite_limit" formatted="false">يزيل حدود الكائنات SNES في PPU السريع. يمكنه تقليل الوميض أو اختفاء الكائنات ولكنه قد يكشف كائنات أو يغير التأثيرات التي تعتمد على حدود الأجهزة. اتركه متوقفًا عن الرسومات الأصلية وقم بتمكينه فقط بعد التحقق من المشاهد المزدحمة.</string>
-        <string name="core_option_help_bsnes_ppu_show_overscan" formatted="false">يتضمن خطوط الصورة المخفية عادةً بواسطة منطقة SNES خارج نطاق المسح. يصبح المزيد من محتوى الحدود مرئيًا، لكن بعض الألعاب تضع أسطرًا فارغة أو بيانات غير صحيحة هناك. اتركه متوقفًا عن العرض المعتاد الذي تم اقتصاصه وقم بتمكينه عندما تحتاج إلى تلك الخطوط الإضافية.</string>
-        <string name="core_option_help_bsnes_hotfixes" formatted="false">يطبق الإصلاحات الأساسية للأخطاء المحددة التي كانت موجودة أيضًا في الألعاب الأصلية. يمكن أن تعمل هذه على تحسين إمكانية اللعب ولكنها تغير السلوك عمدًا من تنفيذ الأجهزة غير المعدلة. اتركه متوقفًا عن السلوك المخلص أو قم بتمكينه إذا كنت تريد إصلاحات أخطاء اللعبة المدعومة.</string>
-        <string name="core_option_help_bsnes_mode7_scale" formatted="false">يرفع دقة رسم خلفيات Mode 7 في PPU السريع. قد تبدو الطرق والأسطح المستوية الدوارة أوضح، لكن القيم الأعلى تزيد عبء CPU والذاكرة ولا ترفع دقة كل عنصر رسومي. ابدأ بـ 1x ولا تزد القيمة إلا إذا حافظت اللعبة على السرعة الكاملة.</string>
-        <string name="core_option_help_bsnes_cpu_overclock" formatted="false">يغير سرعة وحدة المعالجة المركزية الرئيسية التي تمت محاكاتها لـ SNES مقارنة بالأجهزة العادية. يمكن أن تؤدي القيم الأعلى إلى تقليل تباطؤ اللعبة الأصلية ولكنها تتطلب المزيد من العمل المضيف ويمكن أن تؤدي إلى كسر التوقيت. ابدأ بنسبة 100 بالمائة واضبط فقط اللعبة التي اختبرتها من خلال مشاهد مختلفة.</string>
-        <string name="core_option_help_bsnes_sa1_overclock" formatted="false">تغيير ساعة المعالج الثانوي SA-1 التي تمت مضاهاتها في الخراطيش التي تحتوي عليها. قد تؤدي القيم الأعلى إلى تقليل التباطؤ في تلك الألعاب ولكنها تزيد من حمل وحدة المعالجة المركزية ويمكن أن تغير التوقيت؛ الخراطيش الأخرى لا تكسب شيئًا. استخدم 100 بالمائة أولاً وارفعها فقط من أجل لعبة SA-1 التي تم اختبارها.</string>
-        <string name="core_option_help_bsnes_sfx_overclock" formatted="false">تغيير ساعة المعالج المساعد Super FX التي تمت مضاهاتها في الخراطيش التي تحتوي عليها. يمكن للقيم الأعلى أن تجعل المشاهد ثلاثية الأبعاد المدعومة أكثر سلاسة ولكنها تضيف عمل وحدة المعالجة المركزية وقد تغير التوقيت أو سرعة اللعبة. ابدأ بنسبة 100 بالمائة وقم بالزيادة بحذر فقط في ألعاب Super FX.</string>
-        <string name="core_option_help_bsnes_cpu_fastmath" formatted="false">يجعل نتائج الضرب والقسمة لوحدة المعالجة المركزية SNES متاحة دون تأخيرها الأصلي. يدعم هذا بعض اختراقات ROM القديمة ولكنه يغير توقيت الأجهزة بدلاً من توفير ترقية عامة للأداء. اتركه متوقفًا ما لم يحتاج اختراق ROM معين إلى نتائج رياضية فورية.</string>
-        <string name="core_option_help_bsnes_ppu_deinterlace" formatted="false">يغير كيفية تقديم PPU السريع لصور SNES المتداخلة. يمكن أن يقلل من وميض التشابك ولكنه يغير مظهر الحقول المتناوبة وقد يخفف أو يغير التفاصيل الدقيقة. أبقِه ممكّنًا أولاً وقم بتعطيله إذا كنت تفضل العرض التقديمي المتشابك الأصلي.</string>
-        <string name="core_option_help_bsnes_ppu_no_vram_blocking" formatted="false">يسمح بالوصول إلى ذاكرة الوصول العشوائي للفيديو في الأوقات التي تقوم فيها أجهزة SNES الحقيقية بحظرها. تتطلب بعض عمليات اختراق ROM القديمة هذا السلوك غير الدقيق، ويمكن أن تؤدي أيضًا إلى تقليل أداء وحدة PPU السريعة. اتركه متوقفًا ما لم يحتاج اختراق ROM غير المتوافق المعروف إلى وصول غير مقيد إلى VRAM.</string>
-        <string name="core_option_help_bsnes_mode7_perspective" formatted="false">يطبق تصحيح المنظور على خلفيات الوضع 7 عالية الدقة في وحدة PPU السريعة. يمكن أن يجعل المستويات المائلة أكثر تماسكًا ولكنه يغير العينة الأصلية ويؤثر فقط على مشاهد الوضع 7 المدعومة. احتفظ به ممكّنًا باستخدام HD Mode 7 وقم بتعطيله إذا كان المشهد يبدو خاطئًا.</string>
-        <string name="core_option_help_bsnes_mode7_supersample" formatted="false">يضيف عمل أخذ العينات عند عرض خلفيات الوضع 7 عالية الدقة. يمكن أن يقلل من الوميض ولكنه يزيد من تكلفة وحدة المعالجة المركزية ولا يعد خيارًا عامًا لمكافحة التعرجات لجميع رسومات SNES. اتركه معطلاً مبدئيًا وقم بتمكينه فقط إذا كان وميض الوضع 7 مرئيًا وظلت السرعة مستقرة.</string>
-        <string name="core_option_help_bsnes_mode7_mosaic" formatted="false">يقلل إخراج HD Mode 7 إلى المقياس الأصلي عندما تطبق اللعبة الفسيفساء. يؤدي هذا إلى الحفاظ على التحولات الممتلئة عن عمد، بينما يمكن أن يؤدي تعطيلها إلى تغيير تلك التأثيرات على مستويات أعلى. أبقِه ممكّنًا إلا إذا كنت تفضل عمدًا مظهر الفسيفساء المعدّل عالي الدقة.</string>
-        <string name="core_option_help_bsnes_dsp_cubic" formatted="false">يستخدم الاستيفاء المكعب لتشغيل عينة SNES DSP المدعومة. إنه يغير نغمة الموسيقى التي تم أخذ عينات منها مقارنة بالإدخال الغاوسي الأصلي ولا يمثل ترقية للدقة. اتركه متوقفًا عن الصوت الأصلي أو قم بتمكينه إذا كنت تفضل الصوت البديل.</string>
-        <string name="core_option_help_bsnes_dsp_echo_shadow" formatted="false">يستخدم ذاكرة ظل منفصلة لمخزن صدى SNES DSP. يمكن أن يدعم هذا اختراقات ROM القديمة التي تسيء استخدام ذاكرة الوصول العشوائي الصدى ولكنها تغير كيفية تفاعل الكتابة الصوتية مع الذاكرة العادية. اتركه متوقفًا ما لم يحتاج اختراق معين إلى سلوك التوافق هذا.</string>
-        <string name="core_option_help_bsnes_coprocessor_delayed_sync" formatted="false">يؤخر المزامنة مع المعالجات المساعدة لخرطوشة SNES المدعومة لحين الحاجة إليها. يمكن أن يقلل من الحمل الزائد لوحدة المعالجة المركزية ولكنه يخفف من تنسيق التوقيت وقد يؤثر على سلوك المعالج المساعد غير المعتاد. احتفظ به ممكّنًا أولاً وقم بتعطيله بسبب مشكلة توافق المعالج الثانوي القابلة للتكرار.</string>
-        <string name="core_option_help_bsnes_coprocessor_prefer_hle" formatted="false">يفضل محاكاة عالية المستوى للمعالجات المساعدة للخرطوشة عند توفرها. يمكن أن يقلل من عمل وحدة المعالجة المركزية ولكنه أقل دقة؛ يؤدي تعطيله إلى استخدام محاكاة منخفضة المستوى عند توفر البرنامج الثابت المطلوب. اتركه ممكّنًا بشكل طبيعي وحاول المحاكاة ذات المستوى المنخفض لحل مشكلة التوافق المعروفة.</string>
-        <string name="core_option_help_bsnes_run_ahead_frames" formatted="false">يحاكي الإطارات الإضافية مع التراجع عن الحالة لتقليل تأخير الإدخال الموضح على الشاشة. يتطلب المزيد من الإطارات المزيد من عمل وحدة المعالجة المركزية (CPU) ويمكن أن يتسبب في حدوث تباطؤ أو عدم توافق متعلق بالحالة. اتركه معطلاً أولاً وجرب إطارًا واحدًا فقط عندما يكون لدى الجهاز ما يكفي من الأداء الاحتياطي.</string>
-        <string name="core_option_help_bsnes_video_filter" formatted="false">يحاكي اتصالات فيديو SNES التناظرية المختلفة، بدءًا من الترددات اللاسلكية والمركبة وحتى مظهر S-Video وRGB الأنظف. تضيف هذه المرشحات مزج الألوان أو تشوهات الصورة أو أعمال المعالجة بدلاً من زيادة تفاصيل اللعبة الأصلية. اختر لا شيء للحصول على وحدات بكسل نظيفة أو حدد نمط اتصال للتأثير المرئي الذي تفضله.</string>
+        <string name="core_option_help_ecd_ppu_fast" formatted="false">يستخدم تنفيذ معالجة الصور SNES الأسرع بدلاً من المسار الأكثر دقة. فهو يقلل من عمل المحاكاة ويمكّن وضع HD 7، ولكن قد يتم عرض بعض التأثيرات الحساسة للتوقيت بشكل مختلف. احتفظ به في البداية وقم بإيقاف تشغيله في حالة حدوث مشكلات في الرسومات التي تحتاج إلى وحدة PPU دقيقة.</string>
+        <string name="core_option_help_ecd_dsp_fast" formatted="false">يستخدم أسرع تنفيذ SNES audio DSP. يمكن أن يقلل من عمل وحدة المعالجة المركزية ولكنه قد يختلف عن المسار الدقيق في السلوك الصوتي الحساس للتوقيت. ابدأ ممكّنًا وقم بتعطيله إذا كانت اللعبة تحتوي على أخطاء صوتية قابلة للتكرار.</string>
+        <string name="core_option_help_ecd_entropy" formatted="false">يتحكم في عشوائية الذاكرة والسجلات عند بدء التشغيل. يشبه الوضع المنخفض بدء SNES المعتاد، ويختبر الوضع المرتفع اعتماد البرامج على ذاكرة لم تُهيّأ، بينما يستخدم وضع بدون قيمًا ثابتة تتوقعها بعض البرامج المستقلة القديمة. استخدم المنخفض للألعاب، ولا تغيّره إلا للتطوير أو لمشكلة بدء تشغيل معروفة.</string>
+        <string name="core_option_help_ecd_blur_emulation" formatted="false">يحاكي المزج الأفقي الذي يستخدمه مسار صورة SNES، بما في ذلك تأثيرات الشفافية الزائفة المدعومة. يمكن أن يؤدي المزج إلى جعل هذه التأثيرات تبدو صحيحة ولكنه يخفف حواف البكسل. اتركه متوقفًا عن العمل للحصول على وحدات بكسل حادة أو قم بتمكينه عندما تعتمد اللعبة على الشفافية الممزوجة.</string>
+        <string name="core_option_help_ecd_ppu_no_sprite_limit" formatted="false">يزيل حدود الكائنات SNES في PPU السريع. يمكنه تقليل الوميض أو اختفاء الكائنات ولكنه قد يكشف كائنات أو يغير التأثيرات التي تعتمد على حدود الأجهزة. اتركه متوقفًا عن الرسومات الأصلية وقم بتمكينه فقط بعد التحقق من المشاهد المزدحمة.</string>
+        <string name="core_option_help_ecd_ppu_show_overscan" formatted="false">يتضمن خطوط الصورة المخفية عادةً بواسطة منطقة SNES خارج نطاق المسح. يصبح المزيد من محتوى الحدود مرئيًا، لكن بعض الألعاب تضع أسطرًا فارغة أو بيانات غير صحيحة هناك. اتركه متوقفًا عن العرض المعتاد الذي تم اقتصاصه وقم بتمكينه عندما تحتاج إلى تلك الخطوط الإضافية.</string>
+        <string name="core_option_help_ecd_hotfixes" formatted="false">يطبق الإصلاحات الأساسية للأخطاء المحددة التي كانت موجودة أيضًا في الألعاب الأصلية. يمكن أن تعمل هذه على تحسين إمكانية اللعب ولكنها تغير السلوك عمدًا من تنفيذ الأجهزة غير المعدلة. اتركه متوقفًا عن السلوك المخلص أو قم بتمكينه إذا كنت تريد إصلاحات أخطاء اللعبة المدعومة.</string>
+        <string name="core_option_help_ecd_mode7_scale" formatted="false">يرفع دقة رسم خلفيات Mode 7 في PPU السريع. قد تبدو الطرق والأسطح المستوية الدوارة أوضح، لكن القيم الأعلى تزيد عبء CPU والذاكرة ولا ترفع دقة كل عنصر رسومي. ابدأ بـ 1x ولا تزد القيمة إلا إذا حافظت اللعبة على السرعة الكاملة.</string>
+        <string name="core_option_help_ecd_cpu_overclock" formatted="false">يغير سرعة وحدة المعالجة المركزية الرئيسية التي تمت محاكاتها لـ SNES مقارنة بالأجهزة العادية. يمكن أن تؤدي القيم الأعلى إلى تقليل تباطؤ اللعبة الأصلية ولكنها تتطلب المزيد من العمل المضيف ويمكن أن تؤدي إلى كسر التوقيت. ابدأ بنسبة 100 بالمائة واضبط فقط اللعبة التي اختبرتها من خلال مشاهد مختلفة.</string>
+        <string name="core_option_help_ecd_sa1_overclock" formatted="false">تغيير ساعة المعالج الثانوي SA-1 التي تمت مضاهاتها في الخراطيش التي تحتوي عليها. قد تؤدي القيم الأعلى إلى تقليل التباطؤ في تلك الألعاب ولكنها تزيد من حمل وحدة المعالجة المركزية ويمكن أن تغير التوقيت؛ الخراطيش الأخرى لا تكسب شيئًا. استخدم 100 بالمائة أولاً وارفعها فقط من أجل لعبة SA-1 التي تم اختبارها.</string>
+        <string name="core_option_help_ecd_sfx_overclock" formatted="false">تغيير ساعة المعالج المساعد Super FX التي تمت مضاهاتها في الخراطيش التي تحتوي عليها. يمكن للقيم الأعلى أن تجعل المشاهد ثلاثية الأبعاد المدعومة أكثر سلاسة ولكنها تضيف عمل وحدة المعالجة المركزية وقد تغير التوقيت أو سرعة اللعبة. ابدأ بنسبة 100 بالمائة وقم بالزيادة بحذر فقط في ألعاب Super FX.</string>
+        <string name="core_option_help_ecd_cpu_fastmath" formatted="false">يجعل نتائج الضرب والقسمة لوحدة المعالجة المركزية SNES متاحة دون تأخيرها الأصلي. يدعم هذا بعض اختراقات ROM القديمة ولكنه يغير توقيت الأجهزة بدلاً من توفير ترقية عامة للأداء. اتركه متوقفًا ما لم يحتاج اختراق ROM معين إلى نتائج رياضية فورية.</string>
+        <string name="core_option_help_ecd_ppu_deinterlace" formatted="false">يغير كيفية تقديم PPU السريع لصور SNES المتداخلة. يمكن أن يقلل من وميض التشابك ولكنه يغير مظهر الحقول المتناوبة وقد يخفف أو يغير التفاصيل الدقيقة. أبقِه ممكّنًا أولاً وقم بتعطيله إذا كنت تفضل العرض التقديمي المتشابك الأصلي.</string>
+        <string name="core_option_help_ecd_ppu_no_vram_blocking" formatted="false">يسمح بالوصول إلى ذاكرة الوصول العشوائي للفيديو في الأوقات التي تقوم فيها أجهزة SNES الحقيقية بحظرها. تتطلب بعض عمليات اختراق ROM القديمة هذا السلوك غير الدقيق، ويمكن أن تؤدي أيضًا إلى تقليل أداء وحدة PPU السريعة. اتركه متوقفًا ما لم يحتاج اختراق ROM غير المتوافق المعروف إلى وصول غير مقيد إلى VRAM.</string>
+        <string name="core_option_help_ecd_mode7_perspective" formatted="false">يطبق تصحيح المنظور على خلفيات الوضع 7 عالية الدقة في وحدة PPU السريعة. يمكن أن يجعل المستويات المائلة أكثر تماسكًا ولكنه يغير العينة الأصلية ويؤثر فقط على مشاهد الوضع 7 المدعومة. احتفظ به ممكّنًا باستخدام HD Mode 7 وقم بتعطيله إذا كان المشهد يبدو خاطئًا.</string>
+        <string name="core_option_help_ecd_mode7_supersample" formatted="false">يضيف عمل أخذ العينات عند عرض خلفيات الوضع 7 عالية الدقة. يمكن أن يقلل من الوميض ولكنه يزيد من تكلفة وحدة المعالجة المركزية ولا يعد خيارًا عامًا لمكافحة التعرجات لجميع رسومات SNES. اتركه معطلاً مبدئيًا وقم بتمكينه فقط إذا كان وميض الوضع 7 مرئيًا وظلت السرعة مستقرة.</string>
+        <string name="core_option_help_ecd_mode7_mosaic" formatted="false">يقلل إخراج HD Mode 7 إلى المقياس الأصلي عندما تطبق اللعبة الفسيفساء. يؤدي هذا إلى الحفاظ على التحولات الممتلئة عن عمد، بينما يمكن أن يؤدي تعطيلها إلى تغيير تلك التأثيرات على مستويات أعلى. أبقِه ممكّنًا إلا إذا كنت تفضل عمدًا مظهر الفسيفساء المعدّل عالي الدقة.</string>
+        <string name="core_option_help_ecd_dsp_cubic" formatted="false">يستخدم الاستيفاء المكعب لتشغيل عينة SNES DSP المدعومة. إنه يغير نغمة الموسيقى التي تم أخذ عينات منها مقارنة بالإدخال الغاوسي الأصلي ولا يمثل ترقية للدقة. اتركه متوقفًا عن الصوت الأصلي أو قم بتمكينه إذا كنت تفضل الصوت البديل.</string>
+        <string name="core_option_help_ecd_dsp_echo_shadow" formatted="false">يستخدم ذاكرة ظل منفصلة لمخزن صدى SNES DSP. يمكن أن يدعم هذا اختراقات ROM القديمة التي تسيء استخدام ذاكرة الوصول العشوائي الصدى ولكنها تغير كيفية تفاعل الكتابة الصوتية مع الذاكرة العادية. اتركه متوقفًا ما لم يحتاج اختراق معين إلى سلوك التوافق هذا.</string>
+        <string name="core_option_help_ecd_coprocessor_delayed_sync" formatted="false">يؤخر المزامنة مع المعالجات المساعدة لخرطوشة SNES المدعومة لحين الحاجة إليها. يمكن أن يقلل من الحمل الزائد لوحدة المعالجة المركزية ولكنه يخفف من تنسيق التوقيت وقد يؤثر على سلوك المعالج المساعد غير المعتاد. احتفظ به ممكّنًا أولاً وقم بتعطيله بسبب مشكلة توافق المعالج الثانوي القابلة للتكرار.</string>
+        <string name="core_option_help_ecd_coprocessor_prefer_hle" formatted="false">يفضل محاكاة عالية المستوى للمعالجات المساعدة للخرطوشة عند توفرها. يمكن أن يقلل من عمل وحدة المعالجة المركزية ولكنه أقل دقة؛ يؤدي تعطيله إلى استخدام محاكاة منخفضة المستوى عند توفر البرنامج الثابت المطلوب. اتركه ممكّنًا بشكل طبيعي وحاول المحاكاة ذات المستوى المنخفض لحل مشكلة التوافق المعروفة.</string>
+        <string name="core_option_help_ecd_run_ahead_frames" formatted="false">يحاكي الإطارات الإضافية مع التراجع عن الحالة لتقليل تأخير الإدخال الموضح على الشاشة. يتطلب المزيد من الإطارات المزيد من عمل وحدة المعالجة المركزية (CPU) ويمكن أن يتسبب في حدوث تباطؤ أو عدم توافق متعلق بالحالة. اتركه معطلاً أولاً وجرب إطارًا واحدًا فقط عندما يكون لدى الجهاز ما يكفي من الأداء الاحتياطي.</string>
+        <string name="core_option_help_ecd_video_filter" formatted="false">يحاكي اتصالات فيديو SNES التناظرية المختلفة، بدءًا من الترددات اللاسلكية والمركبة وحتى مظهر S-Video وRGB الأنظف. تضيف هذه المرشحات مزج الألوان أو تشوهات الصورة أو أعمال المعالجة بدلاً من زيادة تفاصيل اللعبة الأصلية. اختر لا شيء للحصول على وحدات بكسل نظيفة أو حدد نمط اتصال للتأثير المرئي الذي تفضله.</string>
         <string name="core_option_cpu_backend">محرك CPU</string>
         <string name="core_option_dual_core">محاكاة ثنائية النواة</string>
         <string name="core_option_dsp_hle">DSP HLE</string>
@@ -2101,67 +2099,67 @@
         <string name="core_option_ignore">تجاهل</string>
         <string name="core_option_hardware">مطابق للعتاد</string>
         <string name="core_option_greyscale">تدرج رمادي</string>
-        <string name="dolphin_option_widescreen_hack">شاشة عريضة هاك</string>
-        <string name="dolphin_option_msaa">مضاد التعرج</string>
-        <string name="dolphin_option_anisotropy">الترشيح متباين الخواص</string>
-        <string name="dolphin_option_texture_filtering">تصفية النسيج</string>
-        <string name="dolphin_option_shader_compilation">تجميع التظليل</string>
-        <string name="dolphin_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
-        <string name="dolphin_option_wait_for_shaders">تجميع التظليل قبل البدء</string>
-        <string name="dolphin_option_vsync">V-Sync مزامنة عدد الإطارات</string>
-        <string name="dolphin_option_backend_multithreading">تعدد المسارات الخلفية</string>
-        <string name="dolphin_option_skip_efb_access">من المعالج EFB تخطي الوصول </string>
-        <string name="dolphin_option_efb_texture_only">نسخ إلى النسيج فقط EFB تخزين </string>
-        <string name="dolphin_option_xfb_texture_only">نسخ إلى نسيج فقط XFB تخزين</string>
-        <string name="dolphin_option_defer_efb_copies">إلى ذاكرة الوصول العشوائي EFB تأجيل نسخ</string>
-        <string name="dolphin_option_immediate_xfb">XFB على الفور</string>
-        <string name="dolphin_option_skip_duplicate_xfbs">تخطي تقديم إطارات مكررة</string>
-        <string name="dolphin_option_scaled_efb_copy">EFB تحجيم نسخة</string>
-        <string name="dolphin_option_ignore_format_changes">تجاهل تغييرات التنسيق</string>
-        <string name="dolphin_option_texture_cache_accuracy">دقة ذاكرة التخزين المؤقت للنسيج</string>
-        <string name="dolphin_option_gpu_texture_decoding">GPU فك تشفير نسيج</string>
-        <string name="dolphin_option_fast_depth">سرعة حساب العمق</string>
-        <string name="dolphin_option_disable_bbox">تعطيل المربع المحيط</string>
-        <string name="dolphin_option_vertex_rounding">Vertex Rounding</string>
-        <string name="dolphin_option_disable_fog">تعطيل الضباب</string>
-        <string name="dolphin_option_disable_copy_filter">Disable Copy Filter</string>
-        <string name="dolphin_option_force_true_color">24-Bit اللون</string>
-        <string name="dolphin_option_per_pixel_lighting">لكل بكسل إضاءة</string>
-        <string name="dolphin_option_hires_textures">تحميل النسيج المخصص</string>
-        <string name="dolphin_option_cache_hires_textures">جلب النسيج المخصص المسبق </string>
-        <string name="dolphin_option_save_texture_cache">حفظ النسيج في ذاكرة التخزين المؤقت إلى الحالة</string>
-        <string name="dolphin_option_mmu">MMU تفعيل</string>
-        <string name="dolphin_option_accurate_cpu_cache">Enable Write-Back Cache (بطيء)</string>
-        <string name="dolphin_option_fprf">FPRF</string>
-        <string name="dolphin_option_accurate_nans">قيم NaN دقيقة</string>
-        <string name="dolphin_option_accurate_fmadds">ضرب وجمع مدمج دقيق</string>
-        <string name="dolphin_option_fastmem">Fastmem</string>
-        <string name="dolphin_option_fast_disc">تسريع نقل بيانات القرص</string>
-        <string name="dolphin_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
-        <string name="dolphin_option_dsp_jit">LLE Recompiler (بطيء)</string>
-        <string name="dolphin_option_dsp_thread">DSP LLE في مسار منفصل</string>
-        <string name="dolphin_option_audio_backend">خلفية الصوت</string>
-        <string name="dolphin_option_audio_buffer_size">حجم المخزن المؤقت الصوتي</string>
-        <string name="dolphin_option_audio_preserve_pitch">الحفاظ على درجة الصوت</string>
-        <string name="dolphin_option_audio_fill_gaps">ملء فجوات الصوت</string>
-        <string name="dolphin_option_gc_language">اللغة</string>
-        <string name="dolphin_option_wii_speaker">تفعيل بيانات مكبر صوت</string>
-        <string name="dolphin_choice_default">إفتراضي</string>
-        <string name="dolphin_choice_stretch">تمتد إلى النافذة</string>
-        <string name="dolphin_choice_specialized">Specialized (افتراضي)</string>
-        <string name="dolphin_choice_hybrid">Hybrid Ubershaders</string>
-        <string name="dolphin_choice_exclusive">Exclusive Ubershaders</string>
-        <string name="dolphin_choice_skip">Skip Drawing</string>
-        <string name="dolphin_choice_safe">آمنة</string>
-        <string name="dolphin_choice_balanced">متوازن</string>
-        <string name="dolphin_choice_fast">سريع</string>
-        <string name="dolphin_choice_cached_interpreter">Cached Interpreter (أبطأ)</string>
-        <string name="dolphin_choice_english">الإنجليزية</string>
-        <string name="dolphin_choice_german">الألمانية</string>
-        <string name="dolphin_choice_french">الفرنسية</string>
-        <string name="dolphin_choice_spanish">الأسبانية</string>
-        <string name="dolphin_choice_italian">الإيطالية</string>
-        <string name="dolphin_choice_dutch">الهولندية</string>
+        <string name="gcwii_option_widescreen_hack">شاشة عريضة هاك</string>
+        <string name="gcwii_option_msaa">مضاد التعرج</string>
+        <string name="gcwii_option_anisotropy">الترشيح متباين الخواص</string>
+        <string name="gcwii_option_texture_filtering">تصفية النسيج</string>
+        <string name="gcwii_option_shader_compilation">تجميع التظليل</string>
+        <string name="gcwii_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
+        <string name="gcwii_option_wait_for_shaders">تجميع التظليل قبل البدء</string>
+        <string name="gcwii_option_vsync">V-Sync مزامنة عدد الإطارات</string>
+        <string name="gcwii_option_backend_multithreading">تعدد المسارات الخلفية</string>
+        <string name="gcwii_option_skip_efb_access">من المعالج EFB تخطي الوصول </string>
+        <string name="gcwii_option_efb_texture_only">نسخ إلى النسيج فقط EFB تخزين </string>
+        <string name="gcwii_option_xfb_texture_only">نسخ إلى نسيج فقط XFB تخزين</string>
+        <string name="gcwii_option_defer_efb_copies">إلى ذاكرة الوصول العشوائي EFB تأجيل نسخ</string>
+        <string name="gcwii_option_immediate_xfb">XFB على الفور</string>
+        <string name="gcwii_option_skip_duplicate_xfbs">تخطي تقديم إطارات مكررة</string>
+        <string name="gcwii_option_scaled_efb_copy">EFB تحجيم نسخة</string>
+        <string name="gcwii_option_ignore_format_changes">تجاهل تغييرات التنسيق</string>
+        <string name="gcwii_option_texture_cache_accuracy">دقة ذاكرة التخزين المؤقت للنسيج</string>
+        <string name="gcwii_option_gpu_texture_decoding">GPU فك تشفير نسيج</string>
+        <string name="gcwii_option_fast_depth">سرعة حساب العمق</string>
+        <string name="gcwii_option_disable_bbox">تعطيل المربع المحيط</string>
+        <string name="gcwii_option_vertex_rounding">Vertex Rounding</string>
+        <string name="gcwii_option_disable_fog">تعطيل الضباب</string>
+        <string name="gcwii_option_disable_copy_filter">Disable Copy Filter</string>
+        <string name="gcwii_option_force_true_color">24-Bit اللون</string>
+        <string name="gcwii_option_per_pixel_lighting">لكل بكسل إضاءة</string>
+        <string name="gcwii_option_hires_textures">تحميل النسيج المخصص</string>
+        <string name="gcwii_option_cache_hires_textures">جلب النسيج المخصص المسبق </string>
+        <string name="gcwii_option_save_texture_cache">حفظ النسيج في ذاكرة التخزين المؤقت إلى الحالة</string>
+        <string name="gcwii_option_mmu">MMU تفعيل</string>
+        <string name="gcwii_option_accurate_cpu_cache">Enable Write-Back Cache (بطيء)</string>
+        <string name="gcwii_option_fprf">FPRF</string>
+        <string name="gcwii_option_accurate_nans">قيم NaN دقيقة</string>
+        <string name="gcwii_option_accurate_fmadds">ضرب وجمع مدمج دقيق</string>
+        <string name="gcwii_option_fastmem">Fastmem</string>
+        <string name="gcwii_option_fast_disc">تسريع نقل بيانات القرص</string>
+        <string name="gcwii_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
+        <string name="gcwii_option_dsp_jit">LLE Recompiler (بطيء)</string>
+        <string name="gcwii_option_dsp_thread">DSP LLE في مسار منفصل</string>
+        <string name="gcwii_option_audio_backend">خلفية الصوت</string>
+        <string name="gcwii_option_audio_buffer_size">حجم المخزن المؤقت الصوتي</string>
+        <string name="gcwii_option_audio_preserve_pitch">الحفاظ على درجة الصوت</string>
+        <string name="gcwii_option_audio_fill_gaps">ملء فجوات الصوت</string>
+        <string name="gcwii_option_gc_language">اللغة</string>
+        <string name="gcwii_option_wii_speaker">تفعيل بيانات مكبر صوت</string>
+        <string name="gcwii_choice_default">إفتراضي</string>
+        <string name="gcwii_choice_stretch">تمتد إلى النافذة</string>
+        <string name="gcwii_choice_specialized">Specialized (افتراضي)</string>
+        <string name="gcwii_choice_hybrid">Hybrid Ubershaders</string>
+        <string name="gcwii_choice_exclusive">Exclusive Ubershaders</string>
+        <string name="gcwii_choice_skip">Skip Drawing</string>
+        <string name="gcwii_choice_safe">آمنة</string>
+        <string name="gcwii_choice_balanced">متوازن</string>
+        <string name="gcwii_choice_fast">سريع</string>
+        <string name="gcwii_choice_cached_interpreter">Cached Interpreter (أبطأ)</string>
+        <string name="gcwii_choice_english">الإنجليزية</string>
+        <string name="gcwii_choice_german">الألمانية</string>
+        <string name="gcwii_choice_french">الفرنسية</string>
+        <string name="gcwii_choice_spanish">الأسبانية</string>
+        <string name="gcwii_choice_italian">الإيطالية</string>
+        <string name="gcwii_choice_dutch">الهولندية</string>
         <string name="formats_images_body">تُدعم أرشيفات ZIP لألعاب GB وGBC وGBA وNES وSNES. فك ضغط أرشيفات 7z وRAR قبل الاستيراد.</string>
         <string name="formats_3ds_body">تُثبَّت حزم CIA وZCIA قبل التشغيل. تتطلب الألعاب المشفرة مفاتيح النظام الخاصة بك.</string>
         <string name="formats_ds_body">تعمل خراطيش DS والمحسّنة لـ DSi في وضع DS. تتطلب الألعاب الحصرية لـ DSi بيئة تشغيل DSi.</string>
@@ -2204,9 +2202,9 @@
         <string name="legacy_help_3ds_swap_screen" formatted="false">يتبادل أدوار شاشتي 3DS في التخطيط المحدد، بما في ذلك أي شاشة كبيرة أو معروضة بمفردها. إنه يغير العرض التقديمي وموضع الشاشة التي تعمل باللمس، وليس سرعة اللعبة. حافظ على الترتيب الطبيعي ما لم تكن اللعبة أسهل في اللعب مع ظهور الشاشة الأخرى.</string>
         <string name="legacy_help_3ds_aspect_ratio" formatted="false">يغير الشكل المستخدم لعرض صورة 3DS. يملأ الشكل الأوسع أو الممتد مساحة أكبر من شاشة الجهاز ولكنه قد يشوه الدوائر والنص والأحرف؛ لا يضيف تفاصيل الصورة الأصلية. ابدأ بنسبة العرض إلى الارتفاع العادية وقم بالتمديد فقط إذا كنت تفضل النتيجة.</string>
         <string name="legacy_help_3ds_use_virtual_sd" formatted="false">يوفر لجهاز 3DS المحاكى بطاقة SD محفوظة في مجلد بيانات المحاكي. تستطيع الألعاب والبرامج المستقلة استخدامها لبيانات إضافية، وقد يؤدي تعطيلها إلى فقدان الوصول إلى هذه البيانات. أبقها مفعّلة إلا عند تشخيص مشكلة متعلقة بـ SD، وانسخ البيانات احتياطيًا قبل تغيير إعدادات التخزين.</string>
-        <string name="legacy_help_3ds_motion_device" formatted="false">يحدد مصدر إدخال حركة 3DS التي تمت محاكاتها: مصدر المحاكاة المقدم من التطبيق أو خادم CemuHook UDP خارجي. يؤدي اختيار مصدر بدون إدخال إلى عدم استجابة عناصر التحكم في الحركة ولا يؤدي إلى تحسين سرعة اللعبة. استخدم المحاكاة بشكل طبيعي؛ اختر UDP فقط بعد تكوين خادم يعمل.</string>
-        <string name="legacy_help_3ds_touch_device" formatted="false">يحدد ما إذا كان إدخال شاشة اللمس لـ 3DS يأتي من نافذة المحاكاة أو من خادم CemuHook UDP خارجي. يمكن أن يؤدي اختيار UDP بدون مصدر مهيأ إلى إيقاف التحكم العادي باللمس. استخدم نافذة المحاكاة للتشغيل على الجهاز وUDP فقط لإعداد الإدخال الخارجي المتعمد.</string>
-        <string name="legacy_help_3ds_udp_pad_index" formatted="false">لتحديد أي من فتحات وحدة التحكم الأربعة التي توفر الإدخال من خادم CemuHook UDP. يمكن أن تؤدي الفتحة غير المتطابقة إلى عدم استجابة الإدخال عن بعد؛ ولا يغير مهمة وحدة التحكم المحلية أو أدائها. ابدأ باللوحة 1 وقم بتغييرها فقط لتتناسب مع الفتحة التي يستخدمها خادمك.</string>
+        <string name="legacy_help_3ds_motion_device" formatted="false">يحدد مصدر إدخال حركة 3DS التي تمت محاكاتها: مصدر المحاكاة المقدم من التطبيق أو خادم DSU UDP خارجي. يؤدي اختيار مصدر بدون إدخال إلى عدم استجابة عناصر التحكم في الحركة ولا يؤدي إلى تحسين سرعة اللعبة. استخدم المحاكاة بشكل طبيعي؛ اختر UDP فقط بعد تكوين خادم يعمل.</string>
+        <string name="legacy_help_3ds_touch_device" formatted="false">يحدد ما إذا كان إدخال شاشة اللمس لـ 3DS يأتي من نافذة المحاكاة أو من خادم DSU UDP خارجي. يمكن أن يؤدي اختيار UDP بدون مصدر مهيأ إلى إيقاف التحكم العادي باللمس. استخدم نافذة المحاكاة للتشغيل على الجهاز وUDP فقط لإعداد الإدخال الخارجي المتعمد.</string>
+        <string name="legacy_help_3ds_udp_pad_index" formatted="false">لتحديد أي من فتحات وحدة التحكم الأربعة التي توفر الإدخال من خادم DSU UDP. يمكن أن تؤدي الفتحة غير المتطابقة إلى عدم استجابة الإدخال عن بعد؛ ولا يغير مهمة وحدة التحكم المحلية أو أدائها. ابدأ باللوحة 1 وقم بتغييرها فقط لتتناسب مع الفتحة التي يستخدمها خادمك.</string>
         <string name="save_manager_list_failed">تعذر تحميل حالات الحفظ. حاول مرة أخرى.</string>
         <string name="texture_manager_help">استورد حزمة خامات ZIP لأجهزة 3DS أو GameCube أو Wii. سيستبدل الاستيراد الحزمة المثبتة للعبة المحددة.</string>
         <string name="texture_manager_import">استيراد حزمة خامات</string>
@@ -2263,7 +2261,7 @@
     <string name="core_option_n64_framebuffer">محاكاة مخزن الإطارات</string>
     <string name="core_option_help_n64_framebuffer">تفعّل تأثيرات تستخدمها ألعاب كثيرة. عطّلها فقط لاختبار الأداء؛ يلزم إعادة التشغيل.</string>
     <string name="core_option_n64_rsp">محرك RSP</string>
-    <string name="core_option_help_n64_rsp">عادةً يكون HLE أسرع. قد يحسن ParaLLEl وCXD4 التوافق لكنهما يستخدمان CPU أكثر. يلزم إعادة التشغيل.</string>
+    <string name="core_option_help_n64_rsp">عادةً يكون HLE أسرع. قد تحسّن أوضاع LLE التوافق لكنها تستخدم CPU أكثر. يلزم إعادة التشغيل.</string>
 
     <string name="settings_gpu_driver_active_title">التعريف النشط</string>
     <string name="settings_gpu_driver_applied">تم التطبيق</string>
@@ -2919,7 +2917,7 @@
     <string name="wiiu_keys_none">غير مضافة</string>
     <string name="wiiu_keys_invalid">لا يحتوي هذا الملف على مفاتيح أقراص</string>
     <string name="wiiu_packs_title">حزم الرسومات</string>
-    <string name="wiiu_packs_desc">حزم من مجتمع Cemu تغيّر الدقة وتصلح الصورة في ألعاب معينة. نزّلها مرة واحدة أو اختر ملف ZIP.</string>
+    <string name="wiiu_packs_desc">حزم من المجتمع تغيّر الدقة وتصلح الصورة في ألعاب معينة. نزّلها مرة واحدة أو اختر ملف ZIP.</string>
     <string name="wiiu_packs_count">الحزم: %1$d</string>
     <string name="wiiu_packs_download">تنزيل</string>
     <string name="wiiu_packs_file">اختيار ZIP</string>

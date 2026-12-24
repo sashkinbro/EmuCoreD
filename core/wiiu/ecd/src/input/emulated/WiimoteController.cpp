@@ -1,0 +1,140 @@
+#include "input/emulated/WiimoteController.h"
+
+#include "input/api/Controller.h"
+
+WiimoteController::WiimoteController(size_t player_index)
+	: WPADController(player_index, kDataFormat_CORE_ACC_DPD)
+{
+}
+
+void WiimoteController::set_device_type(WPADDeviceType device_type)
+{
+	m_device_type = device_type;
+	m_data_format = get_default_data_format();
+}
+
+bool WiimoteController::is_mpls_attached()
+{
+	return m_device_type == kWAPDevMPLS || m_device_type == kWAPDevMPLSClassic || m_device_type == kWAPDevMPLSFreeStyle;
+}
+
+uint32 WiimoteController::get_emulated_button_flag(uint32 id) const
+{
+	return s_get_emulated_button_flag(id);
+}
+
+bool WiimoteController::set_default_mapping(const std::shared_ptr<ControllerBase>& controller)
+{
+	// only native Wii remotes, a desktop backend, had a default mapping
+	return false;
+}
+
+glm::vec2 WiimoteController::get_axis() const
+{
+	const auto left = get_axis_value(kButtonId_Nunchuck_Left);
+	const auto right = get_axis_value(kButtonId_Nunchuck_Right);
+
+	const auto up = get_axis_value(kButtonId_Nunchuck_Up);
+	const auto down = get_axis_value(kButtonId_Nunchuck_Down);
+
+	glm::vec2 result;
+	result.x = (left > right) ? -left : right;
+	result.y = (up > down) ? up : -down;
+	return result;
+}
+
+glm::vec2 WiimoteController::get_rotation() const
+{
+	return {};
+}
+
+glm::vec2 WiimoteController::get_trigger() const
+{
+	return {};
+}
+
+void WiimoteController::load(const pugi::xml_node& node)
+{
+	base_type::load(node);
+
+	if (const auto value = node.child("device_type"))
+		m_device_type = ConvertString<WPADDeviceType>(value.child_value());
+}
+
+void WiimoteController::save(pugi::xml_node& node)
+{
+	base_type::save(node);
+
+	node.append_child("device_type").append_child(pugi::node_pcdata).set_value(fmt::format("{}", (int)m_device_type).c_str());
+}
+
+uint32 WiimoteController::s_get_emulated_button_flag(uint32 id)
+{
+	switch (id)
+	{
+		case kButtonId_A:
+			return kWPADButton_A;
+		case kButtonId_B:
+			return kWPADButton_B;
+		case kButtonId_1:
+			return kWPADButton_1;
+		case kButtonId_2:
+			return kWPADButton_2;
+
+		case kButtonId_Plus:
+			return kWPADButton_Plus;
+		case kButtonId_Minus:
+			return kWPADButton_Minus;
+		case kButtonId_Home:
+			return kWPADButton_Home;
+
+		case kButtonId_Up:
+			return kWPADButton_Up;
+		case kButtonId_Down:
+			return kWPADButton_Down;
+		case kButtonId_Left:
+			return kWPADButton_Left;
+		case kButtonId_Right:
+			return kWPADButton_Right;
+
+		case kButtonId_Nunchuck_Z:
+			return kWPADButton_Z;
+		case kButtonId_Nunchuck_C:
+			return kWPADButton_C;
+	}
+
+	return 0;
+}
+
+std::string_view WiimoteController::get_button_name(ButtonId id)
+{
+	switch (id)
+	{
+	case kButtonId_A: return "A";
+	case kButtonId_B: return "B";
+	case kButtonId_1: return "1";
+	case kButtonId_2: return "2";
+
+	case kButtonId_Home: return TR_NOOP("home");
+	case kButtonId_Plus: return "+";
+	case kButtonId_Minus: return "-";
+
+	case kButtonId_Up: return TR_NOOP("up");
+	case kButtonId_Down: return TR_NOOP("down");
+	case kButtonId_Left: return TR_NOOP("left");
+	case kButtonId_Right: return TR_NOOP("right");
+
+	case kButtonId_Nunchuck_Z: return "Z";
+	case kButtonId_Nunchuck_C: return "C";
+
+	case kButtonId_Nunchuck_Up: return TR_NOOP("up");
+	case kButtonId_Nunchuck_Down: return TR_NOOP("down");
+	case kButtonId_Nunchuck_Left: return TR_NOOP("left");
+	case kButtonId_Nunchuck_Right: return TR_NOOP("right");
+
+	default:
+		return "";
+	}
+}
+
+

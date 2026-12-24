@@ -1,0 +1,21 @@
+EmuCoreD - where the ECD cores started
+
+Each ECD core began as a copy of an open source emulator and was changed for this app. The complete source with every
+license text and copyright line: https://github.com/sashkinbro/EmuCoreD
+
+3DS      Azahar, based on Citra        https://github.com/azahar-emu/azahar                    GPL-2.0-or-later
+DS       melonDS                       https://github.com/melonDS-emu/melonDS                  GPL-3.0-or-later
+N64      Mupen64Plus-Next, GLideN64,   https://github.com/libretro/mupen64plus-libretro-nx     GPL-2.0-or-later
+         ParaLLEl                                                                              LGPL-3.0, MIT
+GC/Wii   Dolphin                       https://github.com/dolphin-emu/dolphin                  GPL-2.0-or-later, as a whole GPL-3.0
+Wii U    Cemu                          https://github.com/cemu-project/Cemu                    MPL-2.0
+         through Fractal               https://github.com/dfdx047/Fractal                      frame generation GPL-3.0-or-later
+GBA      mGBA                          https://github.com/mgba-emu/mgba                        MPL-2.0
+GB       SameBoy                       https://github.com/LIJI32/SameBoy                       MIT (Expat)
+NES      Nestopia JG                   https://gitlab.com/jgemu/nestopia                       GPL-2.0-or-later
+SNES     bsnes                         https://github.com/bsnes-emu/bsnes                      GPL-3.0-or-later
+
+Achievements: rcheevos, https://github.com/RetroAchievements/rcheevos (MIT)
+Fonts: SIL Open Font License 1.1, see the OFL files
+
+The license texts are in this folder.

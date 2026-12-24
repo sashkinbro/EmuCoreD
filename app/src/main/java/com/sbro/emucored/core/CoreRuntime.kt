@@ -193,7 +193,7 @@ internal object CoreRuntime {
     /** Directory the core uses for its NAND, SD card and system data. */
     fun userDirectory(): String {
         val active = context ?: return ""
-        return File(active.filesDir, "azahar").apply { mkdirs() }.absolutePath
+        return CoreFolders.n3ds(active.filesDir).apply { mkdirs() }.absolutePath
     }
 
     fun isRunning(): Boolean = running && failure.value == null && EmuCoreNative.isRunning()
@@ -380,7 +380,7 @@ internal object CoreRuntime {
             shutdown()
             if (hasSession()) return@runCatching false
             CoreConfig.apply(config)
-            GpuDriverRuntime.configureAzahar(active, identity, config.renderer)
+            GpuDriverRuntime.configureN3ds(active, identity, config.renderer)
             if (!start(path, startPaused = true)) return@runCatching false
             if (EmuCoreNative.getActiveRenderer() != config.renderer) return@runCatching false
             if (!EmuCoreNative.loadTemporaryState(checkpoint.absolutePath)) return@runCatching false

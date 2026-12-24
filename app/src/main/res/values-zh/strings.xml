@@ -140,7 +140,7 @@
     <string name="settings_version">版本</string>
     <string name="settings_emulator_core">模拟器内核</string>
     <string name="settings_about_app">关于 EmuCoreD</string>
-    <string name="settings_about_app_desc">EmuCoreD 是基于 melonDS 和 Azahar 的 Nintendo DS 和 Nintendo 3DS 模拟器与游戏库，设置快捷、导航清晰，界面适合便携设备。</string>
+    <string name="settings_about_app_desc">EmuCoreD 是支持从 NES 到 Wii U 共十一种任天堂主机的模拟器与游戏库，采用 ECD 核心，设置快捷、导航清晰，界面适合便携设备。</string>
     <string name="settings_about_studio">开发者</string>
     <string name="settings_about_studio_desc">由 Sashkin Apps 制作。</string>
     <string name="settings_about_support_project">支持项目</string>
@@ -593,7 +593,6 @@
     <string name="settings_about_app_source_desc">打开 EmuCoreD 的 GitHub 代码库以查看应用和项目源码。</string>
     <string name="settings_about_app_source_link">在 GitHub 上打开 EmuCoreD</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source_link">在 GitHub 上查看内核原代码</string>
     <string name="settings_touch_haptics_strength">触摸震动强度</string>
     <string name="settings_touch_haptics_test">测试触摸震动</string>
     <string name="settings_touch_haptics_test_desc">使用当前的触摸震动强度播放短促的震动。</string>
@@ -1798,7 +1797,7 @@
     <string name="settings_core_label_aspect_ratio">宽高比</string>
     <string name="settings_core_label_motion_device">运动来源</string>
     <string name="settings_core_label_touch_device">触摸来源</string>
-    <string name="settings_core_label_udp_pad_index">CemuHook 手柄</string>
+    <string name="settings_core_label_udp_pad_index">DSU 手柄</string>
     <string name="settings_help_core_region_free_patch">移除区域锁定，以便启动其他 Nintendo 3DS 区域的作品。</string>
     <string name="settings_help_core_audio_stretching">重新采样音频，以便在模拟帧率低于实时速度时保持音频流畅。</string>
     <string name="settings_help_core_realtime_audio">音频生成后立即播放，而不是与模拟时钟同步。</string>
@@ -1806,9 +1805,9 @@
     <string name="settings_help_core_use_vsync">将渲染帧率限制为显示器刷新率，以消除画面撕裂。</string>
     <string name="settings_help_core_skip_duplicate_frames">丢弃图像未发生变化的帧以节省电量。</string>
     <string name="settings_help_core_aspect_ratio">将模拟屏幕拉伸到所选宽高比，而不是其原始形状。</string>
-    <string name="settings_help_core_motion_device">选择运动输入的来源：从触摸输入模拟，或 CemuHook UDP 服务器。</string>
-    <string name="settings_help_core_touch_device">选择触摸输入的来源：模拟窗口，或 CemuHook UDP 服务器。</string>
-    <string name="settings_help_core_udp_pad_index">CemuHook UDP 服务器应发送输入的控制器索引（1 到 4）。</string>
+    <string name="settings_help_core_motion_device">选择运动输入的来源：从触摸输入模拟，或 DSU UDP 服务器。</string>
+    <string name="settings_help_core_touch_device">选择触摸输入的来源：模拟窗口，或 DSU UDP 服务器。</string>
+    <string name="settings_help_core_udp_pad_index">DSU UDP 服务器应发送输入的控制器索引（1 到 4）。</string>
     <string name="settings_gamepad_action_left_stick_up">左摇杆上</string>
     <string name="settings_gamepad_action_left_stick_down">左摇杆下</string>
     <string name="settings_gamepad_action_left_stick_left">左摇杆左</string>
@@ -1938,7 +1937,6 @@
     <string name="console_gb">Game Boy</string>
     <string name="console_gbc">Game Boy Color</string>
     <string name="console_coming_soon">%1$s (即将推出)</string>
-    <string name="settings_about_core_license">许可证：%1$s</string>
     <string name="console_nes">NES</string>
     <string name="console_snes">SNES</string>
     <string name="settings_shader_presets_manage">管理预设</string>
@@ -1955,8 +1953,8 @@
         <string name="core_option_help_video_filter" formatted="false">决定最终画面的放大方式：最近邻保留清晰的像素边缘，双线性过滤会混合相邻像素。双线性可能使文字和像素画变柔和，但不会增加游戏细节。想保留清晰像素时选最近邻，喜欢柔和画面时选双线性。</string>
         <string name="core_option_help_audio_enabled" formatted="false">开启或关闭游戏声音。静音不会提高模拟时钟频率，也不保证游戏运行更快。通常保持开启，需要无声游玩时再关闭。</string>
         <string name="core_option_help_aspect_ratio_frame" formatted="false">设置画面的显示比例：自动采用核心提供的比例，像素模式使用正方形原始像素，其他选项则强制指定宽高比。强制使用 4:3 或 16:9 可能拉伸人物，并不会显示更多场景。先选自动；想保留未经校正的像素比例时选像素模式。</string>
-        <string name="core_option_help_aspect_ratio_dolphin" formatted="false">选择自动检测游戏宽高比、强制 4:3 或 16:9、铺满显示区域，或保留原始画面比例。强制比例可能造成变形，本身不会扩大 3D 视野。先用自动，仅在游戏或屏幕确有需要时更改。</string>
-        <string name="core_option_help_graphics_backend" formatted="false">选择 Dolphin 使用 Vulkan 还是 OpenGL 渲染。驱动兼容性、着色器编译卡顿和 GPU 负载随游戏与设备而异，没有一种后端在所有情况下都最快。先用 Vulkan；遇到画面错误或帧间隔不稳定时，再比较 OpenGL。</string>
+        <string name="core_option_help_aspect_ratio_gcwii" formatted="false">选择自动检测游戏宽高比、强制 4:3 或 16:9、铺满显示区域，或保留原始画面比例。强制比例可能造成变形，本身不会扩大 3D 视野。先用自动，仅在游戏或屏幕确有需要时更改。</string>
+        <string name="core_option_help_graphics_backend" formatted="false">选择 ECD 使用 Vulkan 还是 OpenGL 渲染。驱动兼容性、着色器编译卡顿和 GPU 负载随游戏与设备而异，没有一种后端在所有情况下都最快。先用 Vulkan；遇到画面错误或帧间隔不稳定时，再比较 OpenGL。</string>
         <string name="core_option_help_resolution" formatted="false">提高画面输出前的内部 3D 渲染分辨率。较高倍数让几何边缘更清晰，但增加 GPU 运算和内存占用，原始纹理并不会获得新的细节。先用 1x，只有游戏仍能全速运行时才逐步提高。</string>
         <string name="core_option_help_widescreen_hack" formatted="false">扩大原本为较窄屏幕设计的游戏的 3D 投影视野。游戏仍按原始视野处理场景，因此边缘物体可能消失，界面或特效也可能错位。先保持关闭，确认这款游戏在启用后显示正确再使用。</string>
         <string name="core_option_help_msaa" formatted="false">对每个渲染像素进行多次采样，平滑多边形边缘。采样数越高，GPU 带宽和内存消耗越大，部分后端也可能不支持。先用 1x，即关闭 MSAA；只有锯齿明显且速度稳定时才提高。</string>
@@ -2012,36 +2010,36 @@
         <string name="core_option_help_wii_motion" formatted="false">摇晃设备就会摇晃 Wii 遥控器和双节棍。“摇晃和倾斜”还会让遥控器随设备一起转动；游戏开始或继续时设备的握持姿势视为水平。使用手柄时按 R2 摇晃；没有扩展配件时，左摇杆可倾斜遥控器。</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak 用来保存卡带没有存储器的游戏进度。Rumble Pak 则让手柄或手机振动，但这类游戏此时无法存档。与主机一样，两者只能插一个，更改在重新启动后生效。</string>
         <string name="core_option_help_frameskip" formatted="false">在显示的帧之间跳过指定数量的渲染帧。能减少低性能设备的渲染负担，但动作会更不流畅，也不会提高游戏逻辑的准确性。先用零，仅在否则无法维持速度时增加。</string>
-        <string name="core_option_help_idle_optimization" formatted="false">决定 mGBA 是检测、移除模拟 CPU 空闲循环，还是保持原样。省去空闲运算可能提速，但强制移除会影响时序特殊的游戏。先用检测，排查时序或兼容性问题时再选忽略。</string>
+        <string name="core_option_help_idle_optimization" formatted="false">决定 ECD 是检测、移除模拟 CPU 空闲循环，还是保持原样。省去空闲运算可能提速，但强制移除会影响时序特殊的游戏。先用检测，排查时序或兼容性问题时再选忽略。</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">允许同时向游戏发送相反方向，例如左和右。原始控制器通常无法产生这种组合，部分游戏会出现不可预期的反应。除非特定自制程序或输入测试需要，否则保持关闭。</string>
         <string name="core_option_help_highpass_filter" formatted="false">选择 Game Boy 音频高通滤波器：准确模拟硬件、仅去除直流偏移，或不使用过滤。会改变低频和瞬态声音，关闭过滤还可能引入直流偏移。正常游玩选准确模式，只为特定听感偏好比较其他模式。</string>
         <string name="core_option_help_interference_volume" formatted="false">按所选强度加入模拟 Game Boy 硬件干扰噪声。值越高，背景硬件噪声越明显，并非提高音乐保真度。想要干净声音时用零；喜欢原机质感时可稍微提高。</string>
         <string name="core_option_help_palette" formatted="false">选择 Game Boy 游戏的单色显示色调，包括 DMG、灰色、Pocket 和 Light 风格。只改变颜色，不会加入 Game Boy Color 图形，也不会提速。请选择最易辨认或最接近所喜欢原机屏幕的调色板。</string>
         <string name="core_option_help_color_correction" formatted="false">调整 Game Boy Color 色彩曲线，近似原始屏幕的响应。颜色可能比直接输出 RGB 更柔和，但关闭后可能夸大为掌机屏幕设计的颜色。想接近原机时保持开启，喜欢未经校正的色彩时关闭。</string>
         <string name="core_option_help_unlimited_sprites" formatted="false">移除 NES 每条扫描线的精灵数量限制。可能减少原机式精灵闪烁，但会显示游戏故意隐藏的精灵或改变特效。为原始行为先保持关闭，检查过大量精灵的场景后再开启。</string>
-        <string name="core_option_help_bsnes_ppu_fast" formatted="false">使用更快的 SNES 图像处理实现，而非更精确的路径。可减少模拟开销并支持 HD Mode 7，但部分对时序敏感的特效可能不同。先保持开启；遇到需要精确 PPU 的图形问题时关闭。</string>
-        <string name="core_option_help_bsnes_dsp_fast" formatted="false">使用更快的 SNES 音频 DSP 实现。可减少 CPU 工作，但对时序敏感的声音可能与精确实现不同。先保持开启；游戏出现可复现的声音错误时关闭。</string>
-        <string name="core_option_help_bsnes_entropy" formatted="false">控制启动时内存和寄存器初始值的随机化程度。低接近普通 SNES 启动；高用于暴露依赖未初始化内存的问题；无则使用某些旧自制程序需要的固定值。游戏先选低，仅在开发或处理已知启动兼容性问题时更改。</string>
-        <string name="core_option_help_bsnes_blur_emulation" formatted="false">模拟 SNES 图像的水平混合，包括受支持的伪透明效果。混合可使这些效果正确显示，但会柔化像素边缘。想保留清晰像素时关闭，游戏依赖混合透明效果时开启。</string>
-        <string name="core_option_help_bsnes_ppu_no_sprite_limit" formatted="false">移除快速 PPU 中的 SNES 精灵数量限制。可减少精灵闪烁或消失，但会暴露物体，或改变依赖硬件限制的效果。为原始画面先保持关闭，检查过物体密集的场景后再开启。</string>
-        <string name="core_option_help_bsnes_ppu_show_overscan" formatted="false">显示通常隐藏在 SNES 过扫描区域的画面行。能看到更多边缘内容，但部分游戏会在这里放空行或杂乱图像。常规裁切显示保持关闭，需要额外画面行时开启。</string>
-        <string name="core_option_help_bsnes_hotfixes" formatted="false">应用核心提供的特定游戏错误修复，这些错误也存在于原版游戏中。可改善可玩性，但有意改变未经修改的硬件行为。想忠实保留原貌时关闭，需要受支持的游戏修复时开启。</string>
-        <string name="core_option_help_bsnes_mode7_scale" formatted="false">提高快速 PPU 中 Mode 7 背景的渲染分辨率。道路和旋转平面可更清晰，但较高倍数增加 CPU 与内存开销，并不会放大每个精灵。先用 1x，仅在仍能全速运行时提高。</string>
-        <string name="core_option_help_bsnes_cpu_overclock" formatted="false">改变模拟 SNES 主 CPU 相对于原机的速度。提高可缓解原游戏掉速，但增加设备运算负担，也可能破坏时序。先用 100%，只在测试过不同场景的游戏中调整。</string>
-        <string name="core_option_help_bsnes_sa1_overclock" formatted="false">改变带 SA-1 芯片的卡带中模拟协处理器的频率。提高可能缓解这些游戏的掉速，但增加 CPU 负载并改变时序；其他卡带不会受益。先用 100%，只对测试过的 SA-1 游戏提高。</string>
-        <string name="core_option_help_bsnes_sfx_overclock" formatted="false">改变带 Super FX 芯片的卡带中模拟协处理器的频率。提高可能使受支持的 3D 场景更流畅，但增加 CPU 工作，也可能改变时序或游戏速度。先用 100%，只在 Super FX 游戏中谨慎提高。</string>
-        <string name="core_option_help_bsnes_cpu_fastmath" formatted="false">让 SNES CPU 的乘除结果无需原有延迟即可使用。可支持某些旧 ROM 修改版，但改变的是硬件时序，并非通用提速功能。除非特定修改版需要立即获得运算结果，否则保持关闭。</string>
-        <string name="core_option_help_bsnes_ppu_deinterlace" formatted="false">改变快速 PPU 呈现 SNES 隔行画面的方式。可减少隔行闪烁，但会改变交替场的外观，并可能柔化或改变细节。先保持开启，喜欢原始隔行显示时再关闭。</string>
-        <string name="core_option_help_bsnes_ppu_no_vram_blocking" formatted="false">允许在真实 SNES 硬件会阻止访问的时段读写显存。一些旧 ROM 修改版需要这种不精确行为，而且可能降低快速 PPU 的性能。除非已知不兼容的修改版要求不受限的 VRAM 访问，否则保持关闭。</string>
-        <string name="core_option_help_bsnes_mode7_perspective" formatted="false">对快速 PPU 的高分辨率 Mode 7 背景进行透视校正。可使倾斜平面更连贯，但会改变原有采样，只影响受支持的 Mode 7 场景。使用 HD Mode 7 时先保持开启，场景显示不正确时关闭。</string>
-        <string name="core_option_help_bsnes_mode7_supersample" formatted="false">为高分辨率 Mode 7 背景增加采样。可减少闪烁，但增加 CPU 开销，并非适用于所有 SNES 图形的通用抗锯齿。先保持关闭，只有 Mode 7 闪烁明显且速度稳定时才开启。</string>
-        <string name="core_option_help_bsnes_mode7_mosaic" formatted="false">游戏使用马赛克时，将 HD Mode 7 输出降回原始比例。可保留刻意设计的块状过渡；关闭后，高倍数下的效果会改变。通常保持开启，只有更喜欢修改后的高清马赛克效果时才关闭。</string>
-        <string name="core_option_help_bsnes_dsp_cubic" formatted="false">SNES DSP 播放受支持的采样时使用三次插值。相较原始高斯插值会改变采样音乐的音色，并不是准确性升级。想保留原始声音时关闭，喜欢另一种音色时开启。</string>
-        <string name="core_option_help_bsnes_dsp_echo_shadow" formatted="false">为 SNES DSP 回声缓冲区使用独立的影子内存。可支持错误使用回声 RAM 的旧 ROM 修改版，但会改变音频写入与普通内存的交互。除非特定修改版需要这种兼容行为，否则保持关闭。</string>
-        <string name="core_option_help_bsnes_coprocessor_delayed_sync" formatted="false">推迟与受支持的 SNES 卡带协处理器同步，直到确实需要时再执行。可减少 CPU 开销，但放宽时序协调，可能影响特殊的协处理器行为。先保持开启，出现可复现的协处理器兼容性问题时关闭。</string>
-        <string name="core_option_help_bsnes_coprocessor_prefer_hle" formatted="false">可用时优先采用卡带协处理器的高层模拟。能减少 CPU 工作，但精确度较低；关闭后，在有所需固件时使用低层模拟。通常保持开启，仅为已知兼容性问题尝试低层模拟。</string>
-        <string name="core_option_help_bsnes_run_ahead_frames" formatted="false">通过额外模拟并回滚状态，减少屏幕上可见的输入延迟。帧数越多，CPU 运算量大幅增加，可能导致掉速或状态相关的不兼容。先保持关闭，仅在性能余量充足时尝试一帧。</string>
-        <string name="core_option_help_bsnes_video_filter" formatted="false">模拟不同的 SNES 模拟视频连接，从射频、复合视频到更清晰的 S-Video 与 RGB。会增加颜色混合、图像瑕疵或处理开销，而非增加游戏原有细节。想要干净像素时选无，也可按喜好选择连接风格。</string>
+        <string name="core_option_help_ecd_ppu_fast" formatted="false">使用更快的 SNES 图像处理实现，而非更精确的路径。可减少模拟开销并支持 HD Mode 7，但部分对时序敏感的特效可能不同。先保持开启；遇到需要精确 PPU 的图形问题时关闭。</string>
+        <string name="core_option_help_ecd_dsp_fast" formatted="false">使用更快的 SNES 音频 DSP 实现。可减少 CPU 工作，但对时序敏感的声音可能与精确实现不同。先保持开启；游戏出现可复现的声音错误时关闭。</string>
+        <string name="core_option_help_ecd_entropy" formatted="false">控制启动时内存和寄存器初始值的随机化程度。低接近普通 SNES 启动；高用于暴露依赖未初始化内存的问题；无则使用某些旧自制程序需要的固定值。游戏先选低，仅在开发或处理已知启动兼容性问题时更改。</string>
+        <string name="core_option_help_ecd_blur_emulation" formatted="false">模拟 SNES 图像的水平混合，包括受支持的伪透明效果。混合可使这些效果正确显示，但会柔化像素边缘。想保留清晰像素时关闭，游戏依赖混合透明效果时开启。</string>
+        <string name="core_option_help_ecd_ppu_no_sprite_limit" formatted="false">移除快速 PPU 中的 SNES 精灵数量限制。可减少精灵闪烁或消失，但会暴露物体，或改变依赖硬件限制的效果。为原始画面先保持关闭，检查过物体密集的场景后再开启。</string>
+        <string name="core_option_help_ecd_ppu_show_overscan" formatted="false">显示通常隐藏在 SNES 过扫描区域的画面行。能看到更多边缘内容，但部分游戏会在这里放空行或杂乱图像。常规裁切显示保持关闭，需要额外画面行时开启。</string>
+        <string name="core_option_help_ecd_hotfixes" formatted="false">应用核心提供的特定游戏错误修复，这些错误也存在于原版游戏中。可改善可玩性，但有意改变未经修改的硬件行为。想忠实保留原貌时关闭，需要受支持的游戏修复时开启。</string>
+        <string name="core_option_help_ecd_mode7_scale" formatted="false">提高快速 PPU 中 Mode 7 背景的渲染分辨率。道路和旋转平面可更清晰，但较高倍数增加 CPU 与内存开销，并不会放大每个精灵。先用 1x，仅在仍能全速运行时提高。</string>
+        <string name="core_option_help_ecd_cpu_overclock" formatted="false">改变模拟 SNES 主 CPU 相对于原机的速度。提高可缓解原游戏掉速，但增加设备运算负担，也可能破坏时序。先用 100%，只在测试过不同场景的游戏中调整。</string>
+        <string name="core_option_help_ecd_sa1_overclock" formatted="false">改变带 SA-1 芯片的卡带中模拟协处理器的频率。提高可能缓解这些游戏的掉速，但增加 CPU 负载并改变时序；其他卡带不会受益。先用 100%，只对测试过的 SA-1 游戏提高。</string>
+        <string name="core_option_help_ecd_sfx_overclock" formatted="false">改变带 Super FX 芯片的卡带中模拟协处理器的频率。提高可能使受支持的 3D 场景更流畅，但增加 CPU 工作，也可能改变时序或游戏速度。先用 100%，只在 Super FX 游戏中谨慎提高。</string>
+        <string name="core_option_help_ecd_cpu_fastmath" formatted="false">让 SNES CPU 的乘除结果无需原有延迟即可使用。可支持某些旧 ROM 修改版，但改变的是硬件时序，并非通用提速功能。除非特定修改版需要立即获得运算结果，否则保持关闭。</string>
+        <string name="core_option_help_ecd_ppu_deinterlace" formatted="false">改变快速 PPU 呈现 SNES 隔行画面的方式。可减少隔行闪烁，但会改变交替场的外观，并可能柔化或改变细节。先保持开启，喜欢原始隔行显示时再关闭。</string>
+        <string name="core_option_help_ecd_ppu_no_vram_blocking" formatted="false">允许在真实 SNES 硬件会阻止访问的时段读写显存。一些旧 ROM 修改版需要这种不精确行为，而且可能降低快速 PPU 的性能。除非已知不兼容的修改版要求不受限的 VRAM 访问，否则保持关闭。</string>
+        <string name="core_option_help_ecd_mode7_perspective" formatted="false">对快速 PPU 的高分辨率 Mode 7 背景进行透视校正。可使倾斜平面更连贯，但会改变原有采样，只影响受支持的 Mode 7 场景。使用 HD Mode 7 时先保持开启，场景显示不正确时关闭。</string>
+        <string name="core_option_help_ecd_mode7_supersample" formatted="false">为高分辨率 Mode 7 背景增加采样。可减少闪烁，但增加 CPU 开销，并非适用于所有 SNES 图形的通用抗锯齿。先保持关闭，只有 Mode 7 闪烁明显且速度稳定时才开启。</string>
+        <string name="core_option_help_ecd_mode7_mosaic" formatted="false">游戏使用马赛克时，将 HD Mode 7 输出降回原始比例。可保留刻意设计的块状过渡；关闭后，高倍数下的效果会改变。通常保持开启，只有更喜欢修改后的高清马赛克效果时才关闭。</string>
+        <string name="core_option_help_ecd_dsp_cubic" formatted="false">SNES DSP 播放受支持的采样时使用三次插值。相较原始高斯插值会改变采样音乐的音色，并不是准确性升级。想保留原始声音时关闭，喜欢另一种音色时开启。</string>
+        <string name="core_option_help_ecd_dsp_echo_shadow" formatted="false">为 SNES DSP 回声缓冲区使用独立的影子内存。可支持错误使用回声 RAM 的旧 ROM 修改版，但会改变音频写入与普通内存的交互。除非特定修改版需要这种兼容行为，否则保持关闭。</string>
+        <string name="core_option_help_ecd_coprocessor_delayed_sync" formatted="false">推迟与受支持的 SNES 卡带协处理器同步，直到确实需要时再执行。可减少 CPU 开销，但放宽时序协调，可能影响特殊的协处理器行为。先保持开启，出现可复现的协处理器兼容性问题时关闭。</string>
+        <string name="core_option_help_ecd_coprocessor_prefer_hle" formatted="false">可用时优先采用卡带协处理器的高层模拟。能减少 CPU 工作，但精确度较低；关闭后，在有所需固件时使用低层模拟。通常保持开启，仅为已知兼容性问题尝试低层模拟。</string>
+        <string name="core_option_help_ecd_run_ahead_frames" formatted="false">通过额外模拟并回滚状态，减少屏幕上可见的输入延迟。帧数越多，CPU 运算量大幅增加，可能导致掉速或状态相关的不兼容。先保持关闭，仅在性能余量充足时尝试一帧。</string>
+        <string name="core_option_help_ecd_video_filter" formatted="false">模拟不同的 SNES 模拟视频连接，从射频、复合视频到更清晰的 S-Video 与 RGB。会增加颜色混合、图像瑕疵或处理开销，而非增加游戏原有细节。想要干净像素时选无，也可按喜好选择连接风格。</string>
         <string name="core_option_cpu_backend">CPU 引擎</string>
         <string name="core_option_dual_core">双核模拟</string>
         <string name="core_option_dsp_hle">DSP HLE</string>
@@ -2094,67 +2092,67 @@
         <string name="core_option_ignore">忽略</string>
         <string name="core_option_hardware">忠于原硬件</string>
         <string name="core_option_greyscale">灰度</string>
-        <string name="dolphin_option_widescreen_hack">宽屏修正</string>
-        <string name="dolphin_option_msaa">抗锯齿</string>
-        <string name="dolphin_option_anisotropy">各向异性过滤</string>
-        <string name="dolphin_option_texture_filtering">纹理过滤</string>
-        <string name="dolphin_option_shader_compilation">着色器编译</string>
-        <string name="dolphin_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
-        <string name="dolphin_option_wait_for_shaders">在开始前编译着色器</string>
-        <string name="dolphin_option_vsync">垂直同步</string>
-        <string name="dolphin_option_backend_multithreading">后端多线程</string>
-        <string name="dolphin_option_skip_efb_access">跳过 CPU 对 EFB 访问</string>
-        <string name="dolphin_option_efb_texture_only">仅存储 EFB 副本为纹理</string>
-        <string name="dolphin_option_xfb_texture_only">仅存储 XFB 副本为纹理</string>
-        <string name="dolphin_option_defer_efb_copies">推迟 EFB 副本到内存</string>
-        <string name="dolphin_option_immediate_xfb">立即呈现 XFB</string>
-        <string name="dolphin_option_skip_duplicate_xfbs">跳过重复帧</string>
-        <string name="dolphin_option_scaled_efb_copy">缩放 EFB 副本</string>
-        <string name="dolphin_option_ignore_format_changes">忽略格式变化</string>
-        <string name="dolphin_option_texture_cache_accuracy">纹理缓存精度</string>
-        <string name="dolphin_option_gpu_texture_decoding">GPU 纹理解码</string>
-        <string name="dolphin_option_fast_depth">快速深度计算</string>
-        <string name="dolphin_option_disable_bbox">禁用边界框</string>
-        <string name="dolphin_option_vertex_rounding">顶点取整</string>
-        <string name="dolphin_option_disable_fog">禁用雾</string>
-        <string name="dolphin_option_disable_copy_filter">禁用副本过滤</string>
-        <string name="dolphin_option_force_true_color">强制 24 位色</string>
-        <string name="dolphin_option_per_pixel_lighting">逐像素光照</string>
-        <string name="dolphin_option_hires_textures">加载自定义纹理</string>
-        <string name="dolphin_option_cache_hires_textures">预读取自定义纹理</string>
-        <string name="dolphin_option_save_texture_cache">保存纹理缓存到状态</string>
-        <string name="dolphin_option_mmu">启用 MMU</string>
-        <string name="dolphin_option_accurate_cpu_cache">使用回写缓存 (慢速)</string>
-        <string name="dolphin_option_fprf">FPRF</string>
-        <string name="dolphin_option_accurate_nans">精确 NaN</string>
-        <string name="dolphin_option_accurate_fmadds">精确融合乘加</string>
-        <string name="dolphin_option_fastmem">Fastmem</string>
-        <string name="dolphin_option_fast_disc">加速光盘数据传输</string>
-        <string name="dolphin_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
-        <string name="dolphin_option_dsp_jit">LLE 重编译器（较慢）</string>
-        <string name="dolphin_option_dsp_thread">在独立线程运行 DSP LLE</string>
-        <string name="dolphin_option_audio_backend">音频后端</string>
-        <string name="dolphin_option_audio_buffer_size">音频缓冲区大小：</string>
-        <string name="dolphin_option_audio_preserve_pitch">保持音频音调</string>
-        <string name="dolphin_option_audio_fill_gaps">填充音频间隔</string>
-        <string name="dolphin_option_gc_language">语言</string>
-        <string name="dolphin_option_wii_speaker">启用扬声器数据</string>
-        <string name="dolphin_choice_default">默认</string>
-        <string name="dolphin_choice_stretch">拉伸到窗口大小</string>
-        <string name="dolphin_choice_specialized">特化（默认）</string>
-        <string name="dolphin_choice_hybrid">混合超着色器</string>
-        <string name="dolphin_choice_exclusive">独用超着色器</string>
-        <string name="dolphin_choice_skip">跳过绘制</string>
-        <string name="dolphin_choice_safe">安全</string>
-        <string name="dolphin_choice_balanced">均衡</string>
-        <string name="dolphin_choice_fast">快速</string>
-        <string name="dolphin_choice_cached_interpreter">缓存解释器（较慢）</string>
-        <string name="dolphin_choice_english">英语</string>
-        <string name="dolphin_choice_german">德语</string>
-        <string name="dolphin_choice_french">法语</string>
-        <string name="dolphin_choice_spanish">西班牙语</string>
-        <string name="dolphin_choice_italian">意大利语</string>
-        <string name="dolphin_choice_dutch">荷兰语</string>
+        <string name="gcwii_option_widescreen_hack">宽屏修正</string>
+        <string name="gcwii_option_msaa">抗锯齿</string>
+        <string name="gcwii_option_anisotropy">各向异性过滤</string>
+        <string name="gcwii_option_texture_filtering">纹理过滤</string>
+        <string name="gcwii_option_shader_compilation">着色器编译</string>
+        <string name="gcwii_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
+        <string name="gcwii_option_wait_for_shaders">在开始前编译着色器</string>
+        <string name="gcwii_option_vsync">垂直同步</string>
+        <string name="gcwii_option_backend_multithreading">后端多线程</string>
+        <string name="gcwii_option_skip_efb_access">跳过 CPU 对 EFB 访问</string>
+        <string name="gcwii_option_efb_texture_only">仅存储 EFB 副本为纹理</string>
+        <string name="gcwii_option_xfb_texture_only">仅存储 XFB 副本为纹理</string>
+        <string name="gcwii_option_defer_efb_copies">推迟 EFB 副本到内存</string>
+        <string name="gcwii_option_immediate_xfb">立即呈现 XFB</string>
+        <string name="gcwii_option_skip_duplicate_xfbs">跳过重复帧</string>
+        <string name="gcwii_option_scaled_efb_copy">缩放 EFB 副本</string>
+        <string name="gcwii_option_ignore_format_changes">忽略格式变化</string>
+        <string name="gcwii_option_texture_cache_accuracy">纹理缓存精度</string>
+        <string name="gcwii_option_gpu_texture_decoding">GPU 纹理解码</string>
+        <string name="gcwii_option_fast_depth">快速深度计算</string>
+        <string name="gcwii_option_disable_bbox">禁用边界框</string>
+        <string name="gcwii_option_vertex_rounding">顶点取整</string>
+        <string name="gcwii_option_disable_fog">禁用雾</string>
+        <string name="gcwii_option_disable_copy_filter">禁用副本过滤</string>
+        <string name="gcwii_option_force_true_color">强制 24 位色</string>
+        <string name="gcwii_option_per_pixel_lighting">逐像素光照</string>
+        <string name="gcwii_option_hires_textures">加载自定义纹理</string>
+        <string name="gcwii_option_cache_hires_textures">预读取自定义纹理</string>
+        <string name="gcwii_option_save_texture_cache">保存纹理缓存到状态</string>
+        <string name="gcwii_option_mmu">启用 MMU</string>
+        <string name="gcwii_option_accurate_cpu_cache">使用回写缓存 (慢速)</string>
+        <string name="gcwii_option_fprf">FPRF</string>
+        <string name="gcwii_option_accurate_nans">精确 NaN</string>
+        <string name="gcwii_option_accurate_fmadds">精确融合乘加</string>
+        <string name="gcwii_option_fastmem">Fastmem</string>
+        <string name="gcwii_option_fast_disc">加速光盘数据传输</string>
+        <string name="gcwii_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
+        <string name="gcwii_option_dsp_jit">LLE 重编译器（较慢）</string>
+        <string name="gcwii_option_dsp_thread">在独立线程运行 DSP LLE</string>
+        <string name="gcwii_option_audio_backend">音频后端</string>
+        <string name="gcwii_option_audio_buffer_size">音频缓冲区大小：</string>
+        <string name="gcwii_option_audio_preserve_pitch">保持音频音调</string>
+        <string name="gcwii_option_audio_fill_gaps">填充音频间隔</string>
+        <string name="gcwii_option_gc_language">语言</string>
+        <string name="gcwii_option_wii_speaker">启用扬声器数据</string>
+        <string name="gcwii_choice_default">默认</string>
+        <string name="gcwii_choice_stretch">拉伸到窗口大小</string>
+        <string name="gcwii_choice_specialized">特化（默认）</string>
+        <string name="gcwii_choice_hybrid">混合超着色器</string>
+        <string name="gcwii_choice_exclusive">独用超着色器</string>
+        <string name="gcwii_choice_skip">跳过绘制</string>
+        <string name="gcwii_choice_safe">安全</string>
+        <string name="gcwii_choice_balanced">均衡</string>
+        <string name="gcwii_choice_fast">快速</string>
+        <string name="gcwii_choice_cached_interpreter">缓存解释器（较慢）</string>
+        <string name="gcwii_choice_english">英语</string>
+        <string name="gcwii_choice_german">德语</string>
+        <string name="gcwii_choice_french">法语</string>
+        <string name="gcwii_choice_spanish">西班牙语</string>
+        <string name="gcwii_choice_italian">意大利语</string>
+        <string name="gcwii_choice_dutch">荷兰语</string>
         <string name="formats_images_body">GB、GBC、GBA、NES 和 SNES 游戏支持 ZIP 压缩包。导入前请解压 7z 和 RAR 压缩包。</string>
         <string name="formats_3ds_body">CIA 和 ZCIA 安装包会在启动前安装。加密游戏需要您自己的系统密钥。</string>
         <string name="formats_ds_body">DS 和支持 DSi 增强功能的卡带以 DS 模式运行。DSi 专用游戏需要 DSi 运行环境。</string>
@@ -2197,9 +2195,9 @@
         <string name="legacy_help_3ds_swap_screen">交换所选布局中两个 3DS 屏幕的角色，包括哪个屏幕较大或单独显示。改变显示和触摸屏位置，不影响游戏速度。先保留正常顺序，只有突出另一屏幕更方便游玩时才交换。</string>
         <string name="legacy_help_3ds_aspect_ratio">改变 3DS 图像的显示形状。较宽或拉伸的比例能填满更多屏幕，但可能使圆形、文字和人物变形，也不会增加原始图像细节。先用正常宽高比，只有更喜欢拉伸效果时才更改。</string>
         <string name="legacy_help_3ds_use_virtual_sd">为模拟 3DS 提供保存在模拟器数据文件夹中的 SD 卡。游戏与自制软件可用它保存额外数据，关闭后这些内容可能无法访问。除非正在排查 SD 卡问题，否则保持开启，并在修改存储设置前备份数据。</string>
-        <string name="legacy_help_3ds_motion_device">选择模拟 3DS 运动输入的来源：应用提供的模拟输入，或外部 CemuHook UDP 服务器。选择没有输入的来源会让体感控制无响应，不会加快游戏。通常用模拟，仅在配置好可用服务器后才选 UDP。</string>
-        <string name="legacy_help_3ds_touch_device">选择 3DS 触摸输入来自模拟窗口还是外部 CemuHook UDP 服务器。未配置输入源就选择 UDP，可能使正常触摸控制失效。在设备上游玩时用模拟窗口，只有有意使用外部输入时才选 UDP。</string>
-        <string name="legacy_help_3ds_udp_pad_index">选择 CemuHook UDP 服务器的四个控制器槽位之一作为输入来源。槽位不匹配可能使远程输入无响应，不改变本地控制器分配或性能。先选手柄 1，只为匹配服务器所用槽位更改。</string>
+        <string name="legacy_help_3ds_motion_device">选择模拟 3DS 运动输入的来源：应用提供的模拟输入，或外部 DSU UDP 服务器。选择没有输入的来源会让体感控制无响应，不会加快游戏。通常用模拟，仅在配置好可用服务器后才选 UDP。</string>
+        <string name="legacy_help_3ds_touch_device">选择 3DS 触摸输入来自模拟窗口还是外部 DSU UDP 服务器。未配置输入源就选择 UDP，可能使正常触摸控制失效。在设备上游玩时用模拟窗口，只有有意使用外部输入时才选 UDP。</string>
+        <string name="legacy_help_3ds_udp_pad_index">选择 DSU UDP 服务器的四个控制器槽位之一作为输入来源。槽位不匹配可能使远程输入无响应，不改变本地控制器分配或性能。先选手柄 1，只为匹配服务器所用槽位更改。</string>
         <string name="save_manager_list_failed">无法加载即时存档，请重试。</string>
         <string name="texture_manager_help">导入适用于3DS、GameCube或Wii的ZIP纹理包。导入会替换所选游戏已安装的纹理包。</string>
         <string name="texture_manager_import">导入纹理包</string>
@@ -2256,7 +2254,7 @@
     <string name="core_option_n64_framebuffer">帧缓冲模拟</string>
     <string name="core_option_help_n64_framebuffer">启用许多游戏需要的效果。仅在测试性能时关闭；需要重启游戏。</string>
     <string name="core_option_n64_rsp">RSP 引擎</string>
-    <string name="core_option_help_n64_rsp">HLE 通常更快。ParaLLEl 和 CXD4 可能提高兼容性，但会增加 CPU 负载。需要重启游戏。</string>
+    <string name="core_option_help_n64_rsp">HLE 通常更快。LLE 模式可能提高兼容性，但会增加 CPU 负载。需要重启游戏。</string>
 
     <string name="settings_gpu_driver_active_title">当前驱动</string>
     <string name="settings_gpu_driver_applied">已应用</string>
@@ -2912,7 +2910,7 @@
     <string name="wiiu_keys_none">未添加</string>
     <string name="wiiu_keys_invalid">此文件不包含光盘密钥</string>
     <string name="wiiu_packs_title">图形包</string>
-    <string name="wiiu_packs_desc">来自 Cemu 社区的图形包可更改分辨率，并修复个别游戏的画面。只需下载一次，也可以选择 ZIP 文件。</string>
+    <string name="wiiu_packs_desc">来自社区的图形包可更改分辨率，并修复个别游戏的画面。只需下载一次，也可以选择 ZIP 文件。</string>
     <string name="wiiu_packs_count">图形包：%1$d</string>
     <string name="wiiu_packs_download">下载</string>
     <string name="wiiu_packs_file">选择 ZIP</string>

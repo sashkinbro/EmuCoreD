@@ -11,11 +11,17 @@
     <!-- Rebuildable or large files. Over its 25 MB quota Android skips the whole backup, game saves
          and settings included, so states, shader caches and the 128 MB Wii SD image stay out. -->
     <exclude domain="file" path="consoles/states/" />
+    <exclude domain="file" path="consoles/gcwii/Cache/" />
     <exclude domain="file" path="consoles/dolphin/Cache/" />
+    <exclude domain="file" path="consoles/gcwii/Load/" />
     <exclude domain="file" path="consoles/dolphin/Load/" />
+    <exclude domain="file" path="consoles/gcwii/StateSaves/" />
     <exclude domain="file" path="consoles/dolphin/StateSaves/" />
+    <exclude domain="file" path="n3ds/states/" />
     <exclude domain="file" path="azahar/states/" />
+    <exclude domain="file" path="n3ds/shaders/" />
     <exclude domain="file" path="azahar/shaders/" />
+    <exclude domain="file" path="n3ds/cache/" />
     <exclude domain="file" path="azahar/cache/" />
     <exclude domain="file" path="ds/states/" />
     <exclude domain="file" path="gpu/" />

@@ -6,8 +6,8 @@ object AudioDefaults {
     const val VOLUME_MIN = 0
     const val VOLUME_MAX = 100
 
-    // Mixer queue target, matching Azahar's StereoResampler cushion: 40 ms by
-    // default (Azahar's bExtraAudioBuffering doubles it to 80 ms). Larger values
+    // Mixer queue target, matching ECD's StereoResampler cushion: 40 ms by
+    // default (ECD's bExtraAudioBuffering doubles it to 80 ms). Larger values
     // absorb more frame-time jitter at the cost of audio latency; the ring is
     // sized so the target can go up to half of it.
     const val OUTPUT_LATENCY_MS_DEFAULT = 40

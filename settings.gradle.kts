@@ -24,13 +24,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "EmuCoreD"
 include(":app")
-include(":core-android")
-include(":core-ds")
-include(":core-dolphin")
-include(":core-gba")
-include(":core-gb")
-include(":core-nes")
-include(":core-snes")
-include(":core-n64")
-include(":core-wiiu")
+// Every core lies in core/<console>: ecd (the engine), bridge (our side of it), android (its module).
+for (console in listOf("n3ds", "nds", "gcwii", "gba", "gb", "nes", "snes", "n64", "wiiu")) {
+    include(":core-$console")
+    project(":core-$console").projectDir = file("core/$console/android")
+}
 include(":native-ui:android")

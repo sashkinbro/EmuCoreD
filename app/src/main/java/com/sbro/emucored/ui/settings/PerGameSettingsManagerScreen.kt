@@ -42,9 +42,9 @@ import com.sbro.emucored.core.PlatformUiCapabilities
 import com.sbro.emucored.core.buildUpscaleOptions
 import com.sbro.emucored.core.upscaleKeyToMultiplier
 import com.sbro.emucored.core.upscaleMultiplierKey
-import com.sbro.emucored.core.AzaharCoreOptions
-import com.sbro.emucored.core.azaharCoreOptionHelpRes
-import com.sbro.emucored.core.AzaharCoreOptionLocalization
+import com.sbro.emucored.core.N3dsCoreOptions
+import com.sbro.emucored.core.n3dsCoreOptionHelpRes
+import com.sbro.emucored.core.N3dsCoreOptionLocalization
 import com.sbro.emucored.core.CoreOptionStore
 import androidx.compose.material.icons.rounded.Tune
 import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
@@ -139,7 +139,7 @@ private enum class GameSettingsManagerTab {
     Controls,
 }
 
-// The Azahar core has no network options, so the game manager offers no
+// The ECD core has no network options, so the game manager offers no
 // Network tab.
 private val SupportedGameSettingsManagerTabs = listOf(
     GameSettingsManagerTab.Core,
@@ -980,7 +980,7 @@ private fun GameSettingsTabContent(
                             )
                         }
                     ) else SettingsInlineNote(stringResource(R.string.settings_ds_software_native_resolution))
-                    if (capabilities.supportsAzaharOptions) {
+                    if (capabilities.supportsN3dsOptions) {
                         SelectionRow(
                             title = stringResource(R.string.settings_aspect_ratio),
                             options = listOf(
@@ -1005,7 +1005,7 @@ private fun GameSettingsTabContent(
                             onResetToDefault = { onDraftChange(draft.copy(displayCrop = defaultProfile.displayCrop)) }
                         )
                         CoreOptionManagerRows(
-                            options = AzaharCoreOptions.graphicsOptions(),
+                            options = N3dsCoreOptions.graphicsOptions(),
                             draft = draft,
                             onDraftChange = onDraftChange
                         )
@@ -1060,7 +1060,7 @@ private fun GameSettingsTabContent(
             }
             GameSettingsManagerTab.Runtime -> {
                 EditorSection(title = stringResource(R.string.game_settings_manager_section_runtime)) {
-                    if (capabilities.supportsAzaharOptions) {
+                    if (capabilities.supportsN3dsOptions) {
                         ToggleRow(
                             title = stringResource(R.string.settings_frame_limit),
                             checked = draft.frameLimitEnabled,
@@ -1123,10 +1123,10 @@ private fun GameSettingsTabContent(
                     )
                 }
 
-                if (capabilities.supportsAzaharOptions) {
+                if (capabilities.supportsN3dsOptions) {
                     EditorSection(title = stringResource(R.string.settings_core_cpu)) {
                         CoreOptionManagerRows(
-                            options = AzaharCoreOptions.emulationOptions(),
+                            options = N3dsCoreOptions.emulationOptions(),
                             draft = draft,
                             onDraftChange = onDraftChange
                         )
@@ -1135,7 +1135,7 @@ private fun GameSettingsTabContent(
 
             }
             GameSettingsManagerTab.Audio -> {
-                if (capabilities.supportsAzaharOptions) {
+                if (capabilities.supportsN3dsOptions) {
                     EditorSection(title = stringResource(R.string.settings_audio_control)) {
                         ToggleRow(
                             title = stringResource(R.string.settings_audio_mute),
@@ -1247,7 +1247,7 @@ private fun GameSettingsTabContent(
                     )
                 }
                 EditorSection(title = stringResource(R.string.settings_controls_tab)) {
-                    if (capabilities.supportsAzaharOptions) {
+                    if (capabilities.supportsN3dsOptions) {
                         ToggleRow(
                             title = stringResource(R.string.settings_racing_mode),
                             checked = draft.racingMode,
@@ -1256,7 +1256,7 @@ private fun GameSettingsTabContent(
                             onResetToDefault = { onDraftChange(draft.copy(racingMode = defaultProfile.racingMode)) }
                         )
                     }
-                    if (capabilities.supportsAzaharOptions) {
+                    if (capabilities.supportsN3dsOptions) {
                         StickyButtonsSelector(
                             selected = draft.stickyButtons,
                             onSelectionChange = { onDraftChange(draft.copy(stickyButtons = it)) },
@@ -1266,7 +1266,7 @@ private fun GameSettingsTabContent(
                             }
                         )
                     }
-                    if (capabilities.supportsAzaharOptions) {
+                    if (capabilities.supportsN3dsOptions) {
                         ToggleRow(
                             title = stringResource(R.string.settings_touchscreen_left_stick),
                             checked = draft.touchscreenLeftStick,
@@ -1343,7 +1343,7 @@ private fun GameSettingsTabContent(
                         helpText = stringResource(R.string.settings_help_touch_haptics_preset),
                         onResetToDefault = { onDraftChange(draft.copy(touchHapticsPreset = defaultProfile.touchHapticsPreset)) }
                     )
-                    if (capabilities.supportsAzaharOptions) {
+                    if (capabilities.supportsN3dsOptions) {
                         SelectionRow(
                             title = stringResource(R.string.settings_gyro_mode),
                             options = gyroModeOptions(),
@@ -1462,10 +1462,10 @@ private fun GameSettingsTabContent(
                 PerGameInputRemapItem(gameKey = draft.gameKey, platform = console)
                 PerGameControlFeelItem(gameKey = draft.gameKey)
 
-                if (capabilities.supportsAzaharOptions) {
+                if (capabilities.supportsN3dsOptions) {
                     EditorSection(title = stringResource(R.string.settings_core_input)) {
                         CoreOptionManagerRows(
-                            options = AzaharCoreOptions.controlsOptions(),
+                            options = N3dsCoreOptions.controlsOptions(),
                             draft = draft,
                             onDraftChange = onDraftChange
                         )
@@ -1804,7 +1804,7 @@ private fun EditorSection(
 
 @Composable
 private fun CoreOptionManagerRows(
-    options: List<AzaharCoreOptions.Option>,
+    options: List<N3dsCoreOptions.Option>,
     draft: PerGameSettings,
     onDraftChange: (PerGameSettings) -> Unit
 ) {
@@ -1815,9 +1815,9 @@ private fun CoreOptionManagerRows(
             ?: CoreOptionStore.value(option.key)
             ?: option.defaultValue
         val index = values.indexOf(current).let { if (it >= 0) it else 0 }
-        val localized = AzaharCoreOptionLocalization.resolve(context, option)
+        val localized = N3dsCoreOptionLocalization.resolve(context, option)
         val title = localized.label
-        val help = azaharCoreOptionHelpRes(option.key)?.let { stringResource(it) }
+        val help = n3dsCoreOptionHelpRes(option.key)?.let { stringResource(it) }
         if (option.isBooleanToggle) {
             ToggleRow(
                 title = title,

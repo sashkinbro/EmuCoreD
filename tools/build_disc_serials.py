@@ -2,7 +2,7 @@
 """Maps GameCube/Wii disc IDs to catalog cover entries.
 
 The disc ID (for example GGSEA4) is read from the disc header at runtime, so a
-renamed or shortened file still finds its cover. Dolphin's own per-game
+renamed or shortened file still finds its cover. ECD's own per-game
 settings files carry "# <ID> - <title>" headers; titles are matched against the
 already published cover index only, so no artwork or index entry is invented.
 
@@ -18,7 +18,7 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INI = ROOT / "coreGameCube/dolphin/Data/Sys/GameSettings"
+INI = ROOT / "core/gcwii/ecd/Data/Sys/GameSettings"
 COVERS = ROOT / "app/src/main/assets/catalog/covers"
 OUT = ROOT / "tools/assets"
 ALIASES = ROOT / "tools/assets/disc_title_aliases.json"

@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CoreOptionSchemaTest {
-    @Test fun dolphinExposesRealGraphicsAudioAccuracyAndBootBoundaries() {
+    @Test fun gcWiiExposesRealGraphicsAudioAccuracyAndBootBoundaries() {
         val options = CoreOptionSchema.options(ConsolePlatform.GAMECUBE).associateBy { it.key }
         assertTrue(options.keys.containsAll(setOf("aspect_ratio", "widescreen_hack", "msaa", "anisotropy",
             "shader_compilation", "vsync", "skip_efb_access", "efb_texture_only", "xfb_texture_only",
@@ -37,11 +37,11 @@ class CoreOptionSchemaTest {
     @Test fun gameOverridesAreValidatedAndIsolatedFromOtherConsoles() {
         val options = CoreOptionSchema.resolve(ConsolePlatform.WII,
             mapOf("resolution" to "2", "volume" to "80", "wii_profile" to "classic"),
-            mapOf("resolution" to "4", "volume" to "bad", "bsnes_ppu_fast" to "ON"))
+            mapOf("resolution" to "4", "volume" to "bad", "ecd_ppu_fast" to "ON"))
         assertEquals("4", options["resolution"])
         assertEquals("80", options["volume"])
         assertEquals("classic", options["wii_profile"])
-        assertFalse(options.containsKey("bsnes_ppu_fast"))
+        assertFalse(options.containsKey("ecd_ppu_fast"))
         assertFalse(CoreOptionSchema.options(ConsolePlatform.GAMECUBE).any { it.key == "wii_profile" })
         assertEquals("vulkan", CoreOptionSchema.resolve(ConsolePlatform.GAMECUBE)["graphics_backend"])
     }
@@ -51,19 +51,19 @@ class CoreOptionSchemaTest {
         for (platform in listOf(ConsolePlatform.GAMECUBE, ConsolePlatform.WII, ConsolePlatform.WIIU))
             assertEquals("10", last(platform, "resolution"))
         assertEquals("3200x2400", last(ConsolePlatform.N64, "n64_resolution"))
-        assertEquals("10x", last(ConsolePlatform.SNES, "bsnes_mode7_scale"))
+        assertEquals("10x", last(ConsolePlatform.SNES, "ecd_mode7_scale"))
         // Saved while 12x was offered.
         assertEquals("10", CoreOptionSchema.resolve(ConsolePlatform.WII, mapOf("resolution" to "12"))["resolution"])
         assertEquals("1", CoreOptionSchema.resolve(ConsolePlatform.WII, mapOf("resolution" to "13"))["resolution"])
     }
 
     @Test fun binaryAndNumericValuesRespectNativeBoundaries() {
-        val dolphin = CoreOptionSchema.options(ConsolePlatform.WII).associateBy { it.key }
-        assertTrue(dolphin.getValue("volume").accepts("0"))
-        assertTrue(dolphin.getValue("volume").accepts("100"))
-        assertFalse(dolphin.getValue("volume").accepts("101"))
-        assertFalse(dolphin.getValue("resolution").accepts("11"))
-        assertFalse(dolphin.getValue("dual_core").accepts("yes"))
+        val wii = CoreOptionSchema.options(ConsolePlatform.WII).associateBy { it.key }
+        assertTrue(wii.getValue("volume").accepts("0"))
+        assertTrue(wii.getValue("volume").accepts("100"))
+        assertFalse(wii.getValue("volume").accepts("101"))
+        assertFalse(wii.getValue("resolution").accepts("11"))
+        assertFalse(wii.getValue("dual_core").accepts("yes"))
         assertTrue(CoreOptionSchema.options(ConsolePlatform.N3DS).isEmpty())
         assertTrue(CoreOptionSchema.options(ConsolePlatform.NDS).isEmpty())
     }

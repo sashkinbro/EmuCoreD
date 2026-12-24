@@ -13,7 +13,7 @@ class PlatformUiCapabilitiesTest {
         assertEquals(13, capabilities.normalizeRenderer(13))
         assertEquals(13, capabilities.normalizeRenderer(12))
         assertEquals(10, capabilities.maxUpscaleMultiplier(10))
-        assertFalse(capabilities.supportsAzaharOptions)
+        assertFalse(capabilities.supportsN3dsOptions)
         assertFalse(capabilities.supportsAnalogControls)
         assertTrue(capabilities.supportsInternalUpscaling(14))
         assertFalse(capabilities.supportsInternalUpscaling(13))
@@ -26,16 +26,16 @@ class PlatformUiCapabilitiesTest {
         assertEquals(14, capabilities.normalizeRenderer(13))
         assertEquals(12, capabilities.normalizeRenderer(12))
         assertEquals(10, capabilities.maxUpscaleMultiplier(10))
-        assertTrue(capabilities.supportsAzaharOptions)
+        assertTrue(capabilities.supportsN3dsOptions)
         assertTrue(capabilities.supportsAnalogControls)
     }
 
     @Test fun cachedPlatformIdentifiesOpaqueDocumentPaths() {
-        assertFalse(PlatformUiCapabilities.forGame("content://provider/document/123", GamePlatform.NDS).supportsAzaharOptions)
-        assertTrue(PlatformUiCapabilities.forGame(null).supportsAzaharOptions)
+        assertFalse(PlatformUiCapabilities.forGame("content://provider/document/123", GamePlatform.NDS).supportsN3dsOptions)
+        assertTrue(PlatformUiCapabilities.forGame(null).supportsN3dsOptions)
     }
 
-    @Test fun allNineCoresExposeTheirImplementedTypedCheatsAndDsStillHidesAzaharAudioCpu() {
+    @Test fun allNineCoresExposeTheirImplementedTypedCheatsAndDsStillHidesN3dsAudioCpu() {
         val ds = PlatformUiCapabilities.forGame("content://provider/document/Game%2Ends")
         val threeDs = PlatformUiCapabilities.forGame("/games/Game.3ds")
         for (platform in GamePlatform.entries) {

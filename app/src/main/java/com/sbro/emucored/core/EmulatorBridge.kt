@@ -188,11 +188,11 @@ object EmulatorBridge {
 
         CoreConfig.clearTransientOverrides()
         NativeApp.reloadDataRoot(emulatorDataPath ?: "")
-        // Azahar stores its NAND, SD card and system data under its user
+        // ECD stores its NAND, SD card and system data under its user
         // directory; point the core at the data root the user selected so the
         // emulator and the managers share one tree.
         NativeApp.setCoreUserDirectory(
-            EmulatorStorage.azaharSaveRoot(context, emulatorDataPath).absolutePath
+            EmulatorStorage.n3dsSaveRoot(context, emulatorDataPath).absolutePath
         )
 
         val prefs = AppPreferences(context)
@@ -267,8 +267,8 @@ object EmulatorBridge {
             AdditionalConsoleSession.attachSurface(lastSurface, lastSurfaceWidth, lastSurfaceHeight)
             val root = ConsoleSessionStorage.root(context.filesDir)
             val userDirectory = when (platform.console.core) {
-                com.sbro.emucored.core.platform.CoreId.DOLPHIN -> File(root, "dolphin")
-                com.sbro.emucored.core.platform.CoreId.CEMU -> File(root, "wiiu")
+                com.sbro.emucored.core.platform.CoreId.ECD_GCWII -> CoreFolders.gcWii(context.filesDir)
+                com.sbro.emucored.core.platform.CoreId.ECD_WIIU -> File(root, "wiiu")
                 else -> root
             }
             return BackupSessionGate.start(active = { AdditionalConsoleSession.isActive }) {
@@ -332,7 +332,7 @@ object EmulatorBridge {
                 shutdownRequested = false
                 var result = try {
                     NativeApp.logCrashBreadcrumb("startEmulation entering the core")
-                    GpuDriverRuntime.configureAzahar(context, identity,
+                    GpuDriverRuntime.configureN3ds(context, identity,
                         CoreConfig.currentValues()?.renderer ?: RendererDefaults.DEFAULT)
                     NativeApp.runVMThread(path)
                 } catch (error: Exception) {

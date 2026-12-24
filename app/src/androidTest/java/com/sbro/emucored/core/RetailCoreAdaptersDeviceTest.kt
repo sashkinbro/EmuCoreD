@@ -14,7 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sbro.emucored.core.dolphin.DolphinSessionEngine
+import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.session.*
 import java.io.File
@@ -52,13 +52,13 @@ class RetailCoreAdaptersDeviceTest {
         }
         val source = File(directory, "${platform.id}.$extension")
         assertTrue("Missing owned $platform sample", source.isFile && source.length() > 0)
-        if (platform.core == com.sbro.emucored.core.platform.CoreId.DOLPHIN)
-            assertEquals("Actual RVZ header disagrees with the selected console", platform, DolphinSessionEngine.probePlatform(source.path))
+        if (platform.core == com.sbro.emucored.core.platform.CoreId.ECD_GCWII)
+            assertEquals("Actual RVZ header disagrees with the selected console", platform, EcdGcWiiSessionEngine.probePlatform(source.path))
         val host = CoreSessionHost()
         lateinit var core: CoreSessionHost.Session
         testStorageContext().use { context ->
             val view = createWindow()
-            val options = if (platform.core == com.sbro.emucored.core.platform.CoreId.DOLPHIN)
+            val options = if (platform.core == com.sbro.emucored.core.platform.CoreId.ECD_GCWII)
                 mapOf("audio_enabled" to "false", "graphics_backend" to "vulkan") else mapOf("audio_enabled" to "false")
             val request = EngineLaunchRequest(context, platform, source.path, "retail-${source.name}", context.filesDir,
                 options, startPaused = true)

@@ -8,7 +8,7 @@ import android.os.Process
 import android.util.Log
 
 /**
- * Frame pacing math shared by the Kotlin frame loops. The limits match core-common/android_adpf.h,
+ * Frame pacing math shared by the Kotlin frame loops. The limits match core/common/android_adpf.h,
  * which the natively threaded cores (GameCube/Wii, 3DS, DS) use.
  */
 internal object FrameHintPolicy {

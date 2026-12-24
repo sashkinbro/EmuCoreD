@@ -261,7 +261,7 @@ private val wiiUBootSound = PreviewDrawer { c, w, h, t, sound, _, _ ->
 
 /** Help previews for the Wii U options. What works as on another console shows the same picture as there. */
 internal val wiiUPreviews: List<Pair<Int, CustomPreview>> by lazy {
-    val same = (dolphinPreviews + dolphinSysPreviews + handheldPreviews + controlsPreviews + retroPreviews).toMap()
+    val same = (gcWiiPreviews + gcWiiSysPreviews + handheldPreviews + controlsPreviews + retroPreviews).toMap()
     fun like(help: Int) = same.getValue(help)
     val auto = R.string.settings_aspect_ratio_auto
     listOf(
@@ -274,7 +274,7 @@ internal val wiiUPreviews: List<Pair<Int, CustomPreview>> by lazy {
         R.string.core_option_help_wiiu_downscale_filter to like(R.string.core_option_help_texture_filtering),
         R.string.core_option_help_wiiu_accurate_barriers to CustomPreview(wiiUBarriers, usesScene = true, labels = OFF_ON),
         R.string.core_option_help_wiiu_gpu_sync to CustomPreview(wiiUGpuSync, layout = PreviewLayout.SideBySide,
-            labels = R.string.dolphin_choice_fast to R.string.core_option_wiiu_full),
+            labels = R.string.gcwii_choice_fast to R.string.core_option_wiiu_full),
         R.string.core_option_help_wiiu_turnip_sysmem to CustomPreview(wiiUTiles, usesScene = true,
             layout = PreviewLayout.SideBySide, labels = OFF_ON),
         R.string.core_option_help_wiiu_thread_quantum to CustomPreview(wiiUThreadSlice, layout = PreviewLayout.SideBySide,

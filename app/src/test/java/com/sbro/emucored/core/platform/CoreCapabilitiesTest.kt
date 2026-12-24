@@ -10,7 +10,7 @@ class CoreCapabilitiesTest {
         assertEquals(13, ds.defaultRenderer)
         assertEquals(10, ds.maxInternalScale(14))
         assertEquals(1, ds.maxInternalScale(13))
-        assertFalse(ds.supportsAzaharOptions)
+        assertFalse(ds.supportsN3dsOptions)
         assertTrue(ds.supportsScreenSwap)
         assertEquals(2, ds.screenCount)
     }
@@ -19,7 +19,7 @@ class CoreCapabilitiesTest {
         val threeDs = CoreCapabilities.forPlatform(ConsolePlatform.N3DS)
         assertEquals(listOf(12, 14), threeDs.rendererIds)
         assertEquals(14, threeDs.defaultRenderer)
-        assertTrue(threeDs.supportsAzaharOptions)
+        assertTrue(threeDs.supportsN3dsOptions)
         assertTrue(threeDs.supportsScreenSwap)
     }
 
@@ -36,7 +36,7 @@ class CoreCapabilitiesTest {
             val capabilities = CoreCapabilities.forPlatform(platform)
             assertEquals(listOf(13), capabilities.rendererIds)
             assertFalse(capabilities.supportsAnalogControls)
-            assertFalse(capabilities.supportsAzaharOptions)
+            assertFalse(capabilities.supportsN3dsOptions)
             assertFalse(capabilities.supportsMappedAction("swap_screens"))
             assertTrue(capabilities.supportsMappedAction("a"))
         }

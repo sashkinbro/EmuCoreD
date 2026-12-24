@@ -1,0 +1,233 @@
+#pragma once
+
+#include "Cafe/HW/Latte/Core/Latte.h"
+#include "Cafe/HW/Latte/Core/LatteCachedFBO.h"
+#include "Cafe/HW/Latte/Renderer/RendererShader.h"
+#include "Cafe/HW/Latte/Core/LatteTextureLoader.h"
+#include "Cafe/HW/Latte/Core/LatteTextureReadbackInfo.h"
+#include "Cafe/HW/Latte/Core/LatteQueryObject.h"
+#include "Cafe/HW/Latte/Renderer/RendererOuputShader.h"
+
+
+// imgui forward declarations
+struct ImFontAtlas;
+struct ImGuiContext;
+
+enum class GfxVendor
+{
+	Generic,
+
+	AMD,
+	Intel,
+	Nvidia,
+	Apple,
+	Mesa,
+
+	MAX
+};
+
+enum class RendererAPI
+{
+	OpenGL,
+	Vulkan,
+	Metal,
+
+	MAX
+};
+
+using ImTextureID = void*;
+
+class Renderer
+{
+public:
+	enum class INDEX_TYPE
+	{
+		NONE,
+		U16,
+		U32
+	};
+
+	Renderer(RendererAPI api) : m_rendererAPI(api) {};
+	virtual ~Renderer() = default;
+
+	RendererAPI GetType() const { return m_rendererAPI; }
+	const std::string& GetDeviceName() { return m_selectedDeviceName; }
+
+	virtual void Initialize();
+	virtual void Shutdown();
+	virtual bool IsPadWindowActive() = 0;
+
+	virtual bool GetVRAMInfo(int& usageInMB, int& totalInMB) const;
+
+	virtual void EnableDebugMode() {}
+
+	virtual void ClearColorbuffer(bool padView) = 0;
+	virtual void DrawEmptyFrame(bool mainWindow) = 0;
+	virtual void SwapBuffers(bool swapTV, bool swapDRC) = 0;
+
+	using ScreenshotSaveFunction = std::function<std::optional<std::string>(const std::vector<uint8>&, int, int, bool)>;
+	void RequestScreenshot(ScreenshotSaveFunction onSaveScreenshot);
+	void CancelScreenshotRequest();
+
+	virtual void HandleScreenshotRequest(LatteTextureView* texView, bool padView){}
+
+	virtual void DrawBackbufferQuad(LatteTextureView* texView, RendererOutputShader* shader, bool useLinearTexFilter,
+												sint32 imageX, sint32 imageY, sint32 imageWidth, sint32 imageHeight,
+												bool padView, bool clearBackground) = 0;
+	// draws firstShader into an intermediate image at output size, then secondShader from that image to the backbuffer
+	// renderers without support only run the first pass
+	virtual void DrawBackbufferQuadTwoPass(LatteTextureView* texView, RendererOutputShader* firstShader, RendererOutputShader* secondShader, bool useLinearTexFilter,
+												sint32 imageX, sint32 imageY, sint32 imageWidth, sint32 imageHeight,
+												bool padView, bool clearBackground)
+	{
+		DrawBackbufferQuad(texView, firstShader, useLinearTexFilter, imageX, imageY, imageWidth, imageHeight, padView, clearBackground);
+	}
+	virtual bool BeginFrame(bool mainWindow) = 0;
+
+	// flush control
+	virtual void Flush(bool waitIdle = false) = 0; // called when explicit flush is required (e.g. by imgui)
+	virtual void NotifyLatteCommandProcessorIdle() = 0; // called when command processor has no more commands available or when stalled
+	virtual void SurfaceSync(Latte::E_COHER_CNTL coher, MPTR address, uint32 size) {} // triggered by game via GX2Invalidate, can be utilized by the render backend as an optimization hint
+
+	// imgui
+	virtual bool ImguiBegin(bool mainWindow);
+	virtual void ImguiEnd() = 0;
+	virtual ImTextureID GenerateTexture(const std::vector<uint8>& data, const Vector2i& size) = 0;
+	virtual void DeleteTexture(ImTextureID id) = 0;
+	virtual void DeleteFontTextures() = 0;
+
+	GfxVendor GetVendor() const { return m_vendor; }
+	// ECD: true when the shaders emulate the R600 NaN rules for MIN/MAX and the output clamp (perf/tuning.txt nan_clamp=0/1
+	// overrides; default: GPUs whose min/max/clamp return NaN for a NaN operand, see MinMaxReturnsNaN)
+	bool UseNanClamp() const;
+	// indexed GPR writes as a switch over the registers in use instead of one GPR array (see LatteDecompilerRegisterDataTypeTracker)
+	bool UseRelativeWriteSwitch() const;
+	// ECD: the 0*x=0 multiply and the Inf tests on the float bits (perf/tuning.txt nan_bits=0/1 overrides). Turnip's
+	// compiler for Adreno 8xx has no fmadz: NIR turns "a==0||b==0 ? 0 : a*b" followed by an add into one, the shader fails
+	// to compile ("Unhandled ALU op: fmadz") and the driver crashes in vkCreateGraphicsPipelines (Ninja Gaiden 3, AC IV)
+	bool UseStrictMulBits() const;
+	virtual bool UseTFViaSSBO() const { return false; }
+	virtual void AppendOverlayDebugInfo() = 0;
+
+	// rendertarget
+	virtual void renderTarget_setViewport(float x, float y, float width, float height, float nearZ, float farZ, bool halfZ = false) = 0;
+	virtual void renderTarget_setScissor(sint32 scissorX, sint32 scissorY, sint32 scissorWidth, sint32 scissorHeight) = 0;
+
+	virtual LatteCachedFBO* rendertarget_createCachedFBO(uint64 key) = 0;
+	virtual void rendertarget_deleteCachedFBO(LatteCachedFBO* fbo) = 0;
+	virtual void rendertarget_bindFramebufferObject(LatteCachedFBO* cfbo) = 0;
+
+	// texture functions
+	virtual void* texture_acquireTextureUploadBuffer(uint32 size) = 0;
+	virtual void texture_releaseTextureUploadBuffer(uint8* mem) = 0;
+
+	virtual TextureDecoder* texture_chooseDecodedFormat(Latte::E_GX2SURFFMT format, bool isDepth, Latte::E_DIM dim, uint32 width, uint32 height) = 0;
+
+	virtual void texture_clearSlice(LatteTexture* hostTexture, sint32 sliceIndex, sint32 mipIndex) = 0;
+	virtual void texture_loadSlice(LatteTexture* hostTexture, sint32 width, sint32 height, sint32 depth, void* pixelData, sint32 sliceIndex, sint32 mipIndex, uint32 compressedImageSize) = 0;
+	virtual void texture_clearColorSlice(LatteTexture* hostTexture, sint32 sliceIndex, sint32 mipIndex, float r, float g, float b, float a) = 0;
+	virtual void texture_clearDepthSlice(LatteTexture* hostTexture, uint32 sliceIndex, sint32 mipIndex, bool clearDepth, bool clearStencil, float depthValue, uint32 stencilValue) = 0;
+
+	virtual LatteTexture* texture_createTextureEx(Latte::E_DIM dim, MPTR physAddress, MPTR physMipAddress, Latte::E_GX2SURFFMT format, uint32 width, uint32 height, uint32 depth, uint32 pitch, uint32 mipLevels, uint32 swizzle, Latte::E_HWTILEMODE tileMode, bool isDepth) = 0;
+
+	virtual void texture_setLatteTexture(LatteTextureView* textureView, uint32 textureUnit) = 0;
+	// copies rows of bytes between two textures whose formats differ in texel size (linear reinterpretation); false if not supported
+	virtual bool texture_copyImageBytes(LatteTexture* src, sint32 srcMip, sint32 srcSlice, LatteTexture* dst, sint32 dstMip, sint32 dstSlice, sint32 rowBytes, sint32 rows) { return false; }
+	virtual void texture_copyImageSubData(LatteTexture* src, sint32 srcMip, sint32 effectiveSrcX, sint32 effectiveSrcY, sint32 srcSlice, LatteTexture* dst, sint32 dstMip, sint32 effectiveDstX, sint32 effectiveDstY, sint32 dstSlice, sint32 effectiveCopyWidth, sint32 effectiveCopyHeight, sint32 srcDepth) = 0;
+
+	virtual LatteTextureReadbackInfo* texture_createReadback(LatteTextureView* textureView) = 0;
+
+	// surface copy
+	virtual void surfaceCopy_copySurfaceWithFormatConversion(LatteTexture* sourceTexture, sint32 srcMip, sint32 srcSlice, LatteTexture* destinationTexture, sint32 dstMip, sint32 dstSlice, sint32 width, sint32 height) = 0;
+
+	// buffer cache
+	virtual void bufferCache_init(const sint32 bufferSize) = 0;
+	virtual void bufferCache_upload(uint8* buffer, sint32 size, uint32 bufferOffset) = 0;
+	virtual void bufferCache_copy(uint32 srcOffset, uint32 dstOffset, uint32 size) = 0;
+	virtual void bufferCache_markInUse(uint32 bufferOffset, uint32 size) {} // the next GPU work reads this range of the buffer cache
+	virtual void bufferCache_markInUseCached(uint32 bufferOffset, uint32 size, uint64& lastUseId, uint32& lastFirstBlock, uint32& lastLastBlock) { bufferCache_markInUse(bufferOffset, size); }
+	virtual bool bufferCache_hasDirectWrites() const { return false; } // the buffer cache is host visible memory
+	virtual bool texture_canReinterpretFormat() const { return true; } // views may use another format of the same texel size
+	// whether baseTexture can be accessed through a view of viewFormat. Otherwise a separate texture is created and synchronized by copies
+	virtual bool texture_isViewFormatCompatible(class LatteTexture* baseTexture, Latte::E_GX2SURFFMT viewFormat, bool isDepth) { return true; }
+	virtual bool bufferCache_canWriteDirect(uint32 bufferOffset, uint32 size) const { return false; } // an upload to this range would be a host write that ends no render pass
+	virtual uint8* bufferCache_tryMapDirect(uint32 bufferOffset, uint32 size) { return nullptr; } // returns mapped pointer when range is idle for single-pass copy+hash
+	virtual void bufferCache_copyStreamoutToMainBuffer(uint32 srcOffset, uint32 dstOffset, uint32 size) = 0;
+
+	struct BindBufferParam
+	{
+		uint8 index;
+		uint16 stride;
+		uint32 bindOffset;
+		uint32 bindSize;
+	};
+
+	virtual void buffer_bindVertexBuffers(std::span<BindBufferParam> bindings) = 0;
+	virtual void buffer_bindUniformBuffer(LatteConst::ShaderType shaderType, uint32 bufferIndex, uint32 offset, uint32 size) = 0;
+
+	// shader
+	virtual RendererShader* shader_create(RendererShader::ShaderType type, uint64 baseHash, uint64 auxHash, const std::string& source, bool compileAsync, bool isGfxPackSource) = 0;
+
+	// streamout
+	virtual void streamout_setupXfbBuffer(uint32 bufferIndex, sint32 ringBufferOffset, uint32 rangeAddr, uint32 rangeSize) = 0;
+	virtual void streamout_begin() = 0;
+	virtual void streamout_rendererFinishDrawcall() = 0;
+	// copy the result of the last streamout drawcall back to guest memory (games that read transform feedback output on the CPU)
+	virtual bool streamout_queueReadback(uint32 ringBufferOffset, MPTR physAddress, uint32 size) { return false; }
+	// wait for queued readbacks and write them to guest memory
+	virtual void streamout_flushReadbacks() {}
+
+	// core drawing logic
+	virtual void draw_beginSequence() = 0;
+	virtual void draw_execute(uint32 baseVertex, uint32 baseInstance, uint32 instanceCount, uint32 count, MPTR indexDataMPTR, Latte::LATTE_VGT_DMA_INDEX_TYPE::E_INDEX_TYPE indexType, const LatteDrawcallContext& drawcallContext) = 0;
+	virtual void draw_endSequence() = 0;
+
+	// index
+	struct IndexAllocation
+	{
+		void* mem; // pointer to index data inside buffer
+		void* rendererInternal; // for renderer use
+	};
+
+	virtual IndexAllocation indexData_reserveIndexMemory(uint32 size) = 0;
+	virtual void indexData_releaseIndexMemory(IndexAllocation& allocation) = 0;
+	virtual void indexData_uploadIndexMemory(IndexAllocation& allocation) = 0;
+
+	// occlusion queries
+	virtual LatteQueryObject* occlusionQuery_create() = 0;
+	virtual void occlusionQuery_destroy(LatteQueryObject* queryObj) = 0;
+	virtual void occlusionQuery_flush() = 0;
+	virtual void occlusionQuery_updateState() = 0;
+
+protected:
+	virtual void GetVendorInformation() { }
+	RendererAPI m_rendererAPI;
+	GfxVendor m_vendor = GfxVendor::Generic;
+	bool m_relativeWriteSwitch = false; // ECD: the Qualcomm compiler crashes on the GPR array form, Mali never finishes the switch form
+	bool m_minMaxReturnsNaN = false; // ECD: GLSL min/max/clamp return NaN when an operand is NaN (Adreno)
+	bool m_strictMulBits = false; // ECD: UseStrictMulBits (Turnip on Adreno 8xx)
+	std::string m_selectedDeviceName = "";
+
+	static uint8 SRGBComponentToRGB(uint8 ci);
+	static uint8 RGBComponentToSRGB(uint8 cli);
+
+	enum class ScreenshotState
+	{
+		None,
+		Main,
+		Pad,
+	};
+	ScreenshotState m_screenshot_state = ScreenshotState::None;
+	bool m_screenshot_requested = false;
+	ScreenshotSaveFunction m_on_save_screenshot;
+
+	void SaveScreenshot(const std::vector<uint8>& rgb_data, int width, int height, bool mainWindow);
+
+
+	ImFontAtlas* imguiFontAtlas{};
+	ImGuiContext* imguiTVContext{};
+	ImGuiContext* imguiPadContext{};
+
+};
+
+extern std::unique_ptr<Renderer> g_renderer;

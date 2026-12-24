@@ -7,7 +7,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import kotlin.math.roundToInt
 
-/** DS values never pass through Azahar's renderer normalization or resolution limits. */
+/** DS values never pass through ECD's renderer normalization or resolution limits. */
 object DsSettingsPolicy {
     const val RENDERER_SOFTWARE = 13
     const val RENDERER_VULKAN = 14

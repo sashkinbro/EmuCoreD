@@ -264,9 +264,9 @@ import com.sbro.emucored.data.ConsoleControlsScope
 import com.sbro.emucored.data.forConsoleControls
 import com.sbro.emucored.ui.common.ConsoleOverlayPolicy
 import com.sbro.emucored.core.PlatformUiCapabilities
-import com.sbro.emucored.core.AzaharCoreOptions
-import com.sbro.emucored.core.azaharCoreOptionHelpRes
-import com.sbro.emucored.core.AzaharCoreOptionLocalization
+import com.sbro.emucored.core.N3dsCoreOptions
+import com.sbro.emucored.core.n3dsCoreOptionHelpRes
+import com.sbro.emucored.core.N3dsCoreOptionLocalization
 import com.sbro.emucored.data.AchievementItem
 import com.sbro.emucored.data.RetroAchievementsEvent
 import com.sbro.emucored.data.RetroAchievementsRepository
@@ -4898,9 +4898,9 @@ private fun EmulationSidebarMenu(
                             onResetToDefault = { onSetKeepScreenOn(globalDefaults.keepScreenOn) }
                         )
 
-                        if (capabilities.supportsAzaharOptions) {
+                        if (capabilities.supportsN3dsOptions) {
                             CoreOptionRows(
-                                options = AzaharCoreOptions.gameMenuControlsOptions(),
+                                options = N3dsCoreOptions.gameMenuControlsOptions(),
                                 version = coreOptionsVersion,
                                 perGameOverrides = uiState.perGameCoreOptions,
                                 onValueChange = onCoreOptionChange
@@ -4937,7 +4937,7 @@ private fun EmulationSidebarMenu(
                             onResetToDefault = { onSetOverlayOpacity(overlayDefaults.overlayOpacity) }
                         )
 
-                        if (capabilities.supportsAzaharOptions) {
+                        if (capabilities.supportsN3dsOptions) {
                             LiveSliderRow(
                                 title = stringResource(R.string.emulation_stick_scale),
                                 valueLabelForValue = { "$it%" },
@@ -5128,7 +5128,7 @@ private fun EmulationSidebarMenu(
                             onResetToDefault = { onSetGamepadRightStickCurve(AppPreferences.DEFAULT_GAMEPAD_STICK_CURVE) }
                         )
 
-                        if (capabilities.supportsAzaharOptions) {
+                        if (capabilities.supportsN3dsOptions) {
                             SettingsToggle(
                                 title = stringResource(R.string.settings_touchscreen_left_stick),
                                 checked = uiState.touchscreenLeftStick,
@@ -5222,7 +5222,7 @@ private fun EmulationSidebarMenu(
                                     GameMenuSectionId.EMULATION_PERFORMANCE -> EmulationPerformanceSection(
                                         uiState = uiState,
                                         globalDefaults = globalDefaults,
-                                        supportsFrameLimit = capabilities.supportsAzaharOptions,
+                                        supportsFrameLimit = capabilities.supportsN3dsOptions,
                                         sectionTitleColor = sectionTitleColor,
                                         sectionLabelTopPadding = sectionLabelTopPadding,
                                         sectionLabelInset = sectionLabelInset,
@@ -5250,9 +5250,9 @@ private fun EmulationSidebarMenu(
                                                 topPadding = sectionLabelTopPadding,
                                                 horizontalInset = sectionLabelInset
                                             )
-                                            if (capabilities.supportsAzaharOptions) {
+                                            if (capabilities.supportsN3dsOptions) {
                                                 CoreOptionRows(
-                                                    options = AzaharCoreOptions.gameMenuEmulationOptions(),
+                                                    options = N3dsCoreOptions.gameMenuEmulationOptions(),
                                                     version = coreOptionsVersion,
                                                     perGameOverrides = uiState.perGameCoreOptions,
                                                     onValueChange = onCoreOptionChange
@@ -5473,7 +5473,7 @@ private fun EmulationSidebarMenu(
                             onResetToDefault = { onSetUpscale(globalDefaults.upscaleMultiplier.coerceIn(1f, capabilities.maxUpscaleMultiplier(10).toFloat())) }
                         ) else SettingsInlineStatusNote(stringResource(R.string.settings_ds_software_native_resolution))
 
-                        if (capabilities.supportsAzaharOptions) {
+                        if (capabilities.supportsN3dsOptions) {
                             LiveSelectionRow(
                                 title = stringResource(R.string.settings_aspect_ratio).replace(":", ""),
                                 options = listOf(
@@ -5495,14 +5495,14 @@ private fun EmulationSidebarMenu(
                             SecondScreenSettingsRows()
                         }
 
-                        if (capabilities.supportsAzaharOptions) {
+                        if (capabilities.supportsN3dsOptions) {
                             val menuContext = LocalContext.current
                             val secondScreenMode by remember(menuContext) { AppPreferences(menuContext).secondScreenMode }
                                 .collectAsState(initial = AppPreferences.SECOND_SCREEN_MODE_PANEL)
                             val bothScreensInOneWindow =
                                 secondScreenMode == AppPreferences.SECOND_SCREEN_MODE_INTEGRATED
                             CoreOptionRows(
-                                options = AzaharCoreOptions.gameMenuGraphicsOptions().filterNot {
+                                options = N3dsCoreOptions.gameMenuGraphicsOptions().filterNot {
                                     // A panel shows one screen in each window: there is nothing to arrange.
                                     it.key == "swap_screen" || (it.key == "layout_option" && !bothScreensInOneWindow)
                                 },
@@ -6919,7 +6919,7 @@ private fun RaAchievementCard(item: AchievementItem) {
 @Suppress("UNUSED_EXPRESSION")
 @Composable
 private fun CoreOptionRows(
-    options: List<AzaharCoreOptions.Option>,
+    options: List<N3dsCoreOptions.Option>,
     version: Int,
     perGameOverrides: Map<String, String>,
     onValueChange: (String, String) -> Unit
@@ -6932,9 +6932,9 @@ private fun CoreOptionRows(
             ?: NativeApp.getCoreOption(option.key)
             ?: option.defaultValue
         val currentIndex = values.indexOf(current).let { if (it >= 0) it else 0 }
-        val localized = AzaharCoreOptionLocalization.resolve(context, option)
+        val localized = N3dsCoreOptionLocalization.resolve(context, option)
         val title = localized.label
-        val help = azaharCoreOptionHelpRes(option.key)?.let { stringResource(it) }
+        val help = n3dsCoreOptionHelpRes(option.key)?.let { stringResource(it) }
         val choiceLabels = localized.choices.map { it.label }
         if (option.isBooleanToggle) {
             SettingsToggle(

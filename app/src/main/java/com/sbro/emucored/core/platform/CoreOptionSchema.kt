@@ -11,8 +11,14 @@ data class CoreOptionDefinition(
     fun accepts(value: String): Boolean = value in values
 }
 
-/** Only options implemented by EmuCoreD's adapters belong here. Azahar/melonDS use their legacy stores. */
+/** Only options implemented by EmuCoreD's adapters belong here. the 3DS and DS cores have stores of their own. */
 object CoreOptionSchema {
+    /** The SNES options had another prefix before the ECD names. */
+    fun currentKey(stored: String): String =
+        if (stored.startsWith(OLD_SNES_PREFIX)) "ecd_" + stored.removePrefix(OLD_SNES_PREFIX) else stored
+
+    private const val OLD_SNES_PREFIX = "bsnes_"
+
     private fun option(key: String, category: SettingsCategory, default: String, vararg values: String,
                        restart: Boolean = false) = CoreOptionDefinition(key, category, default, values.toList(), restart)
     private fun toggle(key: String, category: SettingsCategory, default: Boolean = true, restart: Boolean = false) =
@@ -27,8 +33,8 @@ object CoreOptionSchema {
         option("highpass_filter", SettingsCategory.Audio, "accurate", "off", "accurate", "remove_dc"),
         CoreOptionDefinition("interference_volume", SettingsCategory.Audio, "0", (0..100).map(Int::toString))
     )
-    // Matches the pinned Dolphin Config bindings. Boot-only entries are restarted by the host.
-    private val dolphin = listOf(
+    // Matches the pinned ECD Config bindings. Boot-only entries are restarted by the host.
+    private val gcWii = listOf(
         option("graphics_backend", SettingsCategory.Graphics, "vulkan", "vulkan", "opengl", restart = true),
         CoreOptionDefinition("resolution", SettingsCategory.Graphics, "1", (1..CoreCapabilities.MAX_SCALE).map(Int::toString)),
         option("aspect_ratio", SettingsCategory.Graphics, "auto", "auto", "4:3", "16:9", "stretch", "pixel"),
@@ -95,8 +101,8 @@ object CoreOptionSchema {
             option("n64_pak", SettingsCategory.Controls, "memory", "memory", "rumble", restart = true),
             audio
         )
-        ConsolePlatform.GAMECUBE -> dolphin + option("gc_language", SettingsCategory.Emulation, "english", "english", "german", "french", "spanish", "italian", "dutch", restart = true)
-        ConsolePlatform.WII -> dolphin + listOf(
+        ConsolePlatform.GAMECUBE -> gcWii + option("gc_language", SettingsCategory.Emulation, "english", "english", "german", "french", "spanish", "italian", "dutch", restart = true)
+        ConsolePlatform.WII -> gcWii + listOf(
             option("wii_profile", SettingsCategory.Controls, "nunchuk", "remote", "sideways", "nunchuk", "classic", "gamecube", restart = true),
             option("wii_motion", SettingsCategory.Controls, "shake", "off", "shake", "tilt"),
             toggle("wii_speaker", SettingsCategory.Audio, restart = true)
@@ -139,29 +145,29 @@ object CoreOptionSchema {
         ConsolePlatform.GBC -> frame + runAhead + handheldAudio + toggle("color_correction", SettingsCategory.Graphics)
         ConsolePlatform.NES -> frame + runAhead + toggle("unlimited_sprites", SettingsCategory.Graphics, default = false)
         ConsolePlatform.SNES -> frame + listOf(
-            option("bsnes_ppu_fast", SettingsCategory.Emulation, "ON", "ON", "OFF", restart = true),
-            option("bsnes_dsp_fast", SettingsCategory.Audio, "ON", "ON", "OFF", restart = true),
-            option("bsnes_entropy", SettingsCategory.Emulation, "Low", "Low", "High", "None", restart = true),
-            option("bsnes_blur_emulation", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
-            option("bsnes_ppu_no_sprite_limit", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
-            option("bsnes_ppu_show_overscan", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
-            option("bsnes_hotfixes", SettingsCategory.Emulation, "OFF", "ON", "OFF", restart = true),
-            CoreOptionDefinition("bsnes_mode7_scale", SettingsCategory.Graphics, "1x", (1..CoreCapabilities.MAX_SCALE).map { "${it}x" }),
-            CoreOptionDefinition("bsnes_cpu_overclock", SettingsCategory.Emulation, "100", (10..400 step 10).map(Int::toString)),
-            CoreOptionDefinition("bsnes_sa1_overclock", SettingsCategory.Emulation, "100", (10..400 step 10).map(Int::toString)),
-            CoreOptionDefinition("bsnes_sfx_overclock", SettingsCategory.Emulation, "100", (10..800 step 10).map(Int::toString)),
-            option("bsnes_cpu_fastmath", SettingsCategory.Emulation, "OFF", "ON", "OFF"),
-            option("bsnes_ppu_deinterlace", SettingsCategory.Graphics, "ON", "ON", "OFF"),
-            option("bsnes_ppu_no_vram_blocking", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
-            option("bsnes_mode7_perspective", SettingsCategory.Graphics, "ON", "ON", "OFF"),
-            option("bsnes_mode7_supersample", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
-            option("bsnes_mode7_mosaic", SettingsCategory.Graphics, "ON", "ON", "OFF"),
-            option("bsnes_dsp_cubic", SettingsCategory.Audio, "OFF", "ON", "OFF"),
-            option("bsnes_dsp_echo_shadow", SettingsCategory.Audio, "OFF", "ON", "OFF"),
-            option("bsnes_coprocessor_delayed_sync", SettingsCategory.Emulation, "ON", "ON", "OFF"),
-            option("bsnes_coprocessor_prefer_hle", SettingsCategory.Emulation, "ON", "ON", "OFF", restart = true),
-            option("bsnes_run_ahead_frames", SettingsCategory.Emulation, "OFF", "OFF", "1", "2", "3", "4"),
-            option("bsnes_video_filter", SettingsCategory.Graphics, "None", "None", "NTSC (RF)", "NTSC (Composite)", "NTSC (S-Video)", "NTSC (RGB)")
+            option("ecd_ppu_fast", SettingsCategory.Emulation, "ON", "ON", "OFF", restart = true),
+            option("ecd_dsp_fast", SettingsCategory.Audio, "ON", "ON", "OFF", restart = true),
+            option("ecd_entropy", SettingsCategory.Emulation, "Low", "Low", "High", "None", restart = true),
+            option("ecd_blur_emulation", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
+            option("ecd_ppu_no_sprite_limit", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
+            option("ecd_ppu_show_overscan", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
+            option("ecd_hotfixes", SettingsCategory.Emulation, "OFF", "ON", "OFF", restart = true),
+            CoreOptionDefinition("ecd_mode7_scale", SettingsCategory.Graphics, "1x", (1..CoreCapabilities.MAX_SCALE).map { "${it}x" }),
+            CoreOptionDefinition("ecd_cpu_overclock", SettingsCategory.Emulation, "100", (10..400 step 10).map(Int::toString)),
+            CoreOptionDefinition("ecd_sa1_overclock", SettingsCategory.Emulation, "100", (10..400 step 10).map(Int::toString)),
+            CoreOptionDefinition("ecd_sfx_overclock", SettingsCategory.Emulation, "100", (10..800 step 10).map(Int::toString)),
+            option("ecd_cpu_fastmath", SettingsCategory.Emulation, "OFF", "ON", "OFF"),
+            option("ecd_ppu_deinterlace", SettingsCategory.Graphics, "ON", "ON", "OFF"),
+            option("ecd_ppu_no_vram_blocking", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
+            option("ecd_mode7_perspective", SettingsCategory.Graphics, "ON", "ON", "OFF"),
+            option("ecd_mode7_supersample", SettingsCategory.Graphics, "OFF", "ON", "OFF"),
+            option("ecd_mode7_mosaic", SettingsCategory.Graphics, "ON", "ON", "OFF"),
+            option("ecd_dsp_cubic", SettingsCategory.Audio, "OFF", "ON", "OFF"),
+            option("ecd_dsp_echo_shadow", SettingsCategory.Audio, "OFF", "ON", "OFF"),
+            option("ecd_coprocessor_delayed_sync", SettingsCategory.Emulation, "ON", "ON", "OFF"),
+            option("ecd_coprocessor_prefer_hle", SettingsCategory.Emulation, "ON", "ON", "OFF", restart = true),
+            option("ecd_run_ahead_frames", SettingsCategory.Emulation, "OFF", "OFF", "1", "2", "3", "4"),
+            option("ecd_video_filter", SettingsCategory.Graphics, "None", "None", "NTSC (RF)", "NTSC (Composite)", "NTSC (S-Video)", "NTSC (RGB)")
         )
     }
 

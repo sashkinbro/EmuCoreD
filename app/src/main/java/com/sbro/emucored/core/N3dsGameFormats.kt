@@ -2,7 +2,7 @@ package com.sbro.emucored.core
 
 import java.util.Locale
 
-/** File candidates accepted by the Azahar libretro core (retro_get_system_info). */
+/** File candidates accepted by the ECD libretro core (retro_get_system_info). */
 object N3dsGameFormats {
     val extensions = setOf(
         "3ds",

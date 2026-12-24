@@ -11,7 +11,7 @@ import java.util.zip.ZipOutputStream
 data class N3dsSavedGame(val name: String, val bytes: Long)
 
 /**
- * Directory-backed manager for the virtual SD card (sdmc) that Azahar exposes
+ * Directory-backed manager for the virtual SD card (sdmc) that ECD exposes
  * to games. Installed saves live under
  * `sdmc/Nintendo 3DS/<id0>/<id1>/title/<title id>`, so the manager lists those
  * title folders and backs the whole card up as a ZIP.

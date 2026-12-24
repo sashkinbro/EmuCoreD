@@ -9,14 +9,14 @@ data class CoreCheatCode(val format: String, val code: String)
 
 object CoreCheatFormats {
     private val formats = mapOf(
-        CoreId.AZAHAR to setOf("3ds-gateway"),
-        CoreId.CEMU to setOf(WiiUCheat.FORMAT),
-        CoreId.MELONDS to setOf("nds-action-replay"),
-        CoreId.DOLPHIN to setOf("dolphin-action-replay", "dolphin-gecko"),
-        CoreId.MGBA to setOf("gba-codebreaker", "gba-action-replay", "gba-gameshark"),
-        CoreId.SAMEBOY to setOf("gb-game-genie", "gb-gameshark"),
-        CoreId.NESTOPIA to setOf("nes-game-genie", "nes-raw-address-value"),
-        CoreId.BSNES to setOf("snes-game-genie", "snes-pro-action-replay", "snes-raw-address-value")
+        CoreId.ECD_N3DS to setOf("3ds-gateway"),
+        CoreId.ECD_WIIU to setOf(WiiUCheat.FORMAT),
+        CoreId.ECD_NDS to setOf("nds-action-replay"),
+        CoreId.ECD_GCWII to setOf("dolphin-action-replay", "dolphin-gecko"),
+        CoreId.ECD_GBA to setOf("gba-codebreaker", "gba-action-replay", "gba-gameshark"),
+        CoreId.ECD_GB to setOf("gb-game-genie", "gb-gameshark"),
+        CoreId.ECD_NES to setOf("nes-game-genie", "nes-raw-address-value"),
+        CoreId.ECD_SNES to setOf("snes-game-genie", "snes-pro-action-replay", "snes-raw-address-value")
     )
     fun supportsCore(core: CoreId): Boolean = formats[core]?.isNotEmpty() == true
     fun supports(core: CoreId, format: String): Boolean = format in formats[core].orEmpty()

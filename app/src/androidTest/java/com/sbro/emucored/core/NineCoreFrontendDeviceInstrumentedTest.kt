@@ -21,7 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sbro.emucored.core.ds.DsSession
 import com.sbro.emucored.core.ds.EmuCoreDsNative
-import com.sbro.emucored.core.dolphin.DolphinNative
+import com.sbro.emucored.core.gcwii.EcdGcWiiNative
 import com.sbro.emucored.core.platform.session.AdditionalConsoleSession
 import com.sbro.emucored.core.platform.session.CoreSessionHost
 import com.sbro.emucored.core.platform.session.EngineButton
@@ -92,13 +92,13 @@ class NineCoreFrontendDeviceInstrumentedTest {
         val sourceStats = mutableMapOf<File, Pair<Long, Long>>()
         testStorageContext().use { isolated ->
             // TestStorageContext isolates files/cache/preferences. Also isolate
-            // Dolphin's immutable Sys installation, which uses noBackupFilesDir.
+            // ECD's immutable Sys installation, which uses noBackupFilesDir.
             val context = object : ContextWrapper(isolated) {
                 override fun getApplicationContext(): Context = this
                 override fun getNoBackupFilesDir(): File = File(isolated.cacheDir, "no-backup").apply { mkdirs() }
             }
             try {
-                NativeApp.reloadDataRoot(File(context.filesDir, "azahar").apply { mkdirs() }.path)
+                NativeApp.reloadDataRoot(CoreFolders.n3ds(context.filesDir).apply { mkdirs() }.path)
                 EmulatorBridge.initializeOnce(context)
                 args.getString("gpuDriverArchive")?.takeIf { it.isNotBlank() }?.let { archive ->
                     assertTrue("Device does not support custom Vulkan drivers", GpuDriverSupport.deviceSupported())
@@ -120,7 +120,7 @@ class NineCoreFrontendDeviceInstrumentedTest {
                         ?: File(args.getString("retailCoreRomDir").orEmpty(), "$id.$extension")
                     assertTrue("Missing owned $platform sample; supply ${id}RomPath or retailCoreRomDir", file.isFile && file.length() > 0)
                     sourceStats[file] = file.length() to file.lastModified()
-                    // Compressed discs use Dolphin's volume parser, including GC/Wii
+                    // Compressed discs use ECD's volume parser, including GC/Wii
                     // distinction. Cartridge identity follows the frontend scanner.
                     assertEquals("Source discovery selected the wrong console for $file", platform,
                         ConsoleGameDiscovery.identify(context, file.path, file.name))
@@ -223,8 +223,8 @@ class NineCoreFrontendDeviceInstrumentedTest {
                             EmuCoreDsNative.nativeIsCustomGpuDriverActive())
                     }
                     if (args.getString("gpuDriverArchive") != null && platform in setOf(GamePlatform.GAMECUBE, GamePlatform.WII)) {
-                        val driverId = DolphinNative.activeGpuDriverId()
-                        assertEquals(diagnostic("Dolphin loaded the wrong Vulkan driver: $driverId"), step < systemStep, driverId == 18)
+                        val driverId = EcdGcWiiNative.activeGpuDriverId()
+                        assertEquals(diagnostic("ECD loaded the wrong Vulkan driver: $driverId"), step < systemStep, driverId == 18)
                     }
                     if (newHandle != null) measured("actual-engine-statistics", 10_000) {
                         var snapshot = AdditionalConsoleSession.performanceMetricsSnapshot()

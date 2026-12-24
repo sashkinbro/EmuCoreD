@@ -1,6 +1,6 @@
 package com.sbro.emucored.core
 
-/** Only native Dolphin multipart conventions; arbitrary playlist paths are not followed. */
+/** Only native ECD multipart conventions; arbitrary playlist paths are not followed. */
 internal object ConsoleImageParts {
     private val secondaryIso = Regex("(?i).*\\.part[1-9][0-9]*\\.iso$")
     private val secondaryWbfs = Regex("(?i).*\\.wbf[1-9]$")

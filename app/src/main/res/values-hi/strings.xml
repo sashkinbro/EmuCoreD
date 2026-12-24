@@ -180,7 +180,7 @@
     <string name="settings_version">संस्करण</string>
     <string name="settings_emulator_core">एमुलेशन कोर</string>
     <string name="settings_about_app">EmuCoreD के बारे में</string>
-    <string name="settings_about_app_desc">EmuCoreD, melonDS और Azahar पर आधारित Nintendo DS और Nintendo 3DS एमुलेटर और गेम लाइब्रेरी है, जिसमें तेज़ सेटअप, स्पष्ट नेविगेशन और पोर्टेबल उपकरणों के लिए इंटरफ़ेस है।</string>
+    <string name="settings_about_app_desc">EmuCoreD, NES से Wii U तक ग्यारह Nintendo कंसोल के लिए ECD कोर पर चलने वाला एमुलेटर और गेम लाइब्रेरी है, जिसमें तेज़ सेटअप, स्पष्ट नेविगेशन और पोर्टेबल उपकरणों के लिए इंटरफ़ेस है।</string>
     <string name="settings_about_studio">डेवलपर</string>
     <string name="settings_about_studio_desc">Sashkin Apps द्वारा निर्मित।</string>
     <string name="settings_about_support_project">प्रोजेक्ट का समर्थन करें</string>
@@ -591,7 +591,6 @@
     <string name="settings_about_app_source_desc">ऐप और प्रोजेक्ट स्रोत के लिए EmuCoreD GitHub रिपॉजिटरी खोलें।</string>
     <string name="settings_about_app_source_link">GitHub पर EmuCoreD खोलें</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source_link">GitHub पर कोर स्रोत देखें</string>
     <string name="settings_touch_haptics_strength">टच हैप्टिक की शक्ति</string>
     <string name="settings_touch_haptics_test">टच हैप्टिक्स का परीक्षण करें</string>
     <string name="settings_touch_haptics_test_desc">वर्तमान टच हैप्टिक शक्ति का उपयोग करके एक छोटा टिक प्ले करता है।</string>
@@ -1797,7 +1796,7 @@
     <string name="settings_core_label_aspect_ratio">पहलू अनुपात</string>
     <string name="settings_core_label_motion_device">मोशन स्रोत</string>
     <string name="settings_core_label_touch_device">टच स्रोत</string>
-    <string name="settings_core_label_udp_pad_index">CemuHook पैड</string>
+    <string name="settings_core_label_udp_pad_index">DSU पैड</string>
     <string name="settings_help_core_region_free_patch">क्षेत्र लॉक हटाता है ताकि अन्य Nintendo 3DS क्षेत्रों के शीर्षक शुरू हो सकें।</string>
     <string name="settings_help_core_audio_stretching">ऑडियो को फिर से नमूनाकृत करता है ताकि एम्युलेटेड फ़्रेम दर वास्तविक समय से नीचे जाने पर भी वह सहज रहे।</string>
     <string name="settings_help_core_realtime_audio">ऑडियो को एम्युलेटेड घड़ी से सिंक करने के बजाय जितनी तेज़ी से बनता है उतनी ही तेज़ी से चलाता है।</string>
@@ -1805,9 +1804,9 @@
     <string name="settings_help_core_use_vsync">टियरिंग हटाने के लिए रेंडर किए गए फ़्रेम दर को डिस्प्ले रिफ़्रेश दर तक सीमित करता है।</string>
     <string name="settings_help_core_skip_duplicate_frames">ऊर्जा बचाने के लिए उन फ़्रेमों को छोड़ता है जिनकी तस्वीर नहीं बदली।</string>
     <string name="settings_help_core_aspect_ratio">एम्युलेटेड स्क्रीन को उनके मूल आकार के बजाय चुने गए पहलू अनुपात में खींचता है।</string>
-    <string name="settings_help_core_motion_device">मोशन इनपुट का स्रोत चुनता है: टच इनपुट से एम्युलेटेड या CemuHook UDP सर्वर।</string>
-    <string name="settings_help_core_touch_device">टच इनपुट का स्रोत चुनता है: एम्युलेशन विंडो या CemuHook UDP सर्वर।</string>
-    <string name="settings_help_core_udp_pad_index">वह पैड इंडेक्स जिस पर CemuHook UDP सर्वर को इनपुट भेजना चाहिए (1 से 4)।</string>
+    <string name="settings_help_core_motion_device">मोशन इनपुट का स्रोत चुनता है: टच इनपुट से एम्युलेटेड या DSU UDP सर्वर।</string>
+    <string name="settings_help_core_touch_device">टच इनपुट का स्रोत चुनता है: एम्युलेशन विंडो या DSU UDP सर्वर।</string>
+    <string name="settings_help_core_udp_pad_index">वह पैड इंडेक्स जिस पर DSU UDP सर्वर को इनपुट भेजना चाहिए (1 से 4)।</string>
     <string name="settings_gamepad_action_left_stick_up">बायां स्टिक ऊपर</string>
     <string name="settings_gamepad_action_left_stick_down">बायां स्टिक नीचे</string>
     <string name="settings_gamepad_action_left_stick_left">बायां स्टिक बाएं</string>
@@ -1937,7 +1936,6 @@
     <string name="console_gb">Game Boy</string>
     <string name="console_gbc">Game Boy Color</string>
     <string name="console_coming_soon">%1$s (जल्द आ रहा है)</string>
-    <string name="settings_about_core_license">लाइसेंस: %1$s</string>
     <string name="console_nes">NES</string>
     <string name="console_snes">SNES</string>
     <string name="settings_shader_presets_manage">प्रीसेट प्रबंधित करें</string>
@@ -1954,7 +1952,7 @@
         <string name="core_option_help_video_filter" formatted="false">तैयार छवि को बड़ा करने का तरीका चुनता है: निकटतम-पड़ोसी फ़िल्टर पिक्सेल के किनारे स्पष्ट रखता है, जबकि रैखिक फ़िल्टर पड़ोसी पिक्सेल मिलाता है। रैखिक फ़िल्टर टेक्स्ट और पिक्सेल चित्रों को मुलायम कर सकता है, लेकिन गेम में नया विवरण नहीं जोड़ता। स्पष्ट पिक्सेल के लिए निकटतम-पड़ोसी और मुलायम छवि के लिए रैखिक फ़िल्टर चुनें।</string>
         <string name="core_option_help_audio_enabled" formatted="false">गेम ध्वनि आउटपुट को चालू या बंद करता है। म्यूट करने से अनुकरणीय घड़ी नहीं बढ़ती या तेज़ गेमप्ले की गारंटी नहीं मिलती। ध्वनि को सामान्य रूप से सक्षम रखें और जब आपको साइलेंट प्ले की आवश्यकता हो तो इसे अक्षम कर दें।</string>
         <string name="core_option_help_aspect_ratio_frame" formatted="false">प्रदर्शित छवि का आकार सेट करता है: ऑटो कोर अनुपात का उपयोग करता है, पिक्सेल वर्गाकार स्रोत पिक्सेल का उपयोग करता है, और अन्य विकल्प स्क्रीन अनुपात को बाध्य करते हैं। 4:3 या 16:9 को बाध्य करने से पात्रों में खिंचाव आ सकता है और अतिरिक्त दृश्य सामने नहीं आते। ऑटो से प्रारंभ करें और असंशोधित पिक्सेल अनुपात के लिए पिक्सेल का उपयोग करें।</string>
-        <string name="core_option_help_aspect_ratio_dolphin" formatted="false">स्वचालित गेम पहलू पहचान, फ़ोर्स्ड 4:3 या 16:9, पूर्ण-क्षेत्र विस्तार, या कच्ची छवि अनुपात चुनता है। अनुपात को बाध्य करने से चित्र विकृत हो सकता है और यह अपने आप 3D कैमरे का विस्तार नहीं करता है। पहले ऑटो का उपयोग करें और इसे तभी बदलें जब गेम या आपके डिस्प्ले को एक अलग आकार की आवश्यकता हो।</string>
+        <string name="core_option_help_aspect_ratio_gcwii" formatted="false">स्वचालित गेम पहलू पहचान, फ़ोर्स्ड 4:3 या 16:9, पूर्ण-क्षेत्र विस्तार, या कच्ची छवि अनुपात चुनता है। अनुपात को बाध्य करने से चित्र विकृत हो सकता है और यह अपने आप 3D कैमरे का विस्तार नहीं करता है। पहले ऑटो का उपयोग करें और इसे तभी बदलें जब गेम या आपके डिस्प्ले को एक अलग आकार की आवश्यकता हो।</string>
         <string name="core_option_help_graphics_backend" formatted="false">डॉल्फ़िन ग्राफ़िक्स रेंडरिंग के लिए वल्कन या ओपनजीएल का चयन करता है। ड्राइवर अनुकूलता, शेडर स्टटर और जीपीयू लोड गेम और डिवाइस के अनुसार अलग-अलग होते हैं, इसलिए कोई भी बैकएंड हर जगह सबसे तेज़ नहीं है। वल्कन से शुरुआत करें और यदि गेम में रेंडरिंग त्रुटियां या खराब फ्रेम पेसिंग है तो ओपनजीएल की तुलना करें।</string>
         <string name="core_option_help_resolution" formatted="false">छवि के स्क्रीन तक पहुंचने से पहले आंतरिक 3डी रेंडरिंग रिज़ॉल्यूशन को गुणा करता है। उच्च मान ज्यामिति को तेज करते हैं लेकिन GPU कार्य और मेमोरी उपयोग को बढ़ाते हैं; मूल बनावट को नया विवरण नहीं मिलता। 1x से शुरू करें और इसे तभी बढ़ाएं जब गेमप्ले पूरी गति पर रहे।</string>
         <string name="core_option_help_widescreen_hack" formatted="false">संकीर्ण स्क्रीन के लिए डिज़ाइन किए गए गेम के 3D प्रक्षेपण का विस्तार करता है। वस्तुएँ किनारों पर गायब हो सकती हैं, और HUD या प्रभाव गलत तरीके से संरेखित हो सकते हैं क्योंकि गेम अभी भी अपने मूल दृश्य की अपेक्षा करता है। इसे तब तक बंद रखें जब तक कि यह विशेष गेम हैक के साथ सही न लगे।</string>
@@ -2011,36 +2009,36 @@
         <string name="core_option_help_wii_motion" formatted="false">डिवाइस को हिलाने पर Wii Remote और Nunchuk हिलते हैं। “हिलाना और झुकाना” रिमोट को डिवाइस के साथ घुमाता भी है; गेम शुरू या फिर से चालू होते समय डिवाइस जैसे पकड़ा था, वही सीधी स्थिति मानी जाती है। गेमपैड पर R2 हिलाता है और एक्सटेंशन न होने पर बायाँ स्टिक रिमोट को झुकाता है।</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak उन गेम की प्रगति सहेजता है जिनके कार्ट्रिज में मेमोरी नहीं होती। Rumble Pak इसके बजाय गेमपैड या फ़ोन को कंपन देता है, लेकिन तब ऐसे गेम सहेज नहीं पाते। कंसोल की तरह एक बार में एक ही लगता है और बदलाव रीस्टार्ट के बाद लागू होता है।</string>
         <string name="core_option_help_frameskip" formatted="false">प्रदर्शित फ़्रेमों के बीच रेंडर किए गए फ़्रेमों की चयनित संख्या को छोड़ देता है। यह धीमी डिवाइस पर रेंडरिंग कार्य को कम कर सकता है लेकिन गति को कम सुचारू बनाता है और गेम लॉजिक को अधिक सटीक नहीं बनाता है। इसे शून्य पर रखें और इसे तभी बढ़ाएं जब गेम अन्यथा गति बनाए न रख सके।</string>
-        <string name="core_option_help_idle_optimization" formatted="false">नियंत्रित करता है कि क्या mGBA अनुकरणित CPU निष्क्रिय लूप का पता लगाता है या हटा देता है, या उन्हें अछूता छोड़ देता है। निष्क्रिय काम से बचने से गति में मदद मिल सकती है, लेकिन जबरन हटाने से असामान्य समय वाले खेलों पर असर पड़ सकता है। समय या संगतता समस्याओं की जांच करते समय पहले पता लगाएं का उपयोग करें और अनदेखा करें चुनें।</string>
+        <string name="core_option_help_idle_optimization" formatted="false">नियंत्रित करता है कि क्या ECD अनुकरणित CPU निष्क्रिय लूप का पता लगाता है या हटा देता है, या उन्हें अछूता छोड़ देता है। निष्क्रिय काम से बचने से गति में मदद मिल सकती है, लेकिन जबरन हटाने से असामान्य समय वाले खेलों पर असर पड़ सकता है। समय या संगतता समस्याओं की जांच करते समय पहले पता लगाएं का उपयोग करें और अनदेखा करें चुनें।</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">विपरीत दिशा वाले बटन, जैसे बाएँ और दाएँ, को खेल तक एक साथ पहुँचने की अनुमति देता है। मूल नियंत्रण आम तौर पर इन संयोजनों को रोकते हैं, और कुछ गेम उन पर अप्रत्याशित रूप से प्रतिक्रिया करते हैं। इसे तब तक बंद रखें जब तक कि किसी विशिष्ट होमब्रू प्रोग्राम या इनपुट परीक्षण को विपरीत दिशा-निर्देशों की आवश्यकता न हो।</string>
         <string name="core_option_help_highpass_filter" formatted="false">गेम बॉय ऑडियो हाई-पास फ़िल्टर का चयन करता है: सटीक हार्डवेयर व्यवहार, केवल डीसी-ऑफ़सेट निष्कासन, या कोई फ़िल्टर नहीं। विकल्प कम-आवृत्ति ध्वनि और क्षणिकता को बदलते हैं, और फ़िल्टरिंग बंद करने से डीसी ऑफसेट शुरू हो सकता है। सामान्य प्ले के लिए सटीक का उपयोग करें और केवल विशिष्ट ऑडियो प्राथमिकता के लिए अन्य मोड की तुलना करें।</string>
         <string name="core_option_help_interference_volume" formatted="false">चयनित स्तर पर अनुकरणीय गेम ब्वॉय हार्डवेयर हस्तक्षेप शोर जोड़ता है। उच्च मान संगीत निष्ठा में सुधार के बजाय पृष्ठभूमि हार्डवेयर शोर को अधिक श्रव्य बनाते हैं। साफ़ ध्वनि के लिए इसे शून्य पर रखें या यदि आप मूल हार्डवेयर चरित्र चाहते हैं तो इसे थोड़ा बढ़ाएँ।</string>
         <string name="core_option_help_palette" formatted="false">गेम ब्वॉय गेम के लिए उपयोग किए जाने वाले मोनोक्रोम शेड्स को चुनता है, जिसमें डीएमजी, ग्रे, पॉकेट और लाइट लुक शामिल हैं। यह केवल रंग बदलता है और गेम ब्वॉय कलर ग्राफिक्स नहीं जोड़ता या गति में सुधार नहीं करता। वह पैलेट चुनें जो आपको सबसे अधिक पढ़ने योग्य या आपकी पसंदीदा मूल स्क्रीन के सबसे करीब लगे।</string>
         <string name="core_option_help_color_correction" formatted="false">मूल प्रदर्शन प्रतिक्रिया का अनुमान लगाने के लिए गेम ब्वॉय रंग रंग वक्रों को समायोजित करता है। रंग कच्चे आरजीबी आउटपुट की तुलना में कम चमकीले दिख सकते हैं, लेकिन सुधार को अक्षम करने से हैंडहेल्ड स्क्रीन के लिए डिज़ाइन किए गए रंग अतिरंजित हो सकते हैं। कंसोल जैसी उपस्थिति के लिए इसे सक्षम रखें या यदि आप कच्चा पैलेट पसंद करते हैं तो इसे अक्षम कर दें।</string>
         <string name="core_option_help_unlimited_sprites" formatted="false">एनईएस प्रति-स्कैनलाइन स्प्राइट सीमा हटा देता है। यह हार्डवेयर-शैली स्प्राइट झिलमिलाहट को कम कर सकता है लेकिन स्प्राइट को प्रकट कर सकता है जिसे गेम जानबूझकर छुपाता है या दृश्य प्रभावों को बदलता है। इसे मूल व्यवहार के लिए बंद रखें और कई स्प्राइट का उपयोग करने वाले गेम दृश्यों की जांच करने के बाद ही इसे सक्षम करें।</string>
-        <string name="core_option_help_bsnes_ppu_fast" formatted="false">अधिक सटीक पथ के बजाय तेज़ SNES चित्र-प्रसंस्करण कार्यान्वयन का उपयोग करता है। यह अनुकरण कार्य को कम करता है और एचडी मोड 7 को सक्षम करता है, लेकिन कुछ समय-संवेदनशील प्रभाव अलग तरह से प्रस्तुत हो सकते हैं। शुरुआत में इसे चालू रखें और उन ग्राफ़िक्स समस्याओं के लिए इसे बंद कर दें जिनके लिए सटीक पीपीयू की आवश्यकता होती है।</string>
-        <string name="core_option_help_bsnes_dsp_fast" formatted="false">SNES ऑडियो DSP का तेज़ कार्यान्वयन इस्तेमाल करता है। इससे CPU का काम कम हो सकता है, लेकिन टाइमिंग-संवेदनशील आवाज़ में सटीक कार्यान्वयन से अंतर हो सकता है। पहले इसे चालू रखें; किसी गेम में दोहराई जा सकने वाली ऑडियो त्रुटियाँ हों तो बंद करें।</string>
-        <string name="core_option_help_bsnes_entropy" formatted="false">शुरुआत में मेमोरी और रजिस्टर के मानों को यादृच्छिक बनाने का तरीका चुनता है। निम्न मोड सामान्य SNES शुरुआत जैसा है; उच्च मोड बिना प्रारंभ की गई मेमोरी पर निर्भरता की जाँच करता है; कोई नहीं मोड कुछ पुराने होमब्रू द्वारा अपेक्षित स्थिर मान रखता है। गेम के लिए निम्न रखें और केवल विकास या किसी ज्ञात शुरुआती असंगतता के लिए बदलें।</string>
-        <string name="core_option_help_bsnes_blur_emulation" formatted="false">समर्थित छद्म-पारदर्शिता प्रभावों सहित, एसएनईएस छवि पथ द्वारा उपयोग किए जाने वाले क्षैतिज सम्मिश्रण का अनुकरण करता है। सम्मिश्रण से ये प्रभाव सही दिख सकते हैं लेकिन पिक्सेल किनारे नरम हो जाते हैं। स्पष्ट पिक्सेल के लिए इसे बंद रखें या जब कोई गेम मिश्रित पारदर्शिता पर निर्भर हो तो इसे सक्षम करें।</string>
-        <string name="core_option_help_bsnes_ppu_no_sprite_limit" formatted="false">तेज़ पीपीयू में एसएनईएस स्प्राइट सीमाएं हटाता है। यह झिलमिलाहट या गायब होने वाले स्प्राइट को कम कर सकता है लेकिन वस्तुओं को उजागर कर सकता है या हार्डवेयर सीमाओं पर निर्भर प्रभावों को बदल सकता है। इसे मूल ग्राफ़िक्स के लिए बंद रखें और व्यस्त दृश्यों की जाँच के बाद ही इसे सक्षम करें।</string>
-        <string name="core_option_help_bsnes_ppu_show_overscan" formatted="false">इसमें एसएनईएस ओवरस्कैन क्षेत्र द्वारा सामान्य रूप से छिपी हुई छवि रेखाएं शामिल हैं। अधिक सीमा सामग्री दृश्यमान हो जाती है, लेकिन कुछ गेम वहां खाली रेखाएं या कचरा डाल देते हैं। सामान्य कटे हुए दृश्य के लिए इसे बंद रखें और जब आपको उन अतिरिक्त लाइनों की आवश्यकता हो तो इसे सक्षम करें।</string>
-        <string name="core_option_help_bsnes_hotfixes" formatted="false">चयनित बगों के लिए मुख्य सुधार लागू करता है जो मूल गेम में भी मौजूद थे। ये खेलने की क्षमता में सुधार कर सकते हैं लेकिन जानबूझकर असंशोधित हार्डवेयर निष्पादन से व्यवहार को बदल सकते हैं। मूल व्यवहार के लिए इसे बंद रखें या यदि आप समर्थित गेम बग फिक्स चाहते हैं तो इसे सक्षम करें।</string>
-        <string name="core_option_help_bsnes_mode7_scale" formatted="false">तेज़ PPU में Mode 7 पृष्ठभूमि का रेंडरिंग रिज़ॉल्यूशन बढ़ाता है। सड़कें और घूमती समतल सतहें स्पष्ट दिख सकती हैं, लेकिन अधिक स्केल से CPU और मेमोरी का काम बढ़ता है; हर स्प्राइट का रिज़ॉल्यूशन नहीं बढ़ता। पहले 1x रखें और गेम पूरी गति से चलता रहे तो ही बढ़ाएँ।</string>
-        <string name="core_option_help_bsnes_cpu_overclock" formatted="false">सामान्य हार्डवेयर के सापेक्ष अनुकरणित एसएनईएस मुख्य सीपीयू गति को बदलता है। उच्च मान मूल गेम की मंदी को कम कर सकते हैं लेकिन अधिक होस्ट कार्य की आवश्यकता होती है और समय को तोड़ सकते हैं। 100 प्रतिशत से शुरू करें और केवल उस गेम के लिए समायोजित करें जिसे आपने विभिन्न दृश्यों के माध्यम से परीक्षण किया है।</string>
-        <string name="core_option_help_bsnes_sa1_overclock" formatted="false">इसमें मौजूद कार्ट्रिज में अनुकरणित SA-1 कोप्रोसेसर क्लॉक को बदलता है। उच्च मान उन खेलों में मंदी को कम कर सकते हैं लेकिन सीपीयू लोड बढ़ा सकते हैं और समय बदल सकते हैं; अन्य कारतूसों को कुछ हासिल नहीं होता। पहले 100 प्रतिशत का उपयोग करें और इसे केवल परीक्षण किए गए एसए-1 गेम के लिए बढ़ाएं।</string>
-        <string name="core_option_help_bsnes_sfx_overclock" formatted="false">इसमें मौजूद कार्ट्रिज में एम्युलेटेड सुपर एफएक्स कोप्रोसेसर क्लॉक को बदल देता है। उच्च मान समर्थित 3D दृश्यों को आसान बना सकते हैं लेकिन CPU कार्य जोड़ते हैं और समय या गेम की गति को बदल सकते हैं। 100 प्रतिशत से शुरू करें और केवल सुपर एफएक्स गेम्स के लिए सावधानी से बढ़ें।</string>
-        <string name="core_option_help_bsnes_cpu_fastmath" formatted="false">एसएनईएस सीपीयू गुणन और विभाजन परिणाम को उनके मूल विलंब के बिना उपलब्ध कराता है। यह कुछ पुराने ROM हैक्स का समर्थन करता है लेकिन सामान्य प्रदर्शन अपग्रेड प्रदान करने के बजाय हार्डवेयर समय बदलता है। इसे तब तक बंद रखें जब तक कि किसी विशेष ROM हैक को तत्काल गणित परिणामों की आवश्यकता न हो।</string>
-        <string name="core_option_help_bsnes_ppu_deinterlace" formatted="false">यह बदलता है कि तेज़ पीपीयू इंटरलेस्ड एसएनईएस छवियां कैसे प्रस्तुत करता है। यह इंटरलेस झिलमिलाहट को कम कर सकता है लेकिन वैकल्पिक फ़ील्ड की उपस्थिति को बदल देता है और बारीक विवरणों को नरम या बदल सकता है। पहले इसे सक्षम रखें और यदि आप मूल इंटरलेस्ड प्रेजेंटेशन पसंद करते हैं तो इसे अक्षम कर दें।</string>
-        <string name="core_option_help_bsnes_ppu_no_vram_blocking" formatted="false">ऐसे समय में वीडियो रैम एक्सेस की अनुमति देता है जब वास्तविक एसएनईएस हार्डवेयर इसे अवरुद्ध कर देगा। कुछ पुराने ROM हैक्स के लिए इस गलत व्यवहार की आवश्यकता होती है, और यह तेज़-PPU प्रदर्शन को भी कम कर सकता है। इसे तब तक बंद रखें जब तक किसी ज्ञात असंगत ROM हैक को अप्रतिबंधित VRAM एक्सेस की आवश्यकता न हो।</string>
-        <string name="core_option_help_bsnes_mode7_perspective" formatted="false">तेज़ पीपीयू में उच्च-रिज़ॉल्यूशन मोड 7 पृष्ठभूमि पर परिप्रेक्ष्य सुधार लागू करता है। यह ढलान वाले विमानों को अधिक सुसंगत बना सकता है लेकिन मूल नमूने को बदल देता है और केवल समर्थित मोड 7 दृश्यों को प्रभावित करता है। इसे एचडी मोड 7 के साथ सक्षम रखें और यदि कोई दृश्य गलत दिखता है तो इसे अक्षम कर दें।</string>
-        <string name="core_option_help_bsnes_mode7_supersample" formatted="false">उच्च-रिज़ॉल्यूशन मोड 7 पृष्ठभूमि प्रस्तुत करते समय नमूनाकरण कार्य जोड़ता है। यह झिलमिलाहट को कम कर सकता है लेकिन सीपीयू लागत को बढ़ाता है और सभी एसएनईएस ग्राफिक्स के लिए एक सामान्य एंटी-अलियासिंग विकल्प नहीं है। शुरुआत में इसे बंद रखें और इसे तभी सक्षम करें जब मोड 7 शिमर दिखाई दे और गति स्थिर रहे।</string>
-        <string name="core_option_help_bsnes_mode7_mosaic" formatted="false">जब गेम मोज़ेक लागू करता है तो एचडी मोड 7 आउटपुट को मूल पैमाने पर कम कर देता है। यह जानबूझकर अवरुद्ध बदलावों को सुरक्षित रखता है, जबकि इसे अक्षम करने से उन प्रभावों को उच्च स्तर पर बदला जा सकता है। इसे तब तक सक्षम रखें जब तक कि आप जानबूझकर परिवर्तित उच्च-रिज़ॉल्यूशन मोज़ेक स्वरूप को प्राथमिकता न दें।</string>
-        <string name="core_option_help_bsnes_dsp_cubic" formatted="false">समर्थित एसएनईएस डीएसपी नमूना प्लेबैक के लिए क्यूबिक इंटरपोलेशन का उपयोग करता है। यह मूल गाऊसी प्रक्षेप की तुलना में नमूना संगीत के स्वर को बदल देता है और यह सटीकता उन्नयन नहीं है। मूल ऑडियो के लिए इसे बंद रखें या यदि आप वैकल्पिक ध्वनि पसंद करते हैं तो इसे सक्षम करें।</string>
-        <string name="core_option_help_bsnes_dsp_echo_shadow" formatted="false">एसएनईएस डीएसपी इको बफर के लिए अलग छाया मेमोरी का उपयोग करता है। यह पुराने ROM हैक्स का समर्थन कर सकता है जो इको रैम का दुरुपयोग करते हैं लेकिन ऑडियो लिखने के सामान्य मेमोरी के साथ इंटरैक्ट करने के तरीके को बदल देते हैं। इसे तब तक बंद रखें जब तक कि किसी विशिष्ट हैक को इस अनुकूलता व्यवहार की आवश्यकता न हो।</string>
-        <string name="core_option_help_bsnes_coprocessor_delayed_sync" formatted="false">आवश्यकता पड़ने तक समर्थित एसएनईएस कार्ट्रिज कोप्रोसेसरों के साथ सिंक्रनाइज़ेशन में देरी करता है। यह सीपीयू ओवरहेड को कम कर सकता है लेकिन समय समन्वय को आराम देता है और असामान्य कोप्रोसेसर व्यवहार को प्रभावित कर सकता है। इसे पहले सक्षम रखें और प्रतिलिपि प्रस्तुत करने योग्य सहप्रोसेसर संगतता समस्या के लिए इसे अक्षम करें।</string>
-        <string name="core_option_help_bsnes_coprocessor_prefer_hle" formatted="false">उपलब्ध होने पर कार्ट्रिज कोप्रोसेसरों के लिए उच्च-स्तरीय अनुकरण को प्राथमिकता देता है। यह सीपीयू कार्य को कम कर सकता है लेकिन कम सटीक है; आवश्यक फर्मवेयर उपलब्ध होने पर इसे अक्षम करने पर निम्न-स्तरीय अनुकरण का उपयोग किया जाता है। इसे सामान्य रूप से सक्षम छोड़ दें और ज्ञात संगतता समस्या के लिए निम्न-स्तरीय अनुकरण का प्रयास करें।</string>
-        <string name="core_option_help_bsnes_run_ahead_frames" formatted="false">स्क्रीन पर दिखाए गए इनपुट विलंब को कम करने के लिए स्टेट रोलबैक के साथ अतिरिक्त फ़्रेम का अनुकरण करता है। अधिक फ़्रेम काफी अधिक CPU कार्य की मांग करते हैं और मंदी या राज्य-संबंधी असंगतताओं का कारण बन सकते हैं। इसे पहले बंद रखें और एक फ्रेम का प्रयास तभी करें जब डिवाइस में पर्याप्त अतिरिक्त प्रदर्शन हो।</string>
-        <string name="core_option_help_bsnes_video_filter" formatted="false">आरएफ और कंपोजिट से लेकर क्लीनर एस-वीडियो और आरजीबी लुक तक, विभिन्न एनालॉग एसएनईएस वीडियो कनेक्शन का अनुकरण करता है। ये फ़िल्टर मूल गेम विवरण को बढ़ाने के बजाय रंग सम्मिश्रण, कलाकृतियाँ या प्रसंस्करण कार्य जोड़ते हैं। साफ़ पिक्सेल के लिए कोई नहीं चुनें या अपनी पसंद के दृश्य प्रभाव के लिए एक कनेक्शन शैली चुनें।</string>
+        <string name="core_option_help_ecd_ppu_fast" formatted="false">अधिक सटीक पथ के बजाय तेज़ SNES चित्र-प्रसंस्करण कार्यान्वयन का उपयोग करता है। यह अनुकरण कार्य को कम करता है और एचडी मोड 7 को सक्षम करता है, लेकिन कुछ समय-संवेदनशील प्रभाव अलग तरह से प्रस्तुत हो सकते हैं। शुरुआत में इसे चालू रखें और उन ग्राफ़िक्स समस्याओं के लिए इसे बंद कर दें जिनके लिए सटीक पीपीयू की आवश्यकता होती है।</string>
+        <string name="core_option_help_ecd_dsp_fast" formatted="false">SNES ऑडियो DSP का तेज़ कार्यान्वयन इस्तेमाल करता है। इससे CPU का काम कम हो सकता है, लेकिन टाइमिंग-संवेदनशील आवाज़ में सटीक कार्यान्वयन से अंतर हो सकता है। पहले इसे चालू रखें; किसी गेम में दोहराई जा सकने वाली ऑडियो त्रुटियाँ हों तो बंद करें।</string>
+        <string name="core_option_help_ecd_entropy" formatted="false">शुरुआत में मेमोरी और रजिस्टर के मानों को यादृच्छिक बनाने का तरीका चुनता है। निम्न मोड सामान्य SNES शुरुआत जैसा है; उच्च मोड बिना प्रारंभ की गई मेमोरी पर निर्भरता की जाँच करता है; कोई नहीं मोड कुछ पुराने होमब्रू द्वारा अपेक्षित स्थिर मान रखता है। गेम के लिए निम्न रखें और केवल विकास या किसी ज्ञात शुरुआती असंगतता के लिए बदलें।</string>
+        <string name="core_option_help_ecd_blur_emulation" formatted="false">समर्थित छद्म-पारदर्शिता प्रभावों सहित, एसएनईएस छवि पथ द्वारा उपयोग किए जाने वाले क्षैतिज सम्मिश्रण का अनुकरण करता है। सम्मिश्रण से ये प्रभाव सही दिख सकते हैं लेकिन पिक्सेल किनारे नरम हो जाते हैं। स्पष्ट पिक्सेल के लिए इसे बंद रखें या जब कोई गेम मिश्रित पारदर्शिता पर निर्भर हो तो इसे सक्षम करें।</string>
+        <string name="core_option_help_ecd_ppu_no_sprite_limit" formatted="false">तेज़ पीपीयू में एसएनईएस स्प्राइट सीमाएं हटाता है। यह झिलमिलाहट या गायब होने वाले स्प्राइट को कम कर सकता है लेकिन वस्तुओं को उजागर कर सकता है या हार्डवेयर सीमाओं पर निर्भर प्रभावों को बदल सकता है। इसे मूल ग्राफ़िक्स के लिए बंद रखें और व्यस्त दृश्यों की जाँच के बाद ही इसे सक्षम करें।</string>
+        <string name="core_option_help_ecd_ppu_show_overscan" formatted="false">इसमें एसएनईएस ओवरस्कैन क्षेत्र द्वारा सामान्य रूप से छिपी हुई छवि रेखाएं शामिल हैं। अधिक सीमा सामग्री दृश्यमान हो जाती है, लेकिन कुछ गेम वहां खाली रेखाएं या कचरा डाल देते हैं। सामान्य कटे हुए दृश्य के लिए इसे बंद रखें और जब आपको उन अतिरिक्त लाइनों की आवश्यकता हो तो इसे सक्षम करें।</string>
+        <string name="core_option_help_ecd_hotfixes" formatted="false">चयनित बगों के लिए मुख्य सुधार लागू करता है जो मूल गेम में भी मौजूद थे। ये खेलने की क्षमता में सुधार कर सकते हैं लेकिन जानबूझकर असंशोधित हार्डवेयर निष्पादन से व्यवहार को बदल सकते हैं। मूल व्यवहार के लिए इसे बंद रखें या यदि आप समर्थित गेम बग फिक्स चाहते हैं तो इसे सक्षम करें।</string>
+        <string name="core_option_help_ecd_mode7_scale" formatted="false">तेज़ PPU में Mode 7 पृष्ठभूमि का रेंडरिंग रिज़ॉल्यूशन बढ़ाता है। सड़कें और घूमती समतल सतहें स्पष्ट दिख सकती हैं, लेकिन अधिक स्केल से CPU और मेमोरी का काम बढ़ता है; हर स्प्राइट का रिज़ॉल्यूशन नहीं बढ़ता। पहले 1x रखें और गेम पूरी गति से चलता रहे तो ही बढ़ाएँ।</string>
+        <string name="core_option_help_ecd_cpu_overclock" formatted="false">सामान्य हार्डवेयर के सापेक्ष अनुकरणित एसएनईएस मुख्य सीपीयू गति को बदलता है। उच्च मान मूल गेम की मंदी को कम कर सकते हैं लेकिन अधिक होस्ट कार्य की आवश्यकता होती है और समय को तोड़ सकते हैं। 100 प्रतिशत से शुरू करें और केवल उस गेम के लिए समायोजित करें जिसे आपने विभिन्न दृश्यों के माध्यम से परीक्षण किया है।</string>
+        <string name="core_option_help_ecd_sa1_overclock" formatted="false">इसमें मौजूद कार्ट्रिज में अनुकरणित SA-1 कोप्रोसेसर क्लॉक को बदलता है। उच्च मान उन खेलों में मंदी को कम कर सकते हैं लेकिन सीपीयू लोड बढ़ा सकते हैं और समय बदल सकते हैं; अन्य कारतूसों को कुछ हासिल नहीं होता। पहले 100 प्रतिशत का उपयोग करें और इसे केवल परीक्षण किए गए एसए-1 गेम के लिए बढ़ाएं।</string>
+        <string name="core_option_help_ecd_sfx_overclock" formatted="false">इसमें मौजूद कार्ट्रिज में एम्युलेटेड सुपर एफएक्स कोप्रोसेसर क्लॉक को बदल देता है। उच्च मान समर्थित 3D दृश्यों को आसान बना सकते हैं लेकिन CPU कार्य जोड़ते हैं और समय या गेम की गति को बदल सकते हैं। 100 प्रतिशत से शुरू करें और केवल सुपर एफएक्स गेम्स के लिए सावधानी से बढ़ें।</string>
+        <string name="core_option_help_ecd_cpu_fastmath" formatted="false">एसएनईएस सीपीयू गुणन और विभाजन परिणाम को उनके मूल विलंब के बिना उपलब्ध कराता है। यह कुछ पुराने ROM हैक्स का समर्थन करता है लेकिन सामान्य प्रदर्शन अपग्रेड प्रदान करने के बजाय हार्डवेयर समय बदलता है। इसे तब तक बंद रखें जब तक कि किसी विशेष ROM हैक को तत्काल गणित परिणामों की आवश्यकता न हो।</string>
+        <string name="core_option_help_ecd_ppu_deinterlace" formatted="false">यह बदलता है कि तेज़ पीपीयू इंटरलेस्ड एसएनईएस छवियां कैसे प्रस्तुत करता है। यह इंटरलेस झिलमिलाहट को कम कर सकता है लेकिन वैकल्पिक फ़ील्ड की उपस्थिति को बदल देता है और बारीक विवरणों को नरम या बदल सकता है। पहले इसे सक्षम रखें और यदि आप मूल इंटरलेस्ड प्रेजेंटेशन पसंद करते हैं तो इसे अक्षम कर दें।</string>
+        <string name="core_option_help_ecd_ppu_no_vram_blocking" formatted="false">ऐसे समय में वीडियो रैम एक्सेस की अनुमति देता है जब वास्तविक एसएनईएस हार्डवेयर इसे अवरुद्ध कर देगा। कुछ पुराने ROM हैक्स के लिए इस गलत व्यवहार की आवश्यकता होती है, और यह तेज़-PPU प्रदर्शन को भी कम कर सकता है। इसे तब तक बंद रखें जब तक किसी ज्ञात असंगत ROM हैक को अप्रतिबंधित VRAM एक्सेस की आवश्यकता न हो।</string>
+        <string name="core_option_help_ecd_mode7_perspective" formatted="false">तेज़ पीपीयू में उच्च-रिज़ॉल्यूशन मोड 7 पृष्ठभूमि पर परिप्रेक्ष्य सुधार लागू करता है। यह ढलान वाले विमानों को अधिक सुसंगत बना सकता है लेकिन मूल नमूने को बदल देता है और केवल समर्थित मोड 7 दृश्यों को प्रभावित करता है। इसे एचडी मोड 7 के साथ सक्षम रखें और यदि कोई दृश्य गलत दिखता है तो इसे अक्षम कर दें।</string>
+        <string name="core_option_help_ecd_mode7_supersample" formatted="false">उच्च-रिज़ॉल्यूशन मोड 7 पृष्ठभूमि प्रस्तुत करते समय नमूनाकरण कार्य जोड़ता है। यह झिलमिलाहट को कम कर सकता है लेकिन सीपीयू लागत को बढ़ाता है और सभी एसएनईएस ग्राफिक्स के लिए एक सामान्य एंटी-अलियासिंग विकल्प नहीं है। शुरुआत में इसे बंद रखें और इसे तभी सक्षम करें जब मोड 7 शिमर दिखाई दे और गति स्थिर रहे।</string>
+        <string name="core_option_help_ecd_mode7_mosaic" formatted="false">जब गेम मोज़ेक लागू करता है तो एचडी मोड 7 आउटपुट को मूल पैमाने पर कम कर देता है। यह जानबूझकर अवरुद्ध बदलावों को सुरक्षित रखता है, जबकि इसे अक्षम करने से उन प्रभावों को उच्च स्तर पर बदला जा सकता है। इसे तब तक सक्षम रखें जब तक कि आप जानबूझकर परिवर्तित उच्च-रिज़ॉल्यूशन मोज़ेक स्वरूप को प्राथमिकता न दें।</string>
+        <string name="core_option_help_ecd_dsp_cubic" formatted="false">समर्थित एसएनईएस डीएसपी नमूना प्लेबैक के लिए क्यूबिक इंटरपोलेशन का उपयोग करता है। यह मूल गाऊसी प्रक्षेप की तुलना में नमूना संगीत के स्वर को बदल देता है और यह सटीकता उन्नयन नहीं है। मूल ऑडियो के लिए इसे बंद रखें या यदि आप वैकल्पिक ध्वनि पसंद करते हैं तो इसे सक्षम करें।</string>
+        <string name="core_option_help_ecd_dsp_echo_shadow" formatted="false">एसएनईएस डीएसपी इको बफर के लिए अलग छाया मेमोरी का उपयोग करता है। यह पुराने ROM हैक्स का समर्थन कर सकता है जो इको रैम का दुरुपयोग करते हैं लेकिन ऑडियो लिखने के सामान्य मेमोरी के साथ इंटरैक्ट करने के तरीके को बदल देते हैं। इसे तब तक बंद रखें जब तक कि किसी विशिष्ट हैक को इस अनुकूलता व्यवहार की आवश्यकता न हो।</string>
+        <string name="core_option_help_ecd_coprocessor_delayed_sync" formatted="false">आवश्यकता पड़ने तक समर्थित एसएनईएस कार्ट्रिज कोप्रोसेसरों के साथ सिंक्रनाइज़ेशन में देरी करता है। यह सीपीयू ओवरहेड को कम कर सकता है लेकिन समय समन्वय को आराम देता है और असामान्य कोप्रोसेसर व्यवहार को प्रभावित कर सकता है। इसे पहले सक्षम रखें और प्रतिलिपि प्रस्तुत करने योग्य सहप्रोसेसर संगतता समस्या के लिए इसे अक्षम करें।</string>
+        <string name="core_option_help_ecd_coprocessor_prefer_hle" formatted="false">उपलब्ध होने पर कार्ट्रिज कोप्रोसेसरों के लिए उच्च-स्तरीय अनुकरण को प्राथमिकता देता है। यह सीपीयू कार्य को कम कर सकता है लेकिन कम सटीक है; आवश्यक फर्मवेयर उपलब्ध होने पर इसे अक्षम करने पर निम्न-स्तरीय अनुकरण का उपयोग किया जाता है। इसे सामान्य रूप से सक्षम छोड़ दें और ज्ञात संगतता समस्या के लिए निम्न-स्तरीय अनुकरण का प्रयास करें।</string>
+        <string name="core_option_help_ecd_run_ahead_frames" formatted="false">स्क्रीन पर दिखाए गए इनपुट विलंब को कम करने के लिए स्टेट रोलबैक के साथ अतिरिक्त फ़्रेम का अनुकरण करता है। अधिक फ़्रेम काफी अधिक CPU कार्य की मांग करते हैं और मंदी या राज्य-संबंधी असंगतताओं का कारण बन सकते हैं। इसे पहले बंद रखें और एक फ्रेम का प्रयास तभी करें जब डिवाइस में पर्याप्त अतिरिक्त प्रदर्शन हो।</string>
+        <string name="core_option_help_ecd_video_filter" formatted="false">आरएफ और कंपोजिट से लेकर क्लीनर एस-वीडियो और आरजीबी लुक तक, विभिन्न एनालॉग एसएनईएस वीडियो कनेक्शन का अनुकरण करता है। ये फ़िल्टर मूल गेम विवरण को बढ़ाने के बजाय रंग सम्मिश्रण, कलाकृतियाँ या प्रसंस्करण कार्य जोड़ते हैं। साफ़ पिक्सेल के लिए कोई नहीं चुनें या अपनी पसंद के दृश्य प्रभाव के लिए एक कनेक्शन शैली चुनें।</string>
         <string name="core_option_cpu_backend">CPU इंजन</string>
         <string name="core_option_dual_core">ड्यूल-कोर एमुलेशन</string>
         <string name="core_option_dsp_hle">DSP HLE</string>
@@ -2093,67 +2091,67 @@
         <string name="core_option_ignore">अनदेखा करें</string>
         <string name="core_option_hardware">मूल हार्डवेयर के अनुरूप</string>
         <string name="core_option_greyscale">धूसर रंग</string>
-        <string name="dolphin_option_widescreen_hack">वाइडस्क्रीन हैक</string>
-        <string name="dolphin_option_msaa">एंटी-अलायसिंग</string>
-        <string name="dolphin_option_anisotropy">अनिसोट्रॉपिक फ़िल्टरिंग</string>
-        <string name="dolphin_option_texture_filtering">टेक्सचर फ़िल्टरिंग</string>
-        <string name="dolphin_option_shader_compilation">शेडर संकलन मोड</string>
-        <string name="dolphin_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
-        <string name="dolphin_option_wait_for_shaders">शुरू करने से पहले शेडर संकलित करें</string>
-        <string name="dolphin_option_vsync">वर्टिकल सिंक</string>
-        <string name="dolphin_option_backend_multithreading">मल्टीथ्रेडेड ग्राफ़िक्स बैकएंड</string>
-        <string name="dolphin_option_skip_efb_access">CPU से EFB का उपयोग छोड़ें</string>
-        <string name="dolphin_option_efb_texture_only">EFB प्रतियाँ केवल टेक्सचर में रखें</string>
-        <string name="dolphin_option_xfb_texture_only">XFB प्रतियाँ केवल टेक्सचर में रखें</string>
-        <string name="dolphin_option_defer_efb_copies">EFB की RAM में प्रतिलिपि टालें</string>
-        <string name="dolphin_option_immediate_xfb">XFB तुरंत दिखाएँ</string>
-        <string name="dolphin_option_skip_duplicate_xfbs">दोहराए गए फ़्रेम छोड़ें</string>
-        <string name="dolphin_option_scaled_efb_copy">स्केल की गई EFB प्रतियाँ</string>
-        <string name="dolphin_option_ignore_format_changes">फ़ॉर्मैट के बदलाव अनदेखे करें</string>
-        <string name="dolphin_option_texture_cache_accuracy">टेक्सचर कैश की सटीकता</string>
-        <string name="dolphin_option_gpu_texture_decoding">GPU से टेक्सचर डिकोड करें</string>
-        <string name="dolphin_option_fast_depth">तेज़ गहराई गणना</string>
-        <string name="dolphin_option_disable_bbox">बाउंडिंग बॉक्स बंद करें</string>
-        <string name="dolphin_option_vertex_rounding">वर्टेक्स राउंडिंग</string>
-        <string name="dolphin_option_disable_fog">कोहरा बंद करें</string>
-        <string name="dolphin_option_disable_copy_filter">कॉपी फ़िल्टर बंद करें</string>
-        <string name="dolphin_option_force_true_color">24-बिट रंग लागू करें</string>
-        <string name="dolphin_option_per_pixel_lighting">प्रति-पिक्सेल प्रकाश</string>
-        <string name="dolphin_option_hires_textures">कस्टम टेक्सचर लोड करें</string>
-        <string name="dolphin_option_cache_hires_textures">कस्टम टेक्सचर पहले से लोड करें</string>
-        <string name="dolphin_option_save_texture_cache">सेव स्टेट में टेक्सचर कैश रखें</string>
-        <string name="dolphin_option_mmu">MMU चालू करें</string>
-        <string name="dolphin_option_accurate_cpu_cache">राइट-बैक कैश चालू करें (धीमा)</string>
-        <string name="dolphin_option_fprf">FPRF</string>
-        <string name="dolphin_option_accurate_nans">सटीक NaN</string>
-        <string name="dolphin_option_accurate_fmadds">सटीक संयुक्त गुणा और जोड़</string>
-        <string name="dolphin_option_fastmem">Fastmem</string>
-        <string name="dolphin_option_fast_disc">डिस्क डेटा ट्रांसफ़र तेज़ करें</string>
-        <string name="dolphin_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
-        <string name="dolphin_option_dsp_jit">DSP LLE रीकंपाइलर</string>
-        <string name="dolphin_option_dsp_thread">अलग थ्रेड पर DSP LLE</string>
-        <string name="dolphin_option_audio_backend">ऑडियो बैकएंड</string>
-        <string name="dolphin_option_audio_buffer_size">ऑडियो बफ़र का आकार</string>
-        <string name="dolphin_option_audio_preserve_pitch">ऑडियो की पिच बनाए रखें</string>
-        <string name="dolphin_option_audio_fill_gaps">ऑडियो के अंतराल भरें</string>
-        <string name="dolphin_option_gc_language">GameCube की भाषा</string>
-        <string name="dolphin_option_wii_speaker">Wii Remote का स्पीकर</string>
-        <string name="dolphin_choice_default">डिफ़ॉल्ट</string>
-        <string name="dolphin_choice_stretch">विंडो के अनुसार फैलाएँ</string>
-        <string name="dolphin_choice_specialized">विशेषीकृत (डिफ़ॉल्ट)</string>
-        <string name="dolphin_choice_hybrid">हाइब्रिड उबरशेडर</string>
-        <string name="dolphin_choice_exclusive">केवल उबरशेडर</string>
-        <string name="dolphin_choice_skip">ड्रॉ करना छोड़ें</string>
-        <string name="dolphin_choice_safe">सुरक्षित</string>
-        <string name="dolphin_choice_balanced">संतुलित</string>
-        <string name="dolphin_choice_fast">तेज़</string>
-        <string name="dolphin_choice_cached_interpreter">कैश वाला इंटरप्रेटर</string>
-        <string name="dolphin_choice_english">अंग्रेज़ी</string>
-        <string name="dolphin_choice_german">जर्मन</string>
-        <string name="dolphin_choice_french">फ़्रेंच</string>
-        <string name="dolphin_choice_spanish">स्पेनिश</string>
-        <string name="dolphin_choice_italian">इतालवी</string>
-        <string name="dolphin_choice_dutch">डच</string>
+        <string name="gcwii_option_widescreen_hack">वाइडस्क्रीन हैक</string>
+        <string name="gcwii_option_msaa">एंटी-अलायसिंग</string>
+        <string name="gcwii_option_anisotropy">अनिसोट्रॉपिक फ़िल्टरिंग</string>
+        <string name="gcwii_option_texture_filtering">टेक्सचर फ़िल्टरिंग</string>
+        <string name="gcwii_option_shader_compilation">शेडर संकलन मोड</string>
+        <string name="gcwii_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
+        <string name="gcwii_option_wait_for_shaders">शुरू करने से पहले शेडर संकलित करें</string>
+        <string name="gcwii_option_vsync">वर्टिकल सिंक</string>
+        <string name="gcwii_option_backend_multithreading">मल्टीथ्रेडेड ग्राफ़िक्स बैकएंड</string>
+        <string name="gcwii_option_skip_efb_access">CPU से EFB का उपयोग छोड़ें</string>
+        <string name="gcwii_option_efb_texture_only">EFB प्रतियाँ केवल टेक्सचर में रखें</string>
+        <string name="gcwii_option_xfb_texture_only">XFB प्रतियाँ केवल टेक्सचर में रखें</string>
+        <string name="gcwii_option_defer_efb_copies">EFB की RAM में प्रतिलिपि टालें</string>
+        <string name="gcwii_option_immediate_xfb">XFB तुरंत दिखाएँ</string>
+        <string name="gcwii_option_skip_duplicate_xfbs">दोहराए गए फ़्रेम छोड़ें</string>
+        <string name="gcwii_option_scaled_efb_copy">स्केल की गई EFB प्रतियाँ</string>
+        <string name="gcwii_option_ignore_format_changes">फ़ॉर्मैट के बदलाव अनदेखे करें</string>
+        <string name="gcwii_option_texture_cache_accuracy">टेक्सचर कैश की सटीकता</string>
+        <string name="gcwii_option_gpu_texture_decoding">GPU से टेक्सचर डिकोड करें</string>
+        <string name="gcwii_option_fast_depth">तेज़ गहराई गणना</string>
+        <string name="gcwii_option_disable_bbox">बाउंडिंग बॉक्स बंद करें</string>
+        <string name="gcwii_option_vertex_rounding">वर्टेक्स राउंडिंग</string>
+        <string name="gcwii_option_disable_fog">कोहरा बंद करें</string>
+        <string name="gcwii_option_disable_copy_filter">कॉपी फ़िल्टर बंद करें</string>
+        <string name="gcwii_option_force_true_color">24-बिट रंग लागू करें</string>
+        <string name="gcwii_option_per_pixel_lighting">प्रति-पिक्सेल प्रकाश</string>
+        <string name="gcwii_option_hires_textures">कस्टम टेक्सचर लोड करें</string>
+        <string name="gcwii_option_cache_hires_textures">कस्टम टेक्सचर पहले से लोड करें</string>
+        <string name="gcwii_option_save_texture_cache">सेव स्टेट में टेक्सचर कैश रखें</string>
+        <string name="gcwii_option_mmu">MMU चालू करें</string>
+        <string name="gcwii_option_accurate_cpu_cache">राइट-बैक कैश चालू करें (धीमा)</string>
+        <string name="gcwii_option_fprf">FPRF</string>
+        <string name="gcwii_option_accurate_nans">सटीक NaN</string>
+        <string name="gcwii_option_accurate_fmadds">सटीक संयुक्त गुणा और जोड़</string>
+        <string name="gcwii_option_fastmem">Fastmem</string>
+        <string name="gcwii_option_fast_disc">डिस्क डेटा ट्रांसफ़र तेज़ करें</string>
+        <string name="gcwii_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
+        <string name="gcwii_option_dsp_jit">DSP LLE रीकंपाइलर</string>
+        <string name="gcwii_option_dsp_thread">अलग थ्रेड पर DSP LLE</string>
+        <string name="gcwii_option_audio_backend">ऑडियो बैकएंड</string>
+        <string name="gcwii_option_audio_buffer_size">ऑडियो बफ़र का आकार</string>
+        <string name="gcwii_option_audio_preserve_pitch">ऑडियो की पिच बनाए रखें</string>
+        <string name="gcwii_option_audio_fill_gaps">ऑडियो के अंतराल भरें</string>
+        <string name="gcwii_option_gc_language">GameCube की भाषा</string>
+        <string name="gcwii_option_wii_speaker">Wii Remote का स्पीकर</string>
+        <string name="gcwii_choice_default">डिफ़ॉल्ट</string>
+        <string name="gcwii_choice_stretch">विंडो के अनुसार फैलाएँ</string>
+        <string name="gcwii_choice_specialized">विशेषीकृत (डिफ़ॉल्ट)</string>
+        <string name="gcwii_choice_hybrid">हाइब्रिड उबरशेडर</string>
+        <string name="gcwii_choice_exclusive">केवल उबरशेडर</string>
+        <string name="gcwii_choice_skip">ड्रॉ करना छोड़ें</string>
+        <string name="gcwii_choice_safe">सुरक्षित</string>
+        <string name="gcwii_choice_balanced">संतुलित</string>
+        <string name="gcwii_choice_fast">तेज़</string>
+        <string name="gcwii_choice_cached_interpreter">कैश वाला इंटरप्रेटर</string>
+        <string name="gcwii_choice_english">अंग्रेज़ी</string>
+        <string name="gcwii_choice_german">जर्मन</string>
+        <string name="gcwii_choice_french">फ़्रेंच</string>
+        <string name="gcwii_choice_spanish">स्पेनिश</string>
+        <string name="gcwii_choice_italian">इतालवी</string>
+        <string name="gcwii_choice_dutch">डच</string>
         <string name="formats_images_body">GB, GBC, GBA, NES और SNES गेम के लिए ZIP संग्रह समर्थित हैं। आयात करने से पहले 7z और RAR संग्रह निकालें।</string>
         <string name="formats_3ds_body">CIA और ZCIA पैकेज चलाने से पहले इंस्टॉल किए जाते हैं। एन्क्रिप्ट किए गए गेम के लिए आपकी अपनी सिस्टम कुंजियाँ चाहिए।</string>
         <string name="formats_ds_body">DS और DSi-संवर्धित कार्ट्रिज DS मोड में चलते हैं। केवल DSi वाले गेम के लिए DSi वातावरण चाहिए।</string>
@@ -2196,9 +2194,9 @@
         <string name="legacy_help_3ds_swap_screen" formatted="false">चयनित लेआउट में दो 3DS स्क्रीन की भूमिकाओं का आदान-प्रदान करता है, जिसमें यह भी शामिल है कि कौन सी स्क्रीन बड़ी है या अकेली दिखाई गई है। यह प्रेजेंटेशन और टचस्क्रीन प्लेसमेंट को बदलता है, गेम की गति को नहीं। जब तक गेम को दूसरी स्क्रीन पर प्रमुखता से खेलना आसान न हो जाए तब तक सामान्य क्रम बनाए रखें।</string>
         <string name="legacy_help_3ds_aspect_ratio" formatted="false">3DS छवि दिखाने का अनुपात बदलता है। चौड़ा या खींचा हुआ अनुपात डिवाइस की अधिक स्क्रीन भरता है, लेकिन गोले, टेक्स्ट और पात्र विकृत हो सकते हैं; मूल छवि में नया विवरण नहीं जुड़ता। पहले सामान्य अनुपात रखें और परिणाम पसंद आए तो ही छवि खींचें।</string>
         <string name="legacy_help_3ds_use_virtual_sd" formatted="false">एमुलेटर डेटा फ़ोल्डर में संग्रहीत एसडी कार्ड के साथ एमुलेटेड 3DS प्रदान करता है। गेम्स और होमब्रू अतिरिक्त डेटा के लिए इसका उपयोग कर सकते हैं; इसे अक्षम करने से वह सामग्री अनुपलब्ध हो सकती है. एसडी से संबंधित समस्या का निदान होने तक इसे सक्षम रखें और स्टोरेज सेटिंग्स बदलने से पहले डेटा का बैकअप लें।</string>
-        <string name="legacy_help_3ds_motion_device" formatted="false">अनुकरणित 3DS गति इनपुट के स्रोत का चयन करता है: ऐप-प्रदत्त अनुकरण स्रोत या बाहरी CemuHook UDP सर्वर। इनपुट के बिना स्रोत चुनने से गति नियंत्रण अनुत्तरदायी हो जाता है और गेम की गति में सुधार नहीं होता है। सामान्य रूप से अनुकरण का उपयोग करें; कार्यशील सर्वर को कॉन्फ़िगर करने के बाद ही यूडीपी चुनें।</string>
-        <string name="legacy_help_3ds_touch_device" formatted="false">चयन करता है कि 3DS टचस्क्रीन इनपुट इम्यूलेशन विंडो से आता है या बाहरी CemuHook UDP सर्वर से। कॉन्फ़िगर किए गए स्रोत के बिना यूडीपी चुनने से सामान्य स्पर्श नियंत्रण रुक सकता है। ऑन-डिवाइस प्ले के लिए इम्यूलेशन विंडो का उपयोग करें और केवल जानबूझकर बाहरी-इनपुट सेटअप के लिए यूडीपी का उपयोग करें।</string>
-        <string name="legacy_help_3ds_udp_pad_index" formatted="false">चयन करता है कि चार नियंत्रक स्लॉट में से कौन सा CemuHook UDP सर्वर से इनपुट की आपूर्ति करता है। एक बेमेल स्लॉट दूरस्थ इनपुट को अनुत्तरदायी छोड़ सकता है; यह स्थानीय नियंत्रक असाइनमेंट या प्रदर्शन को नहीं बदलता है। पैड 1 से प्रारंभ करें और इसे केवल अपने सर्वर द्वारा उपयोग किए गए स्लॉट से मिलान करने के लिए बदलें।</string>
+        <string name="legacy_help_3ds_motion_device" formatted="false">अनुकरणित 3DS गति इनपुट के स्रोत का चयन करता है: ऐप-प्रदत्त अनुकरण स्रोत या बाहरी DSU UDP सर्वर। इनपुट के बिना स्रोत चुनने से गति नियंत्रण अनुत्तरदायी हो जाता है और गेम की गति में सुधार नहीं होता है। सामान्य रूप से अनुकरण का उपयोग करें; कार्यशील सर्वर को कॉन्फ़िगर करने के बाद ही यूडीपी चुनें।</string>
+        <string name="legacy_help_3ds_touch_device" formatted="false">चयन करता है कि 3DS टचस्क्रीन इनपुट इम्यूलेशन विंडो से आता है या बाहरी DSU UDP सर्वर से। कॉन्फ़िगर किए गए स्रोत के बिना यूडीपी चुनने से सामान्य स्पर्श नियंत्रण रुक सकता है। ऑन-डिवाइस प्ले के लिए इम्यूलेशन विंडो का उपयोग करें और केवल जानबूझकर बाहरी-इनपुट सेटअप के लिए यूडीपी का उपयोग करें।</string>
+        <string name="legacy_help_3ds_udp_pad_index" formatted="false">चयन करता है कि चार नियंत्रक स्लॉट में से कौन सा DSU UDP सर्वर से इनपुट की आपूर्ति करता है। एक बेमेल स्लॉट दूरस्थ इनपुट को अनुत्तरदायी छोड़ सकता है; यह स्थानीय नियंत्रक असाइनमेंट या प्रदर्शन को नहीं बदलता है। पैड 1 से प्रारंभ करें और इसे केवल अपने सर्वर द्वारा उपयोग किए गए स्लॉट से मिलान करने के लिए बदलें।</string>
         <string name="save_manager_list_failed">सेव स्टेट लोड नहीं हो सके। कृपया फिर कोशिश करें।</string>
         <string name="texture_manager_help">3DS, GameCube या Wii के लिए ZIP टेक्सचर पैक आयात करें। आयात करने पर चुने गए गेम का स्थापित पैक बदल जाएगा।</string>
         <string name="texture_manager_import">टेक्सचर पैक आयात करें</string>
@@ -2255,7 +2253,7 @@
     <string name="core_option_n64_framebuffer">फ़्रेमबफ़र एमुलेशन</string>
     <string name="core_option_help_n64_framebuffer">कई खेलों में उपयोग होने वाले प्रभाव चालू करता है। प्रदर्शन जाँचने के लिए ही बंद करें; पुनः आरंभ आवश्यक है।</string>
     <string name="core_option_n64_rsp">RSP इंजन</string>
-    <string name="core_option_help_n64_rsp">HLE आमतौर पर तेज़ है। ParaLLEl और CXD4 संगतता बढ़ा सकते हैं, लेकिन अधिक CPU उपयोग करते हैं। पुनः आरंभ आवश्यक है।</string>
+    <string name="core_option_help_n64_rsp">HLE आमतौर पर तेज़ है। LLE मोड संगतता बढ़ा सकते हैं, लेकिन अधिक CPU उपयोग करते हैं। पुनः आरंभ आवश्यक है।</string>
 
     <string name="settings_gpu_driver_active_title">सक्रिय ड्राइवर</string>
     <string name="settings_gpu_driver_applied">लागू किया गया</string>
@@ -2911,7 +2909,7 @@
     <string name="wiiu_keys_none">नहीं जोड़ी गईं</string>
     <string name="wiiu_keys_invalid">इस फ़ाइल में डिस्क की कोई कुंजी नहीं है</string>
     <string name="wiiu_packs_title">ग्राफ़िक्स पैक</string>
-    <string name="wiiu_packs_desc">Cemu समुदाय के पैक रिज़ॉल्यूशन बदलते हैं और कुछ गेम की तस्वीर ठीक करते हैं। इन्हें एक बार डाउनलोड करें या कोई ZIP फ़ाइल चुनें।</string>
+    <string name="wiiu_packs_desc">समुदाय के पैक रिज़ॉल्यूशन बदलते हैं और कुछ गेम की तस्वीर ठीक करते हैं। इन्हें एक बार डाउनलोड करें या कोई ZIP फ़ाइल चुनें।</string>
     <string name="wiiu_packs_count">पैक: %1$d</string>
     <string name="wiiu_packs_download">डाउनलोड करें</string>
     <string name="wiiu_packs_file">ZIP चुनें</string>

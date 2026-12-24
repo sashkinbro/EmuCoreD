@@ -29,8 +29,6 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sbro.emucored.R
-import com.sbro.emucored.core.platform.CoreId
-import com.sbro.emucored.core.platform.CoreSourceInfo
 import java.io.File
 import org.junit.After
 import org.junit.Rule
@@ -80,7 +78,7 @@ class ConsoleSettingsInstrumentedTest {
         compose.onNodeWithText(label(R.string.settings_renderer_opengl)).assertDoesNotExist()
     }
 
-    @Test fun dsControlsExcludeAnalogGyroAndRawAzaharInputOptions() {
+    @Test fun dsControlsExcludeAnalogGyroAndRawN3dsInputOptions() {
         openDsGraphics()
         compose.onNodeWithTag("settings-category-tabs").performScrollToNode(hasText(label(R.string.settings_controls_tab)))
         compose.onNode(hasText(label(R.string.settings_controls_tab)) and hasClickAction()).performClick()
@@ -106,18 +104,14 @@ class ConsoleSettingsInstrumentedTest {
         compose.onNodeWithText(label(R.string.settings_renderer_opengl)).assertDoesNotExist()
     }
 
-    @Test fun aboutShowsEveryCoreWithItsOwnRepositoryCard() {
+    @Test fun aboutLinksToOurOwnRepositoryOnly() {
         openDsGraphics()
         compose.onNodeWithTag("settings-category-tabs").performScrollToNode(hasText(label(R.string.settings_about)))
         compose.onNode(hasText(label(R.string.settings_about)) and hasClickAction()).performClick()
-        for (core in CoreId.entries) {
-            val source = CoreSourceInfo.forCore(core)
-            val title = if (source.isIntegrated) source.name else application.getString(R.string.console_coming_soon, source.name)
-            compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
-            compose.onNode(hasText(label(R.string.settings_about_core_source_link)) and hasAnySibling(hasText(title)))
-                .performScrollTo().assertIsDisplayed().assertHasClickAction()
-        }
-        capture("settings-core-sources")
+        compose.onNodeWithText(label(R.string.settings_about_app_source)).performScrollTo().assertIsDisplayed()
+        for (name in listOf("Azahar", "melonDS", "Dolphin", "mGBA", "SameBoy", "Nestopia", "bsnes", "Mupen64Plus", "Cemu"))
+            compose.onAllNodes(hasText(name, substring = true)).assertCountEquals(0)
+        capture("settings-about")
     }
 
     @Test fun searchCannotExposeAnotherConsolesGyroSettings() {

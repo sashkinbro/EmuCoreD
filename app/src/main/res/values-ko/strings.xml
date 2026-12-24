@@ -210,7 +210,7 @@
     <string name="settings_version">버전</string>
     <string name="settings_emulator_core">에뮬레이션 코어</string>
     <string name="settings_about_app">EmuCoreD 정보</string>
-    <string name="settings_about_app_desc">EmuCoreD는 melonDS와 Azahar 기반의 Nintendo DS 및 Nintendo 3DS 에뮬레이터 겸 게임 라이브러리로, 빠른 설정과 명확한 탐색, 휴대 기기에 맞는 인터페이스를 제공합니다.</string>
+    <string name="settings_about_app_desc">EmuCoreD는 NES부터 Wii U까지 11종의 Nintendo 콘솔을 지원하며 ECD 코어로 작동하는 에뮬레이터 겸 게임 라이브러리로, 빠른 설정과 명확한 탐색, 휴대 기기에 맞는 인터페이스를 제공합니다.</string>
     <string name="settings_about_studio">개발자</string>
     <string name="settings_about_studio_desc">Sashkin Apps 제작.</string>
     <string name="settings_about_support_project">프로젝트 후원</string>
@@ -591,7 +591,6 @@
     <string name="settings_about_app_source_desc">앱 및 프로젝트 소스에 대한 EmuCoreD GitHub 저장소를 엽니다.</string>
     <string name="settings_about_app_source_link">GitHub에서 EmuCoreD 열기</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source_link">GitHub에서 코어 소스 보기</string>
     <string name="settings_touch_haptics_strength">터치 햅틱 강도</string>
     <string name="settings_touch_haptics_test">터치 햅틱 테스트</string>
     <string name="settings_touch_haptics_test_desc">현재 터치 햅틱 강도를 사용하여 짧은 진동을 재생합니다.</string>
@@ -1796,7 +1795,7 @@
     <string name="settings_core_label_aspect_ratio">화면 비율</string>
     <string name="settings_core_label_motion_device">모션 소스</string>
     <string name="settings_core_label_touch_device">터치 소스</string>
-    <string name="settings_core_label_udp_pad_index">CemuHook 패드</string>
+    <string name="settings_core_label_udp_pad_index">DSU 패드</string>
     <string name="settings_help_core_region_free_patch">지역 잠금을 제거하여 다른 Nintendo 3DS 지역의 타이틀을 실행할 수 있게 합니다.</string>
     <string name="settings_help_core_audio_stretching">에뮬레이션 프레임 속도가 실시간보다 낮아질 때 오디오가 부드럽게 유지되도록 다시 샘플링합니다.</string>
     <string name="settings_help_core_realtime_audio">에뮬레이션된 시계에 동기화하는 대신 생성되는 즉시 오디오를 재생합니다.</string>
@@ -1804,9 +1803,9 @@
     <string name="settings_help_core_use_vsync">화면 주사율에 프레임 속도를 제한하여 티어링을 제거합니다.</string>
     <string name="settings_help_core_skip_duplicate_frames">전력을 절약하기 위해 이미지가 변경되지 않은 프레임을 건너뜁니다.</string>
     <string name="settings_help_core_aspect_ratio">에뮬레이션된 화면을 원래 모양 대신 선택한 화면 비율로 늘립니다.</string>
-    <string name="settings_help_core_motion_device">모션 입력 소스를 선택합니다: 터치 입력에서 에뮬레이션하거나 CemuHook UDP 서버.</string>
-    <string name="settings_help_core_touch_device">터치 입력 소스를 선택합니다: 에뮬레이션 창 또는 CemuHook UDP 서버.</string>
-    <string name="settings_help_core_udp_pad_index">CemuHook UDP 서버가 입력을 보내야 하는 패드 인덱스 (1~4).</string>
+    <string name="settings_help_core_motion_device">모션 입력 소스를 선택합니다: 터치 입력에서 에뮬레이션하거나 DSU UDP 서버.</string>
+    <string name="settings_help_core_touch_device">터치 입력 소스를 선택합니다: 에뮬레이션 창 또는 DSU UDP 서버.</string>
+    <string name="settings_help_core_udp_pad_index">DSU UDP 서버가 입력을 보내야 하는 패드 인덱스 (1~4).</string>
     <string name="settings_gamepad_action_left_stick_up">왼쪽 스틱 위</string>
     <string name="settings_gamepad_action_left_stick_down">왼쪽 스틱 아래</string>
     <string name="settings_gamepad_action_left_stick_left">왼쪽 스틱 왼쪽</string>
@@ -1936,7 +1935,6 @@
     <string name="console_gb">Game Boy</string>
     <string name="console_gbc">Game Boy Color</string>
     <string name="console_coming_soon">%1$s (출시 예정)</string>
-    <string name="settings_about_core_license">라이선스: %1$s</string>
     <string name="console_nes">NES</string>
     <string name="console_snes">SNES</string>
     <string name="settings_shader_presets_manage">프리셋 관리</string>
@@ -1953,8 +1951,8 @@
         <string name="core_option_help_video_filter" formatted="false">완성된 이미지가 확대되는 방식을 제어합니다. 가장 가까운 것은 선명한 픽셀 가장자리를 유지하고 선형은 인접한 픽셀을 혼합합니다. Linear는 게임 세부 정보를 추가하지 않고도 텍스트와 픽셀 아트를 부드럽게 만들 수 있습니다. 보다 부드러운 이미지를 원할 경우 선명한 픽셀 또는 선형을 위해 가장 가까운 것을 사용하십시오.</string>
         <string name="core_option_help_audio_enabled" formatted="false">게임 사운드 출력을 켜거나 끕니다. 음소거는 에뮬레이트된 시계를 높이거나 더 빠른 게임 플레이를 보장하지 않습니다. 평소에는 사운드를 활성화하고 무음 재생이 필요할 때는 비활성화하세요.</string>
         <string name="core_option_help_aspect_ratio_frame" formatted="false">표시된 이미지의 모양을 설정합니다. 자동은 코어 비율을 사용하고 픽셀은 정사각형 소스 픽셀을 사용하며 다른 선택 사항은 화면 비율을 강제합니다. 4:3 또는 16:9를 강제하면 문자가 늘어날 수 있으며 추가 장면이 표시되지 않습니다. 자동으로 시작하여 수정되지 않은 픽셀 비율에 픽셀을 사용합니다.</string>
-        <string name="core_option_help_aspect_ratio_dolphin" formatted="false">자동 게임 측면 감지, 강제 4:3 또는 16:9, 전체 영역 확장 또는 원시 이미지 비율을 선택합니다. 비율을 강제로 적용하면 사진이 왜곡될 수 있으며 그 자체로는 3D 카메라가 확장되지 않습니다. 먼저 자동을 사용하고 게임이나 디스플레이에 다른 모양이 필요할 때만 변경하세요.</string>
-        <string name="core_option_help_graphics_backend" formatted="false">Dolphin 그래픽 렌더링을 위해 Vulkan 또는 OpenGL을 선택합니다. 드라이버 호환성, 셰이더 끊김 현상 및 GPU 로드는 게임 및 장치에 따라 다르므로 어느 백엔드도 모든 곳에서 가장 빠르지 않습니다. 게임에 렌더링 오류가 있거나 프레임 속도가 좋지 않은 경우 Vulkan으로 시작하여 OpenGL을 비교하세요.</string>
+        <string name="core_option_help_aspect_ratio_gcwii" formatted="false">자동 게임 측면 감지, 강제 4:3 또는 16:9, 전체 영역 확장 또는 원시 이미지 비율을 선택합니다. 비율을 강제로 적용하면 사진이 왜곡될 수 있으며 그 자체로는 3D 카메라가 확장되지 않습니다. 먼저 자동을 사용하고 게임이나 디스플레이에 다른 모양이 필요할 때만 변경하세요.</string>
+        <string name="core_option_help_graphics_backend" formatted="false">ECD 그래픽 렌더링을 위해 Vulkan 또는 OpenGL을 선택합니다. 드라이버 호환성, 셰이더 끊김 현상 및 GPU 로드는 게임 및 장치에 따라 다르므로 어느 백엔드도 모든 곳에서 가장 빠르지 않습니다. 게임에 렌더링 오류가 있거나 프레임 속도가 좋지 않은 경우 Vulkan으로 시작하여 OpenGL을 비교하세요.</string>
         <string name="core_option_help_resolution" formatted="false">이미지가 화면에 도달하기 전에 내부 3D 렌더링 해상도를 곱합니다. 값이 높을수록 형상이 선명해지지만 GPU 작업과 메모리 사용량이 늘어납니다. 원본 텍스처에는 새로운 디테일이 추가되지 않습니다. 1x에서 시작하여 게임 플레이가 최대 속도로 유지되는 동안에만 높이십시오.</string>
         <string name="core_option_help_widescreen_hack" formatted="false">좁은 화면을 기준으로 제작된 게임의 3D 투영 범위를 넓힙니다. 게임은 여전히 원래 시야를 기준으로 동작하므로 가장자리의 물체가 사라지거나 HUD와 효과의 위치가 어긋날 수 있습니다. 해당 게임에서 화면이 정상적으로 표시되는지 확인하기 전에는 꺼 두세요.</string>
         <string name="core_option_help_msaa" formatted="false">렌더링된 각 픽셀을 여러 번 샘플링하여 다각형 가장자리를 매끄럽게 만듭니다. 샘플 수가 많을수록 GPU 대역폭과 메모리가 소모되며 백엔드에서 사용하지 못할 수도 있습니다. MSAA를 비활성화하는 1x로 시작하고, 들쭉날쭉한 가장자리가 불편하고 속도가 안정적으로 유지되는 경우에만 높이십시오.</string>
@@ -2010,36 +2008,36 @@
         <string name="core_option_help_wii_motion" formatted="false">기기를 흔들면 Wii 리모컨과 눈차크가 흔들립니다. ‘흔들기와 기울이기’는 기기와 함께 리모컨도 기울이며, 게임을 시작하거나 다시 시작할 때 기기를 든 자세를 수평으로 봅니다. 게임패드에서는 R2로 흔들고, 확장 컨트롤러가 없으면 왼쪽 스틱으로 리모컨을 기울입니다.</string>
         <string name="core_option_help_n64_pak" formatted="false">컨트롤러 팩은 카트리지에 메모리가 없는 게임의 진행 상황을 저장합니다. 진동 팩은 대신 게임패드나 휴대전화를 진동시키지만, 그런 게임은 저장할 수 없습니다. 실제 콘솔처럼 하나만 꽂을 수 있으며 변경 사항은 다시 시작한 후 적용됩니다.</string>
         <string name="core_option_help_frameskip" formatted="false">표시된 프레임 사이에서 선택한 수의 렌더링된 프레임을 건너뜁니다. 이렇게 하면 느린 장치에서 렌더링 작업이 줄어들 수 있지만 동작이 덜 부드러워지고 게임 논리가 더 정확해지지 않습니다. 0으로 유지하고 게임이 속도를 유지할 수 없는 경우에만 높이십시오.</string>
-        <string name="core_option_help_idle_optimization" formatted="false">mGBA가 에뮬레이트된 CPU 유휴 루프를 감지 또는 제거할지, 아니면 그대로 두는지 제어합니다. 유휴 작업을 피하면 속도를 높일 수 있지만 강제 제거는 비정상적인 타이밍으로 게임에 영향을 미칠 수 있습니다. 타이밍이나 호환성 문제를 조사할 때는 먼저 감지를 사용하고 무시를 선택하십시오.</string>
+        <string name="core_option_help_idle_optimization" formatted="false">ECD가 에뮬레이트된 CPU 유휴 루프를 감지 또는 제거할지, 아니면 그대로 두는지 제어합니다. 유휴 작업을 피하면 속도를 높일 수 있지만 강제 제거는 비정상적인 타이밍으로 게임에 영향을 미칠 수 있습니다. 타이밍이나 호환성 문제를 조사할 때는 먼저 감지를 사용하고 무시를 선택하십시오.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">왼쪽과 오른쪽처럼 서로 반대인 방향 버튼을 동시에 게임에 전달할 수 있게 합니다. 실제 컨트롤러는 보통 이런 조합을 막으며 일부 게임은 예상하지 못한 동작을 할 수 있습니다. 특정 홈브류 프로그램이나 입력 시험에 필요하지 않다면 꺼 두세요.</string>
         <string name="core_option_help_highpass_filter" formatted="false">정확한 하드웨어 동작, DC 오프셋 제거만 또는 필터 없음 등 Game Boy 오디오 하이패스 필터를 선택합니다. 선택 사항에 따라 저주파 사운드와 과도 현상이 변경되며 필터링을 끄면 DC 오프셋이 발생할 수 있습니다. 일반 재생에는 정확함을 사용하고 특정 오디오 기본 설정에 대해서만 다른 모드를 비교하십시오.</string>
         <string name="core_option_help_interference_volume" formatted="false">선택한 수준에 에뮬레이트된 Game Boy 하드웨어 간섭 노이즈를 추가합니다. 값이 높을수록 음악 충실도가 향상되기보다는 배경 하드웨어 소음이 더 잘 들리게 됩니다. 깨끗한 사운드를 원하면 0으로 유지하고, 원래의 하드웨어 특성을 원하면 약간 올리십시오.</string>
         <string name="core_option_help_palette" formatted="false">DMG, 회색, Pocket 및 Light 룩을 포함하여 Game Boy 게임에 사용되는 단색 음영을 선택합니다. 색상만 변경되며 Game Boy Color 그래픽을 추가하거나 속도를 향상시키지 않습니다. 가장 읽기 쉽고 선호하는 원본 화면에 가장 가까운 팔레트를 선택하세요.</string>
         <string name="core_option_help_color_correction" formatted="false">원래 디스플레이 응답에 근접하도록 Game Boy Color 색상 곡선을 조정합니다. 색상은 원시 RGB 출력보다 덜 선명하게 보일 수 있지만 보정을 비활성화하면 휴대용 화면용으로 설계된 색상이 과장될 수 있습니다. 콘솔과 같은 모양을 위해 활성화된 상태로 유지하거나 원시 팔레트를 선호하는 경우 비활성화합니다.</string>
         <string name="core_option_help_unlimited_sprites" formatted="false">NES 스캔라인당 스프라이트 제한을 제거합니다. 하드웨어 스타일의 스프라이트 깜박임을 줄일 수 있지만 게임이 의도적으로 숨기거나 시각적 효과를 변경하는 스프라이트가 나타날 수 있습니다. 원래의 동작을 위해 꺼두고 스프라이트를 많이 사용하는 게임 장면을 확인한 후에만 활성화하십시오.</string>
-        <string name="core_option_help_bsnes_ppu_fast" formatted="false">더 정확한 경로 대신 더 빠른 SNES 사진 처리 구현을 사용합니다. 에뮬레이션 작업을 줄이고 HD 모드 7을 활성화하지만 타이밍에 민감한 일부 효과는 다르게 렌더링될 수 있습니다. 처음에는 켜두었다가 정확한 PPU가 필요한 그래픽 문제가 있는 경우 끄십시오.</string>
-        <string name="core_option_help_bsnes_dsp_fast" formatted="false">더 빠른 SNES 오디오 DSP 구현을 사용합니다. CPU 작업을 줄일 수 있지만 타이밍에 민감한 오디오 동작의 정확한 경로와 다를 수 있습니다. 게임에 재현 가능한 오디오 오류가 있으면 활성화하고 비활성화하십시오.</string>
-        <string name="core_option_help_bsnes_entropy" formatted="false">시작할 때 메모리와 레지스터의 초기값을 얼마나 무작위로 정할지 선택합니다. 낮음은 일반적인 SNES 시작과 비슷하고, 높음은 초기화되지 않은 메모리에 의존하는 문제를 드러냅니다. 없음은 일부 오래된 홈브류가 요구하는 고정값을 사용합니다. 게임에는 낮음을 사용하고 개발이나 알려진 시작 호환성 문제에만 변경하세요.</string>
-        <string name="core_option_help_bsnes_blur_emulation" formatted="false">지원되는 의사 투명도 효과를 포함하여 SNES 이미지 경로에서 사용되는 수평 혼합을 에뮬레이트합니다. 혼합을 사용하면 이러한 효과가 정확해 보이지만 픽셀 가장자리가 부드러워집니다. 선명한 픽셀을 위해 이를 꺼두거나 게임이 혼합된 투명도에 의존하는 경우 활성화하십시오.</string>
-        <string name="core_option_help_bsnes_ppu_no_sprite_limit" formatted="false">빠른 PPU에서 SNES 스프라이트 제한을 제거합니다. 깜박임이나 사라지는 스프라이트를 줄일 수 있지만 하드웨어 제한에 의존하는 개체를 노출하거나 효과를 변경할 수 있습니다. 원본 그래픽을 위해서는 끄고 바쁜 장면을 확인한 후에 활성화하십시오.</string>
-        <string name="core_option_help_bsnes_ppu_show_overscan" formatted="false">일반적으로 SNES 오버스캔 영역에 의해 숨겨진 이미지 라인을 포함합니다. 더 많은 테두리 내용이 표시되지만 일부 게임에서는 거기에 빈 줄이나 쓰레기가 표시됩니다. 일반적인 잘린 보기의 경우에는 끄고 추가 선이 필요할 때 활성화하십시오.</string>
-        <string name="core_option_help_bsnes_hotfixes" formatted="false">원본 게임에도 존재했던 선택된 버그에 대한 핵심 수정 사항을 적용합니다. 이는 플레이 가능성을 향상시킬 수 있지만 수정되지 않은 하드웨어 실행으로 인해 의도적으로 동작을 변경할 수 있습니다. 충실한 동작을 위해 해제해 두거나, 지원되는 게임 버그 수정을 원할 경우 활성화하십시오.</string>
-        <string name="core_option_help_bsnes_mode7_scale" formatted="false">빠른 PPU에서 모드 7 배경의 렌더링 해상도를 높입니다. 도로와 회전하는 평면은 더 선명해 보일 수 있지만, 스케일이 높을수록 CPU 및 메모리 작업이 증가하고 모든 스프라이트가 업스케일되지는 않습니다. 1x에서 시작하여 게임이 최대 속도를 유지할 때만 높이십시오.</string>
-        <string name="core_option_help_bsnes_cpu_overclock" formatted="false">일반 하드웨어를 기준으로 에뮬레이트된 SNES 기본 CPU 속도를 변경합니다. 값이 높을수록 원래 게임 속도 저하를 줄일 수 있지만 더 많은 호스트 작업이 필요하고 타이밍이 깨질 수 있습니다. 100%에서 시작하여 다양한 장면을 통해 테스트한 게임에 대해서만 조정하세요.</string>
-        <string name="core_option_help_bsnes_sa1_overclock" formatted="false">이를 포함하는 카트리지의 에뮬레이트된 SA-1 보조 프로세서 시계를 변경합니다. 값이 높을수록 해당 게임의 속도 저하가 줄어들 수 있지만 CPU 부하가 증가하고 타이밍이 변경될 수 있습니다. 다른 카트리지는 아무것도 얻지 못합니다. 먼저 100%를 사용하고 테스트된 SA-1 게임에 대해서만 높이십시오.</string>
-        <string name="core_option_help_bsnes_sfx_overclock" formatted="false">이를 포함하는 카트리지의 에뮬레이트된 Super FX 보조 프로세서 시계를 변경합니다. 값이 높을수록 지원되는 3D 장면이 더 부드러워지지만 CPU 작업이 추가되고 타이밍이나 게임 속도가 변경될 수 있습니다. 100%에서 시작하고 Super FX 게임의 경우에만 조심스럽게 늘리십시오.</string>
-        <string name="core_option_help_bsnes_cpu_fastmath" formatted="false">SNES CPU의 곱셈과 나눗셈 결과를 원래 지연 시간 없이 제공합니다. 일부 오래된 ROM 개조판에 필요하지만 일반적인 성능 향상 기능이 아니라 하드웨어 타이밍을 바꾸는 기능입니다. 즉시 계산 결과를 요구하는 특정 ROM 개조판이 아니라면 꺼 두세요.</string>
-        <string name="core_option_help_bsnes_ppu_deinterlace" formatted="false">빠른 PPU가 인터레이스된 SNES 이미지를 표시하는 방식을 변경합니다. 인터레이스 깜박임을 줄일 수 있지만 교대 필드의 모양을 변경하고 미세한 세부 사항을 부드럽게 하거나 변경할 수 있습니다. 원래 인터레이스 프레젠테이션을 선호하는 경우 먼저 활성화한 상태로 유지하고 비활성화하십시오.</string>
-        <string name="core_option_help_bsnes_ppu_no_vram_blocking" formatted="false">실제 SNES 하드웨어가 차단하는 경우에도 비디오 RAM 액세스를 허용합니다. 일부 오래된 ROM 해킹에서는 이러한 부정확한 동작이 필요하며 이로 인해 빠른 PPU 성능이 저하될 수도 있습니다. 알려진 호환되지 않는 ROM 해킹에 무제한 VRAM 액세스가 필요한 경우가 아니면 이 기능을 끄십시오.</string>
-        <string name="core_option_help_bsnes_mode7_perspective" formatted="false">고속 PPU의 고해상도 모드 7 배경에 원근 교정을 적용합니다. 경사면을 보다 일관되게 만들 수 있지만 원래 샘플링을 변경하고 지원되는 모드 7 장면에만 영향을 미칩니다. HD 모드 7을 활성화한 상태로 유지하고 장면이 이상해 보이면 비활성화하세요.</string>
-        <string name="core_option_help_bsnes_mode7_supersample" formatted="false">고해상도 모드 7 배경을 렌더링할 때 샘플링 작업을 추가합니다. 반짝임을 줄일 수 있지만 CPU 비용이 증가하며 모든 SNES 그래픽에 대한 일반적인 앤티앨리어싱 옵션은 아닙니다. 처음에는 꺼진 상태로 두고 모드 7의 반짝임이 보이고 속도가 안정적인 경우에만 활성화하십시오.</string>
-        <string name="core_option_help_bsnes_mode7_mosaic" formatted="false">게임에서 모자이크를 적용할 때 HD 모드 7 출력을 원래 크기로 줄입니다. 이렇게 하면 의도적으로 블록화된 전환이 유지되는 반면, 비활성화하면 더 높은 규모에서 해당 효과가 변경될 수 있습니다. 의도적으로 변경된 고해상도 모자이크 모양을 선호하지 않는 한 활성화된 상태를 유지하세요.</string>
-        <string name="core_option_help_bsnes_dsp_cubic" formatted="false">지원되는 SNES DSP 샘플 재생을 위해 3차 보간법을 사용합니다. 이는 원래 가우스 보간법과 비교하여 샘플링된 음악의 톤을 변경하며 정확도를 향상시키는 것이 아닙니다. 원본 오디오의 경우 꺼두거나 대체 사운드를 선호하는 경우 활성화하십시오.</string>
-        <string name="core_option_help_bsnes_dsp_echo_shadow" formatted="false">SNES DSP의 에코 버퍼에 별도의 보조 메모리를 사용합니다. 에코 RAM을 잘못 사용하는 일부 오래된 ROM 개조판을 지원하지만 오디오 쓰기가 일반 메모리에 미치는 영향을 바꿉니다. 특정 개조판에서 요구하는 호환 동작이 아니라면 꺼 두세요.</string>
-        <string name="core_option_help_bsnes_coprocessor_delayed_sync" formatted="false">필요할 때까지 지원되는 SNES 카트리지 보조 프로세서와의 동기화를 지연합니다. CPU 오버헤드를 줄일 수 있지만 타이밍 조정을 완화하고 비정상적인 보조 프로세서 동작에 영향을 미칠 수 있습니다. 먼저 활성화된 상태로 유지하고 재현 가능한 보조 프로세서 호환성 문제가 발생하면 비활성화하십시오.</string>
-        <string name="core_option_help_bsnes_coprocessor_prefer_hle" formatted="false">가능한 경우 카트리지 보조 프로세서에 대한 높은 수준의 에뮬레이션을 선호합니다. CPU 작업을 줄일 수 있지만 정확도는 떨어집니다. 이를 비활성화하면 필요한 펌웨어를 사용할 수 있을 때 낮은 수준의 에뮬레이션이 사용됩니다. 정상적으로 활성화된 상태로 두고 알려진 호환성 문제에 대해 낮은 수준의 에뮬레이션을 시도해 보십시오.</string>
-        <string name="core_option_help_bsnes_run_ahead_frames" formatted="false">화면에 표시된 입력 지연을 줄이기 위해 상태 롤백으로 추가 프레임을 시뮬레이션합니다. 프레임이 많을수록 훨씬 더 많은 CPU 작업이 필요하며 속도 저하나 상태 관련 비호환성이 발생할 수 있습니다. 먼저 끄고 장치의 여유 성능이 충분할 때만 한 프레임을 시도하십시오.</string>
-        <string name="core_option_help_bsnes_video_filter" formatted="false">RF 및 컴포지트부터 더욱 깔끔한 S-비디오 및 RGB 모양까지 다양한 아날로그 SNES 비디오 연결을 시뮬레이션합니다. 이러한 필터는 원래 게임 세부 정보를 늘리는 대신 색상 혼합, 아티팩트 또는 처리 작업을 추가합니다. 깨끗한 픽셀을 위해 없음을 선택하거나 원하는 시각 효과를 위해 연결 스타일을 선택하세요.</string>
+        <string name="core_option_help_ecd_ppu_fast" formatted="false">더 정확한 경로 대신 더 빠른 SNES 사진 처리 구현을 사용합니다. 에뮬레이션 작업을 줄이고 HD 모드 7을 활성화하지만 타이밍에 민감한 일부 효과는 다르게 렌더링될 수 있습니다. 처음에는 켜두었다가 정확한 PPU가 필요한 그래픽 문제가 있는 경우 끄십시오.</string>
+        <string name="core_option_help_ecd_dsp_fast" formatted="false">더 빠른 SNES 오디오 DSP 구현을 사용합니다. CPU 작업을 줄일 수 있지만 타이밍에 민감한 오디오 동작의 정확한 경로와 다를 수 있습니다. 게임에 재현 가능한 오디오 오류가 있으면 활성화하고 비활성화하십시오.</string>
+        <string name="core_option_help_ecd_entropy" formatted="false">시작할 때 메모리와 레지스터의 초기값을 얼마나 무작위로 정할지 선택합니다. 낮음은 일반적인 SNES 시작과 비슷하고, 높음은 초기화되지 않은 메모리에 의존하는 문제를 드러냅니다. 없음은 일부 오래된 홈브류가 요구하는 고정값을 사용합니다. 게임에는 낮음을 사용하고 개발이나 알려진 시작 호환성 문제에만 변경하세요.</string>
+        <string name="core_option_help_ecd_blur_emulation" formatted="false">지원되는 의사 투명도 효과를 포함하여 SNES 이미지 경로에서 사용되는 수평 혼합을 에뮬레이트합니다. 혼합을 사용하면 이러한 효과가 정확해 보이지만 픽셀 가장자리가 부드러워집니다. 선명한 픽셀을 위해 이를 꺼두거나 게임이 혼합된 투명도에 의존하는 경우 활성화하십시오.</string>
+        <string name="core_option_help_ecd_ppu_no_sprite_limit" formatted="false">빠른 PPU에서 SNES 스프라이트 제한을 제거합니다. 깜박임이나 사라지는 스프라이트를 줄일 수 있지만 하드웨어 제한에 의존하는 개체를 노출하거나 효과를 변경할 수 있습니다. 원본 그래픽을 위해서는 끄고 바쁜 장면을 확인한 후에 활성화하십시오.</string>
+        <string name="core_option_help_ecd_ppu_show_overscan" formatted="false">일반적으로 SNES 오버스캔 영역에 의해 숨겨진 이미지 라인을 포함합니다. 더 많은 테두리 내용이 표시되지만 일부 게임에서는 거기에 빈 줄이나 쓰레기가 표시됩니다. 일반적인 잘린 보기의 경우에는 끄고 추가 선이 필요할 때 활성화하십시오.</string>
+        <string name="core_option_help_ecd_hotfixes" formatted="false">원본 게임에도 존재했던 선택된 버그에 대한 핵심 수정 사항을 적용합니다. 이는 플레이 가능성을 향상시킬 수 있지만 수정되지 않은 하드웨어 실행으로 인해 의도적으로 동작을 변경할 수 있습니다. 충실한 동작을 위해 해제해 두거나, 지원되는 게임 버그 수정을 원할 경우 활성화하십시오.</string>
+        <string name="core_option_help_ecd_mode7_scale" formatted="false">빠른 PPU에서 모드 7 배경의 렌더링 해상도를 높입니다. 도로와 회전하는 평면은 더 선명해 보일 수 있지만, 스케일이 높을수록 CPU 및 메모리 작업이 증가하고 모든 스프라이트가 업스케일되지는 않습니다. 1x에서 시작하여 게임이 최대 속도를 유지할 때만 높이십시오.</string>
+        <string name="core_option_help_ecd_cpu_overclock" formatted="false">일반 하드웨어를 기준으로 에뮬레이트된 SNES 기본 CPU 속도를 변경합니다. 값이 높을수록 원래 게임 속도 저하를 줄일 수 있지만 더 많은 호스트 작업이 필요하고 타이밍이 깨질 수 있습니다. 100%에서 시작하여 다양한 장면을 통해 테스트한 게임에 대해서만 조정하세요.</string>
+        <string name="core_option_help_ecd_sa1_overclock" formatted="false">이를 포함하는 카트리지의 에뮬레이트된 SA-1 보조 프로세서 시계를 변경합니다. 값이 높을수록 해당 게임의 속도 저하가 줄어들 수 있지만 CPU 부하가 증가하고 타이밍이 변경될 수 있습니다. 다른 카트리지는 아무것도 얻지 못합니다. 먼저 100%를 사용하고 테스트된 SA-1 게임에 대해서만 높이십시오.</string>
+        <string name="core_option_help_ecd_sfx_overclock" formatted="false">이를 포함하는 카트리지의 에뮬레이트된 Super FX 보조 프로세서 시계를 변경합니다. 값이 높을수록 지원되는 3D 장면이 더 부드러워지지만 CPU 작업이 추가되고 타이밍이나 게임 속도가 변경될 수 있습니다. 100%에서 시작하고 Super FX 게임의 경우에만 조심스럽게 늘리십시오.</string>
+        <string name="core_option_help_ecd_cpu_fastmath" formatted="false">SNES CPU의 곱셈과 나눗셈 결과를 원래 지연 시간 없이 제공합니다. 일부 오래된 ROM 개조판에 필요하지만 일반적인 성능 향상 기능이 아니라 하드웨어 타이밍을 바꾸는 기능입니다. 즉시 계산 결과를 요구하는 특정 ROM 개조판이 아니라면 꺼 두세요.</string>
+        <string name="core_option_help_ecd_ppu_deinterlace" formatted="false">빠른 PPU가 인터레이스된 SNES 이미지를 표시하는 방식을 변경합니다. 인터레이스 깜박임을 줄일 수 있지만 교대 필드의 모양을 변경하고 미세한 세부 사항을 부드럽게 하거나 변경할 수 있습니다. 원래 인터레이스 프레젠테이션을 선호하는 경우 먼저 활성화한 상태로 유지하고 비활성화하십시오.</string>
+        <string name="core_option_help_ecd_ppu_no_vram_blocking" formatted="false">실제 SNES 하드웨어가 차단하는 경우에도 비디오 RAM 액세스를 허용합니다. 일부 오래된 ROM 해킹에서는 이러한 부정확한 동작이 필요하며 이로 인해 빠른 PPU 성능이 저하될 수도 있습니다. 알려진 호환되지 않는 ROM 해킹에 무제한 VRAM 액세스가 필요한 경우가 아니면 이 기능을 끄십시오.</string>
+        <string name="core_option_help_ecd_mode7_perspective" formatted="false">고속 PPU의 고해상도 모드 7 배경에 원근 교정을 적용합니다. 경사면을 보다 일관되게 만들 수 있지만 원래 샘플링을 변경하고 지원되는 모드 7 장면에만 영향을 미칩니다. HD 모드 7을 활성화한 상태로 유지하고 장면이 이상해 보이면 비활성화하세요.</string>
+        <string name="core_option_help_ecd_mode7_supersample" formatted="false">고해상도 모드 7 배경을 렌더링할 때 샘플링 작업을 추가합니다. 반짝임을 줄일 수 있지만 CPU 비용이 증가하며 모든 SNES 그래픽에 대한 일반적인 앤티앨리어싱 옵션은 아닙니다. 처음에는 꺼진 상태로 두고 모드 7의 반짝임이 보이고 속도가 안정적인 경우에만 활성화하십시오.</string>
+        <string name="core_option_help_ecd_mode7_mosaic" formatted="false">게임에서 모자이크를 적용할 때 HD 모드 7 출력을 원래 크기로 줄입니다. 이렇게 하면 의도적으로 블록화된 전환이 유지되는 반면, 비활성화하면 더 높은 규모에서 해당 효과가 변경될 수 있습니다. 의도적으로 변경된 고해상도 모자이크 모양을 선호하지 않는 한 활성화된 상태를 유지하세요.</string>
+        <string name="core_option_help_ecd_dsp_cubic" formatted="false">지원되는 SNES DSP 샘플 재생을 위해 3차 보간법을 사용합니다. 이는 원래 가우스 보간법과 비교하여 샘플링된 음악의 톤을 변경하며 정확도를 향상시키는 것이 아닙니다. 원본 오디오의 경우 꺼두거나 대체 사운드를 선호하는 경우 활성화하십시오.</string>
+        <string name="core_option_help_ecd_dsp_echo_shadow" formatted="false">SNES DSP의 에코 버퍼에 별도의 보조 메모리를 사용합니다. 에코 RAM을 잘못 사용하는 일부 오래된 ROM 개조판을 지원하지만 오디오 쓰기가 일반 메모리에 미치는 영향을 바꿉니다. 특정 개조판에서 요구하는 호환 동작이 아니라면 꺼 두세요.</string>
+        <string name="core_option_help_ecd_coprocessor_delayed_sync" formatted="false">필요할 때까지 지원되는 SNES 카트리지 보조 프로세서와의 동기화를 지연합니다. CPU 오버헤드를 줄일 수 있지만 타이밍 조정을 완화하고 비정상적인 보조 프로세서 동작에 영향을 미칠 수 있습니다. 먼저 활성화된 상태로 유지하고 재현 가능한 보조 프로세서 호환성 문제가 발생하면 비활성화하십시오.</string>
+        <string name="core_option_help_ecd_coprocessor_prefer_hle" formatted="false">가능한 경우 카트리지 보조 프로세서에 대한 높은 수준의 에뮬레이션을 선호합니다. CPU 작업을 줄일 수 있지만 정확도는 떨어집니다. 이를 비활성화하면 필요한 펌웨어를 사용할 수 있을 때 낮은 수준의 에뮬레이션이 사용됩니다. 정상적으로 활성화된 상태로 두고 알려진 호환성 문제에 대해 낮은 수준의 에뮬레이션을 시도해 보십시오.</string>
+        <string name="core_option_help_ecd_run_ahead_frames" formatted="false">화면에 표시된 입력 지연을 줄이기 위해 상태 롤백으로 추가 프레임을 시뮬레이션합니다. 프레임이 많을수록 훨씬 더 많은 CPU 작업이 필요하며 속도 저하나 상태 관련 비호환성이 발생할 수 있습니다. 먼저 끄고 장치의 여유 성능이 충분할 때만 한 프레임을 시도하십시오.</string>
+        <string name="core_option_help_ecd_video_filter" formatted="false">RF 및 컴포지트부터 더욱 깔끔한 S-비디오 및 RGB 모양까지 다양한 아날로그 SNES 비디오 연결을 시뮬레이션합니다. 이러한 필터는 원래 게임 세부 정보를 늘리는 대신 색상 혼합, 아티팩트 또는 처리 작업을 추가합니다. 깨끗한 픽셀을 위해 없음을 선택하거나 원하는 시각 효과를 위해 연결 스타일을 선택하세요.</string>
         <string name="core_option_cpu_backend">CPU 엔진</string>
         <string name="core_option_dual_core">듀얼 코어 에뮬레이션</string>
         <string name="core_option_dsp_hle">DSP HLE</string>
@@ -2092,67 +2090,67 @@
         <string name="core_option_ignore">무시</string>
         <string name="core_option_hardware">실제 하드웨어와 동일</string>
         <string name="core_option_greyscale">회색조</string>
-        <string name="dolphin_option_widescreen_hack">와이드스크린 핵</string>
-        <string name="dolphin_option_msaa">안티-앨리어싱</string>
-        <string name="dolphin_option_anisotropy">이방성 필터링</string>
-        <string name="dolphin_option_texture_filtering">텍스처 필터링</string>
-        <string name="dolphin_option_shader_compilation">쉐이더 컴파일</string>
-        <string name="dolphin_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
-        <string name="dolphin_option_wait_for_shaders">시작하기 전에 쉐이더들 컴파일</string>
-        <string name="dolphin_option_vsync">수직-동기화</string>
-        <string name="dolphin_option_backend_multithreading">백엔드 멀티쓰레딩</string>
-        <string name="dolphin_option_skip_efb_access">CPU로부터 EFB 엑세스 스킵</string>
-        <string name="dolphin_option_efb_texture_only">EFB 복사를 텍스처에만 담기</string>
-        <string name="dolphin_option_xfb_texture_only">XFB 복사를 텍스처에만 담기</string>
-        <string name="dolphin_option_defer_efb_copies">EFB 램에 복사 연기</string>
-        <string name="dolphin_option_immediate_xfb">XFB 를 즉시 표시합니다</string>
-        <string name="dolphin_option_skip_duplicate_xfbs">반복 프레임들 제출 스킵</string>
-        <string name="dolphin_option_scaled_efb_copy">스케일된 EFB 복사</string>
-        <string name="dolphin_option_ignore_format_changes">포맷 변경들을 무시</string>
-        <string name="dolphin_option_texture_cache_accuracy">텍스처 캐시 정확도</string>
-        <string name="dolphin_option_gpu_texture_decoding">GPU 텍스처 디코딩</string>
-        <string name="dolphin_option_fast_depth">빠른 깊이 계산</string>
-        <string name="dolphin_option_disable_bbox">바운딩 박스 끄기</string>
-        <string name="dolphin_option_vertex_rounding">버텍스 반올림</string>
-        <string name="dolphin_option_disable_fog">안개 끄기</string>
-        <string name="dolphin_option_disable_copy_filter">복사 필터 비활성</string>
-        <string name="dolphin_option_force_true_color">강제 24-비트 컬러</string>
-        <string name="dolphin_option_per_pixel_lighting">픽셀단위 광원</string>
-        <string name="dolphin_option_hires_textures">커스텀 텍스처 로드</string>
-        <string name="dolphin_option_cache_hires_textures">커스텀 텍스처 프리패치</string>
-        <string name="dolphin_option_save_texture_cache">텍스처 캐시를 상태로 저장</string>
-        <string name="dolphin_option_mmu">MMU 활성화</string>
-        <string name="dolphin_option_accurate_cpu_cache">롸이트-백 캐시 활성화 (느림)</string>
-        <string name="dolphin_option_fprf">FPRF</string>
-        <string name="dolphin_option_accurate_nans">정확한 NaN</string>
-        <string name="dolphin_option_accurate_fmadds">정확한 융합 곱셈-덧셈</string>
-        <string name="dolphin_option_fastmem">Fastmem</string>
-        <string name="dolphin_option_fast_disc">디스크 전송 가속</string>
-        <string name="dolphin_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
-        <string name="dolphin_option_dsp_jit">LLE 리컴파일러 (느림)</string>
-        <string name="dolphin_option_dsp_thread">별도 스레드에서 DSP LLE 실행</string>
-        <string name="dolphin_option_audio_backend">오디오 백엔드</string>
-        <string name="dolphin_option_audio_buffer_size">코드 버퍼 크기:</string>
-        <string name="dolphin_option_audio_preserve_pitch">오디오 음높이 유지</string>
-        <string name="dolphin_option_audio_fill_gaps">오디오 간격들 채우기</string>
-        <string name="dolphin_option_gc_language">언어</string>
-        <string name="dolphin_option_wii_speaker">스피커 데이터 활성화</string>
-        <string name="dolphin_choice_default">기본값</string>
-        <string name="dolphin_choice_stretch">창으로 늘림</string>
-        <string name="dolphin_choice_specialized">전문화된 (기본값)</string>
-        <string name="dolphin_choice_hybrid">하이브리드 우버쉐이더</string>
-        <string name="dolphin_choice_exclusive">전용 우버쉐이더</string>
-        <string name="dolphin_choice_skip">그리기 스킵</string>
-        <string name="dolphin_choice_safe">안전</string>
-        <string name="dolphin_choice_balanced">균형</string>
-        <string name="dolphin_choice_fast">빠름</string>
-        <string name="dolphin_choice_cached_interpreter">캐시된 인터프리터 (더 느림)</string>
-        <string name="dolphin_choice_english">영어</string>
-        <string name="dolphin_choice_german">독일어</string>
-        <string name="dolphin_choice_french">프랑스어</string>
-        <string name="dolphin_choice_spanish">스페인어</string>
-        <string name="dolphin_choice_italian">이탈리아어</string>
-        <string name="dolphin_choice_dutch">네덜란드어</string>
+        <string name="gcwii_option_widescreen_hack">와이드스크린 핵</string>
+        <string name="gcwii_option_msaa">안티-앨리어싱</string>
+        <string name="gcwii_option_anisotropy">이방성 필터링</string>
+        <string name="gcwii_option_texture_filtering">텍스처 필터링</string>
+        <string name="gcwii_option_shader_compilation">쉐이더 컴파일</string>
+        <string name="gcwii_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
+        <string name="gcwii_option_wait_for_shaders">시작하기 전에 쉐이더들 컴파일</string>
+        <string name="gcwii_option_vsync">수직-동기화</string>
+        <string name="gcwii_option_backend_multithreading">백엔드 멀티쓰레딩</string>
+        <string name="gcwii_option_skip_efb_access">CPU로부터 EFB 엑세스 스킵</string>
+        <string name="gcwii_option_efb_texture_only">EFB 복사를 텍스처에만 담기</string>
+        <string name="gcwii_option_xfb_texture_only">XFB 복사를 텍스처에만 담기</string>
+        <string name="gcwii_option_defer_efb_copies">EFB 램에 복사 연기</string>
+        <string name="gcwii_option_immediate_xfb">XFB 를 즉시 표시합니다</string>
+        <string name="gcwii_option_skip_duplicate_xfbs">반복 프레임들 제출 스킵</string>
+        <string name="gcwii_option_scaled_efb_copy">스케일된 EFB 복사</string>
+        <string name="gcwii_option_ignore_format_changes">포맷 변경들을 무시</string>
+        <string name="gcwii_option_texture_cache_accuracy">텍스처 캐시 정확도</string>
+        <string name="gcwii_option_gpu_texture_decoding">GPU 텍스처 디코딩</string>
+        <string name="gcwii_option_fast_depth">빠른 깊이 계산</string>
+        <string name="gcwii_option_disable_bbox">바운딩 박스 끄기</string>
+        <string name="gcwii_option_vertex_rounding">버텍스 반올림</string>
+        <string name="gcwii_option_disable_fog">안개 끄기</string>
+        <string name="gcwii_option_disable_copy_filter">복사 필터 비활성</string>
+        <string name="gcwii_option_force_true_color">강제 24-비트 컬러</string>
+        <string name="gcwii_option_per_pixel_lighting">픽셀단위 광원</string>
+        <string name="gcwii_option_hires_textures">커스텀 텍스처 로드</string>
+        <string name="gcwii_option_cache_hires_textures">커스텀 텍스처 프리패치</string>
+        <string name="gcwii_option_save_texture_cache">텍스처 캐시를 상태로 저장</string>
+        <string name="gcwii_option_mmu">MMU 활성화</string>
+        <string name="gcwii_option_accurate_cpu_cache">롸이트-백 캐시 활성화 (느림)</string>
+        <string name="gcwii_option_fprf">FPRF</string>
+        <string name="gcwii_option_accurate_nans">정확한 NaN</string>
+        <string name="gcwii_option_accurate_fmadds">정확한 융합 곱셈-덧셈</string>
+        <string name="gcwii_option_fastmem">Fastmem</string>
+        <string name="gcwii_option_fast_disc">디스크 전송 가속</string>
+        <string name="gcwii_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
+        <string name="gcwii_option_dsp_jit">LLE 리컴파일러 (느림)</string>
+        <string name="gcwii_option_dsp_thread">별도 스레드에서 DSP LLE 실행</string>
+        <string name="gcwii_option_audio_backend">오디오 백엔드</string>
+        <string name="gcwii_option_audio_buffer_size">코드 버퍼 크기:</string>
+        <string name="gcwii_option_audio_preserve_pitch">오디오 음높이 유지</string>
+        <string name="gcwii_option_audio_fill_gaps">오디오 간격들 채우기</string>
+        <string name="gcwii_option_gc_language">언어</string>
+        <string name="gcwii_option_wii_speaker">스피커 데이터 활성화</string>
+        <string name="gcwii_choice_default">기본값</string>
+        <string name="gcwii_choice_stretch">창으로 늘림</string>
+        <string name="gcwii_choice_specialized">전문화된 (기본값)</string>
+        <string name="gcwii_choice_hybrid">하이브리드 우버쉐이더</string>
+        <string name="gcwii_choice_exclusive">전용 우버쉐이더</string>
+        <string name="gcwii_choice_skip">그리기 스킵</string>
+        <string name="gcwii_choice_safe">안전</string>
+        <string name="gcwii_choice_balanced">균형</string>
+        <string name="gcwii_choice_fast">빠름</string>
+        <string name="gcwii_choice_cached_interpreter">캐시된 인터프리터 (더 느림)</string>
+        <string name="gcwii_choice_english">영어</string>
+        <string name="gcwii_choice_german">독일어</string>
+        <string name="gcwii_choice_french">프랑스어</string>
+        <string name="gcwii_choice_spanish">스페인어</string>
+        <string name="gcwii_choice_italian">이탈리아어</string>
+        <string name="gcwii_choice_dutch">네덜란드어</string>
         <string name="formats_images_body">GB, GBC, GBA, NES, SNES 게임은 ZIP을 지원합니다. 7z 및 RAR 파일은 가져오기 전에 압축을 푸세요.</string>
         <string name="formats_3ds_body">CIA 및 ZCIA 패키지는 실행 전에 설치됩니다. 암호화된 게임에는 본인의 시스템 키가 필요합니다.</string>
         <string name="formats_ds_body">DS 및 DSi 향상 카트리지는 DS 모드로 실행됩니다. DSi 전용 게임에는 DSi 실행 환경이 필요합니다.</string>
@@ -2195,9 +2193,9 @@
         <string name="legacy_help_3ds_swap_screen">어떤 화면이 크거나 단독으로 표시되는지를 포함하여 선택한 레이아웃에서 두 3DS 화면의 역할을 교환합니다. 게임 속도가 아니라 프레젠테이션과 터치스크린 배치가 변경됩니다. 다른 화면이 눈에 띄는 상태에서 게임을 플레이하는 것이 더 쉽지 않은 이상 일반적인 순서를 유지하세요.</string>
         <string name="legacy_help_3ds_aspect_ratio">3DS 이미지를 표시하는 데 사용되는 모양을 변경합니다. 더 넓거나 늘어난 모양은 장치 화면을 더 많이 채우지만 원, 텍스트 및 문자가 왜곡될 수 있습니다. 기본 이미지 세부정보를 추가하지 않습니다. 일반 종횡비로 시작하고 결과를 원하는 경우에만 늘립니다.</string>
         <string name="legacy_help_3ds_use_virtual_sd">에뮬레이터 데이터 폴더에 저장된 SD 카드를 사용하여 에뮬레이트된 3DS를 제공합니다. 게임과 홈브류는 추가 데이터를 위해 이를 사용할 수 있습니다. 비활성화하면 해당 콘텐츠를 사용할 수 없게 될 수 있습니다. SD 관련 문제를 진단하지 않는 한 활성화된 상태를 유지하고, 스토리지 설정을 변경하기 전에 데이터를 백업하세요.</string>
-        <string name="legacy_help_3ds_motion_device">에뮬레이트된 3DS 모션 입력 소스(앱 제공 에뮬레이션 소스 또는 외부 CemuHook UDP 서버)를 선택합니다. 입력 없이 소스를 선택하면 모션 컨트롤이 응답하지 않게 되고 게임 속도가 향상되지 않습니다. 일반적으로 에뮬레이트를 사용하십시오. 작동하는 서버를 구성한 후에만 UDP를 선택하십시오.</string>
-        <string name="legacy_help_3ds_touch_device">3DS 터치스크린 입력이 에뮬레이션 창에서 나오는지 아니면 외부 CemuHook UDP 서버에서 나오는지 선택합니다. 구성된 소스 없이 UDP를 선택하면 일반적인 터치 제어가 중지될 수 있습니다. 온디바이스 재생에는 에뮬레이션 창을 사용하고 의도적인 외부 입력 설정에는 UDP만 사용하십시오.</string>
-        <string name="legacy_help_3ds_udp_pad_index">4개의 컨트롤러 슬롯 중 CemuHook UDP 서버의 입력을 제공하는 슬롯을 선택합니다. 슬롯이 일치하지 않으면 원격 입력이 응답하지 않을 수 있습니다. 로컬 컨트롤러 할당이나 성능은 변경되지 않습니다. 패드 1부터 시작하여 서버에서 사용하는 슬롯과 일치하도록만 변경하십시오.</string>
+        <string name="legacy_help_3ds_motion_device">에뮬레이트된 3DS 모션 입력 소스(앱 제공 에뮬레이션 소스 또는 외부 DSU UDP 서버)를 선택합니다. 입력 없이 소스를 선택하면 모션 컨트롤이 응답하지 않게 되고 게임 속도가 향상되지 않습니다. 일반적으로 에뮬레이트를 사용하십시오. 작동하는 서버를 구성한 후에만 UDP를 선택하십시오.</string>
+        <string name="legacy_help_3ds_touch_device">3DS 터치스크린 입력이 에뮬레이션 창에서 나오는지 아니면 외부 DSU UDP 서버에서 나오는지 선택합니다. 구성된 소스 없이 UDP를 선택하면 일반적인 터치 제어가 중지될 수 있습니다. 온디바이스 재생에는 에뮬레이션 창을 사용하고 의도적인 외부 입력 설정에는 UDP만 사용하십시오.</string>
+        <string name="legacy_help_3ds_udp_pad_index">4개의 컨트롤러 슬롯 중 DSU UDP 서버의 입력을 제공하는 슬롯을 선택합니다. 슬롯이 일치하지 않으면 원격 입력이 응답하지 않을 수 있습니다. 로컬 컨트롤러 할당이나 성능은 변경되지 않습니다. 패드 1부터 시작하여 서버에서 사용하는 슬롯과 일치하도록만 변경하십시오.</string>
         <string name="save_manager_list_failed">저장 상태를 불러오지 못했습니다. 다시 시도해 주세요.</string>
         <string name="texture_manager_help">3DS, GameCube 또는 Wii용 ZIP 텍스처 팩을 가져옵니다. 선택한 게임에 설치된 팩을 교체합니다.</string>
         <string name="texture_manager_import">텍스처 팩 가져오기</string>
@@ -2254,7 +2252,7 @@
     <string name="core_option_n64_framebuffer">프레임버퍼 에뮬레이션</string>
     <string name="core_option_help_n64_framebuffer">여러 게임에서 사용하는 효과를 켭니다. 성능을 시험할 때만 끄세요. 다시 시작해야 합니다.</string>
     <string name="core_option_n64_rsp">RSP 엔진</string>
-    <string name="core_option_help_n64_rsp">일반적으로 HLE가 더 빠릅니다. ParaLLEl과 CXD4는 호환성을 높일 수 있지만 CPU를 더 사용합니다. 다시 시작해야 합니다.</string>
+    <string name="core_option_help_n64_rsp">일반적으로 HLE가 더 빠릅니다. LLE 모드는 호환성을 높일 수 있지만 CPU를 더 사용합니다. 다시 시작해야 합니다.</string>
 
     <string name="settings_gpu_driver_active_title">활성 드라이버</string>
     <string name="settings_gpu_driver_applied">적용됨</string>
@@ -2910,7 +2908,7 @@
     <string name="wiiu_keys_none">추가되지 않음</string>
     <string name="wiiu_keys_invalid">이 파일에는 디스크 키가 없습니다</string>
     <string name="wiiu_packs_title">그래픽 팩</string>
-    <string name="wiiu_packs_desc">Cemu 커뮤니티의 팩은 게임별로 해상도를 바꾸고 화면 문제를 고쳐 줍니다. 한 번만 다운로드하거나 ZIP 파일을 선택하세요.</string>
+    <string name="wiiu_packs_desc">커뮤니티의 팩은 게임별로 해상도를 바꾸고 화면 문제를 고쳐 줍니다. 한 번만 다운로드하거나 ZIP 파일을 선택하세요.</string>
     <string name="wiiu_packs_count">팩: %1$d</string>
     <string name="wiiu_packs_download">다운로드</string>
     <string name="wiiu_packs_file">ZIP 선택</string>

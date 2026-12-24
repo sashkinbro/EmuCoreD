@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ConsoleSettingsPolicyTest {
-    @Test fun dsCategoriesIncludeItsGraphicsAndSharedControlsWithoutAzaharNetwork() {
+    @Test fun dsCategoriesIncludeItsGraphicsAndSharedControlsWithoutN3dsNetwork() {
         val tabs = ConsoleSettingsPolicy.categories(ConsolePlatform.NDS)
         assertTrue(tabs.containsAll(listOf(SettingsCategory.Graphics, SettingsCategory.Controls)))
         assertFalse(tabs.contains(SettingsCategory.Multiplayer))
@@ -18,7 +18,7 @@ class ConsoleSettingsPolicyTest {
         assertEquals(SettingsCategory.Graphics, ConsoleSettingsPolicy.normalizeCategory(ConsolePlatform.GBA, SettingsCategory.Graphics))
     }
 
-    @Test fun everyIntegratedCoreHasItsOwnConfigurationWithoutAzaharMultiplayer() {
+    @Test fun everyIntegratedCoreHasItsOwnConfigurationWithoutN3dsMultiplayer() {
         ConsolePlatform.entries.forEach { platform ->
             val categories = ConsoleSettingsPolicy.categories(platform)
             assertTrue(platform.id, categories.contains(SettingsCategory.Graphics))

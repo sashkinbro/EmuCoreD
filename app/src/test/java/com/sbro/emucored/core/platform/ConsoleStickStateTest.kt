@@ -1,6 +1,6 @@
 package com.sbro.emucored.core.platform
 
-import com.sbro.emucored.core.dolphin.DolphinSessionEngine
+import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.core.platform.session.ConsoleStickState
 import com.sbro.emucored.core.platform.session.ConsoleStickState.Companion.FULL
 import org.junit.Assert.assertEquals
@@ -46,15 +46,15 @@ class ConsoleStickStateTest {
         assertEquals(2, sent.size)
     }
 
-    @Test fun dolphinSticksMapToTheirOwnAxes() {
-        assertEquals(14, DolphinSessionEngine.stickControl(false, "nunchuk", false))
-        assertEquals(16, DolphinSessionEngine.stickControl(false, "nunchuk", true))
-        assertEquals(33, DolphinSessionEngine.stickControl(true, "nunchuk", false))
-        assertEquals(29, DolphinSessionEngine.stickControl(true, "remote", true))
-        assertEquals(-1, DolphinSessionEngine.stickControl(true, "remote", false))
-        assertEquals(52, DolphinSessionEngine.stickControl(true, "classic", false))
-        assertEquals(54, DolphinSessionEngine.stickControl(true, "classic", true))
-        assertEquals(14, DolphinSessionEngine.stickControl(true, "gamecube", false))
-        assertEquals(16, DolphinSessionEngine.stickControl(true, "gamecube", true))
+    @Test fun gcWiiSticksMapToTheirOwnAxes() {
+        assertEquals(14, EcdGcWiiSessionEngine.stickControl(false, "nunchuk", false))
+        assertEquals(16, EcdGcWiiSessionEngine.stickControl(false, "nunchuk", true))
+        assertEquals(33, EcdGcWiiSessionEngine.stickControl(true, "nunchuk", false))
+        assertEquals(29, EcdGcWiiSessionEngine.stickControl(true, "remote", true))
+        assertEquals(-1, EcdGcWiiSessionEngine.stickControl(true, "remote", false))
+        assertEquals(52, EcdGcWiiSessionEngine.stickControl(true, "classic", false))
+        assertEquals(54, EcdGcWiiSessionEngine.stickControl(true, "classic", true))
+        assertEquals(14, EcdGcWiiSessionEngine.stickControl(true, "gamecube", false))
+        assertEquals(16, EcdGcWiiSessionEngine.stickControl(true, "gamecube", true))
     }
 }

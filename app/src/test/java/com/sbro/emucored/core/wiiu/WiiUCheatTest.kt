@@ -42,10 +42,10 @@ class WiiUCheatTest {
 
     @Test fun `only the Wii U core takes this format`() {
         val code = CoreCheatCode(WiiUCheat.FORMAT, cheat("\$lives = 99"))
-        assertTrue(CoreCheatFormats.accepts(CoreId.CEMU, code))
-        assertFalse(CoreCheatFormats.accepts(CoreId.DOLPHIN, code))
-        assertFalse(CoreCheatFormats.accepts(CoreId.CEMU, code.copy(code = "02000000 00000063")))
-        assertTrue(CoreCheatFormats.supportsCore(CoreId.CEMU))
+        assertTrue(CoreCheatFormats.accepts(CoreId.ECD_WIIU, code))
+        assertFalse(CoreCheatFormats.accepts(CoreId.ECD_GCWII, code))
+        assertFalse(CoreCheatFormats.accepts(CoreId.ECD_WIIU, code.copy(code = "02000000 00000063")))
+        assertTrue(CoreCheatFormats.supportsCore(CoreId.ECD_WIIU))
     }
 
     @Test fun `switches of one patch become one patch`() {

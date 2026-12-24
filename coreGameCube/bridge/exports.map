@@ -1,1 +1,0 @@
-{ global: JNI_OnLoad; Java_com_sbro_emucored_core_dolphin_DolphinNative_*; local: *; };

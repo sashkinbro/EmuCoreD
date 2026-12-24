@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 /**
  * Internal render size shown by the performance HUD.
  *
- * Cores report the guest/display size (for example Dolphin reports the XFB size),
+ * Cores report the guest/display size (for example ECD reports the XFB size),
  * which does not change with the internal-resolution setting. Scale that base by
  * the selected upscale so the "Res:" line follows in-game resolution changes.
  */

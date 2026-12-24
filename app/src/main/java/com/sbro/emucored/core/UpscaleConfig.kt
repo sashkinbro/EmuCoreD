@@ -5,7 +5,7 @@ import kotlin.math.roundToInt
 const val UPSCALE_MIN = 1.0f
 // Reset-to-default value: native resolution is the baseline on every device.
 const val UPSCALE_DEFAULT = 1.0f
-// The bundled Azahar option table tops out at 4800x2720 (10x).
+// The bundled ECD option table tops out at 4800x2720 (10x).
 const val UPSCALE_MAX = 10.0f
 
 private const val UPSCALE_STEP = 1.0f

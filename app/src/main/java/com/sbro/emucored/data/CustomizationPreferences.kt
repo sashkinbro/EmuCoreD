@@ -174,7 +174,7 @@ enum class GameMenuSectionId(val tab: GameMenuTabId) {
  * earlier PS2 frontend can be decoded and migrated without crashing. They must
  * not be offered by the EmuCoreD UI until there is a real core implementation.
  */
-// The Azahar libretro core does not implement retro_cheat_set, so the cheat
+// The ECD libretro core does not implement retro_cheat_set, so the cheat
 // tab stays out of the default menu while GameMenuTabId.CHEATS is retained
 // for preference migration.
 val SupportedGameMenuTabs: List<GameMenuTabId> = listOf(

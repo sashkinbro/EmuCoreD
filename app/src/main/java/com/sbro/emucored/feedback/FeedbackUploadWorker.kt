@@ -127,7 +127,7 @@ class FeedbackUploadWorker(
         return linkedMapOf(
             "appVersion" to BuildConfig.VERSION_NAME,
             "appBuild" to BuildConfig.VERSION_CODE.toString(),
-            "coreVersion" to "$coreName $coreVersion",
+            "coreVersion" to if (coreVersion.startsWith(coreName)) coreVersion else "$coreName $coreVersion",
             "androidVersion" to "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             "device" to listOf(Build.MANUFACTURER, Build.MODEL).filter(String::isNotBlank).joinToString(" "),
             "soc" to runCatching { MobileSocNameMapper.currentDeviceName() }.getOrDefault(Build.HARDWARE),

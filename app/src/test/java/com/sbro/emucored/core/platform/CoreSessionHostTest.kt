@@ -16,22 +16,22 @@ class CoreSessionHostTest {
         val retired = host.session!!
         retired.setButton(0, EngineButton.A, true)
         assertEquals(EngineStartResult.Started, host.start(ConsolePlatform.NES) { it.boot() })
-        assertEquals(listOf("MGBA open", "MGBA button", "MGBA stop", "NESTOPIA open"), events)
+        assertEquals(listOf("ECD_GBA open", "ECD_GBA button", "ECD_GBA stop", "ECD_NES open"), events)
         assertFalse(retired.isRunning)
         retired.setButton(0, EngineButton.A, false)
         retired.stop()
         assertFalse(retired.saveState(File("retired.state")))
         host.session!!.setButton(0, EngineButton.START, true)
-        assertEquals("NESTOPIA button", events.last())
-        assertEquals(1, events.count { it == "MGBA stop" })
+        assertEquals("ECD_NES button", events.last())
+        assertEquals(1, events.count { it == "ECD_GBA stop" })
         host.stop()
         host.stop()
         assertNull(host.session)
-        assertEquals(1, events.count { it == "NESTOPIA stop" })
+        assertEquals(1, events.count { it == "ECD_NES stop" })
     }
 
     @Test fun unsupportedPlatformDoesNotStopTheCurrentGuestOrGuessAnotherCore() = runBlocking {
-        val guest = Guest(CoreId.MGBA)
+        val guest = Guest(CoreId.ECD_GBA)
         val host = CoreSessionHost { if (it == ConsolePlatform.GBA) guest else null }
         host.start(ConsolePlatform.GBA) { it.boot() }
         val previous = host.session
@@ -69,7 +69,7 @@ class CoreSessionHostTest {
     }
 
     @Test fun failedTeardownRetainsOwnershipAndPreventsReplacementBoot() = runBlocking {
-        val guest = Guest(CoreId.BSNES).apply { refuseStop = true }
+        val guest = Guest(CoreId.ECD_SNES).apply { refuseStop = true }
         val host = CoreSessionHost { if (it == ConsolePlatform.SNES) guest else Guest(it.core) }
         host.start(ConsolePlatform.SNES) { it.boot() }
         try {
@@ -84,7 +84,7 @@ class CoreSessionHostTest {
     }
 
     @Test fun stopWaitsForAcceptedStateIoAndRejectsQueuedRetiredIo() = runBlocking {
-        val guest = Guest(CoreId.MGBA)
+        val guest = Guest(CoreId.ECD_GBA)
         val host = CoreSessionHost { if (it == ConsolePlatform.GBA) guest else Guest(it.core) }
         host.start(ConsolePlatform.GBA) { it.boot() }
         val session = host.session!!
@@ -104,7 +104,7 @@ class CoreSessionHostTest {
     }
 
     @Test fun wrongFactoryCoreIsRejectedWithoutClosingTheCurrentGuest() = runBlocking {
-        val guest = Guest(CoreId.MGBA)
+        val guest = Guest(CoreId.ECD_GBA)
         val host = CoreSessionHost { guest }
         host.start(ConsolePlatform.GBA) { it.boot() }
         assertEquals(EngineStartResult.Failed("core_platform_mismatch"), host.start(ConsolePlatform.WII) {
@@ -115,7 +115,7 @@ class CoreSessionHostTest {
     }
 
     @Test fun aFailedBootTeardownIsNotRepeatedInsideTheSameLaunchAttempt() = runBlocking {
-        val guest = Guest(CoreId.MGBA).apply { refuseStop = true }
+        val guest = Guest(CoreId.ECD_GBA).apply { refuseStop = true }
         val host = CoreSessionHost { guest }
         try {
             host.start(ConsolePlatform.GBA) { EngineStartResult.Failed("bad_rom") }
@@ -128,7 +128,7 @@ class CoreSessionHostTest {
     }
 
     @Test fun stopRequestedDuringBootDoesNotPublishAStartedSession() = runBlocking {
-        val guest = Guest(CoreId.MGBA)
+        val guest = Guest(CoreId.ECD_GBA)
         val host = CoreSessionHost { guest }
         assertEquals(EngineStartResult.Failed("core_start_stopped"), host.start(ConsolePlatform.GBA) {
             guest.isRunning = true
@@ -140,7 +140,7 @@ class CoreSessionHostTest {
     }
 
     @Test fun cancellationAtTheEndOfBlockingBootStillReleasesTheGuest() = runBlocking {
-        val guest = Guest(CoreId.MGBA)
+        val guest = Guest(CoreId.ECD_GBA)
         val host = CoreSessionHost { guest }
         val opening = launch {
             host.start(ConsolePlatform.GBA) {

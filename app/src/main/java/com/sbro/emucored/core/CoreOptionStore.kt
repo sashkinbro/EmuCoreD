@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Persistent store for Azahar core config values.
+ * Persistent store for ECD core config values.
  *
  * The core reads its `config.ini` from the user directory; EmuCoreD writes the
  * values it owns into this store and mirrors them into the ini on every
@@ -30,7 +30,7 @@ object CoreOptionStore {
     fun int(key: String, fallback: Int): Int = cache[key]?.toIntOrNull() ?: fallback
 
     fun set(key: String, value: String) {
-        val current = AzaharCoreOptions.currentValue(key, value)
+        val current = N3dsCoreOptions.currentValue(key, value)
         cache[key] = current
         prefs?.edit()?.putString(key, current)?.apply()
     }
@@ -43,6 +43,6 @@ object CoreOptionStore {
     fun initialize(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         cache.clear()
-        prefs?.all?.forEach { (key, value) -> (value as? String)?.let { cache[key] = AzaharCoreOptions.currentValue(key, it) } }
+        prefs?.all?.forEach { (key, value) -> (value as? String)?.let { cache[key] = N3dsCoreOptions.currentValue(key, it) } }
     }
 }

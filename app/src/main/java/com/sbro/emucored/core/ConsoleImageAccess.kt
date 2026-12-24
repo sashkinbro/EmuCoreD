@@ -125,7 +125,7 @@ object ConsoleImageAccess {
             }
             if (multipartName.endsWith(".wbfs", true)) {
                 checkActive()
-                // Dolphin validates the total header size. Reject a missing part before
+                // ECD validates the total header size. Reject a missing part before
                 // boot instead of accidentally treating a descriptor number as a sibling.
                 val header = File(main.path).inputStream().use { input ->
                     val bytes = ByteArray(10)

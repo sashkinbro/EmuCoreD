@@ -11,7 +11,7 @@ class JniShrinkerContractTest {
     private fun source(path: String) = File(root, path).readText()
     private val rules get() = source("app/proguard-rules.pro")
     private val jniSources get() = listOf(
-        "core/src/android/app/src/main/jni", "coreDS/bridge", "app/src/main/cpp"
+        "core/n3ds/ecd/src/android/app/src/main/jni", "core/nds/bridge", "app/src/main/cpp"
     ).flatMap { directory -> File(root, directory).walkTopDown().filter { it.extension in setOf("cpp", "h") }.toList() }
 
     @Test fun dsNativeSurfaceHasAnExplicitNonShrinkingNameContract() {
@@ -25,7 +25,7 @@ class JniShrinkerContractTest {
             source("app/src/main/java/com/sbro/emucored/core/ds/EmuCoreDsNative.kt")
         ).map { it.groupValues[1] }.toSet()
         val exported = Regex("""Java_com_sbro_emucored_core_ds_EmuCoreDsNative_(\w+)\s*\(""").findAll(
-            source("coreDS/bridge/ds_jni.cpp")
+            source("core/nds/bridge/ds_jni.cpp")
         ).map { it.groupValues[1] }.toSet()
         assertTrue("Expected the actual DS JNI surface", declared.isNotEmpty())
         assertEquals("A renamed/removed Kotlin method must update the native symbol too", declared, exported)
@@ -40,13 +40,13 @@ class JniShrinkerContractTest {
             .findAll(rules).map { match ->
                 Regex(match.groupValues[1].split('*').joinToString(".*") { Regex.escape(it) })
             }.toList()
-        assertTrue("Expected Azahar's actual FindClass calls", classNames.isNotEmpty())
+        assertTrue("Expected ECD's actual FindClass calls", classNames.isNotEmpty())
         classNames.forEach { name ->
             assertTrue("Native FindClass type lacks a whole-surface keep: $name", keptClasses.any { it.matches(name) })
         }
     }
 
-    @Test fun namedAzaharUpcallsStillHaveStaticKotlinMethods() {
+    @Test fun namedN3dsUpcallsStillHaveStaticKotlinMethods() {
         val kotlinClasses = mapOf(
             "native_class" to "ds/EmuCoreDsNative",
             "s_native_library_class" to "EmuCoreNative",
@@ -69,7 +69,7 @@ class JniShrinkerContractTest {
             requireStaticMethod(className!!, match.groupValues[2])
         }
         // AndroidUtils expands these macro-table names into GetStaticMethodID calls.
-        val utilities = source("core/src/common/android_utils.h")
+        val utilities = source("core/n3ds/ecd/src/common/android_utils.h")
         val utilitiesMethods = Regex(""""(\w+)"\s*,\s*"\(""").findAll(utilities)
             .map { it.groupValues[1] }.toSet()
         assertTrue(utilitiesMethods.isNotEmpty())

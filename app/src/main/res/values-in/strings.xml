@@ -229,14 +229,13 @@
     <string name="settings_version">Versi</string>
     <string name="settings_emulator_core">Inti Emulasi</string>
     <string name="settings_about_app">Tentang EmuCoreD</string>
-    <string name="settings_about_app_desc">EmuCoreD adalah emulator Nintendo DS dan Nintendo 3DS serta pustaka game berbasis melonDS dan Azahar, dengan penyiapan cepat, navigasi jelas, dan antarmuka untuk perangkat genggam.</string>
+    <string name="settings_about_app_desc">EmuCoreD adalah emulator dan pustaka game untuk sebelas konsol Nintendo, dari NES hingga Wii U, dengan inti ECD, penyiapan cepat, navigasi jelas, dan antarmuka untuk perangkat genggam.</string>
     <string name="settings_about_studio">Pengembang</string>
     <string name="settings_about_studio_desc">Dibuat oleh Sashkin Apps.</string>
     <string name="settings_about_app_source">Repositori EmuCoreD</string>
     <string name="settings_about_app_source_desc">Buka repositori GitHub EmuCoreD untuk sumber aplikasi dan proyek.</string>
     <string name="settings_about_app_source_link">Buka EmuCoreD di GitHub</string>
     <string name="settings_about_app_source_url">https://github.com/sashkinbro/EmuCoreD</string>
-    <string name="settings_about_core_source_link">Lihat sumber inti di GitHub</string>
     <string name="settings_about_support_project">Dukung Proyek</string>
     <string name="settings_about_support_project_desc">Dukung pengembangan berkelanjutan dan pembaruan masa depan untuk EmuCoreD.</string>
     <string name="settings_about_support_project_link">Dukung proyek ini</string>
@@ -1811,7 +1810,7 @@
     <string name="settings_core_label_aspect_ratio">Rasio aspek</string>
     <string name="settings_core_label_motion_device">Sumber gerakan</string>
     <string name="settings_core_label_touch_device">Sumber sentuhan</string>
-    <string name="settings_core_label_udp_pad_index">Pad CemuHook</string>
+    <string name="settings_core_label_udp_pad_index">Pad DSU</string>
     <string name="settings_help_core_region_free_patch">Menghapus kunci region agar game dari region Nintendo 3DS lain dapat dimulai.</string>
     <string name="settings_help_core_audio_stretching">Melakukan resampling audio agar tetap mulus saat laju frame emulasi turun di bawah waktu nyata.</string>
     <string name="settings_help_core_realtime_audio">Memutar audio secepat produksinya alih-alih menyinkronkannya dengan jam emulasi.</string>
@@ -1819,9 +1818,9 @@
     <string name="settings_help_core_use_vsync">Membatasi laju frame ke laju penyegaran layar untuk menghilangkan tearing.</string>
     <string name="settings_help_core_skip_duplicate_frames">Membuang frame yang gambarnya tidak berubah untuk menghemat daya.</string>
     <string name="settings_help_core_aspect_ratio">Meregangkan layar emulasi ke rasio aspek yang dipilih alih-alih bentuk aslinya.</string>
-    <string name="settings_help_core_motion_device">Memilih sumber gerakan: emulasi dari input sentuhan atau server UDP CemuHook.</string>
-    <string name="settings_help_core_touch_device">Memilih sumber sentuhan: jendela emulasi atau server UDP CemuHook.</string>
-    <string name="settings_help_core_udp_pad_index">Indeks pad tempat server UDP CemuHook harus mengirim input (1 hingga 4).</string>
+    <string name="settings_help_core_motion_device">Memilih sumber gerakan: emulasi dari input sentuhan atau server UDP DSU.</string>
+    <string name="settings_help_core_touch_device">Memilih sumber sentuhan: jendela emulasi atau server UDP DSU.</string>
+    <string name="settings_help_core_udp_pad_index">Indeks pad tempat server UDP DSU harus mengirim input (1 hingga 4).</string>
     <string name="settings_gamepad_action_left_stick_up">Stik kiri atas</string>
     <string name="settings_gamepad_action_left_stick_down">Stik kiri bawah</string>
     <string name="settings_gamepad_action_left_stick_left">Stik kiri kiri</string>
@@ -1951,7 +1950,6 @@
     <string name="console_gb">Game Boy</string>
     <string name="console_gbc">Game Boy Color</string>
     <string name="console_coming_soon">%1$s (Segera hadir)</string>
-    <string name="settings_about_core_license">Lisensi: %1$s</string>
     <string name="console_nes">NES</string>
     <string name="console_snes">SNES</string>
     <string name="settings_shader_presets_manage">Kelola preset</string>
@@ -1968,8 +1966,8 @@
         <string name="core_option_help_video_filter" formatted="false">Memilih cara memperbesar gambar akhir: filter tetangga terdekat menjaga tepi piksel tetap tajam, sedangkan filter linear mencampurkan piksel yang berdekatan. Filter linear dapat melembutkan teks dan gambar piksel tanpa menambah detail game. Pilih tetangga terdekat untuk piksel tajam atau linear jika Anda menginginkan gambar lebih halus.</string>
         <string name="core_option_help_audio_enabled" formatted="false">Mengaktifkan atau menonaktifkan output suara game. Membungkam tidak meningkatkan jam simulasi atau menjamin gameplay lebih cepat. Tetap aktifkan suara secara normal dan nonaktifkan saat Anda memerlukan pemutaran senyap.</string>
         <string name="core_option_help_aspect_ratio_frame" formatted="false">Mengatur bentuk gambar yang ditampilkan: otomatis menggunakan rasio inti, piksel menggunakan piksel sumber persegi, dan pilihan lainnya memaksakan rasio layar. Memaksa 4:3 atau 16:9 dapat meregangkan karakter dan tidak memperlihatkan pemandangan tambahan. Mulailah dengan otomatis dan gunakan piksel untuk proporsi piksel yang tidak dikoreksi.</string>
-        <string name="core_option_help_aspect_ratio_dolphin" formatted="false">Memilih deteksi aspek permainan otomatis, paksa 4:3 atau 16:9, bentangan area penuh, atau proporsi gambar mentah. Memaksakan suatu rasio dapat merusak gambar dan tidak dengan sendirinya memperluas kamera 3D. Gunakan otomatis terlebih dahulu dan ubah hanya ketika game atau tampilan Anda memerlukan bentuk yang berbeda.</string>
-        <string name="core_option_help_graphics_backend" formatted="false">Memilih Vulkan atau OpenGL untuk rendering grafis Dolphin. Kompatibilitas driver, shader stutter, dan beban GPU bervariasi berdasarkan game dan perangkat, sehingga tidak ada backend yang tercepat di mana pun. Mulailah dengan Vulkan dan bandingkan OpenGL jika game mengalami kesalahan rendering atau kecepatan frame buruk.</string>
+        <string name="core_option_help_aspect_ratio_gcwii" formatted="false">Memilih deteksi aspek permainan otomatis, paksa 4:3 atau 16:9, bentangan area penuh, atau proporsi gambar mentah. Memaksakan suatu rasio dapat merusak gambar dan tidak dengan sendirinya memperluas kamera 3D. Gunakan otomatis terlebih dahulu dan ubah hanya ketika game atau tampilan Anda memerlukan bentuk yang berbeda.</string>
+        <string name="core_option_help_graphics_backend" formatted="false">Memilih Vulkan atau OpenGL untuk rendering grafis ECD. Kompatibilitas driver, shader stutter, dan beban GPU bervariasi berdasarkan game dan perangkat, sehingga tidak ada backend yang tercepat di mana pun. Mulailah dengan Vulkan dan bandingkan OpenGL jika game mengalami kesalahan rendering atau kecepatan frame buruk.</string>
         <string name="core_option_help_resolution" formatted="false">Mengalikan resolusi rendering 3D internal sebelum gambar mencapai layar. Nilai yang lebih tinggi mempertajam geometri tetapi meningkatkan kerja GPU dan penggunaan memori; tekstur asli tidak mendapatkan detail baru. Mulai dari 1x dan naikkan hanya saat gameplay tetap pada kecepatan penuh.</string>
         <string name="core_option_help_widescreen_hack" formatted="false">Memperluas proyeksi 3D game yang dirancang untuk layar yang lebih sempit. Objek mungkin hilang di bagian tepinya, dan HUD atau efeknya bisa menjadi tidak selaras karena game masih mengharapkan tampilan aslinya. Biarkan nonaktif kecuali game khusus ini terlihat benar dengan retasannya.</string>
         <string name="core_option_help_msaa" formatted="false">Menghaluskan tepi poligon dengan mengambil sampel setiap piksel yang dirender beberapa kali. Jumlah sampel yang lebih besar memerlukan bandwidth dan memori GPU dan mungkin tidak tersedia di backend. Mulailah dengan 1x, yang menonaktifkan MSAA, dan tingkatkan hanya jika tepi bergerigi mengganggu Anda dan kecepatan tetap stabil.</string>
@@ -2025,36 +2023,36 @@
         <string name="core_option_help_wii_motion" formatted="false">Menggoyangkan perangkat akan menggoyangkan Wii Remote dan Nunchuk. “Goyang dan miring” juga memutar remote bersama perangkat; posisi saat game dimulai atau dilanjutkan dianggap datar. Di gamepad, R2 menggoyangkan, dan tanpa ekstensi stik kiri memiringkan remote.</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak menyimpan kemajuan game yang kartridnya tidak punya memori. Rumble Pak menggetarkan gamepad atau ponsel, tetapi game seperti itu tidak bisa menyimpan saat dipakai. Seperti di konsol, hanya satu yang terpasang, dan perubahan berlaku setelah dimulai ulang.</string>
         <string name="core_option_help_frameskip" formatted="false">Melewati sejumlah bingkai yang dirender di antara bingkai yang ditampilkan. Hal ini dapat mengurangi pekerjaan rendering pada perangkat yang lambat namun membuat gerakan menjadi kurang mulus dan tidak membuat logika game menjadi lebih akurat. Pertahankan pada angka nol dan tingkatkan hanya jika permainan tidak dapat mempertahankan kecepatan.</string>
-        <string name="core_option_help_idle_optimization" formatted="false">Mengontrol apakah mGBA mendeteksi atau menghapus loop menganggur CPU yang ditiru, atau membiarkannya tidak tersentuh. Menghindari pekerjaan menganggur dapat membantu mempercepat, namun penghapusan paksa dapat memengaruhi game dengan waktu yang tidak biasa. Gunakan deteksi terlebih dahulu dan pilih abaikan saat menyelidiki masalah waktu atau kompatibilitas.</string>
+        <string name="core_option_help_idle_optimization" formatted="false">Mengontrol apakah ECD mendeteksi atau menghapus loop menganggur CPU yang ditiru, atau membiarkannya tidak tersentuh. Menghindari pekerjaan menganggur dapat membantu mempercepat, namun penghapusan paksa dapat memengaruhi game dengan waktu yang tidak biasa. Gunakan deteksi terlebih dahulu dan pilih abaikan saat menyelidiki masalah waktu atau kompatibilitas.</string>
         <string name="core_option_help_allow_opposing_directions" formatted="false">Mengizinkan tombol arah berlawanan, seperti kiri dan kanan, untuk mencapai permainan secara bersamaan. Kontrol asli biasanya mencegah kombinasi ini, dan beberapa game bereaksi secara tidak terduga terhadap kombinasi tersebut. Biarkan nonaktif kecuali program homebrew tertentu atau pengujian masukan memerlukan arahan yang berlawanan.</string>
         <string name="core_option_help_highpass_filter" formatted="false">Memilih filter high-pass audio Game Boy: perilaku perangkat keras yang akurat, hanya penghapusan offset DC, atau tanpa filter. Pilihannya mengubah suara dan transien frekuensi rendah, dan mematikan pemfilteran dapat menyebabkan offset DC. Gunakan akurat untuk pemutaran normal dan bandingkan mode lain hanya untuk preferensi audio tertentu.</string>
         <string name="core_option_help_interference_volume" formatted="false">Menambahkan derau interferensi perangkat keras Game Boy yang ditiru pada tingkat yang dipilih. Nilai yang lebih tinggi membuat kebisingan perangkat keras di latar belakang lebih terdengar daripada meningkatkan fidelitas musik. Jaga agar tetap nol untuk suara bersih atau naikkan sedikit jika Anda menginginkan karakter perangkat keras asli.</string>
         <string name="core_option_help_palette" formatted="false">Memilih warna monokrom yang digunakan untuk game Game Boy, termasuk tampilan DMG, abu-abu, Pocket, dan Light. Ini hanya mengubah warna dan tidak menambahkan grafis Game Boy Color atau meningkatkan kecepatan. Pilih palet yang menurut Anda paling mudah dibaca atau paling dekat dengan layar asli pilihan Anda.</string>
         <string name="core_option_help_color_correction" formatted="false">Menyesuaikan kurva warna Game Boy Color untuk mendekati respons tampilan asli. Warna mungkin terlihat kurang cerah dibandingkan keluaran RGB mentah, namun menonaktifkan koreksi dapat melebih-lebihkan warna yang dirancang untuk layar genggam. Tetap aktifkan untuk tampilan seperti konsol atau nonaktifkan jika Anda lebih suka palet mentah.</string>
         <string name="core_option_help_unlimited_sprites" formatted="false">Menghapus batas sprite NES per pemindaian. Ini dapat mengurangi kedipan sprite gaya perangkat keras tetapi dapat mengungkapkan sprite yang sengaja disembunyikan oleh game atau mengubah efek visual. Biarkan nonaktif untuk perilaku asli dan aktifkan hanya setelah memeriksa adegan game yang menggunakan banyak sprite.</string>
-        <string name="core_option_help_bsnes_ppu_fast" formatted="false">Menggunakan implementasi pemrosesan gambar SNES yang lebih cepat daripada jalur yang lebih tepat. Ini mengurangi pekerjaan emulasi dan mengaktifkan Mode HD 7, namun beberapa efek yang sensitif terhadap waktu mungkin ditampilkan secara berbeda. Tetap aktifkan pada awalnya dan matikan untuk masalah grafis yang memerlukan PPU yang akurat.</string>
-        <string name="core_option_help_bsnes_dsp_fast" formatted="false">Menggunakan implementasi DSP audio SNES yang lebih cepat. Ini dapat mengurangi kerja CPU, tetapi perilaku audio yang sensitif terhadap pewaktuan dapat berbeda dari jalur akurat. Mulai dengan opsi aktif; nonaktifkan jika game mengalami kesalahan audio yang dapat diulang.</string>
-        <string name="core_option_help_bsnes_entropy" formatted="false">Mengatur pengacakan isi memori dan register saat mulai. Rendah menyerupai awal normal SNES; Tinggi menguji asumsi terhadap memori yang belum diinisialisasi; Tidak Ada menggunakan nilai tetap yang diperlukan sebagian perangkat lunak konsol buatan komunitas lama. Gunakan Rendah untuk game dan ubah hanya untuk pengembangan atau masalah kompatibilitas awal yang diketahui.</string>
-        <string name="core_option_help_bsnes_blur_emulation" formatted="false">Mengemulasi pencampuran horizontal yang digunakan oleh jalur gambar SNES, termasuk efek transparansi semu yang didukung. Pencampuran dapat membuat efek ini terlihat benar tetapi memperhalus tepi piksel. Biarkan nonaktif untuk piksel yang tajam atau aktifkan saat game mengandalkan transparansi campuran.</string>
-        <string name="core_option_help_bsnes_ppu_no_sprite_limit" formatted="false">Menghapus batas sprite SNES di PPU cepat. Ini dapat mengurangi kedipan atau hilangnya sprite tetapi dapat mengekspos objek atau mengubah efek yang bergantung pada batasan perangkat keras. Biarkan nonaktif untuk grafis asli dan aktifkan hanya setelah memeriksa adegan sibuk.</string>
-        <string name="core_option_help_bsnes_ppu_show_overscan" formatted="false">Termasuk garis gambar yang biasanya disembunyikan oleh area overscan SNES. Lebih banyak konten perbatasan yang terlihat, tetapi beberapa game menaruh garis kosong atau sampah di sana. Biarkan nonaktif untuk tampilan terpotong biasa dan aktifkan saat Anda membutuhkan garis tambahan tersebut.</string>
-        <string name="core_option_help_bsnes_hotfixes" formatted="false">Menerapkan perbaikan inti untuk bug tertentu yang juga ada di game asli. Ini dapat meningkatkan pemutaran tetapi dengan sengaja mengubah perilaku dari eksekusi perangkat keras yang tidak dimodifikasi. Biarkan nonaktif untuk perilaku setia atau aktifkan jika Anda ingin perbaikan bug game yang didukung.</string>
-        <string name="core_option_help_bsnes_mode7_scale" formatted="false">Menaikkan resolusi rendering latar Mode 7 pada PPU cepat. Jalan dan bidang yang berputar dapat terlihat lebih tajam, tetapi skala tinggi menambah kerja CPU serta memori dan tidak memperbesar setiap sprite. Mulai dari 1x dan naikkan hanya jika game tetap berjalan pada kecepatan penuh.</string>
-        <string name="core_option_help_bsnes_cpu_overclock" formatted="false">Mengubah kecepatan CPU utama SNES yang ditiru dibandingkan dengan perangkat keras normal. Nilai yang lebih tinggi dapat mengurangi pelambatan game asli namun memerlukan lebih banyak pekerjaan host dan dapat merusak waktu. Mulailah dari 100 persen dan sesuaikan hanya untuk game yang telah Anda uji melalui adegan berbeda.</string>
-        <string name="core_option_help_bsnes_sa1_overclock" formatted="false">Mengubah jam koprosesor SA-1 yang ditiru dalam kartrid yang memuatnya. Nilai yang lebih tinggi dapat mengurangi perlambatan pada game tersebut namun meningkatkan beban CPU dan dapat mengubah waktu; kartrid lain tidak menghasilkan apa-apa. Gunakan 100 persen terlebih dahulu dan tingkatkan hanya untuk permainan SA-1 yang telah diuji.</string>
-        <string name="core_option_help_bsnes_sfx_overclock" formatted="false">Mengubah jam koprosesor Super FX yang ditiru dalam kartrid yang memuatnya. Nilai yang lebih tinggi dapat membuat adegan 3D yang didukung menjadi lebih lancar namun menambah kerja CPU dan dapat mengubah waktu atau kecepatan permainan. Mulai dari 100 persen dan tingkatkan secara hati-hati hanya untuk game Super FX.</string>
-        <string name="core_option_help_bsnes_cpu_fastmath" formatted="false">Membuat hasil perkalian dan pembagian CPU SNES tersedia tanpa penundaan awal. Ini mendukung beberapa peretasan ROM lama tetapi mengubah waktu perangkat keras daripada memberikan peningkatan kinerja secara umum. Biarkan nonaktif kecuali peretasan ROM tertentu memerlukan hasil matematika segera.</string>
-        <string name="core_option_help_bsnes_ppu_deinterlace" formatted="false">Mengubah cara PPU cepat menampilkan gambar SNES yang saling bertautan. Hal ini dapat mengurangi kedipan interlace namun mengubah tampilan bidang bolak-balik dan dapat memperhalus atau mengubah detail halus. Tetap aktifkan terlebih dahulu dan nonaktifkan jika Anda lebih suka presentasi interlaced asli.</string>
-        <string name="core_option_help_bsnes_ppu_no_vram_blocking" formatted="false">Mengizinkan akses RAM video pada saat perangkat keras SNES asli memblokirnya. Beberapa peretasan ROM lama memerlukan perilaku yang tidak akurat ini, dan ini juga dapat mengurangi kinerja PPU yang cepat. Biarkan nonaktif kecuali peretasan ROM yang diketahui tidak kompatibel memerlukan akses VRAM yang tidak dibatasi.</string>
-        <string name="core_option_help_bsnes_mode7_perspective" formatted="false">Menerapkan koreksi perspektif ke latar belakang Mode 7 resolusi tinggi di PPU cepat. Ini dapat membuat bidang miring menjadi lebih koheren tetapi mengubah pengambilan sampel asli dan hanya memengaruhi adegan Mode 7 yang didukung. Tetap aktifkan dengan Mode HD 7 dan nonaktifkan jika ada pemandangan yang salah.</string>
-        <string name="core_option_help_bsnes_mode7_supersample" formatted="false">Menambahkan pekerjaan pengambilan sampel saat merender latar belakang Mode 7 resolusi tinggi. Ini dapat mengurangi kilauan tetapi meningkatkan biaya CPU dan bukan merupakan opsi anti-aliasing umum untuk semua grafis SNES. Biarkan nonaktif pada awalnya dan aktifkan hanya jika kilau Mode 7 terlihat dan kecepatan tetap stabil.</string>
-        <string name="core_option_help_bsnes_mode7_mosaic" formatted="false">Mengembalikan keluaran HD Mode 7 ke skala asli ketika game menggunakan mosaik. Ini mempertahankan transisi yang sengaja berbentuk blok; menonaktifkannya dapat mengubah efek tersebut pada skala tinggi. Biarkan aktif kecuali Anda memang lebih menyukai tampilan mosaik resolusi tinggi yang berubah.</string>
-        <string name="core_option_help_bsnes_dsp_cubic" formatted="false">Menggunakan interpolasi kubik untuk pemutaran sampel SNES DSP yang didukung. Ini mengubah nada musik sampel dibandingkan dengan interpolasi Gaussian asli dan bukan merupakan peningkatan akurasi. Biarkan nonaktif untuk audio asli atau aktifkan jika Anda lebih suka suara alternatif.</string>
-        <string name="core_option_help_bsnes_dsp_echo_shadow" formatted="false">Menggunakan memori bayangan terpisah untuk buffer gema SNES DSP. Ini dapat mendukung peretasan ROM lama yang menyalahgunakan echo RAM tetapi mengubah cara penulisan audio berinteraksi dengan memori normal. Biarkan nonaktif kecuali peretasan tertentu memerlukan perilaku kompatibilitas ini.</string>
-        <string name="core_option_help_bsnes_coprocessor_delayed_sync" formatted="false">Menunda sinkronisasi dengan koprosesor kartrid SNES yang didukung hingga diperlukan. Hal ini dapat mengurangi overhead CPU tetapi melemahkan koordinasi waktu dan dapat mempengaruhi perilaku koprosesor yang tidak biasa. Tetap aktifkan terlebih dahulu dan nonaktifkan untuk masalah kompatibilitas koprosesor yang dapat direproduksi.</string>
-        <string name="core_option_help_bsnes_coprocessor_prefer_hle" formatted="false">Lebih menyukai emulasi tingkat tinggi untuk koprosesor kartrid bila tersedia. Ini dapat mengurangi kerja CPU tetapi kurang presisi; menonaktifkannya menggunakan emulasi tingkat rendah ketika firmware yang diperlukan tersedia. Biarkan diaktifkan secara normal dan coba emulasi tingkat rendah untuk masalah kompatibilitas yang diketahui.</string>
-        <string name="core_option_help_bsnes_run_ahead_frames" formatted="false">Mensimulasikan frame tambahan dengan memulihkan keadaan sebelumnya untuk mengurangi jeda input yang terlihat di layar. Jumlah frame lebih banyak membutuhkan jauh lebih banyak kerja CPU dan dapat menyebabkan perlambatan atau masalah kompatibilitas terkait keadaan simpan. Mulai dengan fitur ini nonaktif; coba satu frame hanya jika perangkat memiliki cukup kemampuan pemrosesan tersisa.</string>
-        <string name="core_option_help_bsnes_video_filter" formatted="false">Mensimulasikan koneksi video SNES analog yang berbeda, mulai dari RF dan komposit hingga tampilan S-Video dan RGB yang lebih bersih. Filter ini menambahkan pencampuran warna, artefak, atau pekerjaan pemrosesan alih-alih meningkatkan detail game asli. Pilih tidak ada untuk piksel bersih atau pilih gaya koneksi untuk efek visual yang Anda inginkan.</string>
+        <string name="core_option_help_ecd_ppu_fast" formatted="false">Menggunakan implementasi pemrosesan gambar SNES yang lebih cepat daripada jalur yang lebih tepat. Ini mengurangi pekerjaan emulasi dan mengaktifkan Mode HD 7, namun beberapa efek yang sensitif terhadap waktu mungkin ditampilkan secara berbeda. Tetap aktifkan pada awalnya dan matikan untuk masalah grafis yang memerlukan PPU yang akurat.</string>
+        <string name="core_option_help_ecd_dsp_fast" formatted="false">Menggunakan implementasi DSP audio SNES yang lebih cepat. Ini dapat mengurangi kerja CPU, tetapi perilaku audio yang sensitif terhadap pewaktuan dapat berbeda dari jalur akurat. Mulai dengan opsi aktif; nonaktifkan jika game mengalami kesalahan audio yang dapat diulang.</string>
+        <string name="core_option_help_ecd_entropy" formatted="false">Mengatur pengacakan isi memori dan register saat mulai. Rendah menyerupai awal normal SNES; Tinggi menguji asumsi terhadap memori yang belum diinisialisasi; Tidak Ada menggunakan nilai tetap yang diperlukan sebagian perangkat lunak konsol buatan komunitas lama. Gunakan Rendah untuk game dan ubah hanya untuk pengembangan atau masalah kompatibilitas awal yang diketahui.</string>
+        <string name="core_option_help_ecd_blur_emulation" formatted="false">Mengemulasi pencampuran horizontal yang digunakan oleh jalur gambar SNES, termasuk efek transparansi semu yang didukung. Pencampuran dapat membuat efek ini terlihat benar tetapi memperhalus tepi piksel. Biarkan nonaktif untuk piksel yang tajam atau aktifkan saat game mengandalkan transparansi campuran.</string>
+        <string name="core_option_help_ecd_ppu_no_sprite_limit" formatted="false">Menghapus batas sprite SNES di PPU cepat. Ini dapat mengurangi kedipan atau hilangnya sprite tetapi dapat mengekspos objek atau mengubah efek yang bergantung pada batasan perangkat keras. Biarkan nonaktif untuk grafis asli dan aktifkan hanya setelah memeriksa adegan sibuk.</string>
+        <string name="core_option_help_ecd_ppu_show_overscan" formatted="false">Termasuk garis gambar yang biasanya disembunyikan oleh area overscan SNES. Lebih banyak konten perbatasan yang terlihat, tetapi beberapa game menaruh garis kosong atau sampah di sana. Biarkan nonaktif untuk tampilan terpotong biasa dan aktifkan saat Anda membutuhkan garis tambahan tersebut.</string>
+        <string name="core_option_help_ecd_hotfixes" formatted="false">Menerapkan perbaikan inti untuk bug tertentu yang juga ada di game asli. Ini dapat meningkatkan pemutaran tetapi dengan sengaja mengubah perilaku dari eksekusi perangkat keras yang tidak dimodifikasi. Biarkan nonaktif untuk perilaku setia atau aktifkan jika Anda ingin perbaikan bug game yang didukung.</string>
+        <string name="core_option_help_ecd_mode7_scale" formatted="false">Menaikkan resolusi rendering latar Mode 7 pada PPU cepat. Jalan dan bidang yang berputar dapat terlihat lebih tajam, tetapi skala tinggi menambah kerja CPU serta memori dan tidak memperbesar setiap sprite. Mulai dari 1x dan naikkan hanya jika game tetap berjalan pada kecepatan penuh.</string>
+        <string name="core_option_help_ecd_cpu_overclock" formatted="false">Mengubah kecepatan CPU utama SNES yang ditiru dibandingkan dengan perangkat keras normal. Nilai yang lebih tinggi dapat mengurangi pelambatan game asli namun memerlukan lebih banyak pekerjaan host dan dapat merusak waktu. Mulailah dari 100 persen dan sesuaikan hanya untuk game yang telah Anda uji melalui adegan berbeda.</string>
+        <string name="core_option_help_ecd_sa1_overclock" formatted="false">Mengubah jam koprosesor SA-1 yang ditiru dalam kartrid yang memuatnya. Nilai yang lebih tinggi dapat mengurangi perlambatan pada game tersebut namun meningkatkan beban CPU dan dapat mengubah waktu; kartrid lain tidak menghasilkan apa-apa. Gunakan 100 persen terlebih dahulu dan tingkatkan hanya untuk permainan SA-1 yang telah diuji.</string>
+        <string name="core_option_help_ecd_sfx_overclock" formatted="false">Mengubah jam koprosesor Super FX yang ditiru dalam kartrid yang memuatnya. Nilai yang lebih tinggi dapat membuat adegan 3D yang didukung menjadi lebih lancar namun menambah kerja CPU dan dapat mengubah waktu atau kecepatan permainan. Mulai dari 100 persen dan tingkatkan secara hati-hati hanya untuk game Super FX.</string>
+        <string name="core_option_help_ecd_cpu_fastmath" formatted="false">Membuat hasil perkalian dan pembagian CPU SNES tersedia tanpa penundaan awal. Ini mendukung beberapa peretasan ROM lama tetapi mengubah waktu perangkat keras daripada memberikan peningkatan kinerja secara umum. Biarkan nonaktif kecuali peretasan ROM tertentu memerlukan hasil matematika segera.</string>
+        <string name="core_option_help_ecd_ppu_deinterlace" formatted="false">Mengubah cara PPU cepat menampilkan gambar SNES yang saling bertautan. Hal ini dapat mengurangi kedipan interlace namun mengubah tampilan bidang bolak-balik dan dapat memperhalus atau mengubah detail halus. Tetap aktifkan terlebih dahulu dan nonaktifkan jika Anda lebih suka presentasi interlaced asli.</string>
+        <string name="core_option_help_ecd_ppu_no_vram_blocking" formatted="false">Mengizinkan akses RAM video pada saat perangkat keras SNES asli memblokirnya. Beberapa peretasan ROM lama memerlukan perilaku yang tidak akurat ini, dan ini juga dapat mengurangi kinerja PPU yang cepat. Biarkan nonaktif kecuali peretasan ROM yang diketahui tidak kompatibel memerlukan akses VRAM yang tidak dibatasi.</string>
+        <string name="core_option_help_ecd_mode7_perspective" formatted="false">Menerapkan koreksi perspektif ke latar belakang Mode 7 resolusi tinggi di PPU cepat. Ini dapat membuat bidang miring menjadi lebih koheren tetapi mengubah pengambilan sampel asli dan hanya memengaruhi adegan Mode 7 yang didukung. Tetap aktifkan dengan Mode HD 7 dan nonaktifkan jika ada pemandangan yang salah.</string>
+        <string name="core_option_help_ecd_mode7_supersample" formatted="false">Menambahkan pekerjaan pengambilan sampel saat merender latar belakang Mode 7 resolusi tinggi. Ini dapat mengurangi kilauan tetapi meningkatkan biaya CPU dan bukan merupakan opsi anti-aliasing umum untuk semua grafis SNES. Biarkan nonaktif pada awalnya dan aktifkan hanya jika kilau Mode 7 terlihat dan kecepatan tetap stabil.</string>
+        <string name="core_option_help_ecd_mode7_mosaic" formatted="false">Mengembalikan keluaran HD Mode 7 ke skala asli ketika game menggunakan mosaik. Ini mempertahankan transisi yang sengaja berbentuk blok; menonaktifkannya dapat mengubah efek tersebut pada skala tinggi. Biarkan aktif kecuali Anda memang lebih menyukai tampilan mosaik resolusi tinggi yang berubah.</string>
+        <string name="core_option_help_ecd_dsp_cubic" formatted="false">Menggunakan interpolasi kubik untuk pemutaran sampel SNES DSP yang didukung. Ini mengubah nada musik sampel dibandingkan dengan interpolasi Gaussian asli dan bukan merupakan peningkatan akurasi. Biarkan nonaktif untuk audio asli atau aktifkan jika Anda lebih suka suara alternatif.</string>
+        <string name="core_option_help_ecd_dsp_echo_shadow" formatted="false">Menggunakan memori bayangan terpisah untuk buffer gema SNES DSP. Ini dapat mendukung peretasan ROM lama yang menyalahgunakan echo RAM tetapi mengubah cara penulisan audio berinteraksi dengan memori normal. Biarkan nonaktif kecuali peretasan tertentu memerlukan perilaku kompatibilitas ini.</string>
+        <string name="core_option_help_ecd_coprocessor_delayed_sync" formatted="false">Menunda sinkronisasi dengan koprosesor kartrid SNES yang didukung hingga diperlukan. Hal ini dapat mengurangi overhead CPU tetapi melemahkan koordinasi waktu dan dapat mempengaruhi perilaku koprosesor yang tidak biasa. Tetap aktifkan terlebih dahulu dan nonaktifkan untuk masalah kompatibilitas koprosesor yang dapat direproduksi.</string>
+        <string name="core_option_help_ecd_coprocessor_prefer_hle" formatted="false">Lebih menyukai emulasi tingkat tinggi untuk koprosesor kartrid bila tersedia. Ini dapat mengurangi kerja CPU tetapi kurang presisi; menonaktifkannya menggunakan emulasi tingkat rendah ketika firmware yang diperlukan tersedia. Biarkan diaktifkan secara normal dan coba emulasi tingkat rendah untuk masalah kompatibilitas yang diketahui.</string>
+        <string name="core_option_help_ecd_run_ahead_frames" formatted="false">Mensimulasikan frame tambahan dengan memulihkan keadaan sebelumnya untuk mengurangi jeda input yang terlihat di layar. Jumlah frame lebih banyak membutuhkan jauh lebih banyak kerja CPU dan dapat menyebabkan perlambatan atau masalah kompatibilitas terkait keadaan simpan. Mulai dengan fitur ini nonaktif; coba satu frame hanya jika perangkat memiliki cukup kemampuan pemrosesan tersisa.</string>
+        <string name="core_option_help_ecd_video_filter" formatted="false">Mensimulasikan koneksi video SNES analog yang berbeda, mulai dari RF dan komposit hingga tampilan S-Video dan RGB yang lebih bersih. Filter ini menambahkan pencampuran warna, artefak, atau pekerjaan pemrosesan alih-alih meningkatkan detail game asli. Pilih tidak ada untuk piksel bersih atau pilih gaya koneksi untuk efek visual yang Anda inginkan.</string>
         <string name="core_option_cpu_backend">Mesin CPU</string>
         <string name="core_option_dual_core">Emulasi dua inti</string>
         <string name="core_option_dsp_hle">DSP HLE</string>
@@ -2107,67 +2105,67 @@
         <string name="core_option_ignore">Abaikan</string>
         <string name="core_option_hardware">Akurat sesuai perangkat keras</string>
         <string name="core_option_greyscale">Skala abu-abu</string>
-        <string name="dolphin_option_widescreen_hack">Modifikasi layar lebar</string>
-        <string name="dolphin_option_msaa">Antialiasing</string>
-        <string name="dolphin_option_anisotropy">Penyaringan anisotropik</string>
-        <string name="dolphin_option_texture_filtering">Penyaringan tekstur</string>
-        <string name="dolphin_option_shader_compilation">Mode kompilasi shader</string>
-        <string name="dolphin_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
-        <string name="dolphin_option_wait_for_shaders">Kompilasi shader sebelum mulai</string>
-        <string name="dolphin_option_vsync">Sinkronisasi vertikal</string>
-        <string name="dolphin_option_backend_multithreading">Backend multithread</string>
-        <string name="dolphin_option_skip_efb_access">Lewati akses CPU ke EFB</string>
-        <string name="dolphin_option_efb_texture_only">Simpan salinan EFB hanya sebagai tekstur</string>
-        <string name="dolphin_option_xfb_texture_only">Simpan salinan XFB hanya sebagai tekstur</string>
-        <string name="dolphin_option_defer_efb_copies">Tunda penyalinan EFB ke RAM</string>
-        <string name="dolphin_option_immediate_xfb">Tampilkan XFB langsung</string>
-        <string name="dolphin_option_skip_duplicate_xfbs">Lewati bingkai duplikat</string>
-        <string name="dolphin_option_scaled_efb_copy">Salinan EFB berskala</string>
-        <string name="dolphin_option_ignore_format_changes">Abaikan perubahan format</string>
-        <string name="dolphin_option_texture_cache_accuracy">Akurasi cache tekstur</string>
-        <string name="dolphin_option_gpu_texture_decoding">Dekode tekstur dengan GPU</string>
-        <string name="dolphin_option_fast_depth">Perhitungan kedalaman cepat</string>
-        <string name="dolphin_option_disable_bbox">Nonaktifkan kotak pembatas</string>
-        <string name="dolphin_option_vertex_rounding">Pembulatan verteks</string>
-        <string name="dolphin_option_disable_fog">Nonaktifkan kabut</string>
-        <string name="dolphin_option_disable_copy_filter">Nonaktifkan filter salinan</string>
-        <string name="dolphin_option_force_true_color">Paksa warna 24-bit</string>
-        <string name="dolphin_option_per_pixel_lighting">Pencahayaan per piksel</string>
-        <string name="dolphin_option_hires_textures">Muat tekstur kustom</string>
-        <string name="dolphin_option_cache_hires_textures">Pramuat tekstur kustom</string>
-        <string name="dolphin_option_save_texture_cache">Simpan cache tekstur dalam status</string>
-        <string name="dolphin_option_mmu">Aktifkan MMU</string>
-        <string name="dolphin_option_accurate_cpu_cache">Aktifkan cache tulis balik (lambat)</string>
-        <string name="dolphin_option_fprf">FPRF</string>
-        <string name="dolphin_option_accurate_nans">NaN akurat</string>
-        <string name="dolphin_option_accurate_fmadds">Perkalian dan penjumlahan terpadu akurat</string>
-        <string name="dolphin_option_fastmem">Fastmem</string>
-        <string name="dolphin_option_fast_disc">Percepat transfer data cakram</string>
-        <string name="dolphin_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
-        <string name="dolphin_option_dsp_jit">Rekompiler DSP LLE</string>
-        <string name="dolphin_option_dsp_thread">DSP LLE di thread terpisah</string>
-        <string name="dolphin_option_audio_backend">Backend audio</string>
-        <string name="dolphin_option_audio_buffer_size">Ukuran buffer audio</string>
-        <string name="dolphin_option_audio_preserve_pitch">Pertahankan nada audio</string>
-        <string name="dolphin_option_audio_fill_gaps">Isi jeda audio</string>
-        <string name="dolphin_option_gc_language">Bahasa GameCube</string>
-        <string name="dolphin_option_wii_speaker">Pengeras suara Wii Remote</string>
-        <string name="dolphin_choice_default">Bawaan</string>
-        <string name="dolphin_choice_stretch">Rentangkan ke jendela</string>
-        <string name="dolphin_choice_specialized">Khusus (bawaan)</string>
-        <string name="dolphin_choice_hybrid">Ubershader hibrida</string>
-        <string name="dolphin_choice_exclusive">Hanya ubershader</string>
-        <string name="dolphin_choice_skip">Lewati penggambaran</string>
-        <string name="dolphin_choice_safe">Aman</string>
-        <string name="dolphin_choice_balanced">Seimbang</string>
-        <string name="dolphin_choice_fast">Cepat</string>
-        <string name="dolphin_choice_cached_interpreter">Interpreter bercache</string>
-        <string name="dolphin_choice_english">Inggris</string>
-        <string name="dolphin_choice_german">Jerman</string>
-        <string name="dolphin_choice_french">Prancis</string>
-        <string name="dolphin_choice_spanish">Spanyol</string>
-        <string name="dolphin_choice_italian">Italia</string>
-        <string name="dolphin_choice_dutch">Belanda</string>
+        <string name="gcwii_option_widescreen_hack">Modifikasi layar lebar</string>
+        <string name="gcwii_option_msaa">Antialiasing</string>
+        <string name="gcwii_option_anisotropy">Penyaringan anisotropik</string>
+        <string name="gcwii_option_texture_filtering">Penyaringan tekstur</string>
+        <string name="gcwii_option_shader_compilation">Mode kompilasi shader</string>
+        <string name="gcwii_option_shader_cache">@string/settings_core_label_use_disk_shader_cache</string>
+        <string name="gcwii_option_wait_for_shaders">Kompilasi shader sebelum mulai</string>
+        <string name="gcwii_option_vsync">Sinkronisasi vertikal</string>
+        <string name="gcwii_option_backend_multithreading">Backend multithread</string>
+        <string name="gcwii_option_skip_efb_access">Lewati akses CPU ke EFB</string>
+        <string name="gcwii_option_efb_texture_only">Simpan salinan EFB hanya sebagai tekstur</string>
+        <string name="gcwii_option_xfb_texture_only">Simpan salinan XFB hanya sebagai tekstur</string>
+        <string name="gcwii_option_defer_efb_copies">Tunda penyalinan EFB ke RAM</string>
+        <string name="gcwii_option_immediate_xfb">Tampilkan XFB langsung</string>
+        <string name="gcwii_option_skip_duplicate_xfbs">Lewati bingkai duplikat</string>
+        <string name="gcwii_option_scaled_efb_copy">Salinan EFB berskala</string>
+        <string name="gcwii_option_ignore_format_changes">Abaikan perubahan format</string>
+        <string name="gcwii_option_texture_cache_accuracy">Akurasi cache tekstur</string>
+        <string name="gcwii_option_gpu_texture_decoding">Dekode tekstur dengan GPU</string>
+        <string name="gcwii_option_fast_depth">Perhitungan kedalaman cepat</string>
+        <string name="gcwii_option_disable_bbox">Nonaktifkan kotak pembatas</string>
+        <string name="gcwii_option_vertex_rounding">Pembulatan verteks</string>
+        <string name="gcwii_option_disable_fog">Nonaktifkan kabut</string>
+        <string name="gcwii_option_disable_copy_filter">Nonaktifkan filter salinan</string>
+        <string name="gcwii_option_force_true_color">Paksa warna 24-bit</string>
+        <string name="gcwii_option_per_pixel_lighting">Pencahayaan per piksel</string>
+        <string name="gcwii_option_hires_textures">Muat tekstur kustom</string>
+        <string name="gcwii_option_cache_hires_textures">Pramuat tekstur kustom</string>
+        <string name="gcwii_option_save_texture_cache">Simpan cache tekstur dalam status</string>
+        <string name="gcwii_option_mmu">Aktifkan MMU</string>
+        <string name="gcwii_option_accurate_cpu_cache">Aktifkan cache tulis balik (lambat)</string>
+        <string name="gcwii_option_fprf">FPRF</string>
+        <string name="gcwii_option_accurate_nans">NaN akurat</string>
+        <string name="gcwii_option_accurate_fmadds">Perkalian dan penjumlahan terpadu akurat</string>
+        <string name="gcwii_option_fastmem">Fastmem</string>
+        <string name="gcwii_option_fast_disc">Percepat transfer data cakram</string>
+        <string name="gcwii_option_cpu_clock">@string/settings_core_label_cpu_clock_percentage</string>
+        <string name="gcwii_option_dsp_jit">Rekompiler DSP LLE</string>
+        <string name="gcwii_option_dsp_thread">DSP LLE di thread terpisah</string>
+        <string name="gcwii_option_audio_backend">Backend audio</string>
+        <string name="gcwii_option_audio_buffer_size">Ukuran buffer audio</string>
+        <string name="gcwii_option_audio_preserve_pitch">Pertahankan nada audio</string>
+        <string name="gcwii_option_audio_fill_gaps">Isi jeda audio</string>
+        <string name="gcwii_option_gc_language">Bahasa GameCube</string>
+        <string name="gcwii_option_wii_speaker">Pengeras suara Wii Remote</string>
+        <string name="gcwii_choice_default">Bawaan</string>
+        <string name="gcwii_choice_stretch">Rentangkan ke jendela</string>
+        <string name="gcwii_choice_specialized">Khusus (bawaan)</string>
+        <string name="gcwii_choice_hybrid">Ubershader hibrida</string>
+        <string name="gcwii_choice_exclusive">Hanya ubershader</string>
+        <string name="gcwii_choice_skip">Lewati penggambaran</string>
+        <string name="gcwii_choice_safe">Aman</string>
+        <string name="gcwii_choice_balanced">Seimbang</string>
+        <string name="gcwii_choice_fast">Cepat</string>
+        <string name="gcwii_choice_cached_interpreter">Interpreter bercache</string>
+        <string name="gcwii_choice_english">Inggris</string>
+        <string name="gcwii_choice_german">Jerman</string>
+        <string name="gcwii_choice_french">Prancis</string>
+        <string name="gcwii_choice_spanish">Spanyol</string>
+        <string name="gcwii_choice_italian">Italia</string>
+        <string name="gcwii_choice_dutch">Belanda</string>
         <string name="formats_images_body">Arsip ZIP didukung untuk gim GB, GBC, GBA, NES, dan SNES. Ekstrak arsip 7z dan RAR sebelum mengimpor.</string>
         <string name="formats_3ds_body">Paket CIA dan ZCIA dipasang sebelum dijalankan. Gim terenkripsi memerlukan kunci sistem milik Anda sendiri.</string>
         <string name="formats_ds_body">Kartrid DS dan yang ditingkatkan untuk DSi berjalan dalam mode DS. Gim khusus DSi memerlukan lingkungan DSi.</string>
@@ -2210,9 +2208,9 @@
         <string name="legacy_help_3ds_swap_screen" formatted="false">Bertukar peran dua layar 3DS dalam tata letak yang dipilih, termasuk layar mana yang besar atau ditampilkan sendiri. Ini mengubah presentasi dan penempatan layar sentuh, bukan kecepatan permainan. Pertahankan urutan normal kecuali permainan lebih mudah dimainkan dengan layar lain yang menonjol.</string>
         <string name="legacy_help_3ds_aspect_ratio" formatted="false">Mengubah bentuk yang digunakan untuk menampilkan gambar 3DS. Bentuk yang lebih lebar atau memanjang memenuhi lebih banyak layar perangkat namun dapat mendistorsi lingkaran, teks, dan karakter; itu tidak menambahkan detail gambar asli. Mulailah dengan rasio aspek normal dan rentangkan hanya jika Anda menyukai hasilnya.</string>
         <string name="legacy_help_3ds_use_virtual_sd" formatted="false">Menyediakan 3DS yang ditiru dengan kartu SD yang disimpan di folder data emulator. Game dan homebrew dapat menggunakannya untuk data tambahan; menonaktifkannya dapat membuat konten tersebut tidak tersedia. Tetap aktifkan kecuali mendiagnosis masalah terkait SD, dan buat cadangan data sebelum mengubah pengaturan penyimpanan.</string>
-        <string name="legacy_help_3ds_motion_device" formatted="false">Memilih sumber input gerakan 3DS yang ditiru: sumber emulasi yang disediakan aplikasi atau server UDP CemuHook eksternal. Memilih sumber tanpa masukan membuat kontrol gerakan menjadi tidak responsif dan tidak meningkatkan kecepatan permainan. Gunakan Ditiru secara normal; pilih UDP hanya setelah mengkonfigurasi server yang berfungsi.</string>
-        <string name="legacy_help_3ds_touch_device" formatted="false">Memilih apakah input layar sentuh 3DS berasal dari jendela emulasi atau server UDP CemuHook eksternal. Memilih UDP tanpa sumber yang dikonfigurasi dapat menghentikan kontrol sentuh normal. Gunakan Jendela Emulasi untuk pemutaran di perangkat dan UDP hanya untuk pengaturan input eksternal yang disengaja.</string>
-        <string name="legacy_help_3ds_udp_pad_index" formatted="false">Memilih yang mana dari empat slot pengontrol yang memasok input dari server UDP CemuHook. Slot yang tidak cocok dapat menyebabkan input jarak jauh tidak responsif; itu tidak mengubah tugas atau kinerja pengontrol lokal. Mulailah dengan Pad 1 dan ubah hanya agar sesuai dengan slot yang digunakan oleh server Anda.</string>
+        <string name="legacy_help_3ds_motion_device" formatted="false">Memilih sumber input gerakan 3DS yang ditiru: sumber emulasi yang disediakan aplikasi atau server UDP DSU eksternal. Memilih sumber tanpa masukan membuat kontrol gerakan menjadi tidak responsif dan tidak meningkatkan kecepatan permainan. Gunakan Ditiru secara normal; pilih UDP hanya setelah mengkonfigurasi server yang berfungsi.</string>
+        <string name="legacy_help_3ds_touch_device" formatted="false">Memilih apakah input layar sentuh 3DS berasal dari jendela emulasi atau server UDP DSU eksternal. Memilih UDP tanpa sumber yang dikonfigurasi dapat menghentikan kontrol sentuh normal. Gunakan Jendela Emulasi untuk pemutaran di perangkat dan UDP hanya untuk pengaturan input eksternal yang disengaja.</string>
+        <string name="legacy_help_3ds_udp_pad_index" formatted="false">Memilih yang mana dari empat slot pengontrol yang memasok input dari server UDP DSU. Slot yang tidak cocok dapat menyebabkan input jarak jauh tidak responsif; itu tidak mengubah tugas atau kinerja pengontrol lokal. Mulailah dengan Pad 1 dan ubah hanya agar sesuai dengan slot yang digunakan oleh server Anda.</string>
         <string name="save_manager_list_failed">Status simpan tidak dapat dimuat. Silakan coba lagi.</string>
         <string name="texture_manager_help">Impor paket tekstur ZIP untuk 3DS, GameCube, atau Wii. Impor mengganti paket yang terpasang untuk game terpilih.</string>
         <string name="texture_manager_import">Impor paket tekstur</string>
@@ -2269,7 +2267,7 @@
     <string name="core_option_n64_framebuffer">Emulasi framebuffer</string>
     <string name="core_option_help_n64_framebuffer">Mengaktifkan efek yang digunakan banyak gim. Nonaktifkan hanya untuk menguji performa; perlu mulai ulang.</string>
     <string name="core_option_n64_rsp">Mesin RSP</string>
-    <string name="core_option_help_n64_rsp">HLE biasanya lebih cepat. ParaLLEl dan CXD4 dapat meningkatkan kompatibilitas tetapi memakai lebih banyak CPU. Perlu mulai ulang.</string>
+    <string name="core_option_help_n64_rsp">HLE biasanya lebih cepat. Mode LLE dapat meningkatkan kompatibilitas tetapi memakai lebih banyak CPU. Perlu mulai ulang.</string>
 
     <string name="settings_gpu_driver_active_title">Driver aktif</string>
     <string name="settings_gpu_driver_applied">Diterapkan</string>
@@ -2925,7 +2923,7 @@
     <string name="wiiu_keys_none">Belum ditambahkan</string>
     <string name="wiiu_keys_invalid">File ini tidak berisi kunci disk</string>
     <string name="wiiu_packs_title">Paket grafis</string>
-    <string name="wiiu_packs_desc">Paket dari komunitas Cemu mengubah resolusi dan memperbaiki gambar di game tertentu. Unduh sekali saja atau pilih file ZIP.</string>
+    <string name="wiiu_packs_desc">Paket dari komunitas mengubah resolusi dan memperbaiki gambar di game tertentu. Unduh sekali saja atau pilih file ZIP.</string>
     <string name="wiiu_packs_count">Paket: %1$d</string>
     <string name="wiiu_packs_download">Unduh</string>
     <string name="wiiu_packs_file">Pilih ZIP</string>

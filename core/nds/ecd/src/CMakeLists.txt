@@ -1,0 +1,228 @@
+set (CMAKE_CXX_STANDARD 17)
+
+include(FixInterfaceIncludes)
+
+add_library(core STATIC
+    ARCodeFile.cpp
+    ARDatabaseDAT.cpp
+    AREngine.cpp
+    ARM.cpp
+    ARM_InstrTable.h
+    ARMInterpreter.cpp
+    ARMInterpreter_ALU.cpp
+    ARMInterpreter_Branch.cpp
+    ARMInterpreter_LoadStore.cpp
+    CP15.cpp
+    CRC32.cpp
+    DMA.cpp
+    DMA_Timings.h
+    DMA_Timings.cpp
+    DSi.cpp
+    DSi_AES.cpp
+    DSi_Camera.cpp
+    DSi_DSP.cpp
+    DSi_I2C.cpp
+    DSi_I2S.cpp
+    DSi_NAND.cpp
+    DSi_NDMA.cpp
+    DSi_NWifi.cpp
+    DSi_SD.cpp
+    DSi_SPI_TSC.cpp
+    FATIO.cpp
+    FATStorage.cpp
+    FIFO.h
+    GBACart.cpp
+    GBACartMotionPak.cpp
+    GPU.cpp
+    GPU2D.cpp
+    GPU2D_Soft.cpp
+    GPU2D_Soft_Compatibility.cpp
+    GPU3D.cpp
+    GPU3D_AcceleratedFrontend.cpp
+    GPU3D_Soft.cpp
+    GPU3D_Vulkan.cpp
+    VulkanDispatch.cpp
+    VulkanContext.cpp
+    GPU3D_Texcache.cpp
+    GPU3D_TexcacheVulkan.cpp
+    GPU3D_Texcache.h
+    ecdDLDI.h
+    Mic.cpp
+    NDS.cpp
+    NDSCart.cpp
+    NDSCartR4.cpp
+    Platform.h
+    ROMList.h
+    ROMList.cpp
+    FreeBIOS.h
+    FreeBIOS.cpp
+    RTC.cpp
+    Savestate.cpp
+    SPI.cpp
+    SPI_Firmware.cpp
+    SPU.cpp
+    types.h
+    Utils.cpp
+    Utils.h
+    Wifi.cpp
+    WifiAP.cpp
+
+    DSP_HLE/UcodeBase.cpp
+    DSP_HLE/AACUcode.cpp
+    DSP_HLE/G711Ucode.cpp
+    DSP_HLE/GraphicsUcode.cpp
+
+    fatfs/ff.c
+    fatfs/ffsystem.c
+    fatfs/ffunicode.c
+    fatfs/ffconf.h
+
+    sha1/sha1.c
+    tiny-AES-c/aes.c
+    xxhash/xxhash.c
+
+    soundtouch/source/SoundTouch/AAFilter.cpp
+    soundtouch/source/SoundTouch/cpu_detect_x86.cpp
+    soundtouch/source/SoundTouch/FIFOSampleBuffer.cpp
+    soundtouch/source/SoundTouch/FIRFilter.cpp
+    soundtouch/source/SoundTouch/InterpolateCubic.cpp
+    soundtouch/source/SoundTouch/InterpolateLinear.cpp
+    soundtouch/source/SoundTouch/InterpolateShannon.cpp
+    soundtouch/source/SoundTouch/mmx_optimized.cpp
+    soundtouch/source/SoundTouch/RateTransposer.cpp
+    soundtouch/source/SoundTouch/SoundTouch.cpp
+    soundtouch/source/SoundTouch/sse_optimized.cpp
+    soundtouch/source/SoundTouch/TDStretch.cpp
+    blip-buf/blip_buf.c)
+
+if (ANDROID_ABI STREQUAL "arm64-v8a")
+    target_compile_definitions(core PRIVATE SOUNDTOUCH_USE_NEON)
+endif()
+
+if (ENABLE_GDBSTUB)
+    message(NOTICE "Enabling GDB stub")
+    target_sources(core PRIVATE
+        debug/GdbStub.cpp
+        debug/GdbProto.cpp
+        debug/GdbCmds.cpp
+    )
+endif()
+
+if (ENABLE_OGLRENDERER)
+    target_sources(core PRIVATE
+        GPU_OpenGL.cpp
+        GPU_OpenGL_shaders.h
+        GPU3D_OpenGL.cpp
+        GPU3D_Compute.cpp
+        GPU3D_TexcacheOpenGL.cpp
+        GPU3D_TexcacheOpenGL.h
+        GPU3D_OpenGL_shaders.h
+        OpenGLSupport.cpp)
+
+    target_compile_definitions(core PUBLIC OGLRENDERER_ENABLED)
+endif()
+
+if (ENABLE_JIT)
+    enable_language(ASM)
+
+    target_sources(core PRIVATE
+        ARM_InstrInfo.cpp
+
+        ARMJIT.cpp
+        ARMJIT_Memory.cpp
+        ARMJIT_Global.cpp
+
+        emitter/CommonFuncs.cpp)
+
+    if (ARCHITECTURE STREQUAL x86_64)
+        target_sources(core PRIVATE
+            emitter/x64ABI.cpp
+            emitter/x64CPUDetect.cpp
+            emitter/x64Emitter.cpp
+
+            ARMJIT_x64/ARMJIT_Compiler.cpp
+            ARMJIT_x64/ARMJIT_ALU.cpp
+            ARMJIT_x64/ARMJIT_LoadStore.cpp
+            ARMJIT_x64/ARMJIT_Branch.cpp
+
+            ARMJIT_x64/ARMJIT_Linkage.S)
+    endif()
+    if (ARCHITECTURE STREQUAL ARM64)
+        target_sources(core PRIVATE
+            emitter/Arm64Emitter.cpp
+            emitter/MathUtil.cpp
+
+            ARMJIT_A64/ARMJIT_Compiler.cpp
+            ARMJIT_A64/ARMJIT_ALU.cpp
+            ARMJIT_A64/ARMJIT_LoadStore.cpp
+            ARMJIT_A64/ARMJIT_Branch.cpp
+
+            ARMJIT_A64/ARMJIT_Linkage.S)
+    endif()
+endif()
+
+target_include_directories(core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
+
+set(ECD_VERSION_SUFFIX "$ENV{ECD_VERSION_SUFFIX}" CACHE STRING "Suffix to add to displayed ECD version")
+option(ECD_EMBED_BUILD_INFO "Embed detailed build info into the binary" OFF)
+set(ECD_GIT_BRANCH "$ENV{ECD_GIT_BRANCH}" CACHE STRING "The Git branch used for this build")
+set(ECD_GIT_HASH "$ENV{ECD_GIT_HASH}" CACHE STRING "The hash of the Git commit")
+set(ECD_BUILD_PROVIDER "$ENV{ECD_BUILD_PROVIDER}" CACHE STRING "The name of the provider of this build")
+
+if (ECD_EMBED_BUILD_INFO)
+    target_compile_definitions(core PUBLIC ECD_EMBED_BUILD_INFO)
+    if (NOT ECD_GIT_BRANCH OR NOT ECD_GIT_HASH OR NOT ECD_BUILD_PROVIDER)
+        message(FATAL_ERROR "When embedding build information, all fields must be filled out. See src/CMakeLists.txt.")
+    endif()
+endif()
+
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/version.h.in" "${CMAKE_CURRENT_BINARY_DIR}/version.h")
+target_sources(core PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/version.h")
+target_include_directories(core PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
+
+set(BUILD_SHARED_LIBS OFF)
+add_subdirectory(teakra EXCLUDE_FROM_ALL)
+# Workaround for building teakra with -O0 on Windows either failing or hanging forever
+target_compile_options(teakra PRIVATE "$<$<CONFIG:DEBUG>:-Og>")
+target_link_libraries(core PRIVATE teakra)
+
+target_compile_options(core PUBLIC -fwrapv)
+
+target_compile_options(core PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-Wno-invalid-offsetof>")
+# These warnings are excessive, and are only triggered in the ARMJIT code
+# (which is fundamentally non-portable, so this is fine)
+
+# Fix xxhash compile errors when using -Og
+# See https://github.com/Cyan4973/xxHash/blob/136cc1f8fe4d5ea62a7c16c8424d4fa5158f6d68/README.md?plain=1#L159-L163
+target_compile_definitions(core PRIVATE $<$<CONFIG:DEBUG>:XXH_NO_INLINE_HINTS=1>)
+target_compile_definitions(core PRIVATE $<$<CONFIG:DEBUG>:ECD_VULKAN_ENABLE_VALIDATION=1>)
+
+find_library(m MATH_LIBRARY)
+
+if (MATH_LIBRARY)
+    target_link_libraries(core PRIVATE ${MATH_LIBRARY})
+endif()
+
+if (ENABLE_JIT)
+    target_compile_definitions(core PUBLIC JIT_ENABLED)
+
+    if (ENABLE_JIT_PROFILING)
+        include(../cmake/FindVTune.cmake)
+        add_definitions(-DJIT_PROFILING_ENABLED)
+    endif()
+endif()
+
+if (ENABLE_JIT_PROFILING)
+    target_include_directories(core PRIVATE "${VTUNE_INCLUDE_DIR}")
+    target_link_libraries(core PRIVATE "${VTUNE_LIBRARY}")
+endif()
+
+#if(CMAKE_BUILD_TYPE MATCHES "Debug")
+#  set(
+#    CMAKE_C_FLAGS
+#    "${CMAKE_C_FLAGS} -fsanitize=undefined -fsanitize=address"
+#  )
+#  target_link_options(core
+#    BEFORE PUBLIC -fsanitize=undefined PUBLIC -fsanitize=address
+#  )
+#endif()

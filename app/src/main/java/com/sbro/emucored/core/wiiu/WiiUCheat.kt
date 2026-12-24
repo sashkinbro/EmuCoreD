@@ -5,7 +5,7 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * A cheat for a Wii U game: a change to the game's code in the notation of Cemu's graphic packs, with the values it uses.
+ * A cheat for a Wii U game: a change to the game's code in the notation of ECD's graphic packs, with the values it uses.
  * Several cheats may share one [patch] and differ in what they set, like the switches of one menu.
  *
  * ```

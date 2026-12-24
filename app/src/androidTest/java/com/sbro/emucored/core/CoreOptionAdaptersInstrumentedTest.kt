@@ -2,10 +2,10 @@ package com.sbro.emucored.core
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sbro.emucored.core.gb.SameBoySessionEngine
-import com.sbro.emucored.core.gba.MgbaSessionEngine
-import com.sbro.emucored.core.nes.NestopiaSessionEngine
-import com.sbro.emucored.core.snes.BsnesSessionEngine
+import com.sbro.emucored.core.gb.EcdGbSessionEngine
+import com.sbro.emucored.core.gba.EcdGbaSessionEngine
+import com.sbro.emucored.core.nes.EcdNesSessionEngine
+import com.sbro.emucored.core.snes.EcdSnesSessionEngine
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.CoreOptionSchema
 import com.sbro.emucored.core.platform.session.CoreSessionEngine
@@ -27,11 +27,11 @@ class CoreOptionAdaptersInstrumentedTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("coreOptions") == "true")
         testStorageContext().use { context ->
             val engines: List<Pair<ConsolePlatform, () -> CoreSessionEngine>> = listOf(
-                ConsolePlatform.GBA to { MgbaSessionEngine() },
-                ConsolePlatform.GB to { SameBoySessionEngine() },
-                ConsolePlatform.GBC to { SameBoySessionEngine() },
-                ConsolePlatform.NES to { NestopiaSessionEngine() },
-                ConsolePlatform.SNES to { BsnesSessionEngine() }
+                ConsolePlatform.GBA to { EcdGbaSessionEngine() },
+                ConsolePlatform.GB to { EcdGbSessionEngine() },
+                ConsolePlatform.GBC to { EcdGbSessionEngine() },
+                ConsolePlatform.NES to { EcdNesSessionEngine() },
+                ConsolePlatform.SNES to { EcdSnesSessionEngine() }
             )
             for ((platform, create) in engines) {
                 val rom = File(context.cacheDir, "options.${platform.id}").apply {

@@ -228,7 +228,7 @@ internal val retroN64Framebuffer = PreviewDrawer { c, w, h, t, after, _, _ ->
 
 /**
  * RSP: the picture on top, the RSP below. HLE swaps the microcode for one quick routine (low load, but here
- * a vertex goes wrong now and then); ParaLLEl RSP runs every microcode instruction (higher load, clean).
+ * a vertex goes wrong now and then); the LLE modes run every microcode instruction (higher load, clean).
  */
 internal val retroN64Rsp = PreviewDrawer { c, w, h, t, after, _, _ ->
     val u = h / 100f

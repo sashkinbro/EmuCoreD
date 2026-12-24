@@ -11,10 +11,10 @@ private fun side(drawer: PreviewDrawer, labelText: PreviewLabelText) = CustomPre
 private fun split(drawer: PreviewDrawer, labels: Pair<Int, Int>) = CustomPreview(drawer, layout = SPLIT, labels = labels)
 private fun split(drawer: PreviewDrawer, labelText: PreviewLabelText) = CustomPreview(drawer, layout = SPLIT, labelText = labelText)
 
-/** "CemuHook UDP" is the product name the core reports for the network source; it is not translated. */
-private const val CEMUHOOK_UDP = "CemuHook UDP"
+/** The name of the network source; it is not translated. */
+private const val DSU_UDP = "DSU (UDP)"
 
-/** Help previews for the Nintendo DS and 3DS (Azahar) options, the 3DS camera and gyro. */
+/** Help previews for the Nintendo DS and 3DS (ECD) options, the 3DS camera and gyro. */
 internal val handheldPreviews: List<Pair<Int, CustomPreview>> = listOf(
     // Screens and layout.
     R.string.legacy_help_3ds_layout_option to side(
@@ -87,10 +87,10 @@ internal val handheldPreviews: List<Pair<Int, CustomPreview>> = listOf(
 
     // Input.
     R.string.legacy_help_3ds_motion_device to side(n3dsMotionSourceDrawer, PreviewLabelText {
-        it.getString(R.string.settings_core_choice_emulated) to CEMUHOOK_UDP
+        it.getString(R.string.settings_core_choice_emulated) to DSU_UDP
     }),
     R.string.legacy_help_3ds_touch_device to side(n3dsTouchSourceDrawer, PreviewLabelText {
-        it.getString(R.string.settings_core_choice_emulation_window) to CEMUHOOK_UDP
+        it.getString(R.string.settings_core_choice_emulation_window) to DSU_UDP
     }),
     R.string.legacy_help_3ds_udp_pad_index to side(n3dsUdpPadDrawer, PreviewLabelText {
         it.getString(R.string.settings_core_choice_pad, 1) to it.getString(R.string.settings_core_choice_pad, 2)

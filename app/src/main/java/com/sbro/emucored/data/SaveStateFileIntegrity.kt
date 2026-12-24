@@ -22,7 +22,7 @@ object SaveStateFileIntegrity {
         return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
     }
 
-    fun azaharTitleId(file: File): String? = runCatching {
+    fun n3dsTitleId(file: File): String? = runCatching {
         file.inputStream().use { input ->
             val bytes = ByteArray(12)
             require(input.read(bytes) == bytes.size && bytes.copyOfRange(0, 4).contentEquals(byteArrayOf(67, 83, 84, 27)))
@@ -45,7 +45,7 @@ object SaveStateFileIntegrity {
                 GamePlatform.N3DS -> {
                     require(header.size == 256 && header.copyOfRange(0, 4).contentEquals(byteArrayOf(67, 83, 84, 27)))
                     require(file.length() > 260)
-                    // Standard Zstandard frame magic, after Azahar's fixed CST header.
+                    // Standard Zstandard frame magic, after ECD's fixed CST header.
                     require(ByteArray(4) { input.read().also { require(it >= 0) }.toByte() }
                         .contentEquals(byteArrayOf(0x28, 0xB5.toByte(), 0x2F, 0xFD.toByte())))
                 }
@@ -107,7 +107,7 @@ object SaveStateFileIntegrity {
         }
     }
 
-    /** The same as hashState in core-common/android_output.h. */
+    /** The same as hashState in core/common/android_output.h. */
     internal fun hashState(payload: InputStream): Long {
         val lanes = LongArray(4) { HASH_START + it }
         val buffer = ByteArray(128 * 1024)

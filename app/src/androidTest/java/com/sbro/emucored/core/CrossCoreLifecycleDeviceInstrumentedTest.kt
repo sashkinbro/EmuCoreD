@@ -118,7 +118,7 @@ class CrossCoreLifecycleDeviceInstrumentedTest {
                                 layoutOption = 0, swapScreens = false
                             )
                         }
-                        val config = File(context.filesDir, "azahar/config/config.ini").readText()
+                        val config = File(CoreFolders.n3ds(context.filesDir), "config/config.ini").readText()
                         assertTrue("$label lost new audio configuration", Regex("(?m)^volume\\s*=\\s*$volume\\s*$").containsMatchIn(config))
                         val identity = File(context.filesDir, "identities/${game.name}.${if (game.ds) "nds" else "3ds"}").absolutePath
                         assertTrue("$label failed to launch: ${EmulatorBridge.runtimeFailure.value}", withTimeout(60_000) {

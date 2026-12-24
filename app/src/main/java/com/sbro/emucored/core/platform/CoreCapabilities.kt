@@ -4,7 +4,7 @@ package com.sbro.emucored.core.platform
 class CoreCapabilities private constructor(
     val rendererIds: List<Int>,
     val defaultRenderer: Int?,
-    val supportsAzaharOptions: Boolean,
+    val supportsN3dsOptions: Boolean,
     val supportsAnalogControls: Boolean,
     val screenCount: Int,
     private val internalScaleLimits: Map<Int, Int>,
@@ -16,7 +16,7 @@ class CoreCapabilities private constructor(
     fun maxInternalScale(rendererId: Int): Int = internalScaleLimits[rendererId] ?: 1
 
     fun supportsMappedAction(action: String): Boolean = when {
-        supportsAzaharOptions -> true
+        supportsN3dsOptions -> true
         else -> action in mappedActions
     }
 
@@ -27,8 +27,8 @@ class CoreCapabilities private constructor(
         private val dsActions = setOf("a", "b", "x", "y", "l", "r", "zr", "start", "select",
             "dpad_up", "dpad_down", "dpad_left", "dpad_right", "quick_save", "quick_load",
             "swap_screens", "toggle_second_screen")
-        private val azahar = CoreCapabilities(listOf(12, 14), 14, true, true, 2, mapOf(12 to MAX_SCALE, 14 to MAX_SCALE))
-        private val melonDs = CoreCapabilities(listOf(13, 14), 13, false, false, 2, mapOf(14 to MAX_SCALE, 13 to 1))
+        private val n3ds = CoreCapabilities(listOf(12, 14), 14, true, true, 2, mapOf(12 to MAX_SCALE, 14 to MAX_SCALE))
+        private val nds = CoreCapabilities(listOf(13, 14), 13, false, false, 2, mapOf(14 to MAX_SCALE, 13 to 1))
         private val basicActions = setOf("a", "b", "start", "select", "dpad_up", "dpad_down", "dpad_left", "dpad_right", "quick_save", "quick_load")
         private val analogActions = setOf("left_stick_up", "left_stick_down", "left_stick_left", "left_stick_right",
             "right_stick_up", "right_stick_down", "right_stick_left", "right_stick_right")
@@ -48,8 +48,8 @@ class CoreCapabilities private constructor(
             basicActions + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "z"))
 
         fun forPlatform(platform: ConsolePlatform): CoreCapabilities = when (platform) {
-            ConsolePlatform.N3DS -> azahar
-            ConsolePlatform.NDS -> melonDs
+            ConsolePlatform.N3DS -> n3ds
+            ConsolePlatform.NDS -> nds
             ConsolePlatform.N64 -> n64
             ConsolePlatform.GAMECUBE -> gameCube
             ConsolePlatform.WII -> wii

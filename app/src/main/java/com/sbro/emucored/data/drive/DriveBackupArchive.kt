@@ -56,7 +56,7 @@ class DriveBackupArchive(
         return linkedMapOf(
             "console-states" to com.sbro.emucored.core.platform.session.ConsoleSessionStorage.stateRoot(context.filesDir),
             "console-data" to File(context.filesDir, "consoles"),
-            "console-dolphin" to File(context.filesDir, "consoles/dolphin"),
+            "console-gcwii" to com.sbro.emucored.core.CoreFolders.gcWii(context.filesDir),
             "console-wiiu" to File(context.filesDir, "consoles/wiiu"),
             "ds-states" to File(context.filesDir, "ds/states"),
             "ds-saves" to File(context.filesDir, "ds/saves"),
@@ -195,7 +195,9 @@ class DriveBackupArchive(
                 var total = 0L
                 for (i in 0 until files.length()) {
                     val spec = files.getJSONObject(i)
-                    val name = spec.getString("name")
+                    val entry = spec.getString("name")
+                    val name = ConsoleBackupPaths.currentName(entry)
+                    spec.put("name", name).put("entry", entry)
                     if (!allowed(name) || !seen.add(name)) invalid()
                     val size = spec.getLong("size")
                     if (size < 0 || size > Long.MAX_VALUE - total) invalid()
@@ -208,7 +210,7 @@ class DriveBackupArchive(
                     currentCoroutineContext().ensureActive()
                     val spec = files.getJSONObject(i)
                     val name = spec.getString("name")
-                    val entry = zip.getEntry(name) ?: invalid()
+                    val entry = zip.getEntry(spec.getString("entry")) ?: invalid()
                     val size = spec.getLong("size")
                     if (entry.isDirectory || entry.size != size) invalid()
                     val target = File(stage, name).canonicalFile
@@ -264,7 +266,7 @@ class DriveBackupArchive(
                         com.sbro.emucored.core.platform.session.ConsoleSessionStorage.identityKey(identity) != parts[2] ||
                         parts[3] != "${console.id}_${parts[2]}_slot$slot.ecs") invalid()
                     val digest = metadata.optString("sha256")
-                    if ((console.core == com.sbro.emucored.core.platform.CoreId.DOLPHIN || digest.isNotBlank()) && digest != spec.getString("sha256")) invalid()
+                    if ((console.core == com.sbro.emucored.core.platform.CoreId.ECD_GCWII || digest.isNotBlank()) && digest != spec.getString("sha256")) invalid()
                 }
                 name.startsWith("ds-states/") && name.endsWith(".dss") ->
                     if (!com.sbro.emucored.data.SaveStateFileIntegrity.validate(file, com.sbro.emucored.data.GamePlatform.NDS)) invalid()

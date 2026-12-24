@@ -1,7 +1,7 @@
 package com.sbro.emucored.core
 
 /**
- * App performance profiles. Both entries map onto real Azahar core options:
+ * App performance profiles. Both entries map onto real ECD core options:
  * the CPU clock percentage and the JIT, so a profile never invents settings
  * the core does not understand.
  */
