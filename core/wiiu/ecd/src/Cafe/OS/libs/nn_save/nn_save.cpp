@@ -175,7 +175,7 @@ namespace save
 			coreinit::OSInitEvent(&_event, coreinit::OSEvent::EVENT_STATE::STATE_NOT_SIGNALED, coreinit::OSEvent::EVENT_MODE::MODE_AUTO);
 			ioMsgQueue = nullptr;
 			userContext = &_result;
-			userCallback = RPLLoader_MakePPCCallable(SaveAsyncFinishCallback);
+			userCallback = RPLLoader_MakePPCCallable<SaveAsyncFinishCallback>();
 			_result.returnStatus = 0;
 			_result.event = &_event;
 		}

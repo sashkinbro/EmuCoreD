@@ -1167,8 +1167,8 @@ namespace snd_user
 		// todo - this should only be applied when the library is loaded? MIXInit() does not affect this?
 		if (!s_fxAlloc)
 		{
-			s_fxAlloc = RPLLoader_MakePPCCallable(_AXDefaultHook_alloc);
-			s_fxFree = RPLLoader_MakePPCCallable(_AXDefaultHook_free);
+			s_fxAlloc = RPLLoader_MakePPCCallable<_AXDefaultHook_alloc>();
+			s_fxFree = RPLLoader_MakePPCCallable<_AXDefaultHook_free>();
 		}
 	}
 

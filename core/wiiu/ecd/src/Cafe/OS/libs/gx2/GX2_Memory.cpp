@@ -58,10 +58,10 @@ namespace GX2
 	void GX2MEMAllocatorsInit()
 	{
 		// set default allocators (can be overwritten by GX2SetDefaultAllocator)
-		gx2Mem_defaultAlloc = PPCInterpreter_makeCallableExportDepr(_GX2DefaultAlloc_Alloc);
-		gx2Mem_defaultFree = PPCInterpreter_makeCallableExportDepr(_GX2DefaultAlloc_Free);
+		gx2Mem_defaultAlloc = RPLLoader_MakePPCCallable<_GX2DefaultAlloc_Alloc>();
+		gx2Mem_defaultFree = RPLLoader_MakePPCCallable<_GX2DefaultAlloc_Free>();
 		// set resource default allocator
-		GX2::GX2RSetAllocator(PPCInterpreter_makeCallableExportDepr(_GX2DefaultAllocR_Alloc), PPCInterpreter_makeCallableExportDepr(_GX2DefaultAllocR_Free));
+		GX2::GX2RSetAllocator(RPLLoader_MakePPCCallable<_GX2DefaultAllocR_Alloc>(), RPLLoader_MakePPCCallable<_GX2DefaultAllocR_Free>());
 	}
 
 	void GX2MemInit()

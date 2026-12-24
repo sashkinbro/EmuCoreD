@@ -129,7 +129,7 @@ namespace nn
 				InitSubmissionBuffer();
 				this->m_callbackFunc = callbackFunc;
 				this->m_callbackParam = callbackParam;
-				nnResult r = coreinit::IOS_IoctlvAsync(g_fp.fpdHandle, (uint32)m_requestId.value(), m_numVecOut, m_numVecIn, m_vec, MEMPTR<void>(PPCInterpreter_makeCallableExportDepr(AsyncHandler)), MEMPTR<void>(this));
+				nnResult r = coreinit::IOS_IoctlvAsync(g_fp.fpdHandle, (uint32)m_requestId.value(), m_numVecOut, m_numVecIn, m_vec, MEMPTR<void>(RPLLoader_MakePPCCallable<AsyncHandler>()), MEMPTR<void>(this));
 				owner.release();
 				return r;
 			}
@@ -336,7 +336,7 @@ namespace nn
 			ipcCtx->AddOutput(g_fp.notificationBuffer.GetPtr(), g_fp.notificationBuffer.GetByteSize());
 			ipcCtx->AddOutput(g_fp.notificationCount.GetPtr(), sizeof(uint32be));
 			ecd_assert_debug(g_fp.notificationBuffer.GetByteSize() == 0x800);
-			nnResult r = ipcCtx->SubmitAsync(std::move(ipcCtx), MEMPTR<void>(PPCInterpreter_makeCallableExportDepr(GetNextNotificationAsyncHandler)), nullptr);
+			nnResult r = ipcCtx->SubmitAsync(std::move(ipcCtx), MEMPTR<void>(RPLLoader_MakePPCCallable<GetNextNotificationAsyncHandler>()), nullptr);
 		}
 
 		nnResult LoginAsync(void* funcPtr, void* userParam)

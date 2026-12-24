@@ -53,7 +53,10 @@ void RPLLoader_ReleaseCodeCaveMem(MEMPTR<void> addr);
 
 // exports
 
-uint32 RPLLoader_MakePPCCallable(void(*ppcCallableExport)(struct PPCInterpreter_t* hCPU));
+#include "PPCCallable.h"
+
+// quick saves: the addresses at which the guest calls host functions, and what the loader has handed out
+void RPLLoader_State(class StateStream& state);
 
 // elf loader
 

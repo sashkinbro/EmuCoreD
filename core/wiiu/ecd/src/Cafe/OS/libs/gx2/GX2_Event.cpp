@@ -258,7 +258,7 @@ namespace GX2
 			return;
 		s_callbackThreadLaunched = true;
 		strcpy(s_eventCallbackThreadName.GetPtr(), "GX2 event callback");
-		coreinit::OSCreateThreadType(s_eventCallbackThread, PPCInterpreter_makeCallableExportDepr(__GX2CallbackThread), 0, nullptr, (uint8*)s_eventCallbackThreadStack.GetPtr() + s_eventCallbackThreadStack.GetByteSize(), (sint32)s_eventCallbackThreadStack.GetByteSize(), 16, OSThread_t::ATTR_DETACHED, OSThread_t::THREAD_TYPE::TYPE_IO);
+		coreinit::OSCreateThreadType(s_eventCallbackThread, RPLLoader_MakePPCCallable<__GX2CallbackThread>(), 0, nullptr, (uint8*)s_eventCallbackThreadStack.GetPtr() + s_eventCallbackThreadStack.GetByteSize(), (sint32)s_eventCallbackThreadStack.GetByteSize(), 16, OSThread_t::ATTR_DETACHED, OSThread_t::THREAD_TYPE::TYPE_IO);
 		coreinit::OSSetThreadName(s_eventCallbackThread, s_eventCallbackThreadName);
 		coreinit::OSResumeThread(s_eventCallbackThread);
 	}

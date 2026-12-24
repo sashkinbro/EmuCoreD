@@ -151,9 +151,9 @@ void zlib125Export_inflateInit_(PPCInterpreter_t* hCPU)
 
 	// setup internal memory allocator if requested
 	if (zstream->zalloc == nullptr)
-		zstream->zalloc = PPCInterpreter_makeCallableExportDepr(zlib125_zcalloc);
+		zstream->zalloc = RPLLoader_MakePPCCallable<zlib125_zcalloc>();
 	if (zstream->zfree == nullptr)
-		zstream->zfree = PPCInterpreter_makeCallableExportDepr(zlib125_zcfree);
+		zstream->zfree = RPLLoader_MakePPCCallable<zlib125_zcfree>();
 
 	sint32 r = inflateInit_(&hzs, version, sizeof(z_stream));
 
@@ -173,9 +173,9 @@ void zlib125Export_inflateInit2_(PPCInterpreter_t* hCPU)
 
 	// setup internal memory allocator if requested
 	if (zstream->zalloc == nullptr)
-		zstream->zalloc = PPCInterpreter_makeCallableExportDepr(zlib125_zcalloc);
+		zstream->zalloc = RPLLoader_MakePPCCallable<zlib125_zcalloc>();
 	if (zstream->zfree == nullptr)
-		zstream->zfree = PPCInterpreter_makeCallableExportDepr(zlib125_zcfree);
+		zstream->zfree = RPLLoader_MakePPCCallable<zlib125_zcfree>();
 
 	sint32 r = inflateInit2_(&hzs, windowBits, version, sizeof(z_stream));
 
@@ -252,9 +252,9 @@ void zlib125Export_deflateInit_(PPCInterpreter_t* hCPU)
 
 	// setup internal memory allocator if requested
 	if (zstream->zalloc == nullptr)
-		zstream->zalloc = PPCInterpreter_makeCallableExportDepr(zlib125_zcalloc);
+		zstream->zalloc = RPLLoader_MakePPCCallable<zlib125_zcalloc>();
 	if (zstream->zfree == nullptr)
-		zstream->zfree = PPCInterpreter_makeCallableExportDepr(zlib125_zcfree);
+		zstream->zfree = RPLLoader_MakePPCCallable<zlib125_zcfree>();
 
 	if (streamsize != sizeof(z_stream_ppc2))
 		assert_dbg();
@@ -282,13 +282,13 @@ void zlib125Export_deflateInit2_(PPCInterpreter_t* hCPU)
 
 	// setup internal memory allocator if requested
 	if (zstream->zalloc == nullptr)
-		zstream->zalloc = PPCInterpreter_makeCallableExportDepr(zlib125_zcalloc);
+		zstream->zalloc = RPLLoader_MakePPCCallable<zlib125_zcalloc>();
 	if (zstream->zfree == nullptr)
-		zstream->zfree = PPCInterpreter_makeCallableExportDepr(zlib125_zcfree);
+		zstream->zfree = RPLLoader_MakePPCCallable<zlib125_zcfree>();
 
 	// workaround for Splatoon (it allocates a too small buffer for our version of zLib and its zalloc returns NULL)
-	zstream->zalloc = PPCInterpreter_makeCallableExportDepr(zlib125_zcalloc);
-	zstream->zfree = PPCInterpreter_makeCallableExportDepr(zlib125_zcfree);
+	zstream->zalloc = RPLLoader_MakePPCCallable<zlib125_zcalloc>();
+	zstream->zfree = RPLLoader_MakePPCCallable<zlib125_zcfree>();
 
 	if (streamsize != sizeof(z_stream_ppc2))
 		assert_dbg();

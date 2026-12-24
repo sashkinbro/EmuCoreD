@@ -382,7 +382,7 @@ namespace coreinit
 				// remaining coreinit initialization happens in coreinit_start and requires a valid PPC context
 				OSThread_t* initialThread = coreinit::OSGetDefaultThread(1);
 				coreinit::OSSetThreadPriority(initialThread, 16);
-				coreinit::OSRunThread(initialThread, PPCInterpreter_makeCallableExportDepr(coreinit_start), 0, nullptr);
+				coreinit::OSRunThread(initialThread, RPLLoader_MakePPCCallable<coreinit_start>(), 0, nullptr);
 			}
 			else if (reason == coreinit::RplEntryReason::Unloaded)
 			{

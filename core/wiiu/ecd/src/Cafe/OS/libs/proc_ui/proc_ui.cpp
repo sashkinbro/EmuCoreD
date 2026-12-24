@@ -184,7 +184,7 @@ namespace proc_ui
 		{
 			coreinit::OSCreateAlarm(&cb->alarm);
 			uint64 currentTime = coreinit::OSGetTime();
-			coreinit::OSSetPeriodicAlarm(&cb->alarm, currentTime, cb->tickDelay, RPLLoader_MakePPCCallable(AlarmDoBackgroundCallback));
+			coreinit::OSSetPeriodicAlarm(&cb->alarm, currentTime, cb->tickDelay, RPLLoader_MakePPCCallable<AlarmDoBackgroundCallback>());
 			cb = cb->next;
 		}
 	}
@@ -285,7 +285,7 @@ namespace proc_ui
 		s_backgroundThreadStack = _AllocMem(s_coreThreadStackSize);
 		for (sint32 coreIndex = 0; coreIndex < Espresso::CORE_COUNT; coreIndex++)
 		{
-			__OSCreateThreadType(&s_coreThreadArray[coreIndex], RPLLoader_MakePPCCallable(ProcUICoreThread), coreIndex, nullptr,
+			__OSCreateThreadType(&s_coreThreadArray[coreIndex], RPLLoader_MakePPCCallable<ProcUICoreThread>(), coreIndex, nullptr,
 				(uint8*)s_coreThreadStackPerCore[coreIndex].GetPtr() + s_coreThreadStackSize, s_coreThreadStackSize, 16,
 				(1<<coreIndex), OSThread_t::THREAD_TYPE::TYPE_DRIVER);
 			OSResumeThread(&s_coreThreadArray[coreIndex]);
@@ -508,8 +508,8 @@ namespace proc_ui
 
 	sint32 ProcUISetMemoryPool(void* memBase, uint32 size)
 	{
-		s_memAllocPtr = RPLLoader_MakePPCCallable(_MemAllocFromMemoryPool);
-		s_memFreePtr = RPLLoader_MakePPCCallable(_FreeToMemoryPoolExpHeap);
+		s_memAllocPtr = RPLLoader_MakePPCCallable<_MemAllocFromMemoryPool>();
+		s_memFreePtr = RPLLoader_MakePPCCallable<_FreeToMemoryPoolExpHeap>();
 		s_memoryPoolHeapPtr = MEMCreateExpHeapEx(memBase, size, MEM_HEAP_OPTION_THREADSAFE);
 		return s_memoryPoolHeapPtr ? 0 : -1;
 	}
@@ -677,7 +677,7 @@ namespace proc_ui
 			if (s_isForegroundProcess && isBlockingInBackground)
 			{
 				// start background thread
-				__OSCreateThreadType(&s_backgroundThread, RPLLoader_MakePPCCallable(ProcUI_BackgroundThread_ReceiveSingleMessage),
+				__OSCreateThreadType(&s_backgroundThread, RPLLoader_MakePPCCallable<ProcUI_BackgroundThread_ReceiveSingleMessage>(),
 					0, nullptr, (uint8*)s_backgroundThreadStack.GetPtr() + s_coreThreadStackSize, s_coreThreadStackSize,
 					16, (1<<2), OSThread_t::THREAD_TYPE::TYPE_DRIVER);
 				OSResumeThread(&s_backgroundThread);
@@ -894,11 +894,11 @@ namespace proc_ui
 		{
 			if ( reason == RplEntryReason::Loaded )
 			{
-				s_ProcUIDriver->getDriverName = RPLLoader_MakePPCCallable([](PPCInterpreter_t* hCPU) {MEMPTR<const char> namePtr(ProcUIDriver_GetName()); osLib_returnFromFunction(hCPU, namePtr.GetMPTR()); });
-				s_ProcUIDriver->init = RPLLoader_MakePPCCallable([](PPCInterpreter_t* hCPU) {ProcUIDriver_Init(); osLib_returnFromFunction(hCPU, 0); });
-				s_ProcUIDriver->onAcquireForeground = RPLLoader_MakePPCCallable([](PPCInterpreter_t* hCPU) {ProcUIDriver_OnAcquiredForeground(); osLib_returnFromFunction(hCPU, 0); });
-				s_ProcUIDriver->onReleaseForeground = RPLLoader_MakePPCCallable([](PPCInterpreter_t* hCPU) {ProcUIDriver_OnReleaseForeground(); osLib_returnFromFunction(hCPU, 0); });
-				s_ProcUIDriver->done = RPLLoader_MakePPCCallable([](PPCInterpreter_t* hCPU) {ProcUIDriver_OnDone(); osLib_returnFromFunction(hCPU, 0); });
+				s_ProcUIDriver->getDriverName = RPLLoader_MakePPCCallable<[](PPCInterpreter_t* hCPU) {MEMPTR<const char> namePtr(ProcUIDriver_GetName()); osLib_returnFromFunction(hCPU, namePtr.GetMPTR()); }>();
+				s_ProcUIDriver->init = RPLLoader_MakePPCCallable<[](PPCInterpreter_t* hCPU) {ProcUIDriver_Init(); osLib_returnFromFunction(hCPU, 0); }>();
+				s_ProcUIDriver->onAcquireForeground = RPLLoader_MakePPCCallable<[](PPCInterpreter_t* hCPU) {ProcUIDriver_OnAcquiredForeground(); osLib_returnFromFunction(hCPU, 0); }>();
+				s_ProcUIDriver->onReleaseForeground = RPLLoader_MakePPCCallable<[](PPCInterpreter_t* hCPU) {ProcUIDriver_OnReleaseForeground(); osLib_returnFromFunction(hCPU, 0); }>();
+				s_ProcUIDriver->done = RPLLoader_MakePPCCallable<[](PPCInterpreter_t* hCPU) {ProcUIDriver_OnDone(); osLib_returnFromFunction(hCPU, 0); }>();
 
 				s_driverIsActive = false;
 				s_driverArgUkn1 = 0;

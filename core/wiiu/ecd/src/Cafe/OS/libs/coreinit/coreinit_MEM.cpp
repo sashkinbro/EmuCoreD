@@ -568,8 +568,8 @@ namespace coreinit
 	{
 		ppcDefineParamStructPtr(memAllocator, MEMAllocator, 0);
 
-		gDefaultHeapAllocator->funcAlloc = PPCInterpreter_makeCallableExportDepr(_DefaultHeapAllocator_Alloc);
-		gDefaultHeapAllocator->funcFree = PPCInterpreter_makeCallableExportDepr(_DefaultHeapAllocator_Free);
+		gDefaultHeapAllocator->funcAlloc = RPLLoader_MakePPCCallable<_DefaultHeapAllocator_Alloc>();
+		gDefaultHeapAllocator->funcFree = RPLLoader_MakePPCCallable<_DefaultHeapAllocator_Free>();
 
 		memAllocator->func = gDefaultHeapAllocator.GetPtr();
 		memAllocator->heap = MEMPTR<void>(MEMGetBaseHeapHandle(1));
@@ -585,9 +585,9 @@ namespace coreinit
 		memFGHeap = nullptr;
 		mem2Heap = nullptr;
 
-		gCoreinitData->MEMAllocFromDefaultHeap = RPLLoader_MakePPCCallable(export_default_MEMAllocFromDefaultHeap);
-		gCoreinitData->MEMAllocFromDefaultHeapEx = RPLLoader_MakePPCCallable(export_default_MEMAllocFromDefaultHeapEx);
-		gCoreinitData->MEMFreeToDefaultHeap = RPLLoader_MakePPCCallable(export_default_MEMFreeToDefaultHeap);
+		gCoreinitData->MEMAllocFromDefaultHeap = RPLLoader_MakePPCCallable<export_default_MEMAllocFromDefaultHeap>();
+		gCoreinitData->MEMAllocFromDefaultHeapEx = RPLLoader_MakePPCCallable<export_default_MEMAllocFromDefaultHeapEx>();
+		gCoreinitData->MEMFreeToDefaultHeap = RPLLoader_MakePPCCallable<export_default_MEMFreeToDefaultHeap>();
 
 		if (OSGetForegroundBucket(nullptr, nullptr))
 		{
@@ -606,8 +606,8 @@ namespace coreinit
 		mem2Heap = MEMDefaultHeap_Init(memBound.GetPtr(), (uint32)memBoundSize);
 
 		// set DynLoad allocators
-		OSDynLoad_SetAllocator(RPLLoader_MakePPCCallable(default_DynLoadAlloc), RPLLoader_MakePPCCallable(default_DynLoadFree));
-		OSDynLoad_SetTLSAllocator(RPLLoader_MakePPCCallable(default_DynLoadAlloc), RPLLoader_MakePPCCallable(default_DynLoadFree));
+		OSDynLoad_SetAllocator(RPLLoader_MakePPCCallable<default_DynLoadAlloc>(), RPLLoader_MakePPCCallable<default_DynLoadFree>());
+		OSDynLoad_SetTLSAllocator(RPLLoader_MakePPCCallable<default_DynLoadAlloc>(), RPLLoader_MakePPCCallable<default_DynLoadFree>());
 	}
 
 	void CoreInitDefaultHeap(/* ukn */)

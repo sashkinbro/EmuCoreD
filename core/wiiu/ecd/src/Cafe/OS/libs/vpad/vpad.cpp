@@ -1146,7 +1146,7 @@ namespace vpad
 		coreinit::OSCreateAlarm(&g_vpad.alarm);
 		const uint64 start_tick = coreinit::OSGetTime();
 		const uint64 period_tick = coreinit::EspressoTime::GetTimerClock() * 5 / 1000;
-		const MPTR handler = PPCInterpreter_makeCallableExportDepr(TickFunction);
+		const MPTR handler = RPLLoader_MakePPCCallable<TickFunction>();
 		coreinit::OSSetPeriodicAlarm(&g_vpad.alarm, start_tick, period_tick, handler);
 	}
 

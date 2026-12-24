@@ -167,9 +167,9 @@ namespace GX2
 		addrCreateIn->reg263C = 0x44902;
 		addrCreateIn->ukn24 = 0; // ukn
 
-		addrCreateIn->func_Alloc = PPCInterpreter_makeCallableExportDepr(_cb_alloc);
-		addrCreateIn->func_Free = PPCInterpreter_makeCallableExportDepr(_cb_free);
-		addrCreateIn->func_Debug = PPCInterpreter_makeCallableExportDepr(_cb_debug);
+		addrCreateIn->func_Alloc = RPLLoader_MakePPCCallable<_cb_alloc>();
+		addrCreateIn->func_Free = RPLLoader_MakePPCCallable<_cb_free>();
+		addrCreateIn->func_Debug = RPLLoader_MakePPCCallable<_cb_debug>();
 
 		StackAllocator<AddrCreate_OUTPUT> addrCreateOut;
 		memset(addrCreateOut.GetPointer(), 0, sizeof(addrCreateOut));

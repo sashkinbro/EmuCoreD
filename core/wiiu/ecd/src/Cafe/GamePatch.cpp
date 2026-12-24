@@ -395,7 +395,7 @@ void GamePatch_scan()
 	{
 		uint32 patchAddr = hleAddr + 0x10;
 		ecdLog_log(LogType::Force, "HLE: Patch MH3U race condition candidate at 0x{:08x}", patchAddr);
-		uint32 funcAddr = PPCInterpreter_makeCallableExportDepr(hleExport_mh3u_raceConditionWorkaround);
+		uint32 funcAddr = RPLLoader_MakePPCCallable<hleExport_mh3u_raceConditionWorkaround>();
 		// set absolute jump
 		uint32 opc = 0x48000000;
 		opc |= PPC_OPC_LK;
@@ -419,7 +419,7 @@ void GamePatch_scan()
 	if (hleAddr)
 	{
 		ecdLog_logDebug(LogType::Force, "Color Splash crash fix: 0x{:08x}", hleAddr);
-		uint32 funcAddr = PPCInterpreter_makeCallableExportDepr(hleExport_pmcs_yellowPaintStarCrashWorkaround);
+		uint32 funcAddr = RPLLoader_MakePPCCallable<hleExport_pmcs_yellowPaintStarCrashWorkaround>();
 		// set absolute jump
 		uint32 opc = 0x48000000;
 		opc |= PPC_OPC_LK;

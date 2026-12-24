@@ -254,12 +254,10 @@ void cafeCallableExportWrapper(PPCInterpreter_t* hCPU)
 	hCPU->instructionPointer = hCPU->spr.LR;
 }
 
-uint32 RPLLoader_MakePPCCallable(void(*ppcCallableExport)(struct PPCInterpreter_t* hCPU)); // declare to avoid having to include all of rpl.h
-
 template<auto fn>
 MPTR makeCallableExport()
 {
-	return RPLLoader_MakePPCCallable(&cafeCallableExportWrapper<fn>);
+	return RPLLoader_MakePPCCallable<&cafeCallableExportWrapper<fn>>();
 }
 
 void osLib_addVirtualPointer(const char* libraryName, const char* functionName, uint32 vPtr);

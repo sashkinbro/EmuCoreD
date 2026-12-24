@@ -113,7 +113,7 @@ namespace ntag
 		ecd_assert(chan < 2);
 
 		gDetectCallbacks[chan] = callback;
-		nfc::NFCSetTagDetectCallback(chan, RPLLoader_MakePPCCallable(__NTAGDetectCallback), context);
+		nfc::NFCSetTagDetectCallback(chan, RPLLoader_MakePPCCallable<__NTAGDetectCallback>(), context);
 	}
 
 	void __NTAGAbortCallback(PPCInterpreter_t* hCPU)
@@ -134,7 +134,7 @@ namespace ntag
 		// TODO is it normal that Rumble U calls this?
 
 		gAbortCallbacks[chan] = callback;
-		sint32 result = nfc::NFCAbort(chan, RPLLoader_MakePPCCallable(__NTAGAbortCallback), context);
+		sint32 result = nfc::NFCAbort(chan, RPLLoader_MakePPCCallable<__NTAGAbortCallback>(), context);
 		return __NTAGConvertNFCResult(result);
 	}
 
@@ -446,7 +446,7 @@ namespace ntag
 			memcpy(&_uidMask, uidMask, sizeof(*uidMask));
 		}
 
-		sint32 result = nfc::NFCRead(chan, timeout, &_uid, &_uidMask, RPLLoader_MakePPCCallable(__NTAGReadCallback), context);
+		sint32 result = nfc::NFCRead(chan, timeout, &_uid, &_uidMask, RPLLoader_MakePPCCallable<__NTAGReadCallback>(), context);
 		return __NTAGConvertNFCResult(result);
 	}
 
@@ -586,7 +586,7 @@ namespace ntag
 
 			// Write data to tag
 			error = nfc::NFCWrite(chan, 200, &gWriteData[chan].uid, &gWriteData[chan].uidMask,
-				_swapEndianU16(rwHeader.size) + 0x28, writeBuffer, RPLLoader_MakePPCCallable(__NTAGWriteCallback), context);
+				_swapEndianU16(rwHeader.size) + 0x28, writeBuffer, RPLLoader_MakePPCCallable<__NTAGWriteCallback>(), context);
 			if (error >= 0)
 			{
 				osLib_returnFromFunction(hCPU, 0);
@@ -616,7 +616,7 @@ namespace ntag
 		gWriteData[chan].size = rwSize;
 		memcpy(gWriteData[chan].data, rwData, rwSize);
 
-		sint32 result = nfc::NFCRead(chan, timeout, &gWriteData[chan].uid, &gWriteData[chan].uidMask, RPLLoader_MakePPCCallable(__NTAGReadBeforeWriteCallback), context);
+		sint32 result = nfc::NFCRead(chan, timeout, &gWriteData[chan].uid, &gWriteData[chan].uidMask, RPLLoader_MakePPCCallable<__NTAGReadBeforeWriteCallback>(), context);
 		return __NTAGConvertNFCResult(result);
 	}
 

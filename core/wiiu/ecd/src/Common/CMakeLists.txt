@@ -39,7 +39,7 @@ target_sources(EcdCommon PRIVATE
 
 # EcdCommon always builts the precompiled header
 target_precompile_headers(EcdCommon PRIVATE precompiled.h)
-target_include_directories(EcdCommon PUBLIC "../")
+target_include_directories(EcdCommon PUBLIC "../" "../../../") # the second one holds bridge/
 
 target_link_libraries(EcdCommon PRIVATE
 	glm::glm

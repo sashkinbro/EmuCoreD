@@ -501,7 +501,7 @@ namespace nfc
 
 		ctx->getTagInfoCallback = callback;
 
-		sint32 result = NFCSendRawData(chan, true, discoveryTimeout, 1000U, 0, 0, nullptr, RPLLoader_MakePPCCallable(__NFCGetTagInfoCallback), context);
+		sint32 result = NFCSendRawData(chan, true, discoveryTimeout, 1000U, 0, 0, nullptr, RPLLoader_MakePPCCallable<__NFCGetTagInfoCallback>(), context);
 		return __NFCConvertGetTagInfoResult(result);
 	}
 

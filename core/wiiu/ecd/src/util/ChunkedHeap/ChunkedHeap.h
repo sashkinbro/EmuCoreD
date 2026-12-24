@@ -1,5 +1,7 @@
 #pragma once
 
+#include "bridge/StateStream.h"
+
 #include <util/helpers/MemoryPool.h>
 
 struct CHAddr
@@ -412,6 +414,70 @@ public:
 		allocNum = (uint32)map_allocatedRange.size();
 	}
 
+	// which parts are taken; what is in them belongs to whoever owns the memory
+	void State(StateStream& state)
+	{
+		std::vector<std::pair<uint32, uint32>> taken;
+		for (const auto& [offset, range] : map_allocatedRange)
+			taken.emplace_back(offset, range->size);
+		std::sort(taken.begin(), taken.end());
+		uint32 count = (uint32)taken.size();
+		state.Value(count);
+		if (count > m_heapSize)
+			return state.Fail("a heap has too many allocations");
+		taken.resize(count);
+		for (auto& [offset, size] : taken)
+		{
+			state.Value(offset);
+			state.Value(size);
+		}
+		if (!state.Loading() || !state.Ok())
+			return;
+		uint64 end = 0;
+		for (const auto& [offset, size] : taken)
+		{
+			if (offset < end || size == 0)
+				return state.Fail("the allocations of a heap overlap");
+			end = (uint64)offset + size;
+		}
+		if (end > m_heapSize)
+			return state.Fail("an allocation is outside its heap");
+		for (auto& range : bucketFreeRange)
+		{
+			while (range)
+				delete std::exchange(range, range->nextFree);
+		}
+		for (const auto& it : map_allocatedRange)
+			delete it.second;
+		map_allocatedRange.clear();
+		m_statsMemAllocated = 0;
+		allocRange_t* previous = nullptr;
+		uint32 position = 0;
+		auto append = [&](uint32 size, bool isFree) {
+			allocRange_t* range = new allocRange_t(position, size, isFree);
+			range->prevOrdered = previous;
+			if (previous)
+				previous->nextOrdered = range;
+			previous = range;
+			position += size;
+			if (isFree)
+				trackFreeRange(range);
+			else
+			{
+				map_allocatedRange.emplace(range->offset, range);
+				m_statsMemAllocated += size;
+			}
+		};
+		for (const auto& [offset, size] : taken)
+		{
+			if (offset > position)
+				append(offset - position, true);
+			append(size, false);
+		}
+		if (position < m_heapSize)
+			append(m_heapSize - position, true);
+	}
+
 private:
 	unsigned ulog2(uint32 v)
 	{
@@ -642,6 +708,24 @@ public:
 
 	uint32 getCurrentBlockOffset() const { return m_currentBlockOffset; }
 	uint8* getCurrentBlockPtr() const { return m_currentBlockPtr; }
+
+	// heapBase: where the memory of the base allocator starts, whose own state is kept apart
+	void State(StateStream& state, uint8* heapBase)
+	{
+		uint32 count = (uint32)m_allocatedBlocks.size();
+		state.Value(count);
+		if (count > 0x10000)
+			return state.Fail("a block list is too long");
+		m_allocatedBlocks.resize(count);
+		for (auto& block : m_allocatedBlocks)
+		{
+			uint32 offset = state.Loading() ? 0 : (uint32)((uint8*)block - heapBase);
+			state.Value(offset);
+			block = heapBase + offset;
+		}
+		state.Value(m_currentBlockOffset);
+		m_currentBlockPtr = count ? (uint8*)m_allocatedBlocks.back() : nullptr;
+	}
 
 private:
 	void allocateAdditionalChunk()

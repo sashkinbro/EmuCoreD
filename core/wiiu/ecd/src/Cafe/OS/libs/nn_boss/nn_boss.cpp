@@ -36,7 +36,7 @@ namespace boss
 	sint32 g_initCounter = 0;
 	bool g_isInitialized = false;
 
-	#define DTOR_WRAPPER(__TYPE) RPLLoader_MakePPCCallable([](PPCInterpreter_t* hCPU) { dtor(MEMPTR<__TYPE>(hCPU->gpr[3]), hCPU->gpr[4]); osLib_returnFromFunction(hCPU, 0); })
+	#define DTOR_WRAPPER(__TYPE) RPLLoader_MakePPCCallable<[](PPCInterpreter_t* hCPU) { dtor(MEMPTR<__TYPE>(hCPU->gpr[3]), hCPU->gpr[4]); osLib_returnFromFunction(hCPU, 0); }>()
 
 	CafeStaticVar<uint8, 0x10000, 64> s_ipcBuffer{s_rplData};
 
@@ -742,7 +742,7 @@ namespace boss
 		static void InitVTable()
 		{
 			s_vTable->rtti.ptr = nullptr; // todo
-			s_vTable->dtor.ptr = RPLLoader_MakePPCCallable([](PPCInterpreter_t* hCPU) { Task::dtor(MEMPTR<Task>(hCPU->gpr[3]), hCPU->gpr[4]); osLib_returnFromFunction(hCPU, 0); });
+			s_vTable->dtor.ptr = RPLLoader_MakePPCCallable<[](PPCInterpreter_t* hCPU) { Task::dtor(MEMPTR<Task>(hCPU->gpr[3]), hCPU->gpr[4]); osLib_returnFromFunction(hCPU, 0); }>();
 		}
 	};
 

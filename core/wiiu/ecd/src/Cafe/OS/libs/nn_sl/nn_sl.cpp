@@ -22,7 +22,7 @@ namespace nn
 
 		constexpr uint32 SL_MEM_MAGIC = 0xCAFE4321;
 
-#define DTOR_WRAPPER(__TYPE) RPLLoader_MakePPCCallable([](PPCInterpreter_t* hCPU) { dtor(MEMPTR<__TYPE>(hCPU->gpr[3]), hCPU->gpr[4]); osLib_returnFromFunction(hCPU, 0); })
+#define DTOR_WRAPPER(__TYPE) RPLLoader_MakePPCCallable<[](PPCInterpreter_t* hCPU) { dtor(MEMPTR<__TYPE>(hCPU->gpr[3]), hCPU->gpr[4]); osLib_returnFromFunction(hCPU, 0); }>()
 
 		template<typename T>
 		MEMPTR<T> sl_new()
@@ -95,7 +95,7 @@ namespace nn
 			{
 				s_titleVTable->rtti.ptr = nullptr; // todo
 				s_titleVTable->dtor.ptr = DTOR_WRAPPER(WhiteListAccessor);
-				s_titleVTable->get.ptr = RPLLoader_MakePPCCallable([](PPCInterpreter_t* hCPU) { Get(MEMPTR<WhiteListAccessor>(hCPU->gpr[3]), MEMPTR<WhiteList>(hCPU->gpr[4])); osLib_returnFromFunction(hCPU, 0); });
+				s_titleVTable->get.ptr = RPLLoader_MakePPCCallable<[](PPCInterpreter_t* hCPU) { Get(MEMPTR<WhiteListAccessor>(hCPU->gpr[3]), MEMPTR<WhiteList>(hCPU->gpr[4])); osLib_returnFromFunction(hCPU, 0); }>();
 			}
 		};
 		static_assert(sizeof(WhiteListAccessor) == 0x04);

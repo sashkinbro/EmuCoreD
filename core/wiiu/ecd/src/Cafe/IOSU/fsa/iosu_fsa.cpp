@@ -2,6 +2,7 @@
 #include "Common/CafeStaticVar.h"
 #include "fsa_types.h"
 #include "iosu_fsa.h"
+#include "bridge/StateStream.h"
 #include "Cafe/IOSU/kernel/iosu_kernel.h"
 #include "Cafe/Filesystem/fsc.h"
 #include "util/helpers/helpers.h"
@@ -175,10 +176,14 @@ namespace iosu
 				bool isAllocated{false};
 				FSCVirtualFile* fscFile;
 				uint16 handleCheckValue;
+				// what it takes to open the same file again
+				std::string path;
+				FSC_ACCESS_FLAG accessFlags{};
+				uint32 entriesRead{0};
 			};
 
 		public:
-			FSA_RESULT AllocateHandle(FSResHandle& handleOut, FSCVirtualFile* fscFile)
+			FSA_RESULT AllocateHandle(FSResHandle& handleOut, FSCVirtualFile* fscFile, std::string path, FSC_ACCESS_FLAG accessFlags)
 			{
 				for (size_t i = 0; i < m_handleTable.size(); i++)
 				{
@@ -189,6 +194,9 @@ namespace iosu
 					m_currentCounter++;
 					it.handleCheckValue = checkValue;
 					it.fscFile = fscFile;
+					it.path = std::move(path);
+					it.accessFlags = accessFlags;
+					it.entriesRead = 0;
 					it.isAllocated = true;
 					uint32 handleVal = ((uint32)i << 16) | (uint32)checkValue;
 					handleOut = (FSResHandle)handleVal;
@@ -228,7 +236,69 @@ namespace iosu
 				return it.fscFile;
 			}
 
+			void CountEntryRead(FSResHandle handle)
+			{
+				if (GetByHandle(handle))
+					m_handleTable.at((uint32)handle >> 16).entriesRead++;
+			}
+
+			void State(StateStream& state)
+			{
+				state.Value(m_currentCounter);
+				uint32 count = 0;
+				for (auto& it : m_handleTable)
+					count += it.isAllocated ? 1 : 0;
+				state.Value(count);
+				if (!state.Loading())
+				{
+					for (size_t i = 0; i < m_handleTable.size(); i++)
+					{
+						if (m_handleTable[i].isAllocated)
+							EntryState(state, (uint32)i);
+					}
+					return;
+				}
+				for (auto& it : m_handleTable)
+				{
+					if (it.isAllocated)
+						fsc_close(it.fscFile);
+					it = {};
+				}
+				for (uint32 i = 0; i < count && state.Ok(); i++)
+					EntryState(state, 0);
+			}
+
 		private:
+			void EntryState(StateStream& state, uint32 index)
+			{
+				state.Value(index);
+				if (!state.Ok() || index >= m_handleTable.size())
+					return state.Fail("a file handle is out of range");
+				auto& it = m_handleTable[index];
+				uint64 position = 0;
+				if (!state.Loading() && it.fscFile->fscGetType() == FSC_TYPE_FILE)
+					position = it.fscFile->fscGetSeek();
+				state.Value(it.handleCheckValue);
+				state.Text(it.path);
+				state.Value(it.accessFlags);
+				state.Value(it.entriesRead);
+				state.Value(position);
+				if (!state.Loading() || !state.Ok())
+					return;
+				// the file is there already, so it must be neither emptied nor made anew
+				const FSC_ACCESS_FLAG flags = it.accessFlags & ~(FSC_ACCESS_FLAG::FILE_ALWAYS_CREATE | FSC_ACCESS_FLAG::FILE_ALLOW_CREATE);
+				sint32 status;
+				it.fscFile = fsc_open(it.path.c_str(), flags, &status);
+				if (!it.fscFile)
+					return state.Fail("cannot open " + it.path);
+				it.isAllocated = true;
+				if (it.fscFile->fscGetType() == FSC_TYPE_FILE)
+					return it.fscFile->fscSetSeek(position);
+				FSCDirEntry entry;
+				for (uint32 i = 0; i < it.entriesRead; i++)
+					fsc_nextDir(it.fscFile, &entry);
+			}
+
 			uint32 m_currentCounter = 1;
 			std::array<_FSAHandleResource, 0x3C0> m_handleTable;
 		};
@@ -292,7 +362,7 @@ namespace iosu
 			if (isAppend)
 				fsc_setFileSeek(fscFile, fsc_getFileSize(fscFile));
 			FSResHandle fsFileHandle;
-			FSA_RESULT r = sFileHandleTable.AllocateHandle(fsFileHandle, fscFile);
+			FSA_RESULT r = sFileHandleTable.AllocateHandle(fsFileHandle, fscFile, __FSATranslatePath(client, path), accessModifier);
 			if (r != FSA_RESULT::OK)
 			{
 				ecdLog_log(LogType::Force, "Exceeded maximum number of FSA file handles");
@@ -317,7 +387,7 @@ namespace iosu
 				return FSA_RESULT::NOT_DIR;
 			}
 			FSResHandle fsDirHandle;
-			FSA_RESULT r = sDirHandleTable.AllocateHandle(fsDirHandle, fscFile);
+			FSA_RESULT r = sDirHandleTable.AllocateHandle(fsDirHandle, fscFile, __FSATranslatePath(client, path), FSC_ACCESS_FLAG::OPEN_DIR | FSC_ACCESS_FLAG::OPEN_FILE);
 			if (r != FSA_RESULT::OK)
 			{
 				delete fscFile;
@@ -558,6 +628,7 @@ namespace iosu
 			FSCDirEntry fscDirEntry;
 			if (fsc_nextDir(fscFile, &fscDirEntry) == false)
 				return FSA_RESULT::END_OF_DIRECTORY;
+			sDirHandleTable.CountEntryRead((sint32)shimBuffer->request.cmdReadDir.dirHandle);
 			strcpy(dirEntryOut->name, fscDirEntry.path);
 			FSFlag statFlag = FSFlag::NONE;
 			dirEntryOut->stat.size = 0;
@@ -898,6 +969,19 @@ namespace iosu
 			IOS_DeviceAssociateId("/dev/fsa", 11);
 			ecd_assert(!IOS_ResultIsError(r));
 			sFSAIoThread = std::thread(FSAIoThread);
+		}
+
+		void State(StateStream& state)
+		{
+			state.Section("files");
+			for (auto& it : sFSAClientArray)
+			{
+				state.Value(it.isAllocated);
+				if (it.isAllocated)
+					state.Text(it.workingDirectory);
+			}
+			sFileHandleTable.State(state);
+			sDirHandleTable.State(state);
 		}
 
 		void Shutdown()

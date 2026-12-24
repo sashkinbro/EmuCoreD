@@ -126,7 +126,7 @@ void InitializeAsyncCallback()
 {
 	coreinit::OSInitSemaphore(g_asyncCallbackAsync.GetPtr(), 0);
 
-	coreinit::OSCreateThreadType(g_coreinitCallbackThread.GetPtr(), PPCInterpreter_makeCallableExportDepr(_coreinitCallbackThread), 0, nullptr, _g_coreinitCallbackThreadStack.GetPtr() + _g_coreinitCallbackThreadStack.GetByteSize(), (sint32)_g_coreinitCallbackThreadStack.GetByteSize(), 0, 7, OSThread_t::THREAD_TYPE::TYPE_IO);
+	coreinit::OSCreateThreadType(g_coreinitCallbackThread.GetPtr(), RPLLoader_MakePPCCallable<_coreinitCallbackThread>(), 0, nullptr, _g_coreinitCallbackThreadStack.GetPtr() + _g_coreinitCallbackThreadStack.GetByteSize(), (sint32)_g_coreinitCallbackThreadStack.GetByteSize(), 0, 7, OSThread_t::THREAD_TYPE::TYPE_IO);
 	coreinit::OSResumeThread(g_coreinitCallbackThread.GetPtr());
 
 	strcpy(_g_coreinitCBThreadName.GetPtr(), "Callback Thread");

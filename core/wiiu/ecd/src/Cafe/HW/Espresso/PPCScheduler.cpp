@@ -69,9 +69,10 @@ PPCInterpreter_t* PPCCore_executeCallbackInternal(uint32 functionMPTR)
 	// save area
 	hCPU->gpr[1] -= 16 * 4;
 	// set LR
-	hCPU->spr.LR = PPCInterpreter_makeCallableExportDepr(_PPCCore_callbackExit);
+	hCPU->spr.LR = RPLLoader_MakePPCCallable<_PPCCore_callbackExit>();
 	// set instruction pointer
 	hCPU->instructionPointer = functionMPTR;
+	hCPU->callbackDepth++;
 	// execute code until we return from the function
 	while (true)
 	{
@@ -96,6 +97,7 @@ PPCInterpreter_t* PPCCore_executeCallbackInternal(uint32 functionMPTR)
 		}
 		coreinit::OSYieldThread();
 	}
+	hCPU->callbackDepth--;
 	// save area
 	hCPU->gpr[1] += 16 * 4;
 	// restore LR and instruction pointer

@@ -2,6 +2,8 @@
 #include <IOSU/iosu_ipc_common.h>
 #include "fsa_types.h"
 
+class StateStream;
+
 namespace iosu
 {
 	namespace fsa
@@ -213,5 +215,7 @@ namespace iosu
 
 		void Initialize();
 		void Shutdown();
+		// the clients and all open files and folders; only while no request is under way
+		void State(StateStream& state);
 	} // namespace fsa
 } // namespace iosu

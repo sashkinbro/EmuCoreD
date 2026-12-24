@@ -120,10 +120,3 @@ void PPCInterpreterModifyStackPointer(sint32 offset)
 	PPCInterpreter_getCurrentInstance()->gpr[1] -= offset;
 }
 
-uint32 RPLLoader_MakePPCCallable(void(*ppcCallableExport)(PPCInterpreter_t* hCPU));
-
-// deprecated wrapper, use RPLLoader_MakePPCCallable directly
-uint32 PPCInterpreter_makeCallableExportDepr(void (*ppcCallableExport)(PPCInterpreter_t* hCPU))
-{
-	return RPLLoader_MakePPCCallable(ppcCallableExport);
-}

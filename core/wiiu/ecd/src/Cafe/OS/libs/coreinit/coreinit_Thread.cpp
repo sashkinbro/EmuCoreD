@@ -83,6 +83,7 @@ namespace coreinit
 	{
 		OSHostThread(OSThread_t* thread) : m_thread(thread), m_fiber((void(*)(void*))__OSFiberThreadEntry, this, this)
 		{
+			ppcInstance.callbackDepth = 0;
 		}
 
 		~OSHostThread() = default;
@@ -385,11 +386,11 @@ namespace coreinit
 		alignedStackTop32[-1] = 0;
 		alignedStackTop32[-2] = 0;
 
-		__OSInitContext(&thread->context, MEMPTR<void>(PPCInterpreter_makeCallableExportDepr(threadEntry)), (void*)(alignedStackTop32.GetPtr() - 2));
+		__OSInitContext(&thread->context, MEMPTR<void>(RPLLoader_MakePPCCallable<threadEntry>()), (void*)(alignedStackTop32.GetPtr() - 2));
 		thread->stackBase = stackTop; // without alignment
 		thread->stackEnd = ((uint8*)stackTop.GetPtr() - stackSize);
 		thread->context.upir = upirCoreIndex;
-		thread->context.lr = _swapEndianU32(PPCInterpreter_makeCallableExportDepr(coreinitExport_OSExitThreadDepr));
+		thread->context.lr = _swapEndianU32(RPLLoader_MakePPCCallable<coreinitExport_OSExitThreadDepr>());
 		thread->context.gpr[3] = _swapEndianU32(argInt);
 		thread->context.gpr[4] = _swapEndianU32(argPtr.GetMPTR());
 
@@ -597,8 +598,8 @@ namespace coreinit
 		// todo - this should fully reinitialize the thread?
 
 		thread->entrypoint = funcAddress;
-		thread->context.srr0 = PPCInterpreter_makeCallableExportDepr(threadEntry);
-		thread->context.lr = _swapEndianU32(PPCInterpreter_makeCallableExportDepr(coreinitExport_OSExitThreadDepr));
+		thread->context.srr0 = RPLLoader_MakePPCCallable<threadEntry>();
+		thread->context.lr = _swapEndianU32(RPLLoader_MakePPCCallable<coreinitExport_OSExitThreadDepr>());
 		thread->context.gpr[3] = _swapEndianU32(numParam);
 		thread->context.gpr[4] = _swapEndianU32(memory_getVirtualOffsetFromPointer(ptrParam));
 		thread->suspendCounter = 0;	// verify
@@ -1317,8 +1318,43 @@ namespace coreinit
         __OSUnlockScheduler();
     }
 
+	// state_probe=N logs every N seconds what each thread is doing, to see how often a game could be saved
+	static void __OSProbeThreads()
+	{
+		static const sint64 s_period = PerfLog::Tunable("state_probe", 0);
+		static uint64 s_next = 0;
+		if (s_period <= 0)
+			return;
+		const uint64 now = PerfHint::NowNs();
+		if (now < s_next)
+			return;
+		s_next = now + (uint64)s_period * 1'000'000'000;
+		std::string text;
+		uint32 inGame = 0, inSystem = 0, nested = 0, running = 0;
+		__OSLockScheduler();
+		for (auto& [thread, host] : s_threadToFiber)
+		{
+			const OSThread_t::THREAD_STATE state = thread->state;
+			if (state == OSThread_t::THREAD_STATE::STATE_NONE || state == OSThread_t::THREAD_STATE::STATE_MORIBUND)
+				continue;
+			const uint32 address = thread->context.srr0;
+			const uint32 opcode = address ? memory_readU32(address) : 0;
+			const bool system = (opcode >> 26) == 1;
+			if (state == OSThread_t::THREAD_STATE::STATE_RUNNING) running++;
+			else if (host->ppcInstance.callbackDepth) nested++;
+			else if (system) inSystem++;
+			else inGame++;
+			text += fmt::format("\n  {:08x} {} state {} depth {} at {:08x} {}", memory_getVirtualOffsetFromPointer(thread),
+				thread->threadName ? thread->threadName.GetPtr() : "-", (uint32)state, host->ppcInstance.callbackDepth, address,
+				system ? osLib_getFunctionName(opcode & 0xFFFF) : "");
+		}
+		__OSUnlockScheduler();
+		ecdLog_log(LogType::Force, "StateProbe: in game {} in system {} nested {} running {}{}", inGame, inSystem, nested, running, text);
+	}
+
 	void __OSCheckSystemEvents()
 	{
+		__OSProbeThreads();
 		// AX update
 		snd_core::AXOut_update();
 		// alarm update
@@ -1820,7 +1856,7 @@ namespace coreinit
 			s_terminatorThreads[i].queueDeallocators.clear();
 			OSInitSemaphore(s_terminatorThreads[i].semaphoreQueuedDeallocators.GetPtr(), 0);
 			sprintf(s_terminatorThreads[i].threadName.GetPtr(), "{SYS Thread Terminator Core %d}", i);
-			OSCreateThreadType(s_terminatorThreads[i].terminatorThread.GetPtr(), PPCInterpreter_makeCallableExportDepr(__OSTerminatorThreadFunc), 0, nullptr, (uint8*)s_terminatorThreads[i].threadStack.GetPtr() + s_terminatorThreads[i].threadStack.GetByteSize(), (sint32)s_terminatorThreads[i].threadStack.GetByteSize(), 0, 1 << i, OSThread_t::THREAD_TYPE::TYPE_IO);
+			OSCreateThreadType(s_terminatorThreads[i].terminatorThread.GetPtr(), RPLLoader_MakePPCCallable<__OSTerminatorThreadFunc>(), 0, nullptr, (uint8*)s_terminatorThreads[i].threadStack.GetPtr() + s_terminatorThreads[i].threadStack.GetByteSize(), (sint32)s_terminatorThreads[i].threadStack.GetByteSize(), 0, 1 << i, OSThread_t::THREAD_TYPE::TYPE_IO);
 			OSSetThreadName(s_terminatorThreads[i].terminatorThread.GetPtr(), s_terminatorThreads[i].threadName.GetPtr());
 			OSResumeThread(s_terminatorThreads[i].terminatorThread.GetPtr());
 		}

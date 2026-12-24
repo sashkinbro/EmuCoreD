@@ -818,8 +818,8 @@ CafeStaticVar<MEMAllocatorFunc> gExpHeapDefaultAllocator{coreinit::g_coreinitSta
 void MEMInitAllocatorForExpHeap(MEMAllocator* allocator, MEMHeapHandle heap, sint32 alignment)
 {
 	allocator->func = gExpHeapDefaultAllocator.GetPtr();
-	gExpHeapDefaultAllocator->funcAlloc = PPCInterpreter_makeCallableExportDepr(_DefaultAllocatorForExpHeap_Alloc);
-	gExpHeapDefaultAllocator->funcFree = PPCInterpreter_makeCallableExportDepr(_DefaultAllocatorForExpHeap_Free);
+	gExpHeapDefaultAllocator->funcAlloc = RPLLoader_MakePPCCallable<_DefaultAllocatorForExpHeap_Alloc>();
+	gExpHeapDefaultAllocator->funcFree = RPLLoader_MakePPCCallable<_DefaultAllocatorForExpHeap_Free>();
 
 	allocator->heap = heap;
 	allocator->param1 = alignment;

@@ -1,5 +1,6 @@
 #pragma once
 #include "Cafe/HW/MMU/MMU.h"
+#include "Cafe/OS/RPL/PPCCallable.h"
 
 enum
 {
@@ -104,6 +105,8 @@ struct PPCInterpreter_t
 
 	// extra variables for recompiler
 	void* rspTemp;
+
+	uint32 callbackDepth; // guest functions called from inside system functions; such a thread cannot be saved
 };
 
 // parameter access (legacy C style)
@@ -220,8 +223,6 @@ extern uint32 ppcThreadQuantum;
 uint8* PPCInterpreter_PushAndReturnStackPointer(sint32 offset);
 uint8* PPCInterpreterGetStackPointer();
 void PPCInterpreterModifyStackPointer(sint32 offset);
-
-uint32 PPCInterpreter_makeCallableExportDepr(void (*ppcCallableExport)(PPCInterpreter_t* hCPU));
 
 static inline float flushDenormalToZero(float f)
 {

@@ -10,6 +10,7 @@
 #include "Cafe/GraphicPack/GraphicPack2.h"
 #include "Cafe/CafeSystem.h"
 #include "util/ChunkedHeap/ChunkedHeap.h"
+#include "bridge/StateStream.h"
 
 #include "util/crypto/crc32.h"
 #include "config/ActiveSettings.h"
@@ -698,6 +699,8 @@ typedef struct
 	uint64 hash1;
 	uint64 hash2;
 	uint32 address;
+	std::string libName; // empty if the function is not supported: then its code holds no index
+	std::string funcName;
 }mappedFunctionImport_t;
 
 std::vector<mappedFunctionImport_t> list_mappedFunctionImports = std::vector<mappedFunctionImport_t>();
@@ -730,13 +733,33 @@ void _calculateMappedImportNameHash(const char* rplName, const char* funcName, u
 	*h2Out = h2;
 }
 
-uint32 RPLLoader_MakePPCCallable(void(*ppcCallableExport)(PPCInterpreter_t* hCPU))
+static std::map<std::string, PPCCallableExport>& _callableNames()
+{
+	static std::map<std::string, PPCCallableExport> s_names;
+	return s_names;
+}
+
+bool RPLLoader_NamePPCCallable(PPCCallableExport function, std::string name)
+{
+	return _callableNames().emplace(std::move(name), function).second;
+}
+
+static const std::string& _nameOfCallable(PPCCallableExport function)
+{
+	for (const auto& [name, candidate] : _callableNames())
+		if (candidate == function)
+			return name;
+	static const std::string s_none;
+	return s_none;
+}
+
+uint32 RPLLoader_GetPPCCallableAddress(PPCCallableExport ppcCallableExport)
 {
 	auto it = g_map_callableExports.find(ppcCallableExport);
 	if (it != g_map_callableExports.end())
 		return it->second;
 	// get HLE function index
-	sint32 functionIndex = PPCInterpreter_registerHLECall(ppcCallableExport, fmt::format("PPCCallback{:x}", (uintptr_t)ppcCallableExport));
+	sint32 functionIndex = PPCInterpreter_registerHLECall(ppcCallableExport, _nameOfCallable(ppcCallableExport));
 	MPTR codeAddr = memory_getVirtualOffsetFromPointer(RPLLoader_AllocateTrampolineCodeSpace(4));
 	uint32 opcode = (1 << 26) | functionIndex;
 	memory_write<uint32>(codeAddr, opcode);
@@ -783,6 +806,8 @@ uint32 rpl_mapHLEImport(RPLModule* rplLoaderContext, const char* rplName, const 
 		newImport.hash1 = mappedImportHash1;
 		newImport.hash2 = mappedImportHash2;
 		newImport.address = codeAddr;
+		newImport.libName = libName;
+		newImport.funcName = funcName;
 		list_mappedFunctionImports.push_back(newImport);
 		// remember in symbol storage for debugger
 		rplSymbolStorage_store(libName, funcName, codeAddr);
@@ -823,6 +848,108 @@ uint32 rpl_mapHLEImport(RPLModule* rplLoaderContext, const char* rplName, const 
 	rplSymbolStorage_store(libName, funcName, codeStart);
 	// return address of code start
 	return codeStart;
+}
+
+// The numbers of host functions depend on the order in which they were asked for. The guest only sees the addresses, so
+// those stay as they were and the numbers behind them are written anew. The guest memory must be back in place by now.
+static void _callableState(StateStream& state)
+{
+	uint32 count = (uint32)g_map_callableExports.size();
+	state.Value(count);
+	if (!state.Loading())
+	{
+		for (const auto& [function, address] : g_map_callableExports)
+		{
+			std::string name = _nameOfCallable(function);
+			uint32 codeAddr = address;
+			state.Text(name);
+			state.Value(codeAddr);
+		}
+	}
+	else
+	{
+		g_map_callableExports.clear();
+		for (uint32 i = 0; i < count && state.Ok(); i++)
+		{
+			std::string name;
+			uint32 codeAddr = 0;
+			state.Text(name);
+			state.Value(codeAddr);
+			const auto it = _callableNames().find(name);
+			if (it == _callableNames().end())
+				return state.Fail("unknown callback " + name);
+			memory_write<uint32>(codeAddr, (1 << 26) | (uint32)PPCInterpreter_registerHLECall(it->second, name));
+			g_map_callableExports[it->second] = codeAddr;
+		}
+	}
+
+	count = (uint32)list_mappedFunctionImports.size();
+	state.Value(count);
+	if (count > 0x10000)
+		return state.Fail("the import list is too long");
+	list_mappedFunctionImports.resize(count);
+	for (auto& it : list_mappedFunctionImports)
+	{
+		state.Value(it.hash1);
+		state.Value(it.hash2);
+		state.Value(it.address);
+		state.Text(it.libName);
+		state.Text(it.funcName);
+		if (!state.Loading() || !state.Ok() || it.libName.empty())
+			continue;
+		const sint32 functionIndex = osLib_getFunctionIndex(it.libName.c_str(), it.funcName.c_str());
+		if (functionIndex < 0)
+			return state.Fail("unknown function " + it.libName + "." + it.funcName);
+		memory_write<uint32>(it.address, (1 << 26) | (uint32)functionIndex);
+	}
+}
+
+void RPLLoader_State(StateStream& state)
+{
+	state.Section("loader");
+	// a state is loaded into the same game that has just started, so its modules sit where they sat
+	uint32 moduleCount = (uint32)s_rplModuleList.size();
+	const uint32 ownModuleCount = moduleCount;
+	state.Value(moduleCount);
+	if (moduleCount != ownModuleCount)
+		return state.Fail("the game has loaded other modules");
+	for (RPLModule* module : s_rplModuleList)
+	{
+		std::string name = module->moduleName;
+		uint32 text = module->regionMappingBase_text.GetMPTR();
+		uint32 data = module->regionMappingBase_data;
+		state.Text(name);
+		state.Value(text);
+		state.Value(data);
+		if (name != module->moduleName || text != module->regionMappingBase_text.GetMPTR() || data != module->regionMappingBase_data)
+			return state.Fail("the module " + module->moduleName + " sits elsewhere");
+	}
+	uint32 dependencyCount = (uint32)s_rplDependencyList.size();
+	const uint32 ownDependencyCount = dependencyCount;
+	state.Value(dependencyCount);
+	if (dependencyCount != ownDependencyCount)
+		return state.Fail("the game has loaded other libraries");
+	for (RPLDependency* dependency : s_rplDependencyList)
+	{
+		std::string name = dependency->moduleName;
+		uint32 handle = dependency->coreinitHandle;
+		state.Text(name);
+		state.Value(handle);
+		state.Value(dependency->referenceCount);
+		if (name != dependency->moduleName || handle != dependency->coreinitHandle)
+			return state.Fail("the library " + dependency->moduleName + " is another one");
+	}
+	rplLoaderHeap_lowerAreaCodeMem2.State(state);
+	rplLoaderHeap_codeArea2.State(state);
+	g_heapTrampolineArea.State(state, memory_getPointerFromVirtualOffset(MEMORY_CODE_TRAMPOLINE_AREA_ADDR));
+	state.Value(rplLoader_applicationHasMemoryControl);
+	state.Value(rplLoader_maxCodeAddress);
+	state.Value(rplLoader_currentTLSModuleIndex);
+	state.Value(rplLoader_currentHandleCounter);
+	state.Value(rplLoader_currentTlsModuleIndex);
+	state.Value(rplLoader_currentDataAllocatorAddr);
+	if (state.Ok())
+		_callableState(state);
 }
 
 MPTR RPLLoader_FindRPLExport(RPLModule* rplLoaderContext, const char* symbolName, bool isData)
@@ -2440,7 +2567,7 @@ void RPLLoader_UpdateDependencies()
 		for(auto idx = 0; idx<s_rplDependencyList.size(); )
 		{
 			auto dependency = s_rplDependencyList[idx];
-			// debug_printf("DEP 0x%02x %s\n", dependency->referenceCount, dependency->modulename);
+			// debug_printf("DEP 0x%02x %s\n", dependency->referenceCount, dependency->moduleName);
 			if(dependency->referenceCount == 0)
 			{
 				// unload RPLs
