@@ -118,7 +118,9 @@ struct Runtime {
 
 // ECD's touch overriders know only buttons and sticks. Shaking, tilting and the motors go through
 // a device of our own, mapped the same way a real controller is.
-enum MotionControl { MOTION_SHAKE, MOTION_TILT_X, MOTION_TILT_Y, MOTION_CONTROLS };
+enum MotionControl {
+  MOTION_SHAKE, MOTION_TILT_X, MOTION_TILT_Y, MOTION_NUNCHUK_SHAKE, MOTION_SWING_X, MOTION_SWING_Y, MOTION_SWING_FORWARD, MOTION_CONTROLS
+};
 std::array<std::array<std::atomic<double>, MOTION_CONTROLS>, 4> motion;
 
 class MotionDevice final : public ciface::Core::Device {
@@ -129,6 +131,12 @@ class MotionDevice final : public ciface::Core::Device {
     AddInput(new Direction("Right", motion[player][MOTION_TILT_X], 1.));
     AddInput(new Direction("Back", motion[player][MOTION_TILT_Y], -1.));
     AddInput(new Direction("Forward", motion[player][MOTION_TILT_Y], 1.));
+    AddInput(new Direction("Nunchuk Shake", motion[player][MOTION_NUNCHUK_SHAKE], 1.));
+    AddInput(new Direction("Swing Up", motion[player][MOTION_SWING_Y], 1.));
+    AddInput(new Direction("Swing Down", motion[player][MOTION_SWING_Y], -1.));
+    AddInput(new Direction("Swing Left", motion[player][MOTION_SWING_X], -1.));
+    AddInput(new Direction("Swing Right", motion[player][MOTION_SWING_X], 1.));
+    AddInput(new Direction("Swing Forward", motion[player][MOTION_SWING_FORWARD], 1.));
     AddOutput(new Motor(player));
   }
   std::string GetName() const override { return "Motion"; }
@@ -193,8 +201,11 @@ void MapMotionDevice(int player) {
   MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Rumble), player, {"Motor"});
   MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Shake), player, {"Shake", "Shake", "Shake"});
   MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Tilt), player, {"Forward", "Back", "Left", "Right"});
+  MapMotion(remote, *Wiimote::GetWiimoteGroup(player, WiimoteGroup::Swing), player,
+            {"Swing Up", "Swing Down", "Swing Left", "Swing Right", "Swing Forward"});
   // An attachment has no references of its own to update: the remote does it for the Nunchuk.
-  MapMotion(remote, *Wiimote::GetNunchukGroup(player, WiimoteEmu::NunchukGroup::Shake), player, {"Shake", "Shake", "Shake"});
+  MapMotion(remote, *Wiimote::GetNunchukGroup(player, WiimoteEmu::NunchukGroup::Shake), player,
+            {"Nunchuk Shake", "Nunchuk Shake", "Nunchuk Shake"});
   for (auto& setting : Wiimote::GetWiimoteGroup(player, WiimoteGroup::Options)->numeric_settings)
     if (std::string_view(setting->GetININame()) == WiimoteEmu::Wiimote::SIDEWAYS_OPTION)
       static_cast<ControllerEmu::NumericSetting<bool>*>(setting.get())->SetValue(runtime.sideways);
@@ -1012,10 +1023,10 @@ JNIEXPORT void JNICALL JNI_METHOD(stick)(JNIEnv*, jobject, jint player, jint con
   Touch::SetControlState(player, static_cast<Touch::ControlID>(control), std::clamp(double(x), -1., 1.));
   Touch::SetControlState(player, static_cast<Touch::ControlID>(control + 1), std::clamp(double(y), -1., 1.));
 }
-// Shaking (0..1) or tilting (-1..1, positive right and forward) the Wii Remote; the Nunchuk shakes with it.
+// Moving the Wii Remote and its Nunchuk. Tilts and swings are -1..1, positive right, up and forward; the rest 0..1.
 JNIEXPORT void JNICALL JNI_METHOD(motion)(JNIEnv*, jobject, jint player, jint control, jdouble value) {
   if (!runtime.active || player < 0 || player > 3 || control < 0 || control >= MOTION_CONTROLS || !std::isfinite(value)) return;
-  if (control == MOTION_SHAKE && value != 0) JoinPlayer(player);
+  if (control != MOTION_TILT_X && control != MOTION_TILT_Y && value != 0) JoinPlayer(player);
   motion[player][control].store(std::clamp(double(value), -1., 1.), std::memory_order_relaxed);
 }
 // Remote pointer from a touch on the surface, both axes -1..1 with Y positive up. The game draws

@@ -236,7 +236,7 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
             EngineButton.LEFT -> WiiUPad.LEFT; EngineButton.RIGHT -> WiiUPad.RIGHT
             EngineButton.HOME -> WiiUPad.HOME; EngineButton.MIC -> WiiUPad.MIC
             EngineButton.L3 -> WiiUPad.STICK_L; EngineButton.R3 -> WiiUPad.STICK_R
-            EngineButton.C, EngineButton.ONE, EngineButton.TWO -> 0
+            else -> 0 // only on a Wii Remote
         }
     }
 }

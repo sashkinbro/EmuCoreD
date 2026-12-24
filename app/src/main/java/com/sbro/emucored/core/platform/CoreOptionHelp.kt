@@ -28,7 +28,7 @@ object CoreOptionHelp {
     private val wiiU = wiiUOwn + keys("""
         main_screen upscale_filter upscale_sharpness downscale_filter async_shaders accurate_barriers gpu_sync
         accurate_shader_math turnip_sysmem thread_quantum power_saving boot_sound audio_enabled gamepad_volume
-        audio_latency
+        audio_latency other_controllers
     """)
     private val snes = keys("""
         ecd_ppu_fast ecd_dsp_fast ecd_entropy ecd_blur_emulation ecd_ppu_no_sprite_limit

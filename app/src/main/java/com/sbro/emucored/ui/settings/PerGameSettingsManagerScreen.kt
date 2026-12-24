@@ -1475,7 +1475,7 @@ private fun GameSettingsTabContent(
                     consolePolicy = com.sbro.emucored.ui.common.ConsoleOverlayPolicy.forPlatform(console,
                         com.sbro.emucored.core.platform.session.AdditionalConsoleSession.activeWiiControllerProfile.takeIf {
                             com.sbro.emucored.core.platform.session.AdditionalConsoleSession.activeIdentityPath == draft.gameKey
-                        } ?: values["wii_profile"] ?: "nunchuk"),
+                        } ?: values[com.sbro.emucored.ui.common.ConsoleOverlayPolicy.controllerOption(console)]),
                     override = draft.keyboardMouse,
                     globalSettings = globalKeyboardMouseSettings,
                     onOverrideChange = { keyboardMouse ->

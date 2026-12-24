@@ -5,6 +5,7 @@
 #include "input/api/Controller.h"
 #include "input/emulated/ProController.h"
 #include "input/emulated/VPADController.h"
+#include "input/emulated/WiimoteController.h"
 #include "input/motion/MotionHandler.h"
 
 namespace emucored
@@ -12,6 +13,78 @@ namespace emucored
 	namespace
 	{
 		using Clock = std::chrono::steady_clock;
+
+		enum class Kind
+		{
+			GamePad,
+			Pro,
+			Remote,
+			Sideways,
+			Nunchuk,
+		};
+		Kind KindOf(std::string_view name)
+		{
+			return name == "gamepad" ? Kind::GamePad : name == "remote" ? Kind::Remote : name == "sideways" ? Kind::Sideways
+				: name == "nunchuk" ? Kind::Nunchuk : Kind::Pro;
+		}
+		bool IsRemote(Kind kind)
+		{
+			return kind != Kind::GamePad && kind != Kind::Pro;
+		}
+
+		// How a Wii Remote is held, made up from sticks and one button: a phone or gamepad cannot be pointed at a TV.
+		class RemoteInHand
+		{
+		  public:
+			void Hold(Kind kind) { *this = {}; m_kind = kind; }
+			// the sticks between -1 and 1: where it points and how it is tilted
+			void Aim(glm::vec2 pointer, glm::vec2 tilt, bool shake)
+			{
+				m_pointer = pointer;
+				m_tilt = tilt;
+				m_shake = shake;
+			}
+			const RemotePose& Now()
+			{
+				const auto now = Clock::now();
+				const float passed = std::chrono::duration<float>(now - m_last).count();
+				if (passed < 0.002f)
+					return m_pose;
+				m_last = now;
+				const float step = std::min(passed, 0.1f);
+				const bool sideways = m_kind == Kind::Sideways;
+				// turned about the remote's own axes (see RemotePose): nose down, to the left, clockwise.
+				// Held sideways only the steering counts, which lifts and lowers the nose.
+				const glm::vec3 before = m_angles;
+				const glm::vec3 wanted = sideways ? glm::vec3(-m_tilt.x * 1.05f, 0.0f, 0.0f)
+					: glm::vec3(-m_pointer.y * 0.26f + m_tilt.y * 0.8f, -m_pointer.x * 0.35f, m_tilt.x * 1.05f);
+				m_angles += (wanted - before) * (1.0f - std::exp(-step / 0.04f)); // a hand is not instant
+				constexpr float kTurn = 2.0f * 3.14159265f;
+				m_pose.speed = (m_angles - before) / step / kTurn;
+				m_pose.angle = m_angles / kTurn;
+				const glm::vec3 s = glm::sin(m_angles), c = glm::cos(m_angles);
+				// left/right first, then the nose, then the roll
+				m_pose.left = {c.y * c.z + s.y * s.x * s.z, c.x * s.z, -s.y * c.z + c.y * s.x * s.z};
+				m_pose.up = {-c.y * s.z + s.y * s.x * c.z, c.x * c.z, s.y * s.z + c.y * s.x * c.z};
+				m_pose.front = {s.y * c.x, -s.x, c.y * c.x};
+				// what pulls it down; sideways it is held between flat and facing the player
+				m_pose.acceleration = sideways ? glm::vec3(0.7071f * c.x, -0.7071f, 0.7071f * s.x)
+					: glm::vec3(-m_pose.left.y, -m_pose.up.y, -m_pose.front.y);
+				m_shakeTime = m_shake ? m_shakeTime + step : 0.0f;
+				const float jerk = 2.5f * std::sin(m_shakeTime * kTurn * 6.0f);
+				m_pose.acceleration += glm::vec3(0.0f, jerk, jerk);
+				return m_pose;
+			}
+
+		  private:
+			Kind m_kind = Kind::Remote;
+			glm::vec2 m_pointer{}, m_tilt{};
+			bool m_shake = false;
+			glm::vec3 m_angles{};
+			float m_shakeTime = 0.0f;
+			Clock::time_point m_last{};
+			RemotePose m_pose{};
+		};
 
 		// What the app sends for one player. Buttons and sticks go straight to the emulated controller; this carries what
 		// the core only takes from a host controller: touch, motion and rumble.
@@ -35,17 +108,24 @@ namespace emucored
 			void start_rumble() override { Rumble(255); }
 			void stop_rumble() override { Rumble(0); }
 
-			bool has_motion() override { return m_player == 0 && m_motionEnabled; }
+			bool has_motion() override { return !m_remote && m_player == 0 && m_motionEnabled; }
 			MotionSample get_motion_sample() override
 			{
 				std::scoped_lock lock(m_mutex);
 				return m_motion.getMotionSample();
 			}
+			bool get_remote_pose(RemotePose& pose) override
+			{
+				std::scoped_lock lock(m_mutex);
+				if (m_remote)
+					pose = m_hand.Now();
+				return m_remote;
+			}
 
 			bool has_position() override
 			{
 				std::scoped_lock lock(m_mutex);
-				return m_touching || Clock::now() < m_touchUntil;
+				return m_remote || m_touching || Clock::now() < m_touchUntil;
 			}
 			glm::vec2 get_position() override
 			{
@@ -73,7 +153,27 @@ namespace emucored
 				m_motionTime = timeNs;
 				if (step <= 0 || step > 1'000'000'000)
 					return; // the first sample, or a gap after a pause
-				m_motion.processMotionSample(static_cast<float>(step) * 1e-9f, gyro[0], gyro[1], gyro[2], accel[0], accel[1], accel[2]);
+				// the core's axes are Android's in a mirror: left and right swapped, so turns about the others go the other way
+				m_motion.processMotionSample(static_cast<float>(step) * 1e-9f, gyro[0], -gyro[1], -gyro[2], -accel[0], accel[1], accel[2]);
+			}
+			void Become(Kind kind)
+			{
+				std::scoped_lock lock(m_mutex);
+				m_remote = IsRemote(kind);
+				m_hand.Hold(kind);
+				m_motion = {};
+				m_motionTime = 0;
+				m_aim = {};
+				m_touch = {0.5f, 0.5f};
+			}
+			// A Wii Remote: the pointer follows this stick, or stays where the screen was touched last.
+			void Aim(glm::vec2 pointer, glm::vec2 tilt, bool shake)
+			{
+				std::scoped_lock lock(m_mutex);
+				if (pointer != m_aim)
+					m_touch = {0.5f + 0.5f * pointer.x, 0.5f - 0.5f * pointer.y};
+				m_aim = pointer;
+				m_hand.Aim({m_touch.x * 2.0f - 1.0f, 1.0f - m_touch.y * 2.0f}, tilt, shake);
 			}
 			void EnableMotion(bool enabled)
 			{
@@ -104,10 +204,11 @@ namespace emucored
 			std::mutex m_mutex;
 			WiiUMotionHandler m_motion{};
 			int64_t m_motionTime = 0;
-			glm::vec2 m_touch{};
+			glm::vec2 m_touch{}, m_aim{};
+			RemoteInHand m_hand;
 			bool m_touching = false;
 			Clock::time_point m_touchUntil{};
-			std::atomic_bool m_motionEnabled = false, m_rumbleEnabled = true;
+			std::atomic_bool m_remote = false, m_motionEnabled = false, m_rumbleEnabled = true;
 			std::atomic_int m_strength = 0;
 		};
 
@@ -116,6 +217,7 @@ namespace emucored
 			std::shared_ptr<AppController> app;
 			EmulatedControllerPtr emulated;
 			uint32_t buttons = 0;
+			Kind kind = Kind::Pro;
 		};
 		std::mutex s_mutex;
 		std::array<Player, kPlayers> s_players;
@@ -133,16 +235,37 @@ namespace emucored
 			ProController::kButtonId_Plus, ProController::kButtonId_Minus, ProController::kButtonId_Home,
 			ProController::kButtonId_Up, ProController::kButtonId_Down, ProController::kButtonId_Left, ProController::kButtonId_Right,
 			ProController::kButtonId_StickL, ProController::kButtonId_StickR, ProController::kButtonId_None};
-		static_assert(std::size(kGamePad) == std::size(kProPad));
+		// C and Z of a Nunchuk are L and R, as in Wii games; ZR shakes the remote (see SetPad)
+		constexpr uint64 kRemote[] = {
+			WiimoteController::kButtonId_A, WiimoteController::kButtonId_B, WiimoteController::kButtonId_1, WiimoteController::kButtonId_2,
+			WiimoteController::kButtonId_Nunchuck_C, WiimoteController::kButtonId_Nunchuck_Z, WiimoteController::kButtonId_None, WiimoteController::kButtonId_None,
+			WiimoteController::kButtonId_Plus, WiimoteController::kButtonId_Minus, WiimoteController::kButtonId_Home,
+			WiimoteController::kButtonId_Up, WiimoteController::kButtonId_Down, WiimoteController::kButtonId_Left, WiimoteController::kButtonId_Right,
+			WiimoteController::kButtonId_None, WiimoteController::kButtonId_None, WiimoteController::kButtonId_None};
+		// Held sideways the player's up is the remote's right, and 1 and 2 are the main buttons.
+		constexpr uint64 kSideways[] = {
+			WiimoteController::kButtonId_2, WiimoteController::kButtonId_1, WiimoteController::kButtonId_A, WiimoteController::kButtonId_B,
+			WiimoteController::kButtonId_None, WiimoteController::kButtonId_None, WiimoteController::kButtonId_None, WiimoteController::kButtonId_None,
+			WiimoteController::kButtonId_Plus, WiimoteController::kButtonId_Minus, WiimoteController::kButtonId_Home,
+			WiimoteController::kButtonId_Right, WiimoteController::kButtonId_Left, WiimoteController::kButtonId_Up, WiimoteController::kButtonId_Down,
+			WiimoteController::kButtonId_None, WiimoteController::kButtonId_None, WiimoteController::kButtonId_None};
+		constexpr uint32_t kShakeBit = 1u << 7; // ZR
+		static_assert(std::size(kGamePad) == std::size(kProPad) && std::size(kGamePad) == std::size(kRemote) && std::size(kGamePad) == std::size(kSideways));
 
-		void Connect(int index, bool gamePad)
+		void Connect(int index, Kind kind)
 		{
 			auto& player = s_players[index];
 			if (!player.app)
 				player.app = std::make_shared<AppController>(index);
 			auto& manager = InputManager::instance();
 			manager.delete_controller(index);
-			player.emulated = manager.set_controller(index, gamePad ? EmulatedController::Type::VPAD : EmulatedController::Type::Pro, player.app);
+			player.app->Become(kind);
+			player.kind = kind;
+			player.emulated = manager.set_controller(index, kind == Kind::GamePad ? EmulatedController::Type::VPAD
+				: kind == Kind::Pro ? EmulatedController::Type::Pro : EmulatedController::Type::Wiimote, player.app);
+			// motion-controlled games of this console ask for a remote with MotionPlus
+			if (IsRemote(kind) && player.emulated)
+				static_cast<WiimoteController&>(*player.emulated).set_device_type(kind == Kind::Nunchuk ? kWAPDevMPLSFreeStyle : kWAPDevMPLS);
 			player.buttons = 0;
 		}
 
@@ -165,16 +288,17 @@ namespace emucored
 		// drop whatever controller files of the core were found on disk
 		for (size_t i = 0; i < InputManager::kMaxController; i++)
 			InputManager::instance().delete_controller(i);
-		Connect(0, OptionValue("controller") != "pro");
+		Connect(0, KindOf(OptionValue("controller")));
 		s_players[0].app->EnableMotion(OptionValue("motion") == "true");
 		s_players[0].app->EnableRumble(OptionValue("rumble") == "true");
 	}
 
-	void SetFirstController(bool gamePad)
+	void SetControllers()
 	{
 		std::scoped_lock lock(s_mutex);
-		if (s_players[0].app)
-			Connect(0, gamePad);
+		for (int i = 0; i < kPlayers; i++)
+			if (const auto kind = KindOf(OptionValue(i == 0 ? "controller" : "other_controllers")); s_players[i].emulated && s_players[i].kind != kind)
+				Connect(i, kind);
 	}
 
 	void SetPad(int index, uint32_t buttons, float lx, float ly, float rx, float ry)
@@ -187,17 +311,17 @@ namespace emucored
 		auto& player = s_players[index];
 		if (!player.emulated)
 		{
-			// the other players join with their first press, as Pro Controllers
+			// the other players join with their first press
 			if (buttons == 0)
 				return;
-			Connect(index, false);
+			Connect(index, KindOf(OptionValue("other_controllers")));
 			player.app->EnableRumble(OptionValue("rumble") == "true");
 			if (!player.emulated)
 				return;
 		}
 		auto& pad = *player.emulated;
-		const bool gamePad = pad.type() == EmulatedController::Type::VPAD;
-		const auto& ids = gamePad ? kGamePad : kProPad;
+		const Kind kind = player.kind;
+		const auto& ids = kind == Kind::GamePad ? kGamePad : kind == Kind::Pro ? kProPad : kind == Kind::Sideways ? kSideways : kRemote;
 		for (uint32_t changed = buttons ^ player.buttons, bit = 0; bit < std::size(kGamePad); bit++)
 		{
 			if ((changed >> bit & 1) && ids[bit] != 0)
@@ -205,7 +329,14 @@ namespace emucored
 		}
 		player.buttons = buttons;
 		lx = Axis(lx), ly = Axis(ly), rx = Axis(rx), ry = Axis(ry);
-		if (gamePad)
+		if (IsRemote(kind))
+		{
+			using P = WiimoteController;
+			if (kind == Kind::Nunchuk)
+				Stick(pad, P::kButtonId_Nunchuck_Up, P::kButtonId_Nunchuck_Down, P::kButtonId_Nunchuck_Left, P::kButtonId_Nunchuck_Right, lx, ly);
+			player.app->Aim({rx, ry}, kind == Kind::Nunchuk ? glm::vec2() : glm::vec2(lx, ly), buttons & kShakeBit);
+		}
+		else if (kind == Kind::GamePad)
 		{
 			using P = VPADController;
 			Stick(pad, P::kButtonId_StickL_Up, P::kButtonId_StickL_Down, P::kButtonId_StickL_Left, P::kButtonId_StickL_Right, lx, ly);

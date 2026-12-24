@@ -55,7 +55,8 @@ object WiiUOptions {
         number("volume", WiiUOptionGroup.AUDIO, 100, 1),
         number("gamepad_volume", WiiUOptionGroup.AUDIO, 50, 1),
         choice("audio_latency", WiiUOptionGroup.AUDIO, "24", "12", "24", "36", "48", "72", "96"),
-        choice("controller", WiiUOptionGroup.CONTROLS, "gamepad", "gamepad", "pro"),
+        choice("controller", WiiUOptionGroup.CONTROLS, "gamepad", "gamepad", "pro", "remote", "sideways", "nunchuk"),
+        choice("other_controllers", WiiUOptionGroup.CONTROLS, "pro", "pro", "remote", "sideways", "nunchuk"),
         toggle("motion", WiiUOptionGroup.CONTROLS),
         toggle("rumble", WiiUOptionGroup.CONTROLS),
     )

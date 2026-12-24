@@ -47,7 +47,8 @@ namespace emucored
 			{"volume", "100", "0..100/1", false},
 			{"gamepad_volume", "50", "0..100/1", false},
 			{"audio_latency", "24", "12,24,36,48,72,96", false},
-			{"controller", "gamepad", "gamepad,pro", false},
+			{"controller", "gamepad", "gamepad,pro,remote,sideways,nunchuk", false},
+			{"other_controllers", "pro", "pro,remote,sideways,nunchuk", false},
 			{"motion", "true", "true,false", false},
 			{"rumble", "true", "true,false", false},
 		};
@@ -167,8 +168,8 @@ namespace emucored
 				return OptionResult::NextStart;
 			ApplyLive();
 		}
-		if (key == "controller")
-			SetFirstController(value != "pro");
+		if (key == "controller" || key == "other_controllers")
+			SetControllers();
 		if (key == "controller" || key == "motion")
 			SetMotionEnabled(OptionValue("motion") == "true");
 		if (key == "rumble")

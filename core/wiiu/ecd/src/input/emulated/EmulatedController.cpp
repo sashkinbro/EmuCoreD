@@ -108,6 +108,12 @@ bool EmulatedController::has_motion() const
 	return std::any_of(m_controllers.cbegin(), m_controllers.cend(), [](const auto& c) {return c->use_motion(); });
 }
 
+bool EmulatedController::get_remote_pose(RemotePose& pose) const
+{
+	std::shared_lock lock(m_mutex);
+	return std::any_of(m_controllers.cbegin(), m_controllers.cend(), [&](const auto& c) { return c->get_remote_pose(pose); });
+}
+
 MotionSample EmulatedController::get_motion_data() const
 {
 	std::shared_lock lock(m_mutex);

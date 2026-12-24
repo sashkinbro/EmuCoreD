@@ -1,5 +1,6 @@
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.ui.common.gamepadActionLabel
 import com.sbro.emucored.ui.common.safeLaunch
 import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import com.sbro.emucored.ui.common.dialogCutoutPadding
@@ -1159,9 +1160,9 @@ private fun SettingsContent(
     val supportsN3dsOptions = CoreCapabilities.forPlatform(platform).supportsN3dsOptions
     val coreOptionsRevision by viewModel.coreOptionsRevision.collectAsState()
     val consoleCoreOptions = remember(platform, coreOptionsRevision) { viewModel.coreOptions(platform) }
-    val gamepadConsolePolicy = remember(platform, consoleCoreOptions["wii_profile"]) {
+    val gamepadConsolePolicy = remember(platform, consoleCoreOptions[com.sbro.emucored.ui.common.ConsoleOverlayPolicy.controllerOption(platform)]) {
         com.sbro.emucored.ui.common.ConsoleOverlayPolicy.forPlatform(platform,
-            consoleCoreOptions["wii_profile"] ?: "nunchuk")
+            consoleCoreOptions[com.sbro.emucored.ui.common.ConsoleOverlayPolicy.controllerOption(platform)])
     }
     val gamepadActions = remember(gamepadConsolePolicy) {
         val policy = KeyboardMouseConsolePolicy(gamepadConsolePolicy)
@@ -2055,7 +2056,7 @@ private fun SettingsContent(
                     ControlsRemapSettingsSection(platform)
                     GlobalKeyboardMouseSettingsSection(consolePolicy =
                         com.sbro.emucored.ui.common.ConsoleOverlayPolicy.forPlatform(platform,
-                            consoleCoreOptions["wii_profile"] ?: "nunchuk"))
+                            consoleCoreOptions[com.sbro.emucored.ui.common.ConsoleOverlayPolicy.controllerOption(platform)]))
                     if (supportsN3dsOptions) {
                         SettingsSection(title = stringResource(R.string.settings_core_input)) {
                             var coreControlsVersion by remember { mutableIntStateOf(0) }
@@ -6205,47 +6206,6 @@ private fun cameraSlotTitle(slot: Int): String = stringResource(
         else -> R.string.settings_camera_outer_right
     }
 )
-
-@StringRes
-private fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
-    "b" -> R.string.settings_gamepad_action_b
-    "a" -> R.string.settings_gamepad_action_a
-    "y" -> R.string.settings_gamepad_action_y
-    "x" -> R.string.settings_gamepad_action_x
-    "l" -> R.string.settings_gamepad_action_l
-    "r" -> R.string.settings_gamepad_action_r
-    "zl" -> R.string.settings_gamepad_action_zl
-    "zr" -> R.string.settings_gamepad_action_zr
-    "home" -> R.string.settings_gamepad_action_home
-    "touch" -> R.string.settings_gamepad_action_touch
-    "l3" -> R.string.settings_gamepad_action_l3
-    "r3" -> R.string.settings_gamepad_action_r3
-    "mic" -> R.string.ds_blow
-    "select" -> R.string.settings_gamepad_action_select
-    "start" -> R.string.settings_gamepad_action_start
-    "left_input_toggle" -> R.string.settings_gamepad_action_left_input_toggle
-    GamepadManager.ACTION_QUICK_SAVE -> R.string.emulation_quick_save
-    GamepadManager.ACTION_QUICK_LOAD -> R.string.emulation_quick_load
-    GamepadManager.ACTION_FAST_FORWARD -> R.string.emulation_fast_forward
-    GamepadManager.ACTION_REWIND -> R.string.emulation_rewind
-    "dpad_up" -> R.string.settings_gamepad_action_dpad_up
-    "dpad_down" -> R.string.settings_gamepad_action_dpad_down
-    "dpad_left" -> R.string.settings_gamepad_action_dpad_left
-    "dpad_right" -> R.string.settings_gamepad_action_dpad_right
-    "left_stick_up" -> R.string.settings_gamepad_action_left_stick_up
-    "left_stick_down" -> R.string.settings_gamepad_action_left_stick_down
-    "left_stick_left" -> R.string.settings_gamepad_action_left_stick_left
-    "left_stick_right" -> R.string.settings_gamepad_action_left_stick_right
-    "right_stick_up" -> R.string.settings_gamepad_action_right_stick_up
-    "right_stick_down" -> R.string.settings_gamepad_action_right_stick_down
-    "right_stick_left" -> R.string.settings_gamepad_action_right_stick_left
-    "right_stick_right" -> R.string.settings_gamepad_action_right_stick_right
-    else -> R.string.settings_gamepad_section
-}
-
-@Composable
-private fun gamepadActionLabel(actionId: String): String =
-    stringResource(gamepadActionLabelRes(actionId))
 
 @Composable
 private fun gamepadPlayerLabel(padIndex: Int): String {

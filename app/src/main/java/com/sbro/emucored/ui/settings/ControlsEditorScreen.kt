@@ -2080,6 +2080,7 @@ private fun controlTitle(controlId: String, consolePolicy: ConsoleOverlayPolicy)
     // GameCube Z. This is what the matching button already shows on the canvas.
     if (consolePolicy.isShake(controlId)) return stringResource(R.string.wii_shake)
     if (consolePolicy.isBlow(controlId)) return stringResource(R.string.ds_blow)
+    com.sbro.emucored.ui.common.wiiMoveLabel(consolePolicy, controlId)?.let { return it }
     consolePolicy.buttonLabel(controlId)?.let { return it }
     return when (controlId) {
         "zl" -> "ZL"
@@ -2120,7 +2121,7 @@ private fun controlTitle(controlId: String, consolePolicy: ConsoleOverlayPolicy)
 private fun consoleActionLabel(actionId: String, consolePolicy: ConsoleOverlayPolicy): String =
     if (consolePolicy.isShake(actionId)) stringResource(R.string.wii_shake)
     else if (consolePolicy.isBlow(actionId)) stringResource(R.string.ds_blow)
-    else consolePolicy.buttonLabel(actionId) ?: actionLabel(actionId)
+    else com.sbro.emucored.ui.common.wiiMoveLabel(consolePolicy, actionId) ?: consolePolicy.buttonLabel(actionId) ?: actionLabel(actionId)
 
 @SuppressLint("ConfigurationScreenWidthHeight")
 @Composable

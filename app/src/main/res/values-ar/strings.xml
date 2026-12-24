@@ -2014,7 +2014,7 @@
         <string name="core_option_help_gc_language" formatted="false">يحدد اللغة التي تم الإبلاغ عنها بواسطة وحدة تحكم GameCube التي تمت محاكاتها. تتوفر فقط اللغات المضمنة في اللعبة، وتتجاهل بعض الإصدارات هذا التفضيل. اختر اللغة المدعومة المفضلة لديك واستخدم قائمة اللعبة إذا كانت توفر اختيارًا خاصًا بها.</string>
         <string name="core_option_help_wii_profile" formatted="false">تحديد جهاز Wii Remote الذي تمت محاكاته، أو جهاز التحكم عن بعد المزود بـ Nunchuk، أو مرفق وحدة التحكم الكلاسيكية. يغير الاختيار الأزرار والعصي التي تستقبلها اللعبة، وقد لا تعمل وحدات التحكم غير المدعومة في تلك اللعبة. اختر نوع وحدة التحكم المدرجة في اللعبة بدلاً من تمكين كل المرفقات. الوضع الأفقي مخصص للألعاب التي يُمسك فيها جهاز التحكم مثل يد التحكم، فتكون الأسهم في الاتجاه الصحيح. اختر GameCube Controller للألعاب التي تقبله أيضًا؛ وعندها لا يكون Wii Remote متصلاً.</string>
         <string name="core_option_help_wii_speaker" formatted="false">لتمكين ميزة مكبر صوت Wii Remote التي تمت محاكاتها. يمكن للألعاب استخدامه للحصول على إشارات صوتية إضافية، بينما قد يؤدي تعطيله إلى إسكات تلك الإشارات أو جعل المزيج أقل اكتمالًا. أبقِه ممكّنًا ما لم يتسبب صوت مكبر الصوت عن بعد في حدوث مشكلة في اللعبة.</string>
-        <string name="core_option_help_wii_motion" formatted="false">هز الجهاز يهز Wii Remote وNunchuk. خيار «الهز والإمالة» يدير جهاز التحكم أيضاً مع حركة جهازك، ويُعد وضعه عند بدء اللعبة أو استئنافها مستوياً. على يد التحكم يقوم R2 بالهز، ومن دون ملحق تميل العصا اليسرى جهاز التحكم.</string>
+        <string name="core_option_help_wii_motion" formatted="false">هز الجهاز يهز Wii Remote وNunchuk. خيار «الهز والإمالة» يدير جهاز التحكم أيضاً مع حركة جهازك، ويُعد وضعه عند بدء اللعبة أو استئنافها مستوياً. على يد التحكم يقوم R2 بالهز، ومن دون ملحق تميل العصا اليسرى جهاز التحكم. يمكن تعيين التلويح والإمالة والدفع إلى الأمام وهز Nunchuk وحده لأي زر في يد التحكم أو على الشاشة من إعدادات التحكم.</string>
         <string name="core_option_help_n64_pak" formatted="false">يحفظ Controller Pak تقدم الألعاب التي لا تحتوي خرطوشتها على ذاكرة. أما Rumble Pak فيجعل يد التحكم أو الهاتف يهتز، لكن هذه الألعاب لا تستطيع الحفظ معه. وكما في الجهاز الأصلي يمكن تركيب واحد فقط، ويسري التغيير بعد إعادة التشغيل.</string>
         <string name="core_option_help_frameskip" formatted="false">لتخطي عدد محدد من الإطارات المعروضة بين الإطارات المعروضة. يمكن أن يؤدي هذا إلى تقليل عمل العرض على جهاز بطيء ولكنه يجعل الحركة أقل سلاسة ولا يجعل منطق اللعبة أكثر دقة. أبقِها عند الصفر وقم بزيادتها فقط إذا لم تتمكن اللعبة من الحفاظ على السرعة.</string>
         <string name="core_option_help_idle_optimization" formatted="false">يتحكم في ما إذا كان ECD يكتشف أو يزيل حلقات خاملة وحدة المعالجة المركزية التي تمت محاكاتها، أو يتركها دون تغيير. يمكن أن يساعد تجنب العمل الخامل في زيادة السرعة، لكن الإزالة القسرية قد تؤثر على الألعاب ذات التوقيت غير المعتاد. استخدم الاكتشاف أولاً واختر التجاهل عند التحقق من مشاكل التوقيت أو التوافق.</string>
@@ -2315,7 +2315,7 @@
     <string name="nintendoui_menu_games">الألعاب</string>
     <string name="nintendoui_menu_saves">بيانات الحفظ</string>
     <string name="nintendoui_menu_settings">الإعدادات</string>
-    <string name="nintendoui_unit_consoles">منصات</string>
+    <string name="nintendoui_unit_consoles">المنصات</string>
     <string name="nintendoui_saves_tab_quick">الحفظ السريع</string>
     <string name="nintendoui_saves_tab_memory">بطاقات الذاكرة</string>
     <string name="nintendoui_settings_subtitle">الشاشة والمظهر والصوت</string>
@@ -2907,7 +2907,7 @@
     <string name="core_option_help_wiiu_volume">مستوى الصوت المخصص للتلفاز. لا يؤثر في السرعة. اضبط صوت مكبرات GamePad على حدة في الأسفل.</string>
     <string name="core_option_help_wiiu_gamepad_volume">مستوى الصوت المخصص لمكبرات GamePad. تشغّل ألعاب كثيرة الصوت نفسه على الاثنين، لذا فإن القيمة العالية جدًا تجعل الصوت أعلى مما ينبغي. ارفعها إذا كان من الصعب سماع الأصوات أو الإشارات الصادرة من وحدة التحكم.</string>
     <string name="core_option_help_wiiu_audio_latency">مقدار الصوت الذي يُجهَّز مسبقًا، بالمللي ثانية. القيمة الصغيرة أسرع استجابة لكنها قد تسبب طقطقة، والكبيرة أكثر ثباتًا لكن الصوت يتأخر. ارفعها تدريجيًا إذا سمعت طقطقة.</string>
-    <string name="core_option_help_wiiu_controller">ما يمسكه اللاعب الأول. لدى GamePad شاشة خاصة ومستشعرات حركة وميكروفون، ومعظم الألعاب تتوقع وجوده. أما Pro Controller فليس فيه أي من ذلك؛ اختره للألعاب التي تطلبه. يحصل بقية اللاعبين دائمًا على Pro Controller.</string>
+    <string name="core_option_help_wiiu_controller">ما يمسكه اللاعب الأول. لدى GamePad شاشته ومستشعرات حركته وميكروفونه، ومعظم الألعاب تتوقعه. وحدات التحكم الأخرى لا تملك ذلك؛ اخترها فقط للألعاب التي تطلبها. يُوجَّه Wii Remote بالعصا اليمنى أو بلمس الصورة، ويهزّه الزر ZR.</string>
     <string name="core_option_help_wiiu_motion">يدير GamePad مع حركة جهازك، للتصويب والنظر حولك في الألعاب التي تستخدم ذلك. تُستخدم مستشعرات جهازك نفسه. عطّله إذا تحركت الصورة دون رغبتك.</string>
     <string name="core_option_help_wiiu_rumble">يهز يد التحكم أو الهاتف عندما تطلب اللعبة ذلك. عطّله لتوفير البطارية أو إذا كان يزعجك.</string>
     <string name="formats_wiiu_body">Wii U: تُفتح ملفات WUA والمجلدات التي تحتوي على code وcontent وmeta مباشرة. صور أقراص WUD وWUX مشفرة وتحتاج إلى مفتاح القرص، الذي تضيفه كملف keys.txt في إعدادات Wii U.</string>
@@ -2940,4 +2940,9 @@
     <string name="wiiu_common_key_missing">المفاتيح المضافة: %1$d. المفتاح المشترك للجهاز مفقود</string>
     <string name="wiiu_error_common_key">هذه اللعبة مقفلة أيضًا بالمفتاح المشترك للجهاز، وهذا المفتاح مفقود. أضف في إعدادات Wii U ملف otp.bin من جهازك أو ملف keys.txt يحتوي على المفتاح المشترك. يعمل ملف WUA بدونه.</string>
     <string name="wiiu_cheats_other_version">بعض رموز الغش مخصصة لإصدار آخر من هذه اللعبة</string>
+    <string name="wii_swing">تلويح</string>
+    <string name="wii_thrust">دفع إلى الأمام</string>
+    <string name="wii_tilt">إمالة</string>
+    <string name="core_option_wiiu_other_controllers">وحدات تحكم اللاعبين الآخرين</string>
+    <string name="core_option_help_wiiu_other_controllers">ما يمسكه اللاعبون من 2 إلى 4؛ ينضم كل منهم بأول ضغطة على يد التحكم الخاصة به. يناسب Pro Controller معظم الألعاب. بعض ألعاب الحفلات لا تقبل إلا Wii Remote: عندها توجّهه العصا اليمنى، وتميله اليسرى أو تكون عصا Nunchuk، ويهزّه الزر ZR.</string>
 </resources>

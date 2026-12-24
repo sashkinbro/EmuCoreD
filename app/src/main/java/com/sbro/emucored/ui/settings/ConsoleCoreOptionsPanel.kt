@@ -191,6 +191,7 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
     "gamepad_volume" -> R.string.core_option_wiiu_gamepad_volume
     "audio_latency" -> R.string.core_option_wiiu_audio_latency
     "controller" -> R.string.core_option_wiiu_controller
+    "other_controllers" -> R.string.core_option_wiiu_other_controllers
     "motion" -> R.string.core_option_wiiu_motion
     "rumble" -> R.string.core_option_wiiu_rumble
     else -> error("Missing core option title: ${option.key}")

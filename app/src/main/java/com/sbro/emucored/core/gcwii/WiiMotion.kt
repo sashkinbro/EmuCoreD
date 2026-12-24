@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Display
 import android.view.Surface
+import com.sbro.emucored.core.platform.session.EngineButton
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -180,4 +181,47 @@ internal class WiiTouchPress(
         /** Three frames of a 30 FPS game. */
         const val TAP_MS = 100L
     }
+}
+
+/** The controls of our motion device in the bridge. Tilts and swings are -1..1, positive right, up and forward. */
+internal object WiiMove {
+    const val SHAKE = 0
+    const val TILT_X = 1
+    const val TILT_Y = 2
+    const val NUNCHUK_SHAKE = 3
+    const val SWING_X = 4
+    const val SWING_Y = 5
+    const val SWING_FORWARD = 6
+    const val COUNT = 7
+
+    /** Which control a button moves, and which way. Null for the buttons that are really on the remote. */
+    fun of(button: EngineButton): Pair<Int, Int>? = when (button) {
+        EngineButton.SWING_UP -> SWING_Y to 1
+        EngineButton.SWING_DOWN -> SWING_Y to -1
+        EngineButton.SWING_LEFT -> SWING_X to -1
+        EngineButton.SWING_RIGHT -> SWING_X to 1
+        EngineButton.SWING_FORWARD -> SWING_FORWARD to 1
+        EngineButton.NUNCHUK_SHAKE -> NUNCHUK_SHAKE to 1
+        EngineButton.TILT_FORWARD -> TILT_Y to 1
+        EngineButton.TILT_BACK -> TILT_Y to -1
+        EngineButton.TILT_LEFT -> TILT_X to -1
+        EngineButton.TILT_RIGHT -> TILT_X to 1
+        else -> null
+    }
+}
+
+/** How one player moves the remote: buttons held together with the tilt of the stick or of the device. */
+internal class WiiMoves {
+    private val held = HashSet<EngineButton>()
+    private val base = FloatArray(WiiMove.COUNT)
+
+    /** Returns the control that changed. */
+    @Synchronized fun press(button: EngineButton, pressed: Boolean): Int {
+        if (pressed) held += button else held -= button
+        return requireNotNull(WiiMove.of(button)).first
+    }
+    @Synchronized fun tilt(x: Float, y: Float) { base[WiiMove.TILT_X] = x; base[WiiMove.TILT_Y] = y }
+    @Synchronized fun at(control: Int): Float =
+        (base[control] + held.mapNotNull(WiiMove::of).filter { it.first == control }.sumOf { it.second }).coerceIn(-1f, 1f)
+    @Synchronized fun reset() { held.clear(); base.fill(0f) }
 }

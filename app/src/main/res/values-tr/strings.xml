@@ -2006,7 +2006,7 @@
         <string name="core_option_help_gc_language" formatted="false">Öykünülmüş GameCube konsolu tarafından bildirilen dili seçer. Yalnızca oyunda yer alan diller mevcuttur ve bazı sürümler bu tercihi göz ardı eder. Tercih ettiğiniz desteklenen dili seçin ve kendi seçimini sunuyorsa oyun menüsünü kullanın.</string>
         <string name="core_option_help_wii_profile" formatted="false">Öykünülmüş Wii Remote, Nunchuk ile Remote veya Classic Controller eklentisini seçer. Seçim, oyunun hangi düğmeleri ve çubukları alacağını değiştirir ve desteklenmeyen denetleyiciler o oyunda çalışmayabilir. Her eki etkinleştirmek yerine oyun tarafından listelenen denetleyici türünü seçin. Yan tutulan kumanda, oyun kolu gibi tutulan oyunlar içindir: yön tuşları o zaman zaten doğru yöndedir. GameCube Controller seçeneğini onu da destekleyen oyunlarda kullanın; bu durumda Wii Remote bağlı olmaz.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Taklit edilmiş Wii Remote hoparlör özelliğini etkinleştirir. Oyunlar bunu ekstra ses ipuçları için kullanabilir, ancak devre dışı bırakılması bu ipuçlarını susturabilir veya miksajın daha az tamamlanmasına neden olabilir. Uzak hoparlör sesi oyunda bir soruna neden olmadığı sürece bu özelliği etkin tutun.</string>
-        <string name="core_option_help_wii_motion" formatted="false">Cihazı sallamak Wii Remote ve Nunchuk\'ı sallar. “Sallama ve eğme” kumandayı cihazla birlikte de döndürür; oyun başlarken veya devam ederken cihazı tuttuğunuz konum düz sayılır. Oyun kolunda R2 sallar, eklenti yokken sol çubuk kumandayı eğer.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Cihazı sallamak Wii Remote ve Nunchuk\'ı sallar. “Sallama ve eğme” kumandayı cihazla birlikte de döndürür; oyun başlarken veya devam ederken cihazı tuttuğunuz konum düz sayılır. Oyun kolunda R2 sallar, eklenti yokken sol çubuk kumandayı eğer. Sallamalar, eğmeler, ileri itme ve yalnızca Nunchuk’un sarsılması, kontrol ayarlarında oyun kolunun ya da ekranın herhangi bir düğmesine atanabilir.</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak, kartuşunda bellek olmayan oyunların ilerlemesini kaydeder. Rumble Pak ise oyun kolunu veya telefonu titreştirir, ancak bu oyunlar onunla kayıt yapamaz. Konsoldaki gibi yalnızca biri takılabilir ve değişiklik yeniden başlatınca geçerli olur.</string>
         <string name="core_option_help_frameskip" formatted="false">Görüntülenen kareler arasında seçilen sayıda işlenmiş kareyi atlar. Bu, yavaş bir cihazda oluşturma işini azaltabilir ancak hareketi daha az düzgün hale getirir ve oyun mantığını daha doğru hale getirmez. Sıfırda tutun ve yalnızca oyun hızı koruyamazsa artırın.</string>
         <string name="core_option_help_idle_optimization" formatted="false">ECD\'nin taklit edilmiş CPU boşta döngülerini algılayıp kaldırmadığını veya bunlara dokunulmadan bırakılıp bırakılmadığını kontrol eder. Boşta çalışmaktan kaçınmak hızlanmaya yardımcı olabilir ancak zorla kaldırma, olağandışı zamanlamaya sahip oyunları etkileyebilir. Zamanlama veya uyumluluk sorunlarını araştırırken önce algıla\'yı kullanın ve yoksay\'ı seçin.</string>
@@ -2307,7 +2307,7 @@
     <string name="nintendoui_menu_games">Oyunlar</string>
     <string name="nintendoui_menu_saves">Kayıt Verileri</string>
     <string name="nintendoui_menu_settings">Ayarlar</string>
-    <string name="nintendoui_unit_consoles">konsol</string>
+    <string name="nintendoui_unit_consoles">Konsol</string>
     <string name="nintendoui_saves_tab_quick">Hızlı Kayıtlar</string>
     <string name="nintendoui_saves_tab_memory">Hafıza Kartları</string>
     <string name="nintendoui_settings_subtitle">Ekran, Tema ve Ses</string>
@@ -2899,7 +2899,7 @@
     <string name="core_option_help_wiiu_volume">TV için olan sesin düzeyi. Hızı etkilemez. GamePad hoparlörlerinin sesini aşağıdan ayrıca ayarlayın.</string>
     <string name="core_option_help_wiiu_gamepad_volume">GamePad hoparlörleri için olan sesin düzeyi. Birçok oyun ikisinde de aynı sesi çalar; bu yüzden çok yüksek bir değer sesi olması gerekenden fazla yükseltir. Kumandadan gelen konuşmalar veya uyarılar zor duyuluyorsa artırın.</string>
     <string name="core_option_help_wiiu_audio_latency">Ne kadar sesin hazır tutulacağını milisaniye olarak belirler. Küçük değer daha hızlı tepki verir ama cızırtı yapabilir, büyük değer daha kararlıdır ama ses geriden gelir. Ses cızırdıyorsa azar azar artırın.</string>
-    <string name="core_option_help_wiiu_controller">Birinci oyuncunun elindeki kumanda. GamePad’in kendi ekranı, hareket algılaması ve mikrofonu vardır; çoğu oyun onu bekler. Pro Controller’da bunların hiçbiri yoktur; onu isteyen oyunlar için seçin. Diğer oyuncular her zaman Pro Controller kullanır.</string>
+    <string name="core_option_help_wiiu_controller">İlk oyuncunun tuttuğu kol. GamePad’in kendi ekranı, hareket sensörleri ve mikrofonu vardır ve oyunların çoğu onu bekler. Diğer kollarda bunlar yoktur; yalnızca isteyen oyunlar için seçin. Wii Remote sağ çubukla ya da görüntüye dokunarak yönlendirilir, ZR onu sallar.</string>
     <string name="core_option_help_wiiu_motion">Bunu kullanan oyunlarda nişan almak ve etrafa bakmak için GamePad’i cihazınızla birlikte döndürür. Cihazın kendi sensörleri kullanılır. Görüntü istemediğiniz zaman hareket ediyorsa kapatın.</string>
     <string name="core_option_help_wiiu_rumble">Oyun istediğinde oyun kolunu veya telefonu titretir. Pil tasarrufu için veya sizi rahatsız ediyorsa kapatın.</string>
     <string name="formats_wiiu_body">Wii U: WUA dosyaları ve içinde code, content ve meta bulunan klasörler doğrudan açılır. WUD ve WUX disk görüntüleri şifrelidir ve diskin anahtarını gerektirir; anahtarı Wii U ayarlarında keys.txt olarak eklersiniz.</string>
@@ -2932,4 +2932,9 @@
     <string name="wiiu_common_key_missing">Eklenen anahtar: %1$d. Konsolun ortak anahtarı eksik</string>
     <string name="wiiu_error_common_key">Bu oyun ayrıca konsolun ortak anahtarıyla kilitli ve bu anahtar eksik. Wii U ayarlarında kendi konsolunuzun otp.bin dosyasını veya ortak anahtarı içeren bir keys.txt ekleyin. WUA dosyası onsuz çalışır.</string>
     <string name="wiiu_cheats_other_version">Bazı hileler bu oyunun başka bir sürümü için</string>
+    <string name="wii_swing">Sallama</string>
+    <string name="wii_thrust">İleri itme</string>
+    <string name="wii_tilt">Eğme</string>
+    <string name="core_option_wiiu_other_controllers">Diğer oyuncuların kolları</string>
+    <string name="core_option_help_wiiu_other_controllers">2–4. oyuncuların tuttuğu kol; her biri kendi oyun kolunda ilk tuşa basınca katılır. Çoğu oyuna Pro Controller uygundur. Bazı parti oyunları yalnızca Wii Remote kabul eder: o zaman sağ çubuk işaret eder, sol çubuk kumandayı eğer ya da Nunchuk çubuğu olur, ZR ise sallar.</string>
 </resources>

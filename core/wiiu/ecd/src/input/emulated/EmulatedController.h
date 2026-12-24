@@ -59,6 +59,7 @@ public:
 	bool is_battery_low() const;
 
 	bool has_motion() const;
+	bool get_remote_pose(struct RemotePose& pose) const;
 	MotionSample get_motion_data() const;
 
 	// some controllers (nunchuck) provide extra motion data

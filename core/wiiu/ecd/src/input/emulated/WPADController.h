@@ -138,6 +138,7 @@ protected:
 
 private:
 	uint32be m_last_holdvalue = 0;
+	glm::vec3 m_lastPosedAcceleration{0.0f, -1.0f, 0.0f};
 
 	std::chrono::steady_clock::time_point m_last_hold_change{}, m_last_pulse{};
 

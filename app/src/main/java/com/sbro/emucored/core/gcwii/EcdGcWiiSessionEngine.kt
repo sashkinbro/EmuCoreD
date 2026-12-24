@@ -90,6 +90,8 @@ class EcdGcWiiSessionEngine : CoreSessionEngine {
             triggers.reset()
             shakeButton = false
             shakeSensor = false
+            shakeButtons.fill(false)
+            moves.forEach(WiiMoves::reset)
             try {
                 request.userDirectory.mkdirs()
                 com.sbro.emucored.core.CoreFolders.adoptGcWiiConfig(request.userDirectory)
@@ -194,9 +196,11 @@ class EcdGcWiiSessionEngine : CoreSessionEngine {
             EngineButton.L2, EngineButton.R2 -> { triggers.trigger(player, button == EngineButton.R2, pressed); return }
             else -> Unit
         }
+        if (wii && !gameCubePad && profile != "classic" && WiiMove.of(button) != null) { move(player, button, pressed); return }
         val control = if (gameCubePad) gameCubeButton(button) else wiiButton(button, profile == "classic")
         if (control == SHAKE) {
-            if (player == 0) { shakeButton = pressed; sendShake(0) } else EcdGcWiiNative.motion(player, 0, value)
+            if (player == 0) shakeButton = pressed else shakeButtons[player] = pressed
+            sendShake(player)
         } else if (control >= 0) EcdGcWiiNative.control(player, control, value)
         if (wii && profile == "classic" && (button == EngineButton.L || button == EngineButton.R))
             EcdGcWiiNative.control(player, if (button == EngineButton.L) 50 else 51, value)
@@ -232,10 +236,24 @@ class EcdGcWiiSessionEngine : CoreSessionEngine {
     @Volatile private var motionMode = "shake"
     @Volatile private var shakeButton = false
     @Volatile private var shakeSensor = false
-    private fun sendShake(player: Int) = EcdGcWiiNative.motion(player, 0, if (shakeButton || shakeSensor) 1.0 else 0.0)
+    /** The Nunchuk shakes along, as it does in two hands; its own button shakes it alone. */
+    private fun sendShake(player: Int) {
+        val shaken = (if (player == 0) shakeButton || shakeSensor else shakeButtons[player])
+        EcdGcWiiNative.motion(player, WiiMove.SHAKE, if (shaken) 1.0 else 0.0)
+        EcdGcWiiNative.motion(player, WiiMove.NUNCHUK_SHAKE, if (shaken || moves[player].at(WiiMove.NUNCHUK_SHAKE) != 0f) 1.0 else 0.0)
+    }
+    private val shakeButtons = BooleanArray(4)
+    /** What the buttons and what the stick or the device's sensor do to the remote of each player. */
+    private val moves = Array(4) { WiiMoves() }
     private fun sendTilt(player: Int, x: Float, y: Float) {
-        EcdGcWiiNative.motion(player, 1, x.toDouble())
-        EcdGcWiiNative.motion(player, 2, y.toDouble())
+        moves[player].tilt(x, y)
+        sendMove(player, WiiMove.TILT_X)
+        sendMove(player, WiiMove.TILT_Y)
+    }
+    private fun sendMove(player: Int, control: Int) = EcdGcWiiNative.motion(player, control, moves[player].at(control).toDouble())
+    private fun move(player: Int, button: EngineButton, pressed: Boolean) {
+        val control = moves[player].press(button, pressed)
+        if (control == WiiMove.NUNCHUK_SHAKE) sendShake(player) else sendMove(player, control)
     }
     private fun setOwnedTouch(x: Int, y: Int, pressed: Boolean): Boolean {
         if (gameCubePad || profile == "classic" || width <= 0 || height <= 0) return false
@@ -354,7 +372,7 @@ class EcdGcWiiSessionEngine : CoreSessionEngine {
             EngineButton.UP -> 25; EngineButton.DOWN -> 26; EngineButton.LEFT -> 27; EngineButton.RIGHT -> 28
             EngineButton.C, EngineButton.L -> 31; EngineButton.Z, EngineButton.R, EngineButton.L2 -> 32
             EngineButton.R2 -> SHAKE
-            EngineButton.L3, EngineButton.R3, EngineButton.MIC -> -1
+            else -> -1 // no such button, or a move of the remote: see WiiMove
         }
     }
 }

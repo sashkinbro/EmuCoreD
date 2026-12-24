@@ -42,11 +42,14 @@ fun ScopedTouchControlCreatorHostScreen(
 ) {
     val context = LocalContext.current
     val preferences = remember(context) { AppPreferences(context) }
+    val controller = remember(context, platformId) {
+        val platform = ConsolePlatform.fromId(platformId) ?: ConsolePlatform.N3DS
+        CoreOptionPreferences(context).effectiveOptions(platform)[ConsoleOverlayPolicy.controllerOption(platform)]
+    }
     val controlsScope = remember(context, platformId) {
         val platform = ConsolePlatform.fromId(platformId) ?: ConsolePlatform.N3DS
         // This route edits defaults, so pending global attachment settings define the Wii scope.
-        val profile = CoreOptionPreferences(context).effectiveOptions(platform)["wii_profile"] ?: "nunchuk"
-        ConsoleControlsScope(platform, profile)
+        ConsoleControlsScope(platform, controller ?: "nunchuk")
     }
     val jobs = rememberCoroutineScope()
     val saveMutex = remember(controlsScope.key) { Mutex() }
@@ -98,7 +101,7 @@ fun ScopedTouchControlCreatorHostScreen(
                 }
             },
             onBackClick = ::finish,
-            consolePolicy = ConsoleOverlayPolicy.forPlatform(controlsScope.platform, controlsScope.normalizedWiiProfile)
+            consolePolicy = ConsoleOverlayPolicy.forPlatform(controlsScope.platform, controller)
         )
     }
 }

@@ -2042,7 +2042,7 @@
         <string name="core_option_help_gc_language" formatted="false">Selects the language reported by the emulated GameCube console. Only languages included in the game are available, and some releases ignore this preference. Choose your preferred supported language and use the game menu if it offers its own selection.</string>
         <string name="core_option_help_wii_profile" formatted="false">Selects the emulated Wii Remote, Remote with Nunchuk, or Classic Controller attachment. The choice changes which buttons and sticks the game receives, and unsupported controllers may not work in that game. Choose the controller type listed by the game rather than enabling every attachment. The sideways remote is for games held like a gamepad: its D-pad already points the right way. Choose the GameCube Controller for games that also accept one; no Wii Remote is connected then.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Enables the emulated Wii Remote speaker feature. Games can use it for extra sound cues, while disabling it may silence those cues or make the mix less complete. Keep it enabled unless remote-speaker audio causes a problem in the game.</string>
-        <string name="core_option_help_wii_motion" formatted="false">Shaking your device shakes the Wii Remote and the Nunchuk. Shake and tilt also turns the remote together with the device; the way you hold it when the game starts or resumes counts as level. On a gamepad R2 shakes, and without an extension the left stick tilts the remote.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Shaking your device shakes the Wii Remote and the Nunchuk. Shake and tilt also turns the remote together with the device; the way you hold it when the game starts or resumes counts as level. On a gamepad R2 shakes, and without an extension the left stick tilts the remote. Swings, tilts, a thrust forward and a shake of the Nunchuk alone can be put on any gamepad or touch button in the controls settings.</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak saves the progress of games that have no memory in the cartridge. Rumble Pak vibrates the gamepad or phone instead, but such games cannot save while it is plugged in. As on the console, only one of them fits, and the change applies after a restart.</string>
         <string name="core_option_help_frameskip" formatted="false">Skips a selected number of rendered frames between displayed frames. This can reduce rendering work on a slow device but makes motion less smooth and does not make game logic more accurate. Keep it at zero and increase it only if the game otherwise cannot maintain speed.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Controls whether ECD detects or removes emulated CPU idle loops, or leaves them untouched. Avoiding idle work can help speed, but forced removal may affect games with unusual timing. Use detect first and choose ignore when investigating timing or compatibility problems.</string>
@@ -2337,7 +2337,7 @@
     <string name="nintendoui_menu_games">Games</string>
     <string name="nintendoui_menu_saves">Save Data</string>
     <string name="nintendoui_menu_settings">Settings</string>
-    <string name="nintendoui_unit_consoles">consoles</string>
+    <string name="nintendoui_unit_consoles">Consoles</string>
     <string name="nintendoui_saves_tab_quick">Quick Saves</string>
     <string name="nintendoui_saves_tab_memory">Memory Cards</string>
     <string name="nintendoui_settings_subtitle">Display, Theme &amp; Audio</string>
@@ -2923,7 +2923,7 @@
     <string name="core_option_help_wiiu_volume">Volume of the sound meant for the TV. It does not influence speed. Set the sound of the GamePad’s speakers separately below.</string>
     <string name="core_option_help_wiiu_gamepad_volume">Volume of the sound meant for the GamePad’s speakers. Many games play the same on both, so too high a value makes the sound louder than it should be. Raise it if voices or signals from the controller are hard to hear.</string>
     <string name="core_option_help_wiiu_audio_latency">How much sound is kept ready, in milliseconds. A small value answers faster but can crackle, a large one is steadier but later. Raise it step by step if the sound crackles.</string>
-    <string name="core_option_help_wiiu_controller">What the first player holds. The GamePad has its own screen, motion and microphone, and most games expect it. The Pro Controller has none of these; choose it for games that ask for it. Further players always get Pro Controllers.</string>
+    <string name="core_option_help_wiiu_controller">What the first player holds. The GamePad has its own screen, motion and microphone, and most games expect it. The other controllers have none of these; choose one only for games that ask for it. A Wii Remote is pointed with the right stick or by touching the picture, and ZR shakes it.</string>
     <string name="core_option_help_wiiu_motion">Turns the GamePad together with your device, for aiming and looking around in games that use it. The device’s own sensors are used. Turn it off if the picture moves when you do not want it to.</string>
     <string name="core_option_help_wiiu_rumble">Vibrates the gamepad or the phone when the game asks for it. Turn it off to save battery or if it disturbs you.</string>
     <string name="formats_wiiu_body">Wii U: WUA files and folders with code, content and meta open directly. WUD and WUX disc images are encrypted and need the key of the disc, which you add as keys.txt in the Wii U settings.</string>
@@ -2956,4 +2956,9 @@
     <string name="wiiu_common_key_missing">Keys added: %1$d. The console\'s common key is missing</string>
     <string name="wiiu_error_common_key">This game is also locked with the common key of the console, and that key is missing. In the Wii U settings add the otp.bin of your own console or a keys.txt that contains the common key. A WUA file works without it.</string>
     <string name="wiiu_cheats_other_version">Some of the cheats are for another version of this game</string>
+    <string name="wii_swing">Swing</string>
+    <string name="wii_thrust">Thrust forward</string>
+    <string name="wii_tilt">Tilt</string>
+    <string name="core_option_wiiu_other_controllers">Other players’ controllers</string>
+    <string name="core_option_help_wiiu_other_controllers">What players 2 to 4 hold; each joins with the first press on their gamepad. The Pro Controller suits most games. Some party games only accept a Wii Remote: the right stick then points it, the left one tilts it or is the Nunchuk’s stick, and the ZR trigger shakes it.</string>
 </resources>

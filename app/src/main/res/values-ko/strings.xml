@@ -2005,7 +2005,7 @@
         <string name="core_option_help_gc_language" formatted="false">에뮬레이트된 GameCube 콘솔에서 보고되는 언어를 선택합니다. 게임에 포함된 언어만 사용할 수 있으며 일부 릴리스에서는 이 기본 설정을 무시합니다. 선호하는 지원 언어를 선택하고 게임 메뉴에서 자체 선택 항목이 제공되는 경우 이를 사용하세요.</string>
         <string name="core_option_help_wii_profile" formatted="false">에뮬레이션할 Wii 리모컨, 눈차크를 연결한 Wii 리모컨, 클래식 컨트롤러 중에서 선택합니다. 게임에 전달되는 버튼과 스틱이 달라지며, 지원하지 않는 컨트롤러는 해당 게임에서 작동하지 않을 수 있습니다. 모든 확장 기기를 켜기보다는 게임이 지원하는 컨트롤러 종류를 선택하세요. 가로 리모컨은 게임패드처럼 쥐는 게임용입니다. 방향 버튼이 이미 올바른 방향을 향합니다. GameCube Controller는 이를 지원하는 게임에서 선택하세요. 이때 Wii 리모컨은 연결되지 않습니다.</string>
         <string name="core_option_help_wii_speaker" formatted="false">에뮬레이트된 Wii 원격 스피커 기능을 활성화합니다. 게임에서는 추가 사운드 신호를 위해 이를 사용할 수 있지만, 비활성화하면 해당 신호가 조용해지거나 믹스가 덜 완성될 수 있습니다. 원격 스피커 오디오로 인해 게임에서 문제가 발생하지 않는 한 활성화된 상태로 유지하세요.</string>
-        <string name="core_option_help_wii_motion" formatted="false">기기를 흔들면 Wii 리모컨과 눈차크가 흔들립니다. ‘흔들기와 기울이기’는 기기와 함께 리모컨도 기울이며, 게임을 시작하거나 다시 시작할 때 기기를 든 자세를 수평으로 봅니다. 게임패드에서는 R2로 흔들고, 확장 컨트롤러가 없으면 왼쪽 스틱으로 리모컨을 기울입니다.</string>
+        <string name="core_option_help_wii_motion" formatted="false">기기를 흔들면 Wii 리모컨과 눈차크가 흔들립니다. ‘흔들기와 기울이기’는 기기와 함께 리모컨도 기울이며, 게임을 시작하거나 다시 시작할 때 기기를 든 자세를 수평으로 봅니다. 게임패드에서는 R2로 흔들고, 확장 컨트롤러가 없으면 왼쪽 스틱으로 리모컨을 기울입니다. 휘두르기, 기울이기, 앞으로 찌르기, 눈차크만 흔들기는 조작 설정에서 게임패드나 화면의 원하는 버튼에 지정할 수 있습니다.</string>
         <string name="core_option_help_n64_pak" formatted="false">컨트롤러 팩은 카트리지에 메모리가 없는 게임의 진행 상황을 저장합니다. 진동 팩은 대신 게임패드나 휴대전화를 진동시키지만, 그런 게임은 저장할 수 없습니다. 실제 콘솔처럼 하나만 꽂을 수 있으며 변경 사항은 다시 시작한 후 적용됩니다.</string>
         <string name="core_option_help_frameskip" formatted="false">표시된 프레임 사이에서 선택한 수의 렌더링된 프레임을 건너뜁니다. 이렇게 하면 느린 장치에서 렌더링 작업이 줄어들 수 있지만 동작이 덜 부드러워지고 게임 논리가 더 정확해지지 않습니다. 0으로 유지하고 게임이 속도를 유지할 수 없는 경우에만 높이십시오.</string>
         <string name="core_option_help_idle_optimization" formatted="false">ECD가 에뮬레이트된 CPU 유휴 루프를 감지 또는 제거할지, 아니면 그대로 두는지 제어합니다. 유휴 작업을 피하면 속도를 높일 수 있지만 강제 제거는 비정상적인 타이밍으로 게임에 영향을 미칠 수 있습니다. 타이밍이나 호환성 문제를 조사할 때는 먼저 감지를 사용하고 무시를 선택하십시오.</string>
@@ -2898,7 +2898,7 @@
     <string name="core_option_help_wiiu_volume">TV로 나가는 소리의 볼륨입니다. 속도에는 영향을 주지 않습니다. GamePad 스피커의 소리는 아래에서 따로 설정하세요.</string>
     <string name="core_option_help_wiiu_gamepad_volume">GamePad 스피커로 나가는 소리의 볼륨입니다. 많은 게임이 양쪽에서 같은 소리를 내므로 값이 너무 높으면 소리가 필요 이상으로 커집니다. 컨트롤러에서 나오는 음성이나 신호음이 잘 들리지 않으면 높이세요.</string>
     <string name="core_option_help_wiiu_audio_latency">미리 준비해 두는 소리의 길이(밀리초)입니다. 값이 작으면 반응이 빠르지만 잡음이 생길 수 있고, 값이 크면 안정적이지만 소리가 늦어집니다. 소리가 지직거리면 조금씩 높이세요.</string>
-    <string name="core_option_help_wiiu_controller">첫 번째 플레이어가 사용할 컨트롤러입니다. GamePad에는 자체 화면, 동작 센서, 마이크가 있으며 대부분의 게임이 GamePad를 기준으로 합니다. Pro Controller에는 이런 기능이 없으므로 이를 요구하는 게임에서 선택하세요. 다른 플레이어는 항상 Pro Controller를 사용합니다.</string>
+    <string name="core_option_help_wiiu_controller">첫 번째 플레이어가 쥐는 컨트롤러입니다. GamePad에는 자체 화면, 동작 센서, 마이크가 있으며 대부분의 게임이 이를 기대합니다. 다른 컨트롤러에는 없으므로 게임이 요구할 때만 선택하세요. Wii 리모컨은 오른쪽 스틱이나 화면 터치로 가리키고 ZR로 흔듭니다.</string>
     <string name="core_option_help_wiiu_motion">기기를 움직이는 대로 GamePad도 움직여, 지원하는 게임에서 조준하거나 주위를 둘러볼 수 있습니다. 기기 자체의 센서를 사용합니다. 원하지 않을 때 화면이 움직이면 끄세요.</string>
     <string name="core_option_help_wiiu_rumble">게임이 요청하면 게임패드나 휴대전화를 진동시킵니다. 배터리를 아끼고 싶거나 진동이 거슬리면 끄세요.</string>
     <string name="formats_wiiu_body">Wii U: WUA 파일과 code, content, meta가 들어 있는 폴더는 바로 열립니다. WUD 및 WUX 디스크 이미지는 암호화되어 있어 디스크 키가 필요하며, 키는 Wii U 설정에서 keys.txt로 추가합니다.</string>
@@ -2931,4 +2931,9 @@
     <string name="wiiu_common_key_missing">추가된 키: %1$d. 본체의 공용 키가 없습니다</string>
     <string name="wiiu_error_common_key">이 게임은 본체의 공용 키로도 잠겨 있는데 그 키가 없습니다. Wii U 설정에서 내 본체의 otp.bin이나 공용 키가 들어 있는 keys.txt를 추가하세요. WUA 파일은 이 키 없이도 작동합니다.</string>
     <string name="wiiu_cheats_other_version">일부 치트는 이 게임의 다른 버전용입니다</string>
+    <string name="wii_swing">휘두르기</string>
+    <string name="wii_thrust">앞으로 찌르기</string>
+    <string name="wii_tilt">기울이기</string>
+    <string name="core_option_wiiu_other_controllers">다른 플레이어의 컨트롤러</string>
+    <string name="core_option_help_wiiu_other_controllers">2~4번 플레이어가 쥐는 컨트롤러입니다. 각자 자기 게임패드의 버튼을 처음 누르면 참가합니다. 대부분의 게임에는 Pro Controller가 알맞습니다. 일부 파티 게임은 Wii 리모컨만 받습니다. 이때 오른쪽 스틱은 가리키기, 왼쪽 스틱은 기울이기 또는 눈차크 스틱, ZR은 흔들기입니다.</string>
 </resources>

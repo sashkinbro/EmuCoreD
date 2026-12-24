@@ -2,7 +2,7 @@
 package com.sbro.emucored.core.platform.session
 
 /** Every button up: the pad mask is active-low, one bit per button in [ConsolePadState]. */
-internal const val PAD_ALL_RELEASED = 0x7FFFF
+internal const val PAD_ALL_RELEASED = 0x1FFFFFFF
 
 /** Desired input survives boot; only input accepted by a ready guest becomes applied. */
 internal class ConsolePadState {
@@ -29,5 +29,6 @@ internal class ConsolePadState {
         6 to EngineButton.DOWN, 7 to EngineButton.LEFT, 8 to EngineButton.HOME,
         10 to EngineButton.L, 11 to EngineButton.R, 12 to EngineButton.X,
         13 to EngineButton.A, 14 to EngineButton.B, 15 to EngineButton.Y,
-        16 to EngineButton.L3, 17 to EngineButton.R3, 18 to EngineButton.MIC)
+        16 to EngineButton.L3, 17 to EngineButton.R3, 18 to EngineButton.MIC) +
+        (EngineButton.SWING_UP.ordinal..EngineButton.TILT_RIGHT.ordinal).associate { 19 + it - EngineButton.SWING_UP.ordinal to EngineButton.entries[it] }
 }

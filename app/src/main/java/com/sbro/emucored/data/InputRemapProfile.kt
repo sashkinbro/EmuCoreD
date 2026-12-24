@@ -106,6 +106,11 @@ object PadKeys {
     const val R3 = 129
     const val MIC = 130
 
+    /** Moving a Wii Remote or its Nunchuk; the key of an action is the first one plus its place here. */
+    val WII_MOVES = listOf("swing_up", "swing_down", "swing_left", "swing_right", "swing_forward",
+        "nunchuk_shake", "tilt_forward", "tilt_back", "tilt_left", "tilt_right")
+    fun wiiMove(actionId: String): Int? = WII_MOVES.indexOf(actionId).takeIf { it >= 0 }?.plus(132)
+
     val DPAD = listOf(UP, RIGHT, DOWN, LEFT)
     val LEFT_STICK = listOf(LEFT_STICK_UP, LEFT_STICK_RIGHT, LEFT_STICK_DOWN, LEFT_STICK_LEFT)
     val RIGHT_STICK = listOf(RIGHT_STICK_UP, RIGHT_STICK_RIGHT, RIGHT_STICK_DOWN, RIGHT_STICK_LEFT)

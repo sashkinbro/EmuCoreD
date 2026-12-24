@@ -131,7 +131,8 @@ object CoreOptionSchema {
             CoreOptionDefinition("volume", SettingsCategory.Audio, "100", (0..100).map(Int::toString)),
             CoreOptionDefinition("gamepad_volume", SettingsCategory.Audio, "50", (0..100).map(Int::toString)),
             option("audio_latency", SettingsCategory.Audio, "24", "12", "24", "36", "48", "72", "96"),
-            option("controller", SettingsCategory.Controls, "gamepad", "gamepad", "pro"),
+            option("controller", SettingsCategory.Controls, "gamepad", "gamepad", "pro", "remote", "sideways", "nunchuk"),
+            option("other_controllers", SettingsCategory.Controls, "pro", "pro", "remote", "sideways", "nunchuk"),
             toggle("motion", SettingsCategory.Controls),
             toggle("rumble", SettingsCategory.Controls)
         )

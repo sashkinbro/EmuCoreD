@@ -6,7 +6,7 @@ import org.json.JSONObject
 /** Layout identity follows the running Wii attachment, independently of pending boot options. */
 data class ConsoleControlsScope(val platform: ConsolePlatform, val wiiProfile: String = "nunchuk") {
     // Held sideways the remote has the same buttons.
-    val normalizedWiiProfile: String = (if (wiiProfile == "sideways") "remote" else wiiProfile).takeIf { it in setOf("remote", "nunchuk", "classic", "gamecube") } ?: "nunchuk"
+    val normalizedWiiProfile: String = if (platform == ConsolePlatform.WIIU) "gamepad" else (if (wiiProfile == "sideways") "remote" else wiiProfile).takeIf { it in setOf("remote", "nunchuk", "classic", "gamecube") } ?: "nunchuk"
     val key: String get() = if (platform == ConsolePlatform.WII) "wii.$normalizedWiiProfile" else platform.id
 
     companion object {

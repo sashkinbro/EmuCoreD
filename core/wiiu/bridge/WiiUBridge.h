@@ -73,7 +73,7 @@ namespace emucored
 	// ---- WiiUInput.cpp ----
 	constexpr int kPlayers = 4;
 	void InitInput();
-	void SetFirstController(bool gamePad);
+	void SetControllers();
 	// buttons: one bit per EmulatedController button of WiiUPad in Kotlin; sticks -1..1, up is positive.
 	void SetPad(int player, uint32_t buttons, float lx, float ly, float rx, float ry);
 	// x and y 0..1 on the GamePad's screen.

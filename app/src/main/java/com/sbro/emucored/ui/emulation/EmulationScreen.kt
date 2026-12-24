@@ -496,10 +496,12 @@ fun EmulationScreen(
     val isNds = uiState.gamePlatform == GamePlatform.NDS
     val singleScreenConsole = uiState.gamePlatform !in TWO_SCREEN_PLATFORMS
     val overlayWiiProfile = com.sbro.emucored.core.platform.session.AdditionalConsoleSession.activeWiiControllerProfile
-        ?: uiState.perGameCoreOptions["wii_profile"] ?: "nunchuk"
+        ?: uiState.perGameCoreOptions[ConsoleOverlayPolicy.controllerOption(uiState.gamePlatform.console)]
     val overlayPolicy = remember(uiState.gamePlatform, overlayWiiProfile) {
         ConsoleOverlayPolicy.forPlatform(uiState.gamePlatform.console, overlayWiiProfile)
     }
+    // The controller a player holds decides whether a gamepad's stick buttons are buttons of the console.
+    LaunchedEffect(overlayPolicy) { GamepadManager.stickClicks = overlayPolicy.stickClicks }
     val effectiveSecondScreenMode = if (isNds || singleScreenConsole) {
         AppPreferences.SECOND_SCREEN_MODE_INTEGRATED
     } else secondScreenMode
@@ -1423,6 +1425,7 @@ fun EmulationScreen(
             }
         }
 
+        var quickDockOpen by remember { mutableStateOf(false) }
         if (!showControlsEditor) {
         EmulationTopIndicators(
             menuOpen = uiState.showMenu,
@@ -1502,7 +1505,6 @@ fun EmulationScreen(
         val gameMenuHandlePosition by preferences.gameMenuHandlePosition.collectAsState(initial = AppPreferences.DEFAULT_GAME_MENU_HANDLE_POSITION)
         val gameMenuHandleGestures by preferences.gameMenuHandleGestures.collectAsState(initial = AppPreferences.GAME_MENU_HANDLE_GESTURES_TAP_DOCK)
         val gameMenuHandleLook = rememberGameMenuHandleLook(preferences)
-        var quickDockOpen by remember { mutableStateOf(false) }
         SideEffect {
             quickDockTapGuard.open = quickDockOpen
             quickDockTapGuard.onClose = { quickDockOpen = false }
@@ -1816,7 +1818,9 @@ fun EmulationScreen(
             panelOpen = secondScreenOpen,
             revealSignal = secondScreenTabRevealSignal,
             // The Wii U GamePad and the TV are both 16:9.
-            screenAspect = if (uiState.gamePlatform == GamePlatform.WIIU) 16f / 9f else 4f / 3f
+            screenAspect = if (uiState.gamePlatform == GamePlatform.WIIU) 16f / 9f else 4f / 3f,
+            // The handle of the menu reaches wider than it looks and would take the taps meant for the tab.
+            depth = if (quickDockOpen) 22f else 31.5f
         )
 
         // The menu is removed from composition while it is closed. Keep its
@@ -2170,7 +2174,8 @@ private fun BoxScope.SecondScreenWindows(
     mode: Int?,
     panelOpen: Boolean,
     revealSignal: Int,
-    screenAspect: Float
+    screenAspect: Float,
+    depth: Float
 ) {
     val scope = rememberCoroutineScope()
     val secondScreenWidth by preferences.secondScreenWidth.collectAsState(
@@ -2211,7 +2216,7 @@ private fun BoxScope.SecondScreenWindows(
             },
             modifier = Modifier
                 .fillMaxSize()
-                .zIndex(22f),
+                .zIndex(depth),
             screenAspect = screenAspect
         )
     }
@@ -2238,7 +2243,7 @@ private fun BoxScope.SecondScreenWindows(
             },
             modifier = Modifier
                 .fillMaxSize()
-                .zIndex(22f),
+                .zIndex(depth),
             screenAspect = screenAspect
         )
     }
@@ -2972,7 +2977,7 @@ internal fun OnScreenControls(
         "l3" -> { pressed -> onPadInput(PadKey.L3, 0, pressed) }
         "r3" -> { pressed -> onPadInput(PadKey.R3, 0, pressed) }
         "mic" -> { pressed -> onPadInput(PadKey.MIC, 0, pressed) }
-        else -> null
+        else -> com.sbro.emucored.data.PadKeys.wiiMove(id)?.let { key -> { pressed -> onPadInput(key, 0, pressed) } }
     }
 
     fun isRacingTapToHoldButton(id: String): Boolean = id in setOf(

@@ -295,6 +295,7 @@ internal val wiiUPreviews: List<Pair<Int, CustomPreview>> by lazy {
         R.string.core_option_help_wiiu_audio_latency to like(R.string.core_option_help_audio_buffer_size),
         R.string.core_option_help_wiiu_controller to CustomPreview(wiiUController, usesScene = true,
             layout = PreviewLayout.SideBySide, labelText = previewTexts("GamePad", "Pro Controller")),
+        R.string.core_option_help_wiiu_other_controllers to like(R.string.core_option_help_wii_profile),
         R.string.core_option_help_wiiu_motion to like(R.string.settings_help_gyro_mode).labeled(labels = OFF_ON),
         R.string.core_option_help_wiiu_rumble to like(R.string.settings_help_pad_vibration)
     )

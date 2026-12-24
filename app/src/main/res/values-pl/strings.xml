@@ -2027,7 +2027,7 @@
         <string name="core_option_help_gc_language" formatted="false">Wybiera język raportowany przez emulowaną konsolę GameCube. Dostępne są tylko języki zawarte w grze, a niektóre wydania ignorują tę preferencję. Wybierz preferowany obsługiwany język i skorzystaj z menu gry, jeśli oferuje ono własny wybór.</string>
         <string name="core_option_help_wii_profile" formatted="false">Wybiera emulowany Wii Remote, Wii Remote z Nunchukiem albo Classic Controller. Zmienia przyciski i drążki dostępne dla gry; nieobsługiwany typ kontrolera może w niej nie działać. Wybierz kontroler wymagany przez grę zamiast włączania wszystkich rozszerzeń naraz. Pilot poziomo jest dla gier, w których trzyma się go jak pada: krzyżak jest wtedy już dobrze obrócony. GameCube Controller wybierz w grach, które także go obsługują; Wii Remote nie jest wtedy podłączony.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Włącza funkcję emulowanego głośnika Wii Remote. Gry mogą go używać do dodatkowych sygnałów dźwiękowych, a wyłączenie tej opcji może wyciszyć te sygnały lub sprawić, że miks będzie mniej kompletny. Pozostaw tę opcję włączoną, chyba że dźwięk z głośników zdalnych powoduje problemy w grze.</string>
-        <string name="core_option_help_wii_motion" formatted="false">Potrząśnięcie urządzeniem potrząsa pilotem Wii i Nunchukiem. „Potrząsanie i przechylanie” obraca też pilota razem z urządzeniem; za poziom przyjmowane jest położenie z chwili startu lub wznowienia gry. Na padzie potrząsa R2, a bez rozszerzenia lewy drążek przechyla pilota.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Potrząśnięcie urządzeniem potrząsa pilotem Wii i Nunchukiem. „Potrząsanie i przechylanie” obraca też pilota razem z urządzeniem; za poziom przyjmowane jest położenie z chwili startu lub wznowienia gry. Na padzie potrząsa R2, a bez rozszerzenia lewy drążek przechyla pilota. Zamachy, przechylenia, pchnięcie do przodu i potrząśnięcie samym Nunchukiem można przypisać do dowolnego przycisku pada lub ekranu w ustawieniach sterowania.</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak zapisuje postępy gier, które nie mają pamięci w kartridżu. Rumble Pak zamiast tego uruchamia wibracje pada lub telefonu, ale takie gry nie zapiszą się z nim. Tak jak na konsoli działa tylko jeden z nich, a zmiana obowiązuje po ponownym uruchomieniu.</string>
         <string name="core_option_help_frameskip" formatted="false">Pomija wybraną liczbę renderowanych klatek pomiędzy wyświetlanymi klatkami. Może to ograniczyć pracę renderowania na wolnym urządzeniu, ale sprawia, że ​​ruch jest mniej płynny i nie poprawia dokładności logiki gry. Utrzymuj go na poziomie zerowym i zwiększaj tylko wtedy, gdy w przeciwnym razie gra nie będzie w stanie utrzymać prędkości.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Kontroluje, czy ECD wykrywa lub usuwa pętle bezczynności emulowanego procesora lub pozostawia je nietknięte. Unikanie bezczynności może pomóc przyspieszyć, ale wymuszone usunięcie może mieć wpływ na gry o nietypowym czasie. Użyj najpierw wykrywania, a następnie wybierz opcję ignorowania podczas badania problemów z synchronizacją lub kompatybilnością.</string>
@@ -2328,7 +2328,7 @@
     <string name="nintendoui_menu_games">Gry</string>
     <string name="nintendoui_menu_saves">Dane zapisu</string>
     <string name="nintendoui_menu_settings">Ustawienia</string>
-    <string name="nintendoui_unit_consoles">konsol</string>
+    <string name="nintendoui_unit_consoles">Konsole</string>
     <string name="nintendoui_saves_tab_quick">Szybkie zapisy</string>
     <string name="nintendoui_saves_tab_memory">Karty pamięci</string>
     <string name="nintendoui_settings_subtitle">Ekran, motyw i dźwięk</string>
@@ -2920,7 +2920,7 @@
     <string name="core_option_help_wiiu_volume">Głośność dźwięku przeznaczonego dla TV. Nie wpływa na prędkość. Dźwięk głośników GamePada ustawisz osobno poniżej.</string>
     <string name="core_option_help_wiiu_gamepad_volume">Głośność dźwięku przeznaczonego dla głośników GamePada. Wiele gier odtwarza to samo w obu miejscach, więc zbyt wysoka wartość sprawia, że dźwięk jest głośniejszy, niż powinien. Zwiększ ją, jeśli głosy lub sygnały z kontrolera słabo słychać.</string>
     <string name="core_option_help_wiiu_audio_latency">Ile dźwięku jest przygotowywane z wyprzedzeniem, w milisekundach. Mała wartość oznacza szybszą reakcję, ale może powodować trzaski, duża jest stabilniejsza, ale dźwięk się spóźnia. Jeśli dźwięk trzeszczy, zwiększaj ją stopniowo.</string>
-    <string name="core_option_help_wiiu_controller">Kontroler, którego używa pierwszy gracz. GamePad ma własny ekran, czujniki ruchu i mikrofon, a większość gier właśnie jego oczekuje. Pro Controller nie ma żadnej z tych rzeczy; wybierz go w grach, które go wymagają. Kolejni gracze zawsze dostają Pro Controller.</string>
+    <string name="core_option_help_wiiu_controller">Co trzyma pierwszy gracz. GamePad ma własny ekran, czujniki ruchu i mikrofon, i większość gier właśnie jego oczekuje. Pozostałe kontrolery tego nie mają; wybieraj je tylko do gier, które o nie proszą. Wii Remote celuje prawą gałką lub dotknięciem obrazu, a ZR nim potrząsa.</string>
     <string name="core_option_help_wiiu_motion">Obraca GamePad razem z twoim urządzeniem, co służy do celowania i rozglądania się w grach, które to obsługują. Używane są czujniki urządzenia. Wyłącz, jeśli obraz porusza się wtedy, gdy tego nie chcesz.</string>
     <string name="core_option_help_wiiu_rumble">Włącza wibracje pada lub telefonu, gdy gra tego zażąda. Wyłącz, aby oszczędzać baterię lub jeśli ci przeszkadzają.</string>
     <string name="formats_wiiu_body">Wii U: pliki WUA oraz foldery z code, content i meta otwierają się bezpośrednio. Obrazy płyt WUD i WUX są zaszyfrowane i wymagają klucza płyty, który dodasz jako keys.txt w ustawieniach Wii U.</string>
@@ -2953,4 +2953,9 @@
     <string name="wiiu_common_key_missing">Dodane klucze: %1$d. Brakuje wspólnego klucza konsoli</string>
     <string name="wiiu_error_common_key">Ta gra jest zabezpieczona także wspólnym kluczem konsoli, a tego klucza brakuje. W ustawieniach Wii U dodaj otp.bin z własnej konsoli albo plik keys.txt, który zawiera wspólny klucz. Plik WUA działa bez niego.</string>
     <string name="wiiu_cheats_other_version">Niektóre kody są przeznaczone dla innej wersji tej gry</string>
+    <string name="wii_swing">Zamach</string>
+    <string name="wii_thrust">Pchnięcie do przodu</string>
+    <string name="wii_tilt">Przechylenie</string>
+    <string name="core_option_wiiu_other_controllers">Kontrolery pozostałych graczy</string>
+    <string name="core_option_help_wiiu_other_controllers">Co trzymają gracze 2–4; każdy dołącza pierwszym naciśnięciem na swoim padzie. Do większości gier pasuje Pro Controller. Niektóre gry imprezowe przyjmują tylko Wii Remote: wtedy prawa gałka nim celuje, lewa go przechyla albo jest gałką Nunchuka, a ZR nim potrząsa.</string>
 </resources>

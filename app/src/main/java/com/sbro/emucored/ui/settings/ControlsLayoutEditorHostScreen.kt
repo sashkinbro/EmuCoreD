@@ -68,7 +68,7 @@ fun ControlsLayoutEditorHostScreen(
         ?: normalizedGamePath?.let { PlatformUiCapabilities.forGame(it).platform.console }
         ?: ConsolePlatform.N3DS
     val effectiveWiiProfile = remember(context, normalizedGamePath, platform) {
-        CoreOptionPreferences(context).effectiveOptions(platform, normalizedGamePath)["wii_profile"] ?: "nunchuk"
+        CoreOptionPreferences(context).effectiveOptions(platform, normalizedGamePath)[ConsoleOverlayPolicy.controllerOption(platform)]
     }
     val activeWiiProfile = normalizedGamePath?.takeIf {
         it == com.sbro.emucored.core.platform.session.AdditionalConsoleSession.activeIdentityPath

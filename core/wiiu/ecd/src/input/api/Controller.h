@@ -81,6 +81,15 @@ enum Buttons2 : uint64
 	kButtonAxisStart = kAxisXP,
 };
 
+// How a Wii Remote is held, ready for the game. Axes: to its left, out of its buttons, and out of its front.
+// Lying level and pointed at the TV these are the TV's, and everything but the pull of gravity is 0.
+struct RemotePose
+{
+	glm::vec3 acceleration{0.0f, -1.0f, 0.0f};	// in g, gravity included
+	glm::vec3 speed{}, angle{};					// in turns: nose down, to the left, clockwise
+	glm::vec3 left{1.0f, 0.0f, 0.0f}, up{0.0f, 1.0f, 0.0f}, front{0.0f, 0.0f, 1.0f};
+};
+
 class ControllerBase
 {
 public:
@@ -115,6 +124,7 @@ public:
 	bool use_motion() { return has_motion() && m_settings.motion; }
 	virtual bool has_motion() { return false; }
 	virtual MotionSample get_motion_sample() { return {}; }
+	virtual bool get_remote_pose(RemotePose& pose) { return false; }
 
 	virtual bool has_position() { return false; }
 	virtual glm::vec2 get_position() { return {}; }

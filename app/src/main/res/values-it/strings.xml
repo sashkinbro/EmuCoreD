@@ -2006,7 +2006,7 @@
         <string name="core_option_help_gc_language" formatted="false">Seleziona la lingua comunicata dalla GameCube emulata. Sono disponibili solo lingue presenti nel gioco e alcune edizioni ignorano questa preferenza. Scegli la lingua supportata preferita o usa il menu del gioco se offre una selezione propria.</string>
         <string name="core_option_help_wii_profile" formatted="false">Seleziona telecomando Wii, telecomando con Nunchuk o Classic Controller. Cambia pulsanti e stick ricevuti e i controller non supportati possono non funzionare. Scegli il tipo previsto dal gioco anziché tutte le espansioni. Il telecomando di lato è per i giochi in cui si impugna come un gamepad: la croce è già orientata bene. Scegli GameCube Controller per i giochi che lo accettano; in quel caso nessun telecomando Wii è collegato.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Attiva l’altoparlante del telecomando Wii emulato. I giochi possono usarlo per segnali aggiuntivi che disattivandolo mancano al mix. Mantienilo attivo salvo problemi causati dall’audio del telecomando.</string>
-        <string name="core_option_help_wii_motion" formatted="false">Scuotendo il dispositivo si scuotono il telecomando Wii e il Nunchuk. «Scuoti e inclina» ruota anche il telecomando insieme al dispositivo; vale come dritta la posizione tenuta all\'avvio o alla ripresa del gioco. Su un gamepad scuote R2 e, senza estensione, lo stick sinistro inclina il telecomando.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Scuotendo il dispositivo si scuotono il telecomando Wii e il Nunchuk. «Scuoti e inclina» ruota anche il telecomando insieme al dispositivo; vale come dritta la posizione tenuta all\'avvio o alla ripresa del gioco. Su un gamepad scuote R2 e, senza estensione, lo stick sinistro inclina il telecomando. Oscillazioni, inclinazioni, affondo e scossa del solo Nunchuk si possono assegnare a qualsiasi pulsante del gamepad o dello schermo nelle impostazioni dei controlli.</string>
         <string name="core_option_help_n64_pak" formatted="false">Il Controller Pak salva i progressi dei giochi senza memoria nella cartuccia. Il Rumble Pak invece fa vibrare il gamepad o il telefono, ma quei giochi non potranno salvare. Come sulla console ne entra uno solo e la modifica vale dopo il riavvio.</string>
         <string name="core_option_help_frameskip" formatted="false">Salta il numero scelto di fotogrammi renderizzati fra quelli mostrati. Riduce il rendering su dispositivi lenti ma rende il movimento meno fluido senza rendere più precisa la logica. Mantieni zero e aumenta solo se altrimenti il gioco non mantiene velocità.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Controlla se ECD rileva, rimuove o mantiene i cicli inattivi della CPU emulata. Evitare lavoro inutile accelera ma la rimozione forzata può influenzare tempi insoliti. Usa prima rilevamento e scegli ignora per indagare problemi temporali o di compatibilità.</string>
@@ -2307,7 +2307,7 @@
     <string name="nintendoui_menu_games">Giochi</string>
     <string name="nintendoui_menu_saves">Dati salvati</string>
     <string name="nintendoui_menu_settings">Impostazioni</string>
-    <string name="nintendoui_unit_consoles">console</string>
+    <string name="nintendoui_unit_consoles">Console</string>
     <string name="nintendoui_saves_tab_quick">Salvataggi rapidi</string>
     <string name="nintendoui_saves_tab_memory">Memory Card</string>
     <string name="nintendoui_settings_subtitle">Schermo, tema e audio</string>
@@ -2899,7 +2899,7 @@
     <string name="core_option_help_wiiu_volume">Volume dell’audio destinato alla TV. Non influisce sulla velocità. L’audio degli altoparlanti del GamePad si regola a parte, qui sotto.</string>
     <string name="core_option_help_wiiu_gamepad_volume">Volume dell’audio destinato agli altoparlanti del GamePad. Molti giochi riproducono lo stesso audio su entrambi, quindi un valore troppo alto rende il suono più forte del dovuto. Aumentalo se le voci o i segnali del controller si sentono poco.</string>
     <string name="core_option_help_wiiu_audio_latency">Quanto audio viene tenuto pronto, in millisecondi. Un valore basso risponde prima ma può gracchiare, uno alto è più stabile ma in ritardo. Aumentalo poco alla volta se l’audio gracchia.</string>
-    <string name="core_option_help_wiiu_controller">Che cosa tiene in mano il primo giocatore. Il GamePad ha schermo, sensori di movimento e microfono propri, e la maggior parte dei giochi se lo aspetta. Il Pro Controller non ha niente di tutto questo: sceglilo per i giochi che lo richiedono. Gli altri giocatori hanno sempre un Pro Controller.</string>
+    <string name="core_option_help_wiiu_controller">Che cosa impugna il primo giocatore. Il GamePad ha schermo, sensori di movimento e microfono propri, e quasi tutti i giochi lo richiedono. Gli altri controller non li hanno; sceglili solo per i giochi che li chiedono. Il Wii Remote si punta con lo stick destro o toccando l’immagine, e ZR lo scuote.</string>
     <string name="core_option_help_wiiu_motion">Muove il GamePad insieme al tuo dispositivo, per mirare e guardarsi intorno nei giochi che lo prevedono. Vengono usati i sensori del dispositivo. Disattivalo se l’immagine si muove quando non vuoi.</string>
     <string name="core_option_help_wiiu_rumble">Fa vibrare il gamepad o il telefono quando il gioco lo richiede. Disattivala per risparmiare batteria o se ti dà fastidio.</string>
     <string name="formats_wiiu_body">Wii U: i file WUA e le cartelle con code, content e meta si aprono direttamente. Le immagini disco WUD e WUX sono cifrate e richiedono la chiave del disco, da aggiungere come keys.txt nelle impostazioni Wii U.</string>
@@ -2932,4 +2932,9 @@
     <string name="wiiu_common_key_missing">Chiavi aggiunte: %1$d. Manca la chiave comune della console</string>
     <string name="wiiu_error_common_key">Questo gioco è protetto anche dalla chiave comune della console, che manca. Nelle impostazioni Wii U aggiungi l’otp.bin della tua console o un keys.txt che contenga la chiave comune. Un file WUA funziona senza.</string>
     <string name="wiiu_cheats_other_version">Alcuni trucchi sono per un\'altra versione di questo gioco</string>
+    <string name="wii_swing">Oscillazione</string>
+    <string name="wii_thrust">Affondo</string>
+    <string name="wii_tilt">Inclinazione</string>
+    <string name="core_option_wiiu_other_controllers">Controller degli altri giocatori</string>
+    <string name="core_option_help_wiiu_other_controllers">Che cosa impugnano i giocatori da 2 a 4; ognuno entra alla prima pressione sul proprio gamepad. Il Pro Controller va bene per la maggior parte dei giochi. Alcuni giochi di gruppo accettano solo un Wii Remote: lo stick destro lo punta, il sinistro lo inclina o è quello del Nunchuk, e ZR lo scuote.</string>
 </resources>

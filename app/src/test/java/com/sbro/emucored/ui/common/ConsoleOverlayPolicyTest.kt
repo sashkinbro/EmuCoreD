@@ -110,4 +110,23 @@ class ConsoleOverlayPolicyTest {
         assertTrue(threeDs.leftAnalog && threeDs.rightAnalog && threeDs.guestTouch)
         for (id in listOf("zl", "zr", "home", "touch", "left_input_toggle")) assertTrue(threeDs.supportsControl(id))
     }
+
+    @Test fun aWiiUPlayerHasTheButtonsOfTheChosenController() {
+        val all = listOf("a", "b", "x", "y", "l", "r", "zl", "zr", "start", "select", "home", "l3", "r3", "mic")
+        fun buttons(controller: String?) = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WIIU, controller).let { p -> all.filter(p::supportsAction).toSet() }
+        assertEquals(all.toSet(), buttons(null))
+        assertEquals(all.toSet(), buttons("gamepad"))
+        assertEquals(all.toSet() - "mic", buttons("pro"))
+        val remote = setOf("a", "b", "x", "y", "zr", "start", "select", "home")
+        assertEquals(remote, buttons("remote"))
+        assertEquals(remote, buttons("sideways"))
+        assertEquals(remote + setOf("l", "r"), buttons("nunchuk"))
+        val held = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WIIU, "nunchuk")
+        assertEquals(listOf("A", "B", "1", "2", "C", "Z"), listOf("a", "b", "x", "y", "l", "r").map(held::buttonLabel))
+        assertTrue(held.isShake("zr") && held.leftAnalog && held.rightAnalog && held.guestTouch)
+        assertEquals(listOf("2", "1"), listOf("a", "b").map(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WIIU, "sideways")::buttonLabel))
+        assertNull(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WIIU).buttonLabel("a"))
+        assertEquals("controller", ConsoleOverlayPolicy.controllerOption(ConsolePlatform.WIIU))
+        assertEquals("wii_profile", ConsoleOverlayPolicy.controllerOption(ConsolePlatform.WII))
+    }
 }

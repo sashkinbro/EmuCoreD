@@ -515,6 +515,7 @@ object NativeApp {
         128 -> 16 // Left stick pressed in
         129 -> 17 // Right stick pressed in
         130 -> 18 // Microphone
+        in 132..141 -> index - 132 + 19 // Moving a Wii Remote
         else -> null
     }
 

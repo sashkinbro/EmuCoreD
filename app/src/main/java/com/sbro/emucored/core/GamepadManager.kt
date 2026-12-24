@@ -378,6 +378,7 @@ object GamepadManager {
         MappableButtonAction("r3", PadKey.R3, emptyList()),
         MappableButtonAction("mic", PadKey.Mic, emptyList()),
         MappableButtonAction("walk", PadKey.Walk, emptyList()),
+        *com.sbro.emucored.data.PadKeys.WII_MOVES.map { MappableButtonAction(it, com.sbro.emucored.data.PadKeys.wiiMove(it), emptyList()) }.toTypedArray(),
         MappableButtonAction(ACTION_QUICK_SAVE, null, emptyList()),
         MappableButtonAction(ACTION_QUICK_LOAD, null, emptyList()),
         MappableButtonAction(ACTION_TOGGLE_SECOND_SCREEN, null, emptyList()),

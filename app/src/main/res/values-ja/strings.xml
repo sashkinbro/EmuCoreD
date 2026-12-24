@@ -2005,7 +2005,7 @@
         <string name="core_option_help_gc_language" formatted="false">エミュレートされた GameCube コンソールによって報告される言語を選択します。ゲームに含まれている言語のみが利用可能であり、一部のリリースではこの設定が無視されます。サポートされている言語を選択し、独自の選択が提供されている場合はゲーム メニューを使用します。</string>
         <string name="core_option_help_wii_profile" formatted="false">エミュレートする Wii リモコン、ヌンチャク付き Wii リモコン、またはクラシックコントローラを選びます。ゲームに送るボタンやスティックが変わり、非対応のコントローラは使えない場合があります。すべての拡張機器を有効にするのではなく、ゲームが対応する種類を選んでください。横持ちは、リモコンをゲームパッドのように持つゲーム用です。十字ボタンの向きが正しくなります。GameCube Controller は、それにも対応するゲーム用です。その場合、Wii リモコンは接続されません。</string>
         <string name="core_option_help_wii_speaker" formatted="false">エミュレートされた Wii リモコンのスピーカー機能を有効にします。ゲームではこれを追加のサウンド キューとして使用できますが、これを無効にすると、それらのキューが沈黙したり、ミックスが不完全になる可能性があります。リモート スピーカーの音声がゲームに問題を引き起こす場合を除き、有効にしておきます。</string>
-        <string name="core_option_help_wii_motion" formatted="false">端末を振ると、Wii リモコンとヌンチャクを振る操作になります。「シェイクと傾き」では、端末に合わせてリモコンも傾きます。ゲームの開始時や再開時の持ち方が水平とみなされます。ゲームパッドでは R2 で振り、拡張コントローラがないときは左スティックでリモコンを傾けます。</string>
+        <string name="core_option_help_wii_motion" formatted="false">端末を振ると、Wii リモコンとヌンチャクを振る操作になります。「シェイクと傾き」では、端末に合わせてリモコンも傾きます。ゲームの開始時や再開時の持ち方が水平とみなされます。ゲームパッドでは R2 で振り、拡張コントローラがないときは左スティックでリモコンを傾けます。振る、傾ける、突き出す操作と、ヌンチャクだけを振る操作は、操作設定でゲームパッドや画面の好きなボタンに割り当てられます。</string>
         <string name="core_option_help_n64_pak" formatted="false">コントローラパックは、カートリッジにメモリがないゲームの進行状況を保存します。振動パックを選ぶとゲームパッドやスマートフォンが振動しますが、その種のゲームは保存できません。実機と同じく装着できるのは一方だけで、変更は再起動後に有効になります。</string>
         <string name="core_option_help_frameskip" formatted="false">表示されたフレーム間で、選択した数のレンダリングされたフレームをスキップします。これにより、遅いデバイスでのレンダリング作業が軽減されますが、動きが滑らかでなくなり、ゲーム ロジックがより正確になるわけではありません。ゼロのままにし、ゲームの速度を維持できない場合にのみ増加させます。</string>
         <string name="core_option_help_idle_optimization" formatted="false">ECD がエミュレートされた CPU アイドル ループを検出または削除するか、そのままにしておくかを制御します。アイドル作業を避けると速度が向上しますが、強制的に削除すると、異常なタイミングでゲームに影響を与える可能性があります。タイミングや互換性の問題を調査する場合は、最初に検出を使用し、無視を選択します。</string>
@@ -2898,7 +2898,7 @@
     <string name="core_option_help_wiiu_volume">テレビ用の音声の音量です。速度には影響しません。GamePad のスピーカーの音量は、下の項目で別に設定します。</string>
     <string name="core_option_help_wiiu_gamepad_volume">GamePad のスピーカー用の音声の音量です。多くのゲームは両方から同じ音を出すため、上げすぎると必要以上に大きな音になります。コントローラーから出る声や合図が聞き取りにくいときに上げてください。</string>
     <string name="core_option_help_wiiu_audio_latency">あらかじめ用意しておく音声の長さ（ミリ秒）です。小さくすると反応は速くなりますが音が割れることがあり、大きくすると安定しますが音が遅れます。音が割れるときは少しずつ上げてください。</string>
-    <string name="core_option_help_wiiu_controller">1 人目のプレイヤーが使うコントローラーです。GamePad には専用の画面、モーションセンサー、マイクがあり、ほとんどのゲームは GamePad を前提にしています。Pro Controller にはどれもないので、必要とするゲームでだけ選んでください。2 人目以降は常に Pro Controller になります。</string>
+    <string name="core_option_help_wiiu_controller">1人目のプレイヤーが使うコントローラーです。GamePad には専用の画面、モーションセンサー、マイクがあり、ほとんどのゲームがこれを前提にしています。他のコントローラーにはないため、ゲームが求める場合だけ選んでください。Wiiリモコンは右スティックか画面のタッチで向け、ZR で振ります。</string>
     <string name="core_option_help_wiiu_motion">端末の動きに合わせて GamePad を動かします。対応するゲームで、狙いをつけたり周りを見回したりできます。端末のセンサーを使用します。意図しないときに映像が動く場合はオフにしてください。</string>
     <string name="core_option_help_wiiu_rumble">ゲームの指示に合わせてゲームパッドまたはスマートフォンを振動させます。バッテリーを節約したいときや、振動が気になるときはオフにしてください。</string>
     <string name="formats_wiiu_body">Wii U：WUAファイルと、code・content・metaを含むフォルダーはそのまま開けます。WUD・WUXのディスクイメージは暗号化されており、ディスクのキーが必要です。キーはWii Uの設定でkeys.txtとして追加します。</string>
@@ -2931,4 +2931,9 @@
     <string name="wiiu_common_key_missing">追加済みのキー：%1$d。本体の共通キーがありません</string>
     <string name="wiiu_error_common_key">このゲームは本体の共通キーでも保護されていますが、そのキーがありません。Wii Uの設定で、ご自身の本体のotp.bin、または共通キーを含むkeys.txtを追加してください。WUAファイルなら不要です。</string>
     <string name="wiiu_cheats_other_version">一部のチートはこのゲームの別バージョン用です</string>
+    <string name="wii_swing">振る</string>
+    <string name="wii_thrust">突き出す</string>
+    <string name="wii_tilt">傾ける</string>
+    <string name="core_option_wiiu_other_controllers">他のプレイヤーのコントローラー</string>
+    <string name="core_option_help_wiiu_other_controllers">プレイヤー2～4が使うコントローラーです。各自のゲームパッドで最初にボタンを押すと参加します。ほとんどのゲームには Pro Controller が向いています。一部のパーティーゲームは Wiiリモコンしか受け付けません。その場合、右スティックでポインター、左スティックで傾きまたはヌンチャク、ZR で振る操作になります。</string>
 </resources>

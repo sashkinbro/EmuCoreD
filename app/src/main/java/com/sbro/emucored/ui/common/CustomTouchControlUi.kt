@@ -38,7 +38,8 @@ import com.sbro.emucored.ui.theme.neon.neonShape
 
 val OverlayCustomControlSelectionColor = Color(0xFF7CC8FF).copy(alpha = 0.9f)
 
-private val CreatorExcludedActionIds = setOf("zl", "zr", "home", "touch", "l3", "r3", "mic")
+private val CreatorExcludedActionIds = setOf("zl", "zr", "home", "touch", "l3", "r3", "mic") +
+    com.sbro.emucored.data.PadKeys.WII_MOVES
 
 fun CustomTouchControl.composeShape(): Shape = when (shape) {
     CustomTouchControlShape.CIRCLE -> CircleShape

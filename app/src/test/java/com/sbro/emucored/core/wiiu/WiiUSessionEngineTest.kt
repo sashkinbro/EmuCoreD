@@ -16,7 +16,9 @@ class WiiUSessionEngineTest {
     private val engine = WiiUSessionEngine(CoreId.entries.first())
 
     @Test fun everyButtonOfTheAppHasOneOfTheConsole() {
-        val absent = setOf(EngineButton.C, EngineButton.ONE, EngineButton.TWO)
+        val absent = EngineButton.entries.filter {
+            it in setOf(EngineButton.C, EngineButton.ONE, EngineButton.TWO) || it >= EngineButton.SWING_UP // only on a Wii Remote
+        }.toSet()
         assertTrue(absent.all { WiiUSessionEngine.wiiUButton(it) == 0 })
         val console = (EngineButton.entries - absent).associateWith(WiiUSessionEngine::wiiUButton)
         assertEquals(WiiUPad.STICK_L, console[EngineButton.L3])

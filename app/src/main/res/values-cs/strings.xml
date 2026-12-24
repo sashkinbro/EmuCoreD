@@ -2027,7 +2027,7 @@
         <string name="core_option_help_gc_language" formatted="false">Vybírá jazyk hlášený emulovanou konzolí GameCube. Dostupné jsou pouze jazyky obsažené ve hře a některá vydání nastavení ignorují. Zvolte preferovaný podporovaný jazyk nebo vlastní jazykové menu hry.</string>
         <string name="core_option_help_wii_profile" formatted="false">Vybírá Wii Remote, Remote s Nunchukem nebo Classic Controller. Mění tlačítka a páčky dostupné hře a nepodporované ovladače nemusí fungovat. Vyberte typ uvedený hrou místo zapnutí všech rozšíření. Ovladač naležato je pro hry, kde se drží jako gamepad: směrový kříž je pak už správně otočený. GameCube Controller zvolte u her, které ho také podporují; Wii Remote pak není připojen.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Zapíná reproduktor emulovaného Wii Remote. Hry jej používají pro doplňkové zvuky, které po vypnutí mohou v mixu chybět. Ponechte zapnuté, pokud zvuk ovladače ve hře nezpůsobuje problém.</string>
-        <string name="core_option_help_wii_motion" formatted="false">Zatřesením zařízení zatřesete Wii Remotem i Nunchukem. „Třesení a naklánění“ navíc otáčí ovladačem spolu se zařízením; za rovnou se bere poloha při spuštění nebo pokračování hry. Na gamepadu třese R2 a bez rozšíření naklání ovladač levá páčka.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Zatřesením zařízení zatřesete Wii Remotem i Nunchukem. „Třesení a naklánění“ navíc otáčí ovladačem spolu se zařízením; za rovnou se bere poloha při spuštění nebo pokračování hry. Na gamepadu třese R2 a bez rozšíření naklání ovladač levá páčka. Švihy, náklony, bodnutí vpřed a zatřesení samotným Nunchukem lze v nastavení ovládání přiřadit libovolnému tlačítku ovladače nebo obrazovky.</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak ukládá postup her, které nemají paměť v cartridgi. Rumble Pak místo toho rozvibruje gamepad nebo telefon, ale takové hry se s ním neuloží. Stejně jako na konzoli funguje jen jeden a změna platí po restartu.</string>
         <string name="core_option_help_frameskip" formatted="false">Přeskakuje zvolený počet vykreslovaných snímků mezi zobrazovanými snímky. Šetří vykreslování na pomalém zařízení, ale zhoršuje plynulost a nezpřesňuje herní logiku. Ponechte nulu a zvyšujte jen pokud hra jinak neudrží rychlost.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Určuje, zda ECD detekuje, odstraňuje nebo zachovává nečinné smyčky emulované CPU. Vynechání nečinnosti může zrychlit, ale nucené odstranění ovlivnit neobvyklé časování. Nejprve použijte detekci a při zkoumání časových či kompatibilních problémů ignorování.</string>
@@ -2328,7 +2328,7 @@
     <string name="nintendoui_menu_games">Hry</string>
     <string name="nintendoui_menu_saves">Uložená data</string>
     <string name="nintendoui_menu_settings">Nastavení</string>
-    <string name="nintendoui_unit_consoles">konzolí</string>
+    <string name="nintendoui_unit_consoles">Konzole</string>
     <string name="nintendoui_saves_tab_quick">Rychlá uložení</string>
     <string name="nintendoui_saves_tab_memory">Paměťové karty</string>
     <string name="nintendoui_settings_subtitle">Obrazovka, motiv a zvuk</string>
@@ -2920,7 +2920,7 @@
     <string name="core_option_help_wiiu_volume">Hlasitost zvuku určeného pro TV. Na rychlost nemá vliv. Zvuk reproduktorů GamePadu se nastavuje zvlášť níže.</string>
     <string name="core_option_help_wiiu_gamepad_volume">Hlasitost zvuku určeného pro reproduktory GamePadu. Mnoho her přehrává na obou totéž, takže při příliš vysoké hodnotě je zvuk hlasitější, než by měl být. Zvyšte ji, pokud jsou hlasy nebo signály z ovladače špatně slyšet.</string>
     <string name="core_option_help_wiiu_audio_latency">Kolik zvuku se drží připraveno předem, v milisekundách. Malá hodnota reaguje rychleji, ale zvuk může praskat, velká je stabilnější, ale zvuk se opožďuje. Pokud zvuk praská, zvyšujte ji postupně.</string>
-    <string name="core_option_help_wiiu_controller">Co drží v ruce první hráč. GamePad má vlastní obrazovku, pohybové senzory a mikrofon a většina her s ním počítá. Pro Controller nic z toho nemá; zvolte ho u her, které ho vyžadují. Další hráči mají vždy Pro Controller.</string>
+    <string name="core_option_help_wiiu_controller">Co drží první hráč. GamePad má vlastní obrazovku, pohybové senzory a mikrofon a většina her čeká právě na něj. Ostatní ovladače nic z toho nemají; vyberte je jen pro hry, které je vyžadují. Wii Remote zaměříte pravou páčkou nebo dotykem obrazu a ZR jím zatřese.</string>
     <string name="core_option_help_wiiu_motion">Otáčí GamePadem spolu s vaším zařízením pro míření a rozhlížení ve hrách, které to používají. Využívají se senzory samotného zařízení. Vypněte, pokud se obraz hýbe, když nechcete.</string>
     <string name="core_option_help_wiiu_rumble">Rozvibruje gamepad nebo telefon, když si o to hra řekne. Vypněte, chcete-li šetřit baterii nebo pokud vás vibrace ruší.</string>
     <string name="formats_wiiu_body">Wii U: soubory WUA a složky s code, content a meta se otevírají přímo. Obrazy disků WUD a WUX jsou šifrované a potřebují klíč disku, který přidáte jako keys.txt v nastavení Wii U.</string>
@@ -2953,4 +2953,9 @@
     <string name="wiiu_common_key_missing">Přidané klíče: %1$d. Chybí společný klíč konzole</string>
     <string name="wiiu_error_common_key">Tato hra je navíc uzamčena společným klíčem konzole a ten chybí. V nastavení Wii U přidejte otp.bin z vlastní konzole nebo keys.txt, který společný klíč obsahuje. Soubor WUA funguje bez něj.</string>
     <string name="wiiu_cheats_other_version">Některé cheaty jsou pro jinou verzi této hry</string>
+    <string name="wii_swing">Švih</string>
+    <string name="wii_thrust">Bodnutí vpřed</string>
+    <string name="wii_tilt">Náklon</string>
+    <string name="core_option_wiiu_other_controllers">Ovladače ostatních hráčů</string>
+    <string name="core_option_help_wiiu_other_controllers">Co drží hráči 2 až 4; každý se připojí prvním stiskem na svém gamepadu. Pro většinu her se hodí Pro Controller. Některé společenské hry přijmou jen Wii Remote: pravá páčka jím pak míří, levá ho naklání nebo je páčkou Nunchuku a ZR jím zatřese.</string>
 </resources>

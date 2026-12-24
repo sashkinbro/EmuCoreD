@@ -2020,7 +2020,7 @@
         <string name="core_option_help_gc_language" formatted="false">Memilih bahasa yang dilaporkan oleh konsol GameCube yang ditiru. Hanya bahasa yang disertakan dalam game yang tersedia, dan beberapa rilis mengabaikan preferensi ini. Pilih bahasa yang didukung pilihan Anda dan gunakan menu permainan jika menawarkan pilihannya sendiri.</string>
         <string name="core_option_help_wii_profile" formatted="false">Memilih lampiran Wii Remote, Remote dengan Nunchuk, atau Pengontrol Klasik yang ditiru. Pilihannya mengubah tombol dan stik mana yang diterima game, dan pengontrol yang tidak didukung mungkin tidak berfungsi di game tersebut. Pilih jenis pengontrol yang dicantumkan oleh game daripada mengaktifkan setiap lampiran. Remote menyamping dipakai untuk game yang dipegang seperti gamepad: arah D-pad sudah benar. Pilih GameCube Controller untuk game yang juga mendukungnya; saat itu tidak ada Wii Remote yang terhubung.</string>
         <string name="core_option_help_wii_speaker" formatted="false">Mengaktifkan fitur speaker Wii Remote yang ditiru. Game dapat menggunakannya sebagai isyarat suara tambahan, sementara menonaktifkannya mungkin akan membungkam isyarat tersebut atau membuat campurannya menjadi kurang lengkap. Tetap aktifkan kecuali audio speaker jarak jauh menyebabkan masalah dalam game.</string>
-        <string name="core_option_help_wii_motion" formatted="false">Menggoyangkan perangkat akan menggoyangkan Wii Remote dan Nunchuk. “Goyang dan miring” juga memutar remote bersama perangkat; posisi saat game dimulai atau dilanjutkan dianggap datar. Di gamepad, R2 menggoyangkan, dan tanpa ekstensi stik kiri memiringkan remote.</string>
+        <string name="core_option_help_wii_motion" formatted="false">Menggoyangkan perangkat akan menggoyangkan Wii Remote dan Nunchuk. “Goyang dan miring” juga memutar remote bersama perangkat; posisi saat game dimulai atau dilanjutkan dianggap datar. Di gamepad, R2 menggoyangkan, dan tanpa ekstensi stik kiri memiringkan remote. Ayunan, kemiringan, dorongan ke depan, dan guncangan Nunchuk saja dapat dipasang ke tombol gamepad atau layar mana pun di setelan kontrol.</string>
         <string name="core_option_help_n64_pak" formatted="false">Controller Pak menyimpan kemajuan game yang kartridnya tidak punya memori. Rumble Pak menggetarkan gamepad atau ponsel, tetapi game seperti itu tidak bisa menyimpan saat dipakai. Seperti di konsol, hanya satu yang terpasang, dan perubahan berlaku setelah dimulai ulang.</string>
         <string name="core_option_help_frameskip" formatted="false">Melewati sejumlah bingkai yang dirender di antara bingkai yang ditampilkan. Hal ini dapat mengurangi pekerjaan rendering pada perangkat yang lambat namun membuat gerakan menjadi kurang mulus dan tidak membuat logika game menjadi lebih akurat. Pertahankan pada angka nol dan tingkatkan hanya jika permainan tidak dapat mempertahankan kecepatan.</string>
         <string name="core_option_help_idle_optimization" formatted="false">Mengontrol apakah ECD mendeteksi atau menghapus loop menganggur CPU yang ditiru, atau membiarkannya tidak tersentuh. Menghindari pekerjaan menganggur dapat membantu mempercepat, namun penghapusan paksa dapat memengaruhi game dengan waktu yang tidak biasa. Gunakan deteksi terlebih dahulu dan pilih abaikan saat menyelidiki masalah waktu atau kompatibilitas.</string>
@@ -2321,7 +2321,7 @@
     <string name="nintendoui_menu_games">Game</string>
     <string name="nintendoui_menu_saves">Data Simpan</string>
     <string name="nintendoui_menu_settings">Pengaturan</string>
-    <string name="nintendoui_unit_consoles">konsol</string>
+    <string name="nintendoui_unit_consoles">Konsol</string>
     <string name="nintendoui_saves_tab_quick">Simpan Cepat</string>
     <string name="nintendoui_saves_tab_memory">Kartu Memori</string>
     <string name="nintendoui_settings_subtitle">Tampilan, Tema &amp; Audio</string>
@@ -2913,7 +2913,7 @@
     <string name="core_option_help_wiiu_volume">Volume suara yang ditujukan untuk TV. Tidak memengaruhi kecepatan. Atur suara speaker GamePad secara terpisah di bawah.</string>
     <string name="core_option_help_wiiu_gamepad_volume">Volume suara yang ditujukan untuk speaker GamePad. Banyak game memutar suara yang sama di keduanya, jadi nilai yang terlalu tinggi membuat suara lebih keras dari seharusnya. Naikkan jika suara orang atau sinyal dari kontroler sulit terdengar.</string>
     <string name="core_option_help_wiiu_audio_latency">Seberapa banyak suara yang disiapkan, dalam milidetik. Nilai kecil merespons lebih cepat tetapi bisa berderak, nilai besar lebih stabil tetapi lebih terlambat. Naikkan sedikit demi sedikit jika suara berderak.</string>
-    <string name="core_option_help_wiiu_controller">Kontroler yang dipegang pemain pertama. GamePad memiliki layar, sensor gerak, dan mikrofon sendiri, dan sebagian besar game mengharapkannya. Pro Controller tidak memiliki semua itu; pilih untuk game yang memintanya. Pemain berikutnya selalu mendapat Pro Controller.</string>
+    <string name="core_option_help_wiiu_controller">Yang dipegang pemain pertama. GamePad punya layar, sensor gerak, dan mikrofon sendiri, dan sebagian besar game mengharapkannya. Kontroler lain tidak memilikinya; pilih hanya untuk game yang memintanya. Wii Remote diarahkan dengan stik kanan atau menyentuh gambar, dan ZR mengguncangnya.</string>
     <string name="core_option_help_wiiu_motion">Memutar GamePad bersama perangkat Anda, untuk membidik dan melihat sekeliling di game yang menggunakannya. Sensor perangkat itu sendiri yang dipakai. Nonaktifkan jika gambar bergerak saat tidak Anda inginkan.</string>
     <string name="core_option_help_wiiu_rumble">Menggetarkan gamepad atau ponsel saat game memintanya. Nonaktifkan untuk menghemat baterai atau jika mengganggu Anda.</string>
     <string name="formats_wiiu_body">Wii U: file WUA serta folder berisi code, content, dan meta langsung dapat dibuka. Image disk WUD dan WUX terenkripsi dan memerlukan kunci disk, yang Anda tambahkan sebagai keys.txt di pengaturan Wii U.</string>
@@ -2946,4 +2946,9 @@
     <string name="wiiu_common_key_missing">Kunci ditambahkan: %1$d. Kunci bersama konsol belum ada</string>
     <string name="wiiu_error_common_key">Game ini juga dikunci dengan kunci bersama konsol, dan kunci itu belum ada. Di setelan Wii U, tambahkan otp.bin dari konsol Anda sendiri atau keys.txt yang memuat kunci bersama. File WUA berjalan tanpanya.</string>
     <string name="wiiu_cheats_other_version">Sebagian cheat dibuat untuk versi lain dari game ini</string>
+    <string name="wii_swing">Ayunan</string>
+    <string name="wii_thrust">Dorong ke depan</string>
+    <string name="wii_tilt">Miringkan</string>
+    <string name="core_option_wiiu_other_controllers">Kontroler pemain lain</string>
+    <string name="core_option_help_wiiu_other_controllers">Yang dipegang pemain 2 sampai 4; masing-masing bergabung dengan tekanan pertama di gamepad-nya. Pro Controller cocok untuk sebagian besar game. Beberapa game pesta hanya menerima Wii Remote: stik kanan mengarahkannya, stik kiri memiringkannya atau menjadi stik Nunchuk, dan ZR mengguncangnya.</string>
 </resources>

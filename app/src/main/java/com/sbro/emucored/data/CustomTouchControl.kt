@@ -143,7 +143,7 @@ data class CustomTouchControl(
             "x", "b", "y", "a",
             "l", "zl", "r", "zr", "home", "touch", "l3", "r3", "mic",
             "select", "start", "fast_forward", "rewind", "swap_screen", "walk"
-        )
+        ) + PadKeys.WII_MOVES
 
         fun defaultLabelFor(actionId: String): String = when (actionId) {
             "up" -> "↑"

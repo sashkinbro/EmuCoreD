@@ -54,4 +54,14 @@ fun gamepadActionLabel(actionId: String): String = stringResource(gamepadActionL
 fun consoleInputLabel(policy: ConsoleOverlayPolicy, actionId: String): String =
     if (policy.isShake(actionId)) stringResource(R.string.wii_shake)
     else if (policy.isBlow(actionId)) stringResource(R.string.ds_blow)
-    else policy.mappingLabel(actionId) ?: gamepadActionLabel(actionId)
+    else wiiMoveLabel(policy, actionId) ?: policy.mappingLabel(actionId) ?: gamepadActionLabel(actionId)
+
+/** Moving the Wii Remote or the Nunchuk by a button, or null for anything else. */
+@Composable
+fun wiiMoveLabel(policy: ConsoleOverlayPolicy, actionId: String): String? = when {
+    actionId == "nunchuk_shake" -> "Nunchuk: ${stringResource(R.string.wii_shake)}"
+    actionId == "swing_forward" -> "Wii Remote: ${stringResource(R.string.wii_thrust)}"
+    actionId.startsWith("swing_") -> "Wii Remote: ${stringResource(R.string.wii_swing)} ${policy.moveArrow(actionId)}"
+    actionId.startsWith("tilt_") -> "Wii Remote: ${stringResource(R.string.wii_tilt)} ${policy.moveArrow(actionId)}"
+    else -> null
+}

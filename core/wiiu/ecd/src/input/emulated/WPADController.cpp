@@ -309,6 +309,28 @@ void WPADController::KPADRead(KPADStatus_t& status, const BtnRepeat& repeat)
 			status.mpls.dir.Z.z = attitude[8];
 		}
 	}
+	RemotePose pose;
+	const bool posed = get_remote_pose(pose);
+	if (posed)
+	{
+		status.acc.x = pose.acceleration.x;
+		status.acc.y = pose.acceleration.y;
+		status.acc.z = pose.acceleration.z;
+		status.acc_value = glm::length(pose.acceleration);
+		status.acc_speed = glm::length(pose.acceleration - m_lastPosedAcceleration);
+		m_lastPosedAcceleration = pose.acceleration;
+		status.accVertical.x = std::min(1.0f, glm::length(glm::vec2(pose.acceleration.x, pose.acceleration.y)));
+		status.accVertical.y = std::clamp(-pose.acceleration.z, -1.0f, 1.0f);
+		if (is_mpls_attached())
+		{
+			const auto put = [](auto& to, const glm::vec3& from) { to.x = from.x; to.y = from.y; to.z = from.z; };
+			put(status.mpls.mpls, pose.speed);
+			put(status.mpls.angle, pose.angle);
+			put(status.mpls.dir.X, pose.left);
+			put(status.mpls.dir.Y, pose.up);
+			put(status.mpls.dir.Z, pose.front);
+		}
+	}
 	auto visibility = GetPositionVisibility();
 	if (has_position() && visibility != PositionVisibility::NONE)
 	{
@@ -349,6 +371,15 @@ void WPADController::KPADRead(KPADStatus_t& status, const BtnRepeat& repeat)
 
 			status.ex_status.fs.accValue = motion_sample.getVPADAccMagnitude();
 			status.ex_status.fs.accSpeed = motion_sample.getVPADAccAcceleration();
+		}
+		else
+		{
+			// at rest, held level
+			status.ex_status.fs.acc.x = 0.0f;
+			status.ex_status.fs.acc.y = -1.0f;
+			status.ex_status.fs.acc.z = 0.0f;
+			status.ex_status.fs.accValue = 1.0f;
+			status.ex_status.fs.accSpeed = 0.0f;
 		}
 
 		break;
