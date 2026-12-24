@@ -2890,7 +2890,7 @@
     <string name="core_option_help_wiiu_async_shaders">在游戏继续运行的同时，于后台生成新特效。这能消除大部分卡顿，但物体第一次出现时可能稍晚一点。如果缺失的物体比短暂停顿更让您在意，就关闭。</string>
     <string name="core_option_help_wiiu_accurate_barriers">严格保持 GPU 的工作顺序。关闭后部分游戏可能更快，但可能出现闪烁或错误的阴影。请保持开启，只有确实是 GPU 拖慢游戏时才尝试关闭。</string>
     <string name="core_option_help_wiiu_gpu_sync">决定游戏是否像在真实主机上那样等待 GPU。“自动”按照每款游戏的已知需求处理，“完整”最准确也最慢，“快速”会跳过等待。物体或特效出错时尝试“完整”，游戏画面正常但速度慢时尝试“快速”。</string>
-    <string name="core_option_help_wiiu_accurate_shader_math">在特效中重现主机特殊的乘法规则。有些游戏需要它才能正确显示光照和阴影，其他游戏只会变慢。“自动”按照每款游戏的已知需求处理。</string>
+    <string name="core_option_help_wiiu_accurate_shader_math">在特效中重现主机特有的乘法规则。有些游戏需要它才能正确显示光照和阴影。“自动”只在可能影响画面的地方使用，因此游戏仍然流畅。“开启”会在每次乘法中使用，速度较慢。</string>
     <string name="core_option_help_wiiu_turnip_sysmem">仅适用于 Adreno 上的 Turnip 驱动。GPU 直接绘制到内存，而不是分块绘制，可避免多款游戏的画面损坏。关闭后，部分游戏可能更快。</string>
     <string name="core_option_help_wiiu_cpu_backend">决定如何运行主机的三核处理器。多核 JIT 最快；单核 JIT 对少数会卡死的游戏有帮助；解释器非常慢，仅用于查找故障。“自动”按照每款游戏的已知需求处理。</string>
     <string name="core_option_help_wiiu_thread_quantum">游戏的一个线程在轮到下一个线程之前运行多久，以处理器周期计。只有少数游戏受此影响。仅在游戏卡死或声音断续时更改，如果没有帮助，就改回“自动”。</string>

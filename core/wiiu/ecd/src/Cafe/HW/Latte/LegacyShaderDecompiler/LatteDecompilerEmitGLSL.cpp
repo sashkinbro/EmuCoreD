@@ -1156,6 +1156,25 @@ static bool _isConstantZero(const LatteDecompilerALUInstruction* aluInstruction,
 	return GPU7_ALU_SRC_IS_CONST_0F(operand.sel) || (GPU7_ALU_SRC_IS_LITERAL(operand.sel) && (aluInstruction->literalData.w[operand.chan] & 0x7FFFFFFF) == 0);
 }
 
+// ECD: 0 * infinity can happen here and has to be 0 (see bridge/WildValues.h)
+static bool _needsStrictMul(LatteDecompilerShaderContext* shaderContext, const LatteDecompilerALUInstruction* aluInstruction)
+{
+	return shaderContext->options->strictMul && (aluInstruction->wildOperands & 3) != 0;
+}
+
+// ECD: around the result of 1 / x and the like, see limitResult
+static const char* _limitPrefix(const LatteDecompilerALUInstruction* aluInstruction)
+{
+	static constexpr const char* text[4] = {"", "min(", "max(", "clamp("};
+	return text[aluInstruction->limitResult];
+}
+
+static const char* _limitSuffix(const LatteDecompilerALUInstruction* aluInstruction)
+{
+	static constexpr const char* text[4] = {"", ", 1e18)", ", -1e18)", ", -1e18, 1e18)"};
+	return text[aluInstruction->limitResult];
+}
+
 void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, LatteDecompilerCFInstruction* cfInstruction, LatteDecompilerALUInstruction* aluInstruction)
 {
 	StringBuf* src = shaderContext->shaderSource;
@@ -1260,7 +1279,7 @@ void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 			{
 				useDefaultMul = true;
 			}
-			if (shaderContext->options->strictMul && useDefaultMul == false)
+			if (useDefaultMul == false && _needsStrictMul(shaderContext, aluInstruction))
 			{
 				src->add("mul_nonIEEE(");
 				_emitOperandInputCode(shaderContext, aluInstruction, 0, LATTE_DECOMPILER_DTYPE_FLOAT);
@@ -1289,9 +1308,10 @@ void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 		_emitInstructionOutputVariableName(shaderContext, aluInstruction);
 		src->add(" = ");
 		_emitTypeConversionPrefix(shaderContext, LATTE_DECOMPILER_DTYPE_FLOAT, outputType);
-		src->add("1.0");
-		src->add(" / ");
+		src->add(_limitPrefix(aluInstruction));
+		src->add("1.0 / ");
 		_emitOperandInputCode(shaderContext, aluInstruction, 0, LATTE_DECOMPILER_DTYPE_FLOAT);
+		src->add(_limitSuffix(aluInstruction));
 		_emitTypeConversionSuffix(shaderContext, LATTE_DECOMPILER_DTYPE_FLOAT, outputType);
 		src->add(";" _CRLF);
 	}
@@ -1331,9 +1351,9 @@ void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 		aluInstruction->opcode == ALU_OP2_INST_RECIPSQRT_FF )
 	{
 		// todo: This should be correct but testing is needed
-		src->add("tempResultf = 1.0 / sqrt(");
+		src->addFmt("tempResultf = {}1.0 / sqrt(", _limitPrefix(aluInstruction));
 		_emitOperandInputCode(shaderContext, aluInstruction, 0, LATTE_DECOMPILER_DTYPE_FLOAT);
-		src->add(");" _CRLF);
+		src->addFmt("){};" _CRLF, _limitSuffix(aluInstruction));
 		if (aluInstruction->opcode == ALU_OP2_INST_RECIPSQRT_CLAMPED)
 		{
 			// note: if( -INF < 0.0 ) does not resolve to true
@@ -1405,7 +1425,7 @@ void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 		_emitOperandInputCode(shaderContext, aluInstruction, 0, LATTE_DECOMPILER_DTYPE_FLOAT);
 		src->add(_nanClamp() ? ", 0.0);" _CRLF : ");" _CRLF);
 
-		src->add("tempResultf = log2(tempResultf);" _CRLF);
+		src->addFmt("tempResultf = {}log2(tempResultf){};" _CRLF, _limitPrefix(aluInstruction), _limitSuffix(aluInstruction));
 		if( aluInstruction->opcode == ALU_OP2_INST_LOG_CLAMPED )
 		{
 			src->addFmt("if( {0}(tempResultf) == true ) tempResultf = -3.40282347E+38F;" _CRLF, _isinfFn());
@@ -1802,7 +1822,7 @@ void _emitALUOP3InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 
 		if (aluInstruction->opcode != ALU_OP3_INST_MULADD_IEEE && (_isConstantZero(aluInstruction, 0) || _isConstantZero(aluInstruction, 1)))
 			src->add("0.0");
-		else if (shaderContext->options->strictMul && useDefaultMul == false)
+		else if (useDefaultMul == false && _needsStrictMul(shaderContext, aluInstruction))
 		{
 			src->add("mul_nonIEEE(");
 			_emitOperandInputCode(shaderContext, aluInstruction, 0, LATTE_DECOMPILER_DTYPE_FLOAT);
@@ -1903,7 +1923,7 @@ void _emitALUReductionInstructionCode(LatteDecompilerShaderContext* shaderContex
 			if (isIEEE || (!_isConstantZero(aluRedcInstruction[i], 0) && !_isConstantZero(aluRedcInstruction[i], 1)))
 				components.push_back(aluRedcInstruction[i]);
 		}
-		const bool strictMul = shaderContext->options->strictMul && !isIEEE;
+		const bool strictMul = !isIEEE && std::any_of(components.begin(), components.end(), [&](auto* component) { return _needsStrictMul(shaderContext, component); });
 		if (components.empty())
 			src->add("0.0");
 		else

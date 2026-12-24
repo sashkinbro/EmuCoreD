@@ -2888,7 +2888,7 @@
     <string name="core_option_help_wiiu_async_shaders">ゲームを止めずに、新しいエフェクトをバックグラウンドで準備します。カクつきの大半はなくなりますが、初めて表示される物が少し遅れて現れることがあります。短い停止よりも物が消えて見えるほうが気になる場合はオフにしてください。</string>
     <string name="core_option_help_wiiu_accurate_barriers">GPU の処理の順番を正確に守ります。オフにすると速くなるゲームもありますが、ちらつきや影の乱れが出ることがあります。通常はオンのままにし、GPU が原因でゲームが遅いときだけオフを試してください。</string>
     <string name="core_option_help_wiiu_gpu_sync">実機と同じようにゲームが GPU の処理を待つかどうかを決めます。「自動」はゲームごとの既知の条件に従い、「完全」は最も正確で最も遅く、「Fast」は待機を省きます。物やエフェクトの表示が崩れるときは「完全」を、正しく動くのに遅いときは「Fast」を試してください。</string>
-    <string name="core_option_help_wiiu_accurate_shader_math">本体特有の掛け算の規則をエフェクトの計算で再現します。光や影を正しく表示するために必要なゲームもあれば、遅くなるだけのゲームもあります。「自動」はゲームごとの既知の条件に従います。</string>
+    <string name="core_option_help_wiiu_accurate_shader_math">エフェクトで本体独自の乗算ルールを再現します。光や影を正しく表示するために必要なゲームがあります。「自動」は画面に影響しうる箇所だけで使うため、速度を保てます。「オン」はすべての乗算で使うため、遅くなります。</string>
     <string name="core_option_help_wiiu_turnip_sysmem">Adreno で Turnip ドライバーを使っているときだけ有効です。GPU がタイルに分けずメモリへ直接描画するため、いくつかのゲームで映像の乱れを防げます。オフにすると速くなるゲームもあります。</string>
     <string name="core_option_help_wiiu_cpu_backend">本体の 3 コア CPU を動かす方法です。複数コアの JIT が最も速く、1 コアの JIT は停止してしまう一部のゲームに役立ちます。インタープリターは非常に遅く、不具合の調査専用です。「自動」はゲームごとの既知の条件に従います。</string>
     <string name="core_option_help_wiiu_thread_quantum">ゲームの 1 つのスレッドが次のスレッドに交代するまで動く長さを、CPU のサイクル数で表します。影響を受けるゲームはわずかです。ゲームが停止したり音が途切れたりするときだけ変更し、改善しなければ「自動」に戻してください。</string>

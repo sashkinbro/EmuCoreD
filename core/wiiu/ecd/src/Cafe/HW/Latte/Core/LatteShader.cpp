@@ -1,3 +1,4 @@
+#include "bridge/WildValues.h"
 #include "bridge/ShaderFixes.h"
 #include <unordered_set>
 #include "Cafe/HW/Latte/Core/LatteConst.h"
@@ -759,8 +760,9 @@ uint64 LatteSHRC_CalcPSAuxHash(LatteDecompilerShader* pixelShader, uint32* conte
 			auxHash = std::rotl<uint64>(auxHash, 7);
 			auxHash += 0x333;
 		}
+		else if (const unsigned kind = EmuCoreD_TextureValueKind(contextRegisters + Latte::REGADDR::SQ_TEX_RESOURCE_WORD0_N_PS + t * 7))
+			auxHash = std::rotl<uint64>(auxHash, 9) ^ (kind * 0xD6E8FEB86659FD93ull);
 	}
-
 
 	return auxHash;
 }
@@ -908,6 +910,9 @@ void LatteShader_GetDecompilerOptions(LatteDecompilerOptions& options, LatteCons
 	static const sint64 s_strictMul = PerfLog::Tunable("strict_mul", -1);
 	if (s_strictMul >= 0)
 		options.strictMul = s_strictMul != 0;
+	// perf/tuning.txt wild_values=0: the emulation for every multiplication (bridge/WildValues.h)
+	static const bool s_findWild = PerfLog::Tunable("wild_values", 1) != 0;
+	options.strictMulEverywhere = !s_findWild || g_current_game_profile->GetAccurateShaderMul() == AccurateShaderMulOption::Everywhere;
 }
 
 LatteDecompilerShader* LatteShader_CompileSeparableVertexShader2(uint64 baseHash, uint64& vsAuxHash, uint8* vertexShaderPtr, uint32 vertexShaderSize, bool usesGeometryShader, LatteFetchShader* fetchShader)

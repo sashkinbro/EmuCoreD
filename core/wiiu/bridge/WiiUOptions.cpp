@@ -218,7 +218,7 @@ namespace emucored
 		if (const auto quantum = Get("thread_quantum"); quantum != "auto")
 			profile.SetThreadQuantum(static_cast<uint32>(Number(quantum)));
 		if (const auto math = Get("accurate_shader_math"); math != "auto")
-			profile.SetAccurateShaderMul(math == "true" ? AccurateShaderMulOption::True : AccurateShaderMulOption::False);
+			profile.SetAccurateShaderMul(math == "true" ? AccurateShaderMulOption::Everywhere : AccurateShaderMulOption::False);
 		if (const auto sync = Get("gpu_sync"); sync != "auto")
 			profile.SetFullSyncAtGX2DrawDone(sync == "full");
 	}

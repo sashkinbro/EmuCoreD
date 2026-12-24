@@ -21,6 +21,7 @@ uint32 RendererShader::GeneratePrecompiledCacheId()
 	// settings that can influence shaders
 	v += (uint32)g_current_game_profile->GetAccurateShaderMul() * 133;
 	v += (uint32)(PerfLog::Tunable("strict_mul", -1) + 1) * 977;
+	v += (uint32)(PerfLog::Tunable("wild_values", 1) == 0) * 6700417;
 	// diagnostics that change the generated GLSL (LatteDecompilerEmitGLSL.cpp _emitPixelColorSanitizeDiag)
 	v += (uint32)PerfLog::Tunable("ps_sanitize", 0) * 7919;
 	v += (uint32)PerfLog::Tunable("nan_bits", 0) * 15485863;
@@ -35,7 +36,7 @@ uint32 RendererShader::GeneratePrecompiledCacheId()
 void RendererShader::GenerateShaderPrecompiledCacheFilename(RendererShader::ShaderType type, uint64 baseHash, uint64 auxHash, uint64& h1, uint64& h2)
 {
 	h1 = baseHash;
-	h2 = auxHash ^ 0x474C534C5633ull; // changes with the code the shader translator emits, so that older entries are not reused
+	h2 = auxHash ^ 0x474C534C5635ull; // changes with the code the shader translator emits, so that older entries are not reused
 
 	if (type == RendererShader::ShaderType::kVertex)
 		h2 += 0xA16374cull;

@@ -189,6 +189,9 @@ VKFUNC_DEVICE(vkCmdSetAttachmentFeedbackLoopEnableEXT);
 // khr_present_wait
 VKFUNC_DEVICE(vkWaitForPresentKHR);
 
+// google_display_timing
+VKFUNC_DEVICE(vkGetPastPresentationTimingGOOGLE);
+
 // query
 VKFUNC_DEVICE(vkCreateQueryPool);
 VKFUNC_DEVICE(vkDestroyQueryPool);

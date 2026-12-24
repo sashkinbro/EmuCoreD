@@ -2888,7 +2888,7 @@
     <string name="core_option_help_wiiu_async_shaders">게임이 진행되는 동안 새로운 효과를 백그라운드에서 준비합니다. 끊김이 대부분 사라지지만 물체가 처음 나타날 때 조금 늦게 보일 수 있습니다. 짧은 멈춤보다 물체가 보이지 않는 것이 더 거슬리면 끄세요.</string>
     <string name="core_option_help_wiiu_accurate_barriers">GPU 작업의 순서를 정확히 지킵니다. 끄면 일부 게임이 빨라질 수 있지만 화면이 깜박이거나 그림자가 잘못 표시될 수 있습니다. 평소에는 켜 두고, GPU 때문에 게임이 느릴 때만 꺼 보세요.</string>
     <string name="core_option_help_wiiu_gpu_sync">실제 콘솔처럼 게임이 GPU를 기다릴지 정합니다. ‘자동’은 게임별로 알려진 요구 사항을 따르고, ‘완전’은 가장 정확하지만 가장 느리며, ‘빠름’은 기다리지 않습니다. 물체나 효과가 깨지면 ‘완전’을, 게임이 제대로 나오지만 느리면 ‘빠름’을 시도해 보세요.</string>
-    <string name="core_option_help_wiiu_accurate_shader_math">콘솔 특유의 곱셈 규칙을 효과 계산에 그대로 적용합니다. 빛과 그림자가 올바르게 나오려면 이 기능이 필요한 게임도 있지만, 속도만 느려지는 게임도 있습니다. ‘자동’은 게임별로 알려진 요구 사항을 따릅니다.</string>
+    <string name="core_option_help_wiiu_accurate_shader_math">효과에서 콘솔 고유의 곱셈 규칙을 재현합니다. 일부 게임은 빛과 그림자를 올바르게 표시하려면 이 규칙이 필요합니다. 자동은 화면이 달라질 수 있는 곳에만 사용하므로 게임이 빠르게 유지됩니다. 켜짐은 모든 곱셈에 사용하며 더 느립니다.</string>
     <string name="core_option_help_wiiu_turnip_sysmem">Adreno에서 Turnip 드라이버를 사용할 때만 작동합니다. GPU가 타일로 나누지 않고 메모리에 바로 그려 여러 게임에서 화면이 깨지는 것을 막습니다. 끄면 일부 게임이 더 빨라질 수 있습니다.</string>
     <string name="core_option_help_wiiu_cpu_backend">콘솔의 3코어 프로세서를 실행하는 방식입니다. 여러 코어를 쓰는 JIT가 가장 빠르고, 코어 1개를 쓰는 JIT는 멈추는 일부 게임에 도움이 됩니다. 인터프리터는 매우 느리며 문제를 찾을 때만 사용합니다. ‘자동’은 게임별로 알려진 요구 사항을 따릅니다.</string>
     <string name="core_option_help_wiiu_thread_quantum">게임의 한 스레드가 다음 스레드에 차례를 넘기기 전까지 실행되는 시간을 프로세서 사이클로 나타냅니다. 영향을 받는 게임은 많지 않습니다. 게임이 멈추거나 소리가 끊길 때만 바꾸고, 도움이 되지 않으면 ‘자동’으로 되돌리세요.</string>

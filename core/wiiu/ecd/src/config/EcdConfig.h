@@ -121,9 +121,10 @@ ENABLE_ENUM_ITERATORS(PrecompiledShaderOption, PrecompiledShaderOption::Auto, Pr
 enum class AccurateShaderMulOption
 {
 	False = 0, // always use standard multiplication
-	True = 1 // fully emulate non-ieee MUL special cases (0*anything = 0)
+	True = 1, // emulate non-ieee MUL special cases (0*anything = 0) where infinity or NaN can turn up
+	Everywhere = 2 // emulate them for every multiplication
 };
-ENABLE_ENUM_ITERATORS(AccurateShaderMulOption, AccurateShaderMulOption::False, AccurateShaderMulOption::True);
+ENABLE_ENUM_ITERATORS(AccurateShaderMulOption, AccurateShaderMulOption::False, AccurateShaderMulOption::Everywhere);
 
 enum class MetalBufferCacheMode
 {
@@ -231,6 +232,7 @@ struct fmt::formatter<AccurateShaderMulOption> : formatter<string_view> {
 		switch (c)
 		{
 		case AccurateShaderMulOption::True: name = "true"; break;
+		case AccurateShaderMulOption::Everywhere: name = "everywhere"; break;
 		case AccurateShaderMulOption::False: name = "false"; break;
 		default: name = "unknown"; break;
 		}

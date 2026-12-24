@@ -550,6 +550,7 @@ private:
 			bool dynamic_rendering = false; // VK_KHR_dynamic_rendering
 			bool shader_float_controls = false; // VK_KHR_shader_float_controls
 			bool present_wait = false; // VK_KHR_present_wait
+			bool display_timing = false; // VK_GOOGLE_display_timing
 			bool depth_clip_enable = false; // VK_EXT_depth_clip_enable
 			bool transform_feedback = false; // VK_EXT_transform_feedback (only enabled when streamout uses it, see m_xfbNative)
 			bool pipeline_robustness = false; // VK_EXT_pipeline_robustness

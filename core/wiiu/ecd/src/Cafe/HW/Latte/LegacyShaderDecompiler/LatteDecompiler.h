@@ -263,6 +263,7 @@ struct LatteDecompilerOptions
 	bool usesGeometryShader{ false };
 	// floating point math
 	bool strictMul{}; // if true, 0*anything=0 rule is emulated
+	bool strictMulEverywhere{}; // ECD: also where bridge/WildValues.h finds that it makes no difference
 	// Vulkan-specific
 	bool useTFViaSSBO{ false };
 	struct

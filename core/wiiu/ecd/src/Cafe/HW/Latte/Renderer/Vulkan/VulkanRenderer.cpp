@@ -3,6 +3,7 @@
 #include "bridge/PendingClears.h"
 extern thread_local uint8 t_emucoredClearedColors;
 void EmuCoreD_NotePresent();
+const void* EmuCoreD_EvenPresent(VkDevice device, VkSwapchainKHR swapchain, const void* next);
 #include <unordered_set>
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.h"
@@ -1513,6 +1514,8 @@ VkDeviceCreateInfo VulkanRenderer::CreateDeviceCreateInfo(const std::vector<VkDe
 		used_extensions.emplace_back(VK_KHR_PRESENT_ID_EXTENSION_NAME);
 		used_extensions.emplace_back(VK_KHR_PRESENT_WAIT_EXTENSION_NAME);
 	}
+	if (m_featureControl.deviceExtensions.display_timing)
+		used_extensions.emplace_back(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
 	if (m_featureControl.deviceExtensions.pipeline_robustness)
 		used_extensions.emplace_back(VK_EXT_PIPELINE_ROBUSTNESS_EXTENSION_NAME);
 	if (m_featureControl.deviceExtensions.vertex_attribute_divisor)
@@ -1640,6 +1643,7 @@ bool VulkanRenderer::CheckDeviceExtensionSupport(const VkPhysicalDevice device, 
 	info.deviceExtensions.vertex_attribute_divisor = isExtensionAvailable(VK_KHR_VERTEX_ATTRIBUTE_DIVISOR_EXTENSION_NAME);
 	info.deviceExtensions.attachment_feedback_loop_layout = isExtensionAvailable(VK_EXT_ATTACHMENT_FEEDBACK_LOOP_LAYOUT_EXTENSION_NAME);
 	info.deviceExtensions.attachment_feedback_loop_dynamic_state = isExtensionAvailable(VK_EXT_ATTACHMENT_FEEDBACK_LOOP_DYNAMIC_STATE_EXTENSION_NAME);
+	info.deviceExtensions.display_timing = isExtensionAvailable(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
 	info.deviceExtensions.load_store_op_none = isExtensionAvailable(VK_EXT_LOAD_STORE_OP_NONE_EXTENSION_NAME);
 	info.deviceExtensions.qcom_render_pass_store_ops = !info.deviceExtensions.load_store_op_none && isExtensionAvailable(VK_QCOM_RENDER_PASS_STORE_OPS_EXTENSION_NAME);
 	// dynamic rendering doesn't provide any benefits for us right now. Driver implementations are very unoptimized as of Feb 2022
@@ -3989,6 +3993,10 @@ void VulkanRenderer::PresentSwapchainImage(SwapchainInfoVk& chainInfo, bool isGe
 
 	PerfLog::RenderStage presentStage("vkQueuePresentKHR");
 	EmuCoreD_NotePresent();
+	static bool s_generatedBefore = false;
+	if (m_featureControl.deviceExtensions.display_timing && chainInfo.mainWindow && !isGeneratedFrame && !s_generatedBefore)
+		presentInfo.pNext = EmuCoreD_EvenPresent(m_logicalDevice, chainInfo.m_swapchain, presentInfo.pNext);
+	s_generatedBefore = isGeneratedFrame;
 	VkResult result = vkQueuePresentKHR(m_presentQueue, &presentInfo);
 	{
 		// the acquire fence wait and vkQueuePresentKHR (Mesa's Android WSI can wait for rendering here): gw_present_ms

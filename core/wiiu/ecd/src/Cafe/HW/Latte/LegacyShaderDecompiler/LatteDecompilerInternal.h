@@ -35,6 +35,8 @@ struct LatteDecompilerALUInstruction
 	uint8 aluUnit{}; // 0-3 -> ALU.x/y/u/w (PV), 4 -> Trans unit (PS)
 	uint8 indexInGroup{}; // index of instruction within instruction group
 	bool isLastInstructionOfGroup{};
+	uint8 wildOperands{7}; // ECD, bridge/WildValues.h: 1 bit per operand that can be infinite or NaN
+	uint8 limitResult{}; // ... 1: infinity becomes 1e18, 2: -infinity becomes -1e18
 };
 
 struct LatteDecompilerTEXInstruction

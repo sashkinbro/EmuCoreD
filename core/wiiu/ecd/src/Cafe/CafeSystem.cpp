@@ -247,7 +247,7 @@ void InfoLog_PrintActiveSettings()
 		ecdLog_log(LogType::Force, "Full sync at GX2DrawDone: {} (gameprofile)", g_current_game_profile->GetFullSyncAtGX2DrawDone().value() ? "true" : "false");
 	else
 		ecdLog_log(LogType::Force, "Full sync at GX2DrawDone: {}", ActiveSettings::WaitForGX2DrawDoneEnabled() ? "true" : "false");
-	ecdLog_log(LogType::Force, "Strict shader mul: {}", g_current_game_profile->GetAccurateShaderMul() == AccurateShaderMulOption::True ? "true" : "false");
+	ecdLog_log(LogType::Force, "Strict shader mul: {}", g_current_game_profile->GetAccurateShaderMul());
 	if (ActiveSettings::GetGraphicsAPI() == GraphicAPI::kVulkan)
 	{
 		ecdLog_log(LogType::Force, "Async compile: {}", GetConfig().async_compile.GetValue() ? "true" : "false");

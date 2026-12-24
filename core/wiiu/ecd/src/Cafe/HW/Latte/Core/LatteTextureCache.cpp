@@ -3,6 +3,9 @@
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Common/cpu_features.h"
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 
 std::unordered_set<LatteTexture*> g_allTextures;
 
@@ -51,6 +54,36 @@ uint32 _quickStochasticHash(void* texData, uint32 memRange, bool is16ByteFormat)
 
 	}
 	return (uint32)hashVal ^ (uint32)(hashVal >> 32);
+}
+
+// One word of every <stride>, in four independent chains: a single chain made this a third of the graphics thread's work
+template<uint32 stride>
+static uint32 _strideHash(const uint32* data, uint32 count)
+{
+	uint32 lane[4]{};
+#if defined(__aarch64__)
+	if constexpr (stride == 4)
+	{
+		uint32x4_t sum = vdupq_n_u32(0);
+		for (; count >= 4; count -= 4, data += 16)
+		{
+			const uint32x4_t a = vuzp1q_u32(vld1q_u32(data), vld1q_u32(data + 4)), b = vuzp1q_u32(vld1q_u32(data + 8), vld1q_u32(data + 12));
+			sum = vaddq_u32(sum, vuzp1q_u32(a, b));
+			sum = vsriq_n_u32(vshlq_n_u32(sum, 3), sum, 29);
+		}
+		vst1q_u32(lane, sum);
+	}
+	else
+#endif
+	for (; count >= 4; count -= 4, data += stride * 4)
+		for (uint32 i = 0; i < 4; i++)
+			lane[i] = std::rotl(lane[i] + data[i * stride], 3);
+	uint32 hash = 0;
+	for (uint32 value : lane)
+		hash = std::rotl(hash + value, 7);
+	for (; count > 0; count--, data += stride)
+		hash = std::rotl(hash + *data, 3);
+	return hash;
 }
 
 uint32 LatteTexture_CalculateTextureDataHash(LatteTexture* hostTexture)
@@ -115,23 +148,11 @@ uint32 LatteTexture_CalculateTextureDataHash(LatteTexture* hostTexture)
 		bool isCompressedFormat = hostTexture->IsCompressedFormat();
 		if( isCompressedFormat == false || memRange < 0x200 )
 		{
-			memRange /= (4*sizeof(uint32));
-			while( memRange-- )
-			{
-				hashVal += *texDataU32;
-				hashVal = (hashVal<<3)|(hashVal>>29);
-				texDataU32 += 4;
-			}
+			hashVal = _strideHash<4>(texDataU32, memRange / (4*sizeof(uint32)));
 		}
 		else
 		{
-			memRange /= (32*sizeof(uint32));
-			while( memRange-- )
-			{
-				hashVal += *texDataU32;
-				hashVal = (hashVal<<3)|(hashVal>>29);
-				texDataU32 += 32;
-			}
+			hashVal = _strideHash<32>(texDataU32, memRange / (32*sizeof(uint32)));
 		}
 	}
 	else if( pixelCount <= (1200*1200) )
@@ -140,23 +161,11 @@ uint32 LatteTexture_CalculateTextureDataHash(LatteTexture* hostTexture)
 		bool isCompressedFormat = hostTexture->IsCompressedFormat();
 		if( isCompressedFormat == false )
 		{
-			memRange /= (12*sizeof(uint32));
-			while( memRange-- )
-			{
-				hashVal += *texDataU32;
-				hashVal = (hashVal<<3)|(hashVal>>29);
-				texDataU32 += 12;
-			}
+			hashVal = _strideHash<12>(texDataU32, memRange / (12*sizeof(uint32)));
 		}
 		else
 		{
-			memRange /= (96*sizeof(uint32));
-			while( memRange-- )
-			{
-				hashVal += *texDataU32;
-				hashVal = (hashVal<<3)|(hashVal>>29);
-				texDataU32 += 96;
-			}
+			hashVal = _strideHash<96>(texDataU32, memRange / (96*sizeof(uint32)));
 		}
 	}
 	else
@@ -202,13 +211,7 @@ uint32 LatteTexture_CalculateTextureDataHash(LatteTexture* hostTexture)
 		}
 		else
 		{
-			memRange /= (512*sizeof(uint32));
-			while( memRange-- )
-			{
-				hashVal += *texDataU32;
-				hashVal = (hashVal<<3)|(hashVal>>29);
-				texDataU32 += 512;
-			}
+			hashVal = _strideHash<512>(texDataU32, memRange / (512*sizeof(uint32)));
 		}
 	}
 

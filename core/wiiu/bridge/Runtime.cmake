@@ -12,7 +12,7 @@ target_compile_definitions(EcdComponents PRIVATE EMUCORED_DIAGNOSTICS=$<BOOL:${E
 target_sources(EcdComponents PRIVATE "${BRIDGE_DIR}/WiiUConsoleKey.cpp")
 target_sources(EcdCafe PRIVATE "${BRIDGE_DIR}/DisplayPhase.cpp" "${BRIDGE_DIR}/GpuState.cpp"
     "${BRIDGE_DIR}/HiddenScreen.cpp"
-    "${BRIDGE_DIR}/PendingClears.cpp" "${BRIDGE_DIR}/QuickSave.cpp" "${BRIDGE_DIR}/ResolutionScale.cpp" "${BRIDGE_DIR}/ShaderFixes.cpp"
+    "${BRIDGE_DIR}/PendingClears.cpp" "${BRIDGE_DIR}/QuickSave.cpp" "${BRIDGE_DIR}/ResolutionScale.cpp" "${BRIDGE_DIR}/ShaderFixes.cpp" "${BRIDGE_DIR}/WildValues.cpp"
     "${BRIDGE_DIR}/SoundMixes.cpp" "${BRIDGE_DIR}/StateFile.cpp")
 
 add_library(emucored_wiiu SHARED

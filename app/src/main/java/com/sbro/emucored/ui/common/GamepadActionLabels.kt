@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.sbro.emucored.R
 import com.sbro.emucored.core.GamepadManager
+import com.sbro.emucored.core.platform.ConsolePlatform
 
 @StringRes
 fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
@@ -25,7 +26,7 @@ fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
     "start" -> R.string.settings_gamepad_action_start
     "left_input_toggle" -> R.string.settings_gamepad_action_left_input_toggle
     GamepadManager.ACTION_QUICK_SAVE -> R.string.emulation_quick_save
-    GamepadManager.ACTION_QUICK_LOAD -> R.string.emulation_quick_load
+    GamepadManager.ACTION_QUICK_LOAD -> R.string.save_manager_load_action
     GamepadManager.ACTION_TOGGLE_SECOND_SCREEN -> R.string.emulation_second_screen
     GamepadManager.ACTION_SWAP_SCREENS -> R.string.settings_second_screen_swap_now
     GamepadManager.ACTION_FAST_FORWARD -> R.string.emulation_fast_forward
@@ -54,6 +55,7 @@ fun gamepadActionLabel(actionId: String): String = stringResource(gamepadActionL
 fun consoleInputLabel(policy: ConsoleOverlayPolicy, actionId: String): String =
     if (policy.isShake(actionId)) stringResource(R.string.wii_shake)
     else if (policy.isBlow(actionId)) stringResource(R.string.ds_blow)
+    else if (policy.platform == ConsolePlatform.WIIU && actionId == GamepadManager.ACTION_TOGGLE_SECOND_SCREEN) "GamePad"
     else wiiMoveLabel(policy, actionId) ?: policy.mappingLabel(actionId) ?: gamepadActionLabel(actionId)
 
 /** Moving the Wii Remote or the Nunchuk by a button, or null for anything else. */

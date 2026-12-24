@@ -11,11 +11,13 @@
 #include <time.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <mutex>
 
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include "Cafe/HW/Latte/Renderer/Vulkan/VulkanAPI.h"
 
 namespace
 {
@@ -111,4 +113,108 @@ uint64 EmuCoreD_RefreshPeriodNs(uint64 nominal)
 	if (sine * sine + cosine * cosine > 0.05) // spread over the whole period: no place to speak of
 		off = std::remainder((double)target / 100 - std::atan2(sine, cosine) / (2 * M_PI), 1.0) * (double)period;
 	return (uint64)(whole * (double)period + std::clamp(off / 128, -60000.0, 60000.0));
+}
+
+// Even frames. A game that draws every second or fourth refresh of the display is ready a little earlier or later each
+// time, so a steady 30 fps came out as 25, 33 and 42 ms. Here each picture is asked for at an even time instead, late
+// enough that all but one of thirty are ready for it. perf/tuning.txt even_frames=0: as soon as possible, as before.
+namespace
+{
+	constexpr double kConsoleRefresh = 1e9 / 59.94;
+	bool s_logEven = false;
+
+	struct EvenFrames
+	{
+		VkSwapchainKHR swapchain = VK_NULL_HANDLE;
+		uint32 id = 0;
+		std::array<sint64, 16> asked{};   // by id: the refresh of the display that a picture was asked for
+		std::array<sint64, 17> handed{};  // the last times a picture was handed over
+		double even = 0;                  // the even time of the last picture
+		uint32 lates = 0, shownLate = 0, evened = 0; // for the log
+		double lead = 0;                  // how much later than it is handed over a picture is asked for
+
+		// The time from one picture to the next in console refreshes, 0 when the game has no steady speed.
+		uint32 Cadence() const
+		{
+			if (handed[0] == 0)
+				return 0;
+			const double mean = (double)(handed.back() - handed.front()) / (double)(handed.size() - 1) / kConsoleRefresh;
+			const double whole = std::round(mean);
+			if (whole < 1 || whole > 4 || std::abs(mean - whole) > 0.06 * whole)
+				return 0;
+			for (size_t i = 1; i < handed.size(); i++) // one picture may be ready far later than the next, but none is missing
+				if ((double)(handed[i] - handed[i - 1]) / kConsoleRefresh > whole * 1.85)
+					return 0;
+			return (uint32)whole;
+		}
+
+		void Learn(VkDevice device)
+		{
+			std::array<VkPastPresentationTimingGOOGLE, 16> past;
+			uint32 count = (uint32)past.size();
+			if (vkGetPastPresentationTimingGOOGLE(device, swapchain, &count, past.data()) < 0)
+				return;
+			const sint64 period = s_periodNs;
+			for (uint32 i = 0; i < count && period > 0; i++)
+			{
+				const sint64 want = asked[past[i].presentID % asked.size()];
+				if (past[i].desiredPresentTime == 0 || want == 0 || id - past[i].presentID >= asked.size())
+					continue;
+				const double late = (double)((sint64)past[i].actualPresentTime - want);
+				lates++, shownLate += late > (double)period * 0.5;
+				lead = std::clamp(lead + (late > (double)period * 0.5 ? 1200000.0 : -40000.0), 0.0, 24e6);
+			}
+		}
+
+		uint64 Next(VkDevice device, VkSwapchainKHR chain)
+		{
+			const sint64 now = NowNs(), period = s_periodNs, refresh = s_refreshNs;
+			if (chain != swapchain)
+				*this = {.swapchain = chain, .id = id, .lead = lead};
+			id++;
+			asked[id % asked.size()] = 0;
+			std::move(handed.begin() + 1, handed.end(), handed.begin());
+			handed.back() = now;
+			Learn(device);
+			const double step = Cadence() * kConsoleRefresh;
+			if (s_logEven && id % 256 == 0)
+			{
+				ecdLog_log(LogType::Force, "Even frames: {} of 256 asked for, {} of {} shown late, asked {:.1f} ms later, display {:.2f} ms", evened, shownLate, lates, lead / 1e6, (double)period / 1e6);
+				lates = shownLate = evened = 0;
+			}
+			if (step == 0 || period == 0 || step < 1.6 * (double)period)
+			{
+				even = 0;
+				return 0;
+			}
+			const double ready = (double)now + lead;
+			if (even == 0 || std::abs(ready - (even + step)) > 0.7 * step)
+				even = ready;
+			else
+				even += step + (ready - (even + step)) / 24;
+			// the refresh nearest to that time; asked for half a period early, so that clocks that differ do not miss it
+			const sint64 at = refresh + (sint64)std::ceil((even - (double)refresh) / (double)period) * period;
+			asked[id % asked.size()] = at;
+			evened++;
+			return (uint64)(at - period / 2);
+		}
+	};
+	EvenFrames s_even;
+	VkPresentTimeGOOGLE s_time;
+	VkPresentTimesInfoGOOGLE s_times{VK_STRUCTURE_TYPE_PRESENT_TIMES_INFO_GOOGLE};
+}
+
+// What to chain to VkPresentInfoKHR in front of <next> for the next picture of the game.
+const void* EmuCoreD_EvenPresent(VkDevice device, VkSwapchainKHR swapchain, const void* next)
+{
+	static const sint64 s_enabled = PerfLog::Tunable("even_frames", 1); // 2: also tells the log how it goes
+	s_logEven = s_enabled == 2;
+	if (!s_enabled || !vkGetPastPresentationTimingGOOGLE)
+		return next;
+	s_time.desiredPresentTime = s_even.Next(device, swapchain);
+	s_time.presentID = s_even.id;
+	s_times.pNext = next;
+	s_times.swapchainCount = 1;
+	s_times.pTimes = &s_time;
+	return &s_times;
 }

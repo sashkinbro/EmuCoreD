@@ -1,3 +1,4 @@
+#include "bridge/WildValues.h"
 #include "Cafe/HW/Latte/Core/LatteConst.h"
 #include "Cafe/HW/Latte/Core/LatteShaderAssembly.h"
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
@@ -1086,6 +1087,8 @@ void _LatteDecompiler_Process(LatteDecompilerShaderContext* shaderContext, uint8
 	}
 	if (shaderContext->shader->hasError == false)
 		LatteDecompiler_analyzeDataTypes(shaderContext);
+	if (shaderContext->shader->hasError == false && shaderContext->shaderType != LatteConst::ShaderType::Geometry && !shaderContext->options->strictMulEverywhere)
+		EmuCoreD_FindWildValues(shaderContext);
 	// check for usage errors
 	if ( shaderContext->analyzer.uniformRegisterAccessTracker.HasAccess() && shaderContext->analyzer.uniformBufferAccessTracker->HasAccess() )
 	{

@@ -40,6 +40,8 @@ namespace oracle
 		Rng rng{1};
 		bool s_edges = false; // out-of-range conversions, wide shifts, infinities: compared in the suite of single instructions
 
+		bool s_everywhere = false; // the console's 0 * x for every product, also where bridge/WildValues.h finds it pointless
+
 		// ---- values ----
 
 		enum class Trust : uint8 { Exact, Zero /* of either sign */, Near, Unknown };
@@ -268,6 +270,7 @@ namespace oracle
 			Operand src[3];
 			uint8 gpr = 0, elem = 0, unit = 0, omod = 0;
 			bool write = true, clamp = false, rel = false;
+			uint8 limit = 0; // the translator keeps the result below 1e18 (1), above -1e18 (2): bridge/WildValues.h
 		};
 		struct Group
 		{
@@ -456,6 +459,18 @@ namespace oracle
 				return v;
 			}
 
+			static Val Limited(const Instr& instr, const Val& source, const Val& result)
+			{
+				const Val most = Int(std::bit_cast<uint32>(1e18f)), least = Int(std::bit_cast<uint32>(-1e18f));
+				if (source.FloatKnown() && source.F() == 0.0f)
+				{
+					if (instr.op->code == 0x63)
+						return least;
+					return instr.limit == 1 ? most : kUnknown; // GPUs do not keep the sign of a zero
+				}
+				return result.trust == Trust::Unknown || std::fabs(result.F()) < 1e18f ? result : (result.bits >> 31) ? least : most;
+			}
+
 			void Run(const Group& group)
 			{
 				Val results[5];
@@ -492,6 +507,8 @@ namespace oracle
 					for (uint32 i = 0; i < instr.op->sources; i++)
 						sources[i] = Read(group, instr.src[i], instr.op->flags & kFloatIn);
 					Val result = instr.op->run(sources[0], sources[1], sources[2]);
+					if (instr.limit)
+						result = Limited(instr, sources[0], result);
 					if (result.signChanged && result.trust == Trust::Exact && std::isnan(result.F()))
 						result = Near(NAN, 0.0);
 					result.signChanged = false;
@@ -792,7 +809,11 @@ namespace oracle
 			if (s_edges && rng.Chance(50))
 				return std::bit_cast<uint32>(special[rng.Below((uint32)std::size(special))]);
 			if (integers && rng.Chance(40))
-				return rng.Chance(75) ? rng.Below(48) - 8 : rng.Next();
+			{
+				const uint32 value = rng.Chance(75) ? rng.Below(48) - 8 : rng.Next();
+				// bits that are NaN as a float: bridge/WildValues.h takes for granted that a game passes none
+				return s_everywhere || (value & 0x7F800000) != 0x7F800000 ? value : (0u - value) & 0x3FFFFFFF;
+			}
 			if (rng.Chance(80))
 				return std::bit_cast<uint32>((float)((sint32)rng.Below(33) - 16) * 0.5f);
 			return std::bit_cast<uint32>(std::ldexp((float)(sint32)rng.Next() / 2147483648.0f, (int)rng.Below(16) - 6));
@@ -816,11 +837,34 @@ namespace oracle
 
 		std::unique_ptr<GpuDevice> s_gpu;
 		bool s_strictMul = true, s_keepNaN = false;
+		uint64 s_strictProducts = 0, s_limited = 0;
 
 		void ReplaceAll(std::string& text, std::string_view from, std::string_view to)
 		{
 			for (size_t at = 0; (at = text.find(from, at)) != std::string::npos; at += to.size())
 				text.replace(at, from.size(), to);
+		}
+
+		// which results the translator limited; the code has them in the order of the program
+		bool MarkLimits(Program& program, const std::string& glsl)
+		{
+			size_t at = glsl.find("void main()");
+			for (Clause& clause : program)
+				for (Group& group : clause.groups)
+					for (Instr& instr : group.code)
+					{
+						if (instr.op->code < 0x62 || instr.op->code > 0x69 || (instr.op->flags & kOp3))
+							continue;
+						const char* text = instr.op->code <= 0x63 ? "log2(" : "1.0 / ";
+						at = glsl.find(text, at);
+						if (at == std::string::npos)
+							return false;
+						const std::string before = glsl.substr(at - 6, 6);
+						instr.limit = before.ends_with("min(") ? 1 : before.ends_with("max(") ? 2 : before.ends_with("clamp(") ? 3 : 0;
+						s_limited += instr.limit != 0;
+						at++;
+					}
+			return true;
 		}
 
 		Result Check(const Program& program, const Inputs& inputs)
@@ -829,6 +873,7 @@ namespace oracle
 			std::vector<uint32> code = Encode(program);
 			LatteDecompilerOptions options;
 			options.strictMul = s_strictMul;
+			options.strictMulEverywhere = s_everywhere;
 			options.spirvInstrinsics.keepNaN = s_keepNaN;
 			LatteDecompilerOutput_t output{};
 			LatteDecompiler_DecompilePixelShader(0x0ACE, LatteGPUState.contextRegister, (uint8*)code.data(), (uint32)code.size() * 4, options, &output);
@@ -841,6 +886,15 @@ namespace oracle
 			std::string glsl = shader->strBuf_shaderSource->c_str();
 			delete shader->strBuf_shaderSource;
 			result.source = glsl;
+			for (size_t at = glsl.find("void main()"); (at = glsl.find("_nonIEEE(", at)) != std::string::npos; at++)
+				s_strictProducts++;
+
+			Program limited = program;
+			if (!MarkLimits(limited, glsl))
+			{
+				result.failure = "a reciprocal or logarithm is missing";
+				return result;
+			}
 
 			// ORACLE_EDIT="from|to;from|to" tries out other code for something a driver gets wrong
 			if (const char* edits = getenv("ORACLE_EDIT"))
@@ -895,7 +949,7 @@ namespace oracle
 					if (c < kRegs * 4)
 						lane.gpr[c / 4][c % 4] = Int(inputs[i][c]);
 				}
-				Reference(program, lane);
+				Reference(limited, lane);
 				if (lane.lost)
 					continue;
 				for (uint32 c = 0; c < kRegs * 4; c++)
@@ -1045,6 +1099,8 @@ namespace oracle
 			uint32 bad = 0, shown = 0;
 			uint64 compared = 0;
 			s_edges = false;
+			s_everywhere = getenv("ORACLE_EVERYWHERE") != nullptr;
+			s_strictProducts = s_limited = 0;
 			for (uint32 i = 0; i < count; i++)
 			{
 				rng.state = settings.seed * 1000003 + i * 7919 + (uint64)(uint8)kind.name[0] << 32;
@@ -1070,7 +1126,7 @@ namespace oracle
 					Explain(program, inputs, Check(program, inputs));
 				}
 			}
-			printf("%-8s %u of %u programs differ, %llu values compared\n", kind.name, bad, count, (unsigned long long)compared);
+			printf("%-8s %u of %u programs differ, %llu values compared, %llu products by the console's rule, %llu results limited\n", kind.name, bad, count, (unsigned long long)compared, (unsigned long long)s_strictProducts, (unsigned long long)s_limited);
 			fflush(stdout);
 			return bad != 0;
 		}
@@ -1078,7 +1134,7 @@ namespace oracle
 		int SuiteOps(const Settings& settings)
 		{
 			uint32 badOps = 0;
-			s_edges = true;
+			s_edges = s_everywhere = true; // constants that are infinite
 			for (const Op& op : Ops())
 			{
 				if (op.hidden || (op.flags & kPredicate) || (!settings.filter.empty() && settings.filter != op.name))
