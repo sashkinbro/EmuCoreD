@@ -24,6 +24,7 @@
 #include "config/EcdConfig.h"
 
 #include "Cafe/CafeSystem.h"
+#include "bridge/Steps.h"
 
 LatteGPUState_t LatteGPUState = {};
 
@@ -281,24 +282,25 @@ bool Latte_GetStopSignal()
 
 void LatteThread_Exit()
 {
-	if (g_renderer)
-		g_renderer->Shutdown();
-    // clean up vertex/uniform cache
-    LatteBufferCache_UnloadAll();
-	// clean up texture cache
-	LatteTC_UnloadAllTextures();
-	// clean up runtime shader cache
-    LatteSHRC_UnloadAll();
-    // close disk cache
-    LatteShaderCache_Close();
-	RendererOutputShader::ShutdownStatic();
-    // destroy renderer but make sure that g_renderer remains valid until the destructor has finished
-	if (g_renderer)
-	{
-		Renderer* renderer = g_renderer.get();
-		delete renderer;
-		g_renderer.release();
-	}
+	EmuCoreD_Steps step;
+	step("stopping the compilers", [] {
+		if (g_renderer)
+			g_renderer->Shutdown();
+	});
+	step("buffers", [] { LatteBufferCache_UnloadAll(); });
+	step("textures", [] { LatteTC_UnloadAllTextures(); });
+	step("shaders", [] { LatteSHRC_UnloadAll(); });
+	step("the shader store", [] { LatteShaderCache_Close(); });
+	step("the renderer", [] {
+		RendererOutputShader::ShutdownStatic();
+		// destroy renderer but make sure that g_renderer remains valid until the destructor has finished
+		if (g_renderer)
+		{
+			Renderer* renderer = g_renderer.get();
+			delete renderer;
+			g_renderer.release();
+		}
+	});
 	// reset GPU7 state
 	std::memset(&LatteGPUState, 0, sizeof(LatteGPUState));
 	pthread_exit(nullptr);

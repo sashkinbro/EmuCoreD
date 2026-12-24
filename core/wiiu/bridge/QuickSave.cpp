@@ -125,10 +125,10 @@ namespace
 			error = "other_game";
 		if (!error.empty())
 			return;
-		CafeStaticData::State(stream);
+		const bool allThere = CafeStaticData::State(stream);
 		if (!stream.Ok())
 		{
-			error = "other_version";
+			error = allThere ? "other_version" : "not_ready"; // a game that has just been started is still loading its modules
 			return;
 		}
 		RPLLoader_CheckModules(stream);
@@ -189,8 +189,10 @@ void EmuCoreD_QuickSaveStep()
 	bool ready = coreinit::EmuCoreD_NoGuestThreadRuns();
 	if (!ready)
 		who = "a core";
+	// also before a load: an answer or file data on its way would end up in the restored game
+	ready = ready && iosu::kernel::AtRest(&who);
 	if (ready && !s_request->load)
-		ready = TCL::EmuCoreD_GpuIsIdle() && coreinit::EmuCoreD_GuestThreadsAtRest(&who) && iosu::kernel::AtRest(&who) && EmuCoreD_GpuCanBeSaved(&who);
+		ready = TCL::EmuCoreD_GpuIsIdle() && coreinit::EmuCoreD_GuestThreadsAtRest(&who) && EmuCoreD_GpuCanBeSaved(&who);
 	if (!ready)
 	{
 		__OSUnlockScheduler();

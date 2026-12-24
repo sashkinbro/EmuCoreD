@@ -67,6 +67,7 @@
 
 // HW interfaces
 #include "Cafe/HW/SI/si.h"
+#include "bridge/Steps.h"
 
 #include <time.h>
 
@@ -998,27 +999,32 @@ namespace CafeSystem
 	{
 		if(!sSystemRunning)
 			return;
-		PerfLog::SessionEnd();
-		coreinit::OSSchedulerEnd();
-		Latte_Stop();
-		coreinit::IPCCloseAllHandles();
+		EmuCoreD_Steps step;
+		step("measurements", [] { PerfLog::SessionEnd(); });
+		step("threads", [] { coreinit::OSSchedulerEnd(); });
+		step("graphics", [] { Latte_Stop(); });
+		step("services", [] { coreinit::IPCCloseAllHandles(); });
 		// reset Cafe OS userspace modules
-		snd_core::reset();
-		coreinit::OSAlarm_Shutdown();
-		GX2::_GX2DriverReset();
-		nn::save::ResetToDefaultState();
-		coreinit::__OSDeleteAllActivePPCThreads();
-		RPLLoader_UnloadAll();
+		step("libraries", [] {
+			snd_core::reset();
+			coreinit::OSAlarm_Shutdown();
+			GX2::_GX2DriverReset();
+			nn::save::ResetToDefaultState();
+			coreinit::__OSDeleteAllActivePPCThreads();
+			RPLLoader_UnloadAll();
+		});
 		for(auto it = s_iosuModules.rbegin(); it != s_iosuModules.rend(); ++it)
-			(*it)->TitleStop();
+			step("a system service", [&] { (*it)->TitleStop(); });
 		// reset ECD subsystems
-		PPCRecompiler_Shutdown();
-		GraphicPack2::Reset();
-		UnmountCurrentTitle();
-		UnmountExtras();
-		MlcStorageUnmountAllTitles();
-		UnmountBaseDirectories();
-		DestroyMemorySpace();
+		step("recompiler", [] { PPCRecompiler_Shutdown(); });
+		step("files and memory", [] {
+			GraphicPack2::Reset();
+			UnmountCurrentTitle();
+			UnmountExtras();
+			MlcStorageUnmountAllTitles();
+			UnmountBaseDirectories();
+			DestroyMemorySpace();
+		});
 		LaunchSettings::ClearCosArgstr();
 		sSystemRunning = false;
 	}

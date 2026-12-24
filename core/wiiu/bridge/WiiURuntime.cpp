@@ -107,6 +107,7 @@ namespace emucored
 		std::mutex s_pauseMutex;
 		bool s_pauseWanted = false, s_pauseApplied = false;
 		std::atomic_bool s_stopping = false;
+		std::chrono::steady_clock::time_point s_startTime; // set before s_running
 
 		void PlayAudio(bool play)
 		{
@@ -340,6 +341,7 @@ namespace emucored
 		}
 		if (!error.empty())
 			return error;
+		s_startTime = std::chrono::steady_clock::now();
 		s_running = true;
 		std::thread([] {
 			while (!s_stopping)
@@ -390,7 +392,7 @@ namespace emucored
 	std::string QuickState(const std::string& path, bool load)
 	{
 		// a game that has just been started loads its modules first
-		const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+		const auto until = s_startTime + std::chrono::seconds(30);
 		while (true)
 		{
 			bool paused = false;

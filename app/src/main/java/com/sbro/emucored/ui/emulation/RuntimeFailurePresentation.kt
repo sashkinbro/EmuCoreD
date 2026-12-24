@@ -25,7 +25,7 @@ internal fun runtimeFailureHint(code: String): Int? = when (code) {
 }
 
 internal fun EmulationUiState.shouldAutoSaveOnExit(gamePath: String?, failure: RuntimeFailure?): Boolean =
-    supportsSaveStates && autoSaveEnabled && autoSaveOnExit && gamePath != null && failure == null
+    supportsSaveStates && autoSaveOnExit && gamePath != null && failure == null
 
 internal fun EmulationUiState.withRuntimeFailure(failure: RuntimeFailure?): EmulationUiState =
     if (failure == null) this else copy(

@@ -111,7 +111,7 @@ void CafeStaticData::Deallocate()
 	s_iosuStaticDataBlocks.erase(this);
 }
 
-void CafeStaticData::State(StateStream& stream)
+bool CafeStaticData::State(StateStream& stream)
 {
 	std::unique_lock _l(s_cafeStaticDataMutex);
 	stream.Section("static variables");
@@ -127,8 +127,10 @@ void CafeStaticData::State(StateStream& stream)
 	const uint64 ours = hash;
 	stream.Value(count);
 	stream.Value(hash);
-	if (stream.Loading() && (count != places.size() || hash != ours))
-		stream.Fail("the save comes from another version of the core");
+	if (!stream.Loading() || (count == places.size() && hash == ours))
+		return true;
+	stream.Fail("the system's modules are laid out differently");
+	return count <= places.size();
 }
 
 CafeStaticData::~CafeStaticData()

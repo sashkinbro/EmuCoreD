@@ -2861,61 +2861,56 @@ void VulkanRenderer::PipelineCacheSaveThread(size_t cache_size, fs::path filenam
 		}
 	}
 
-	while (true)
-	{
-		if (m_destructionRequested)
-			return;
-		m_pipeline_cache_semaphore.wait();
-		if (m_destructionRequested)
-			return;
-		for (sint32 i = 0; i < 15 * 4; i++)
+	// ECD: into a file next to it first: the app can be closed at any moment
+	const auto save = [&](const std::vector<uint8_t>& data) {
+		fs::path temporary = filename;
+		temporary += ".new";
 		{
-			if (m_destructionRequested)
+			std::ofstream file(temporary, std::ios::out | std::ios::binary);
+			if (!file.write((const char*)data.data(), data.size()) || !file.flush())
+			{
+				ecdLog_log(LogType::Force, "can't write pipeline cache to disk");
 				return;
-			std::this_thread::sleep_for(std::chrono::milliseconds(250));
+			}
 		}
-
-		// always prioritize the compiler threads over this thread
-		// avoid calling stalling lock() since it will block other threads from entering even when the lock is currently held in shared mode
-		while (!m_pipeline_cache_save_mutex.try_lock())
-			std::this_thread::sleep_for(std::chrono::milliseconds(250));
-
+		std::error_code error;
+		fs::rename(temporary, filename, error);
+		if (!error)
+			cache_size = data.size();
+	};
+	const auto contents = [&] {
+		std::vector<uint8_t> data;
 		size_t size = 0;
 		VkResult res = vkGetPipelineCacheData(m_logicalDevice, m_pipeline_cache, &size, nullptr);
 		if (res == VK_SUCCESS && size > 0 && size != cache_size)
 		{
-			std::vector<uint8_t> cacheData(size);
-			res = vkGetPipelineCacheData(m_logicalDevice, m_pipeline_cache, &size, cacheData.data());
-			m_pipeline_cache_semaphore.reset();
-			m_pipeline_cache_save_mutex.unlock();
-
-			if (res == VK_SUCCESS)
-			{
-
-				auto file = std::ofstream(filename, std::ios::out | std::ios::binary);
-				if (file.is_open())
-				{
-					file.write((char*)cacheData.data(), cacheData.size());
-					file.close();
-
-					cache_size = size;
-					ecdLog_logDebug(LogType::Force, "pipeline cache saved");
-				}
-				else
-				{
-					ecdLog_log(LogType::Force, "can't write pipeline cache to disk");
-				}
-			}
-			else
-			{
-				ecdLog_log(LogType::Force, "can't retrieve pipeline cache data: 0x{:x}", res);
-			}
+			data.resize(size);
+			res = vkGetPipelineCacheData(m_logicalDevice, m_pipeline_cache, &size, data.data());
+			data.resize(res == VK_SUCCESS ? size : 0);
 		}
-		else
-		{
-			m_pipeline_cache_semaphore.reset();
-			m_pipeline_cache_save_mutex.unlock();
-		}
+		if (res != VK_SUCCESS)
+			ecdLog_log(LogType::Force, "can't retrieve pipeline cache data: 0x{:x}", res);
+		return data;
+	};
+
+	for (bool last = false; !last;)
+	{
+		if (!m_destructionRequested)
+			m_pipeline_cache_semaphore.wait();
+		for (sint32 i = 0; i < 15 * 4 && !m_destructionRequested; i++)
+			std::this_thread::sleep_for(std::chrono::milliseconds(250));
+
+		// always prioritize the compiler threads over this thread
+		// avoid calling stalling lock() since it will block other threads from entering even when the lock is currently held in shared mode
+		while (!m_pipeline_cache_save_mutex.try_lock())
+			std::this_thread::sleep_for(std::chrono::milliseconds(m_destructionRequested ? 10 : 250));
+		// also when the game closes: what it compiled in the last seconds would stutter again next time
+		last = m_destructionRequested;
+		const std::vector<uint8_t> data = contents();
+		m_pipeline_cache_semaphore.reset();
+		m_pipeline_cache_save_mutex.unlock();
+		if (!data.empty())
+			save(data);
 	}
 }
 

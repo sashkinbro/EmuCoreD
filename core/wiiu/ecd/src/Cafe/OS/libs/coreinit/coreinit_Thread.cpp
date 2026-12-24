@@ -1525,6 +1525,9 @@ namespace coreinit
 		__OSUnlockScheduler();
 		while (true)
 		{
+			// every core, not only those that wait below: in a paused game no thread runs that would notice the end
+			if (!sSchedulerActive.load(std::memory_order::relaxed)) [[unlikely]]
+				Fiber::Switch(*__OSSchedulerFiber()); // switch back to original thread to exit
 			const uint32 news = s_emucoredMainCoreNews.count.load();
 			if (!g_coreRunQueueThreadCount[coreIndex].isZero()) // avoid hammering the lock on the main core if there is no runable thread
 			{
@@ -1571,8 +1574,6 @@ namespace coreinit
 			{
 				// wait for semaphore (only in multicore mode)
 				g_coreRunQueueThreadCount[__OSAssignedCoreIndex()].waitUntilNonZero();
-				if (!sSchedulerActive.load(std::memory_order::relaxed))
-					Fiber::Switch(*__OSSchedulerFiber()); // switch back to original thread to exit
 			}
 		}
 	}

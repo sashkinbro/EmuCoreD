@@ -24,7 +24,7 @@ public:
 
 	static bool HasAnyAllocations();
 	// quick saves: refuses a save in whose build these variables had other places
-	static void State(class StateStream& stream);
+	static bool State(class StateStream& stream); // false: more belongs to the save than exists by now
 private:
 	friend class CafeStaticVarBase;
 	std::vector<CafeStaticVarBase*>* m_vars{}; // pointer to make this class constinit compatible
