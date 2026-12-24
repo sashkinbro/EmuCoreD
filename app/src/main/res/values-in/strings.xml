@@ -2947,4 +2947,5 @@
     <string name="wiiu_driver_fallback">Driver GPU yang dipilih gagal dimuat, game memakai driver sistem</string>
     <string name="wiiu_common_key_missing">Kunci ditambahkan: %1$d. Kunci bersama konsol belum ada</string>
     <string name="wiiu_error_common_key">Game ini juga dikunci dengan kunci bersama konsol, dan kunci itu belum ada. Di setelan Wii U, tambahkan otp.bin dari konsol Anda sendiri atau keys.txt yang memuat kunci bersama. File WUA berjalan tanpanya.</string>
+    <string name="wiiu_cheats_other_version">Sebagian cheat dibuat untuk versi lain dari game ini</string>
 </resources>

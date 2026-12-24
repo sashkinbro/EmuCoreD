@@ -19,6 +19,8 @@ object WiiUOptions {
     /** Free text for the launch code, not for a settings screen. */
     const val GRAPHICS_PACKS = "graphics_packs"
     const val CUSTOM_DRIVER_PATH = "custom_driver_path"
+    /** Folders of cheats, one per line, each a pack that only changes the game's code. Switched while the game runs. */
+    const val CHEATS = "cheats"
 
     private fun choice(key: String, group: WiiUOptionGroup, default: String, vararg values: String, restart: Boolean = false) =
         WiiUOption(key, group, default, values.toList(), restart)
@@ -30,6 +32,7 @@ object WiiUOptions {
     val all: List<WiiUOption> = listOf(
         choice("resolution", WiiUOptionGroup.GRAPHICS, "1", "0.5", "0.75", "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", restart = true),
         WiiUOption(GRAPHICS_PACKS, WiiUOptionGroup.GRAPHICS, "", emptyList(), restart = true),
+        WiiUOption(CHEATS, WiiUOptionGroup.EMULATION, "", emptyList()),
         choice("aspect_ratio", WiiUOptionGroup.GRAPHICS, "auto", "auto", "stretch"),
         choice("main_screen", WiiUOptionGroup.GRAPHICS, "tv", "tv", "gamepad"),
         choice("upscale_filter", WiiUOptionGroup.GRAPHICS, "linear", "linear", "bicubic", "hermite", "nearest", "fsr", "sgsr", "sgsr_edge"),

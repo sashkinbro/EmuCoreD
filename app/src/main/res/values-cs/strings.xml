@@ -2954,4 +2954,5 @@
     <string name="wiiu_driver_fallback">Vybraný ovladač GPU se nenačetl, hra používá systémový</string>
     <string name="wiiu_common_key_missing">Přidané klíče: %1$d. Chybí společný klíč konzole</string>
     <string name="wiiu_error_common_key">Tato hra je navíc uzamčena společným klíčem konzole a ten chybí. V nastavení Wii U přidejte otp.bin z vlastní konzole nebo keys.txt, který společný klíč obsahuje. Soubor WUA funguje bez něj.</string>
+    <string name="wiiu_cheats_other_version">Některé cheaty jsou pro jinou verzi této hry</string>
 </resources>

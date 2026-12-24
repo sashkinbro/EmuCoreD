@@ -16,6 +16,7 @@
 #include "HW/Espresso/Interpreter/PPCInterpreterInternal.h"
 #include "HW/Espresso/Interpreter/PPCInterpreterHelper.h"
 #include "HW/Espresso/PPCState.h"
+#include "../../../../../../bridge/DirectLinks.h"
 
 using namespace Xbyak_aarch64;
 
@@ -238,6 +239,8 @@ struct AArch64GenContext_t : CodeGenerator
 	void cjump(IMLInstruction* imlInstruction, IMLSegment* imlSegment);
 	void jump(IMLSegment* imlSegment);
 	void callThrough(const XReg& target, uint32 guestReturnAddress);
+	void jumpToFunction(uint32 target, uint32 guestReturnAddress);
+	std::vector<EmuCoreDLinks::Site> m_linkSites;
 	std::map<uint32, IMLSegment*> m_entrySegments;      // by guest address
 	std::map<uint32, uint32> m_returnOffsets;           // guest return address -> code behind the host call
 	void conditionalJumpCycleCheck(IMLSegment* imlSegment);
@@ -1472,6 +1475,52 @@ void AArch64GenContext_t::callThrough(const XReg& target, uint32 guestReturnAddr
 	prepareJump(UnconditionalJumpInfo{.target = next->second});
 }
 
+// perf/tuning.txt jit_direct_links=0: every call goes through the jump table
+static bool directLinks()
+{
+	static const bool s_on = PerfLog::Tunable("jit_direct_links", 1) != 0;
+	return s_on;
+}
+
+// A call (with a return address) or a jump to a function that is known by address, see DirectLinks.h
+void AArch64GenContext_t::jumpToFunction(uint32 target, uint32 guestReturnAddress)
+{
+	auto throughTable = [this, target]() {
+		const uint64 lookupOffset = (uint64)offsetof(PPCRecompilerInstanceData_t, ppcRecompilerDirectJumpTable) + (uint64)target * 2ULL;
+		mov(TEMP_GPR1.XReg, lookupOffset);
+		ldr(TEMP_GPR1.XReg, AdrReg(PPC_REC_INSTANCE_REG, TEMP_GPR1.XReg));
+		mov(LR.WReg, target);
+	};
+	if (!directLinks())
+	{
+		throughTable();
+		if (guestReturnAddress)
+			callThrough(TEMP_GPR1.XReg, guestReturnAddress);
+		else
+			br(TEMP_GPR1.XReg);
+		return;
+	}
+	const auto next = guestReturnAddress ? m_entrySegments.find(guestReturnAddress) : m_entrySegments.end();
+	const bool comesBack = returnPairs() && next != m_entrySegments.end() && !m_returnOffsets.contains(guestReturnAddress);
+	const size_t site = m_linkSites.size();
+	m_linkSites.push_back({target, (uint32)getSize(), 0});
+	Label stub;
+	if (comesBack)
+	{
+		bl(stub);
+		m_returnOffsets.emplace(guestReturnAddress, (uint32)getSize());
+		prepareJump(UnconditionalJumpInfo{.target = next->second});
+	}
+	else
+		b(stub);
+	addColdCode([this, stub, site, throughTable]() mutable {
+		L(stub);
+		m_linkSites[site].stubOffset = (uint32)getSize();
+		throughTable();
+		br(TEMP_GPR1.XReg);
+	});
+}
+
 bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 {
 	if (imlInstruction->operation == IMLOperation::MACRO_B_TO_REG)
@@ -1497,22 +1546,12 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 		mov(TEMP_GPR1.WReg, newLR);
 		str(TEMP_GPR1.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, spr.LR)));
 
-		uint32 newIP = imlInstruction->op_macro.param2;
-		uint64 lookupOffset = (uint64)offsetof(PPCRecompilerInstanceData_t, ppcRecompilerDirectJumpTable) + (uint64)newIP * 2ULL;
-		mov(TEMP_GPR1.XReg, lookupOffset);
-		ldr(TEMP_GPR1.XReg, AdrReg(PPC_REC_INSTANCE_REG, TEMP_GPR1.XReg));
-		mov(LR.WReg, newIP);
-		callThrough(TEMP_GPR1.XReg, newLR);
+		jumpToFunction(imlInstruction->op_macro.param2, newLR);
 		return true;
 	}
 	else if (imlInstruction->operation == IMLOperation::MACRO_B_FAR)
 	{
-		uint32 newIP = imlInstruction->op_macro.param2;
-		uint64 lookupOffset = (uint64)offsetof(PPCRecompilerInstanceData_t, ppcRecompilerDirectJumpTable) + (uint64)newIP * 2ULL;
-		mov(TEMP_GPR1.XReg, lookupOffset);
-		ldr(TEMP_GPR1.XReg, AdrReg(PPC_REC_INSTANCE_REG, TEMP_GPR1.XReg));
-		mov(LR.WReg, newIP);
-		br(TEMP_GPR1.XReg);
+		jumpToFunction(imlInstruction->op_macro.param2, 0);
 		return true;
 	}
 	else if (imlInstruction->operation == IMLOperation::MACRO_LEAVE)
@@ -2373,6 +2412,7 @@ static bool PPCRecompiler_generateAArch64CodeWithJumpSlots(struct PPCRecFunction
 	{
 		PPCRecFunction->x86Code = packed;
 		PPCRecFunction->x86Size = codeSize;
+		EmuCoreDLinks::Translated(packed, std::move(aarch64GenContext.m_linkSites));
 		return true; // the temporary buffer is freed by the CodeGenerator destructor
 	}
 	aarch64GenContext.setProtectMode(CodeArray::PROTECT_RE);

@@ -2936,4 +2936,5 @@
     <string name="wiiu_driver_fallback">Выбранный драйвер GPU не загрузился, игра работает на системном</string>
     <string name="wiiu_common_key_missing">Добавлено ключей: %1$d. Не хватает общего ключа консоли</string>
     <string name="wiiu_error_common_key">Эта игра закрыта ещё и общим ключом консоли, а его нет. В настройках Wii U добавьте otp.bin со своей консоли или keys.txt, в котором есть общий ключ. Файл WUA работает без него.</string>
+    <string name="wiiu_cheats_other_version">Часть читов рассчитана на другую версию этой игры</string>
 </resources>

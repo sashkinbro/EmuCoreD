@@ -2941,4 +2941,5 @@
     <string name="wiiu_driver_fallback">لم يتم تحميل برنامج تشغيل GPU المختار، لذا تستخدم اللعبة برنامج النظام</string>
     <string name="wiiu_common_key_missing">المفاتيح المضافة: %1$d. المفتاح المشترك للجهاز مفقود</string>
     <string name="wiiu_error_common_key">هذه اللعبة مقفلة أيضًا بالمفتاح المشترك للجهاز، وهذا المفتاح مفقود. أضف في إعدادات Wii U ملف otp.bin من جهازك أو ملف keys.txt يحتوي على المفتاح المشترك. يعمل ملف WUA بدونه.</string>
+    <string name="wiiu_cheats_other_version">بعض رموز الغش مخصصة لإصدار آخر من هذه اللعبة</string>
 </resources>

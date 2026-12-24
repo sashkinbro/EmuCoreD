@@ -6,7 +6,9 @@
 |---|---|
 | `ops` | Runs every guest instruction, alone and six in a row, with random operands |
 | `random` | Runs whole random functions: branches, loops, calls, short time slices |
+| `links` | Runs functions that call each other while they are being replaced |
 | `all` | Both of the above |
+| `cheats` | Puts every pack in the folder `cheats` into each version of the game it names and takes it out again. A patch that uses `import.` needs a running game and is not applied here |
 | `bench` | Times small loops: integer, compare, copies, float, paired singles, calls |
 
 Each program runs once in the interpreter and once in the recompiler, from the same state. Registers, flags and memory

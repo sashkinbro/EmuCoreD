@@ -486,6 +486,19 @@ foreach(bit 0 1 2 3)
 endforeach()
 emucored_wiiu_use(CemuCafe Cafe/HW/Espresso/Interpreter/PPCInterpreterOPC.cpp "${source}")
 
+# Translated functions call each other directly, see DirectLinks.h
+emucored_wiiu_read(source Cafe/HW/Espresso/Recompiler/PPCRecompiler.cpp)
+emucored_replace_checked(source "bool PPCRecompiler_makeRecompiledFunctionActive("
+    "static const void* EmuCoreD_TranslatedCodeOf(uint32 address);\n\nbool PPCRecompiler_makeRecompiledFunctionActive(")
+emucored_replace_checked(source "\t\tppcRecFunc->jumpTableEntries.emplace_back(itr.first, ((uint8*)ppcRecFunc->x86Code + itr.second));\n\t}\n"
+    "\t\tppcRecFunc->jumpTableEntries.emplace_back(itr.first, ((uint8*)ppcRecFunc->x86Code + itr.second));\n\t\tEmuCoreDLinks::EntrySet(itr.first, (uint8*)ppcRecFunc->x86Code + itr.second);\n\t}\n\tEmuCoreDLinks::Activate(ppcRecFunc->x86Code, EmuCoreD_TranslatedCodeOf);\n")
+emucored_replace_checked(source "\t\t\tppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[entrypoint.ppcAddr / 4] = PPCRecompiler_leaveRecompilerCode_unvisited;\n\t}\n"
+    "\t\t{\n\t\t\tppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[entrypoint.ppcAddr / 4] = PPCRecompiler_leaveRecompilerCode_unvisited;\n\t\t\tEmuCoreDLinks::EntryRemoved(entrypoint.ppcAddr);\n\t\t}\n\t}\n\tEmuCoreDLinks::Removed(func->x86Code);\n")
+emucored_replace_checked(source "void PPCRecompiler_reserveLookupTableBlock(uint32 offset)\n"
+    "static const void* EmuCoreD_TranslatedCodeOf(uint32 address)\n{\n\tconst uint32 block = address / PPC_REC_ALLOC_BLOCK_SIZE;\n\tif ((address & 3) != 0 || block >= ppcRecompiler_reservedBlockMask.size() || !ppcRecompiler_reservedBlockMask[block])\n\t\treturn nullptr;\n\tconst PPCREC_JUMP_ENTRY entry = ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[address / 4];\n\treturn entry == PPCRecompiler_leaveRecompilerCode_unvisited || entry == PPCRecompiler_leaveRecompilerCode_visited ? nullptr : (const void*)entry;\n}\n\nvoid PPCRecompiler_reserveLookupTableBlock(uint32 offset)\n")
+emucored_replace_checked(source "    s_ppcRecompilerState.functionStorage.clear();\n" "    s_ppcRecompilerState.functionStorage.clear();\n    EmuCoreDLinks::Clear();\n")
+emucored_wiiu_use(CemuCafe Cafe/HW/Espresso/Recompiler/PPCRecompiler.cpp "#include \"${BRIDGE_DIR}/DirectLinks.h\"\n${source}")
+
 # --- Our versions of whole files --------------------------------------------------------------------------
 file(GLOB_RECURSE overlay CONFIGURE_DEPENDS RELATIVE "${BRIDGE_DIR}/../overlay" "${BRIDGE_DIR}/../overlay/*.cpp")
 foreach(path IN LISTS overlay)

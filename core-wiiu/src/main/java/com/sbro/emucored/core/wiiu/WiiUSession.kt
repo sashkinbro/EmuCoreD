@@ -53,6 +53,8 @@ class WiiUSession(private val host: WiiUHost, private val listener: Listener, pr
         /** The pack and preset now in use, or null when nothing on disk fits the option. */
         fun onGraphicPack(description: String?) = Unit
         fun onDriverFallback() = Unit
+        /** So many of the cheats found nothing to change: they are for another version of the game. */
+        fun onCheatsNotForThisVersion(count: Int) = Unit
         /** The game is over without [WiiUSession.stop]; [failure] is null when it quit by itself. */
         fun onEnded(failure: String?) = Unit
     }
@@ -87,6 +89,7 @@ class WiiUSession(private val host: WiiUHost, private val listener: Listener, pr
                 WiiUEvent.CORE_MESSAGE -> { lastCoreMessage = text; listener.onCoreMessage(text.orEmpty()) }
                 WiiUEvent.PACK_APPLIED -> listener.onGraphicPack(text.takeIf { a == 1 })
                 WiiUEvent.DRIVER_FALLBACK -> listener.onDriverFallback()
+                WiiUEvent.CHEATS_NOT_FOR_THIS_VERSION -> listener.onCheatsNotForThisVersion(a)
                 WiiUEvent.GAME_EXITED -> if (state.exited()) listener.onEnded(null)
             }
         }

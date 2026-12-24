@@ -1,6 +1,7 @@
 package com.sbro.emucored.core.platform.session
 
 import com.sbro.emucored.core.platform.CoreId
+import com.sbro.emucored.core.wiiu.WiiUCheat
 import java.util.Locale
 
 /** A user-enabled typed block. Unsupported formats must never be auto-detected. */
@@ -9,6 +10,7 @@ data class CoreCheatCode(val format: String, val code: String)
 object CoreCheatFormats {
     private val formats = mapOf(
         CoreId.AZAHAR to setOf("3ds-gateway"),
+        CoreId.CEMU to setOf(WiiUCheat.FORMAT),
         CoreId.MELONDS to setOf("nds-action-replay"),
         CoreId.DOLPHIN to setOf("dolphin-action-replay", "dolphin-gecko"),
         CoreId.MGBA to setOf("gba-codebreaker", "gba-action-replay", "gba-gameshark"),
@@ -20,6 +22,7 @@ object CoreCheatFormats {
     fun supports(core: CoreId, format: String): Boolean = format in formats[core].orEmpty()
     fun accepts(core: CoreId, cheat: CoreCheatCode): Boolean {
         if (!supports(core, cheat.format) || cheat.code.length !in 1..65_536) return false
+        if (cheat.format == WiiUCheat.FORMAT) return WiiUCheat.parse(cheat.code) != null
         val lines = cheat.code.uppercase(Locale.ROOT).lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
         if (lines.isEmpty()) return false
         val pattern = when (cheat.format) {

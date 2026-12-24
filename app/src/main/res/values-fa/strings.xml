@@ -2948,4 +2948,5 @@
     <string name="wiiu_driver_fallback">درایور GPU انتخاب‌شده بارگیری نشد و بازی از درایور سیستم استفاده می‌کند</string>
     <string name="wiiu_common_key_missing">کلیدهای اضافه‌شده: %1$d. کلید مشترک کنسول موجود نیست</string>
     <string name="wiiu_error_common_key">این بازی با کلید مشترک کنسول هم قفل شده است و آن کلید موجود نیست. در تنظیمات Wii U فایل otp.bin کنسول خودتان یا یک keys.txt دارای کلید مشترک را اضافه کنید. فایل WUA بدون آن کار می‌کند.</string>
+    <string name="wiiu_cheats_other_version">بعضی از تقلب‌ها برای نسخهٔ دیگری از این بازی هستند</string>
 </resources>

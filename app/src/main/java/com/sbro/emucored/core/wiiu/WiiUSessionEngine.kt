@@ -7,6 +7,7 @@ import com.sbro.emucored.core.GpuDriverPreferences
 import com.sbro.emucored.core.GpuDriverSupport
 import com.sbro.emucored.core.SoftwareKeyboard
 import com.sbro.emucored.core.platform.CoreId
+import com.sbro.emucored.core.platform.session.CoreCheatCode
 import com.sbro.emucored.core.platform.session.CorePerformanceSampler
 import com.sbro.emucored.core.platform.session.CorePerformanceSnapshot
 import com.sbro.emucored.core.platform.session.CoreSessionEngine
@@ -63,6 +64,7 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
         }
         override fun onKeyboardClosed() = SoftwareKeyboard.cancelPending()
         override fun onDriverFallback() { notice?.invoke("wiiu_driver_fallback"); Unit }
+        override fun onCheatsNotForThisVersion(count: Int) { notice?.invoke("wiiu_cheats_other_version"); Unit }
         override fun onEnded(failure: String?) = quiet()
     }
     private fun quiet() {
@@ -93,6 +95,7 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
             next.attachTv(tv.surface, tv.width, tv.height)
             next.attachGamePad(gamePad.surface, gamePad.width, gamePad.height)
         }
+        cheatFolder = File(request.userDirectory, "cheats").also { it.deleteRecursively() } // of the last game
         val error = next.start(WiiULaunch(request.launchPath, request.userDirectory.absolutePath,
             options = request.options + (WiiUOptions.CUSTOM_DRIVER_PATH to driverFolder(request)), paused = request.startPaused))
         if (error == null) return EngineStartResult.Started
@@ -200,6 +203,15 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
         val applied = session?.setOption(key, value) == true
         if (applied && key == "aspect_ratio") stretch = value == "stretch"
         applied
+    }
+
+    @Volatile private var cheatFolder: File? = null
+    override suspend fun replaceCheats(codes: List<CoreCheatCode>): Boolean = withContext(Dispatchers.IO) {
+        val folder = cheatFolder ?: return@withContext codes.isEmpty()
+        val cheats = codes.map { if (it.format == WiiUCheat.FORMAT) WiiUCheat.parse(it.code) else null }
+        if (null in cheats) return@withContext false
+        val written = runCatching { WiiUCheat.write(folder, WiiUCheat.merge(cheats.filterNotNull())) }.getOrNull() ?: return@withContext false
+        session?.setOption(WiiUOptions.CHEATS, written.joinToString("\n") { it.absolutePath }) == true
     }
 
     private val performance = CorePerformanceSampler()

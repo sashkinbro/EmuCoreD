@@ -2933,4 +2933,5 @@
     <string name="wiiu_driver_fallback">चुना गया GPU ड्राइवर लोड नहीं हुआ, इसलिए गेम सिस्टम ड्राइवर का उपयोग कर रहा है</string>
     <string name="wiiu_common_key_missing">जोड़ी गई कुंजियाँ: %1$d। कंसोल की कॉमन कुंजी नहीं है</string>
     <string name="wiiu_error_common_key">यह गेम कंसोल की कॉमन कुंजी से भी लॉक है और वह कुंजी नहीं मिली। Wii U सेटिंग्स में अपने कंसोल की otp.bin या ऐसी keys.txt जोड़ें जिसमें कॉमन कुंजी हो। WUA फ़ाइल इसके बिना चलती है।</string>
+    <string name="wiiu_cheats_other_version">कुछ चीट इस गेम के किसी दूसरे संस्करण के लिए हैं</string>
 </resources>

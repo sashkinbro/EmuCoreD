@@ -2935,4 +2935,5 @@
     <string name="wiiu_driver_fallback">El controlador de GPU elegido no se cargó; el juego usa el del sistema</string>
     <string name="wiiu_common_key_missing">Claves añadidas: %1$d. Falta la clave común de la consola</string>
     <string name="wiiu_error_common_key">Este juego también está protegido con la clave común de la consola, y esa clave falta. En los ajustes de Wii U añade el otp.bin de tu propia consola o un keys.txt que contenga la clave común. Un archivo WUA funciona sin ella.</string>
+    <string name="wiiu_cheats_other_version">Algunos trucos son para otra versión de este juego</string>
 </resources>

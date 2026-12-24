@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// wiiu_oracle <all|ops|random|bench> [only=<name>] [count=<n>] [seed=<n>] [examples=<n>] [nan=exact] [doubles=any] [so=any]
+// wiiu_oracle <all|ops|random|links|bench|cheats> [only=<name>] [count=<n>] [seed=<n>] [examples=<n>] [nan=exact] [doubles=any] [so=any]
 // The core's switches are read from perf/tuning.txt in the current folder.
 #include "Oracle.h"
 
@@ -45,7 +45,7 @@ int main(int argc, char** argv)
 	const fs::path here = fs::current_path();
 	std::set<fs::path> failed;
 	ActiveSettings::SetPaths(false, here / "oracle", here, here, here, here, failed);
-	const int result = oracle::RunCpu(settings);
+	const int result = settings.suite == "cheats" ? oracle::RunCheats(settings) : oracle::RunCpu(settings);
 	fflush(stdout);
 	_exit(result); // the core's threads are not worth waiting for
 }

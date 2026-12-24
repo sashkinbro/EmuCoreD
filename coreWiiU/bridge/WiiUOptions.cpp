@@ -25,6 +25,7 @@ namespace emucored
 		constexpr Option kOptions[] = {
 			{"resolution", "1", "0.5,0.75,1,1.5,2,3,4,5,6,7,8,9,10", true},
 			{"graphics_packs", "", "*", true},
+			{"cheats", "", "*", false},
 			{"aspect_ratio", "auto", "auto,stretch", false},
 			{"main_screen", "tv", "tv,gamepad", false},
 			{"upscale_filter", "linear", "linear,bicubic,hermite,nearest,fsr,sgsr,sgsr_edge", false},
@@ -172,6 +173,8 @@ namespace emucored
 			SetMotionEnabled(OptionValue("motion") == "true");
 		if (key == "rumble")
 			SetRumbleEnabled(value == "true");
+		if (key == "cheats")
+			ApplyCheats();
 		return OptionResult::Applied;
 	}
 

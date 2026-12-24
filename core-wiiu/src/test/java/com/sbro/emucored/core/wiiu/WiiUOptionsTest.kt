@@ -46,7 +46,8 @@ class WiiUOptionsTest {
             .associate { it.groupValues[1] to it.groupValues[2].toInt() }
         assertEquals(mapOf("Rumble" to WiiUEvent.RUMBLE, "KeyboardShow" to WiiUEvent.KEYBOARD_SHOW, "KeyboardHide" to WiiUEvent.KEYBOARD_HIDE,
             "GameExited" to WiiUEvent.GAME_EXITED, "CoreMessage" to WiiUEvent.CORE_MESSAGE, "PackApplied" to WiiUEvent.PACK_APPLIED,
-            "DriverFallback" to WiiUEvent.DRIVER_FALLBACK), events)
+            "DriverFallback" to WiiUEvent.DRIVER_FALLBACK,
+            "CheatsNotForThisVersion" to WiiUEvent.CHEATS_NOT_FOR_THIS_VERSION), events)
         val buttons = Regex("""VPADController::kButtonId_(\w+)""")
             .findAll(source("WiiUInput.cpp").substringAfter("kGamePad[] = {").substringBefore("};")).map { it.groupValues[1] }.toList()
         assertEquals(WiiUPad.PLUS, 1 shl buttons.indexOf("Plus"))

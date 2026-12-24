@@ -2933,4 +2933,5 @@
     <string name="wiiu_driver_fallback">Seçilen GPU sürücüsü yüklenmedi, oyun sistem sürücüsünü kullanıyor</string>
     <string name="wiiu_common_key_missing">Eklenen anahtar: %1$d. Konsolun ortak anahtarı eksik</string>
     <string name="wiiu_error_common_key">Bu oyun ayrıca konsolun ortak anahtarıyla kilitli ve bu anahtar eksik. Wii U ayarlarında kendi konsolunuzun otp.bin dosyasını veya ortak anahtarı içeren bir keys.txt ekleyin. WUA dosyası onsuz çalışır.</string>
+    <string name="wiiu_cheats_other_version">Bazı hileler bu oyunun başka bir sürümü için</string>
 </resources>

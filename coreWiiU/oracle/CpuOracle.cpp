@@ -734,6 +734,59 @@ namespace oracle
 			}
 			return all;
 		}
+		// Functions that call each other and are replaced all the time: every call has to reach the newest one.
+		int Links(uint32 count)
+		{
+			constexpr uint32 kFunctions = 12, kSpace = 0x100;
+			static State before, interpreter, recompiler;
+			PPCRecompiler_invalidateRange(kCode, kCode + kCodeSize);
+			s_nextCode = 0;
+			const auto at = [](uint32 n) { return kCode + 0x1000 + n * kSpace; };
+			const auto write = [&](uint32 n) {
+				std::vector<uint32> code{D(37, 1, 1, -32), X(31, 6, 8, 0, 339), D(36, 6, 1, 20), D(14, 3, 3, (sint32)rng.below(1000)), X(31, 4, 4, 3, 316)};
+				const auto to = [&](uint32 other) { return (sint32)(at(other) - at(n)) - (sint32)code.size() * 4; };
+				for (uint32 calls = rng.below(3); calls && n + 1 < kFunctions; calls--)
+				{
+					code.push_back(Bl(to(n + 1 + rng.below(kFunctions - n - 1))));
+					code.push_back(X(31, 5, 5, 3, 266));
+				}
+				code.insert(code.end(), {D(32, 6, 1, 20), X(31, 6, 8, 0, 467), D(14, 1, 1, 32)});
+				if (n + 1 < kFunctions && rng.chance(40))
+					code.push_back(Bl(to(n + 1 + rng.below(kFunctions - n - 1))) & ~1u); // ends with a jump to another one
+				else
+					code.push_back(kBlr);
+				PPCRecompiler_invalidateRange(at(n), at(n) + kSpace);
+				for (uint32 k = 0; k < kSpace / 4; k++)
+					ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[at(n) / 4 + k] = PPCRecompiler_leaveRecompilerCode_unvisited;
+				WriteCode(at(n), code);
+			};
+			for (uint32 n = 0; n < kFunctions; n++)
+				write(n);
+			Prepare(before, Floats::Usual);
+			uint32 wrong = 0;
+			for (uint32 round = 0; round < count; round++)
+			{
+				const uint32 start = rng.below(3);
+				Apply(before, at(start));
+				RunInterpreter();
+				Capture(interpreter);
+				for (int again = 0; again < 2; again++)
+				{
+					Apply(before, at(start));
+					uint32 interpreted;
+					const bool ended = RunRecompiler(interpreted);
+					Capture(recompiler);
+					const auto text = ended ? Difference(interpreter, recompiler, before) : "    does not end\n";
+					if (!text.empty() && wrong++ < 5)
+						printf("links: round %u differs\n%s", round, text.c_str());
+				}
+				if (rng.chance(60))
+					write(rng.below(kFunctions));
+			}
+			printf("links: %u rounds, %u wrong\n", count, wrong);
+			return wrong ? 1 : 0;
+		}
+
 		void Bench(const Settings& settings)
 		{
 			static State state;
@@ -799,6 +852,8 @@ namespace oracle
 		s_exactNan = settings.exactNan;
 		s_startWithOverflow = settings.startWithOverflow;
 		s_anyDouble = settings.anyDouble;
+		if (settings.suite == "links")
+			return Links(settings.count ? settings.count : 5000);
 		if (settings.suite == "bench")
 		{
 			Bench(settings);

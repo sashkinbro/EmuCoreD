@@ -2932,4 +2932,5 @@
     <string name="wiiu_driver_fallback">선택한 GPU 드라이버를 불러오지 못해 시스템 드라이버를 사용합니다</string>
     <string name="wiiu_common_key_missing">추가된 키: %1$d. 본체의 공용 키가 없습니다</string>
     <string name="wiiu_error_common_key">이 게임은 본체의 공용 키로도 잠겨 있는데 그 키가 없습니다. Wii U 설정에서 내 본체의 otp.bin이나 공용 키가 들어 있는 keys.txt를 추가하세요. WUA 파일은 이 키 없이도 작동합니다.</string>
+    <string name="wiiu_cheats_other_version">일부 치트는 이 게임의 다른 버전용입니다</string>
 </resources>

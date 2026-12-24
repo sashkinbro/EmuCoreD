@@ -54,4 +54,5 @@ object WiiUEvent {
     const val CORE_MESSAGE = 5
     const val PACK_APPLIED = 6
     const val DRIVER_FALLBACK = 7
+    const val CHEATS_NOT_FOR_THIS_VERSION = 8
 }

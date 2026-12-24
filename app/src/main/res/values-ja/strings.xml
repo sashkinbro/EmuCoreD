@@ -2932,4 +2932,5 @@
     <string name="wiiu_driver_fallback">選択したGPUドライバーを読み込めなかったため、システムのドライバーを使用します</string>
     <string name="wiiu_common_key_missing">追加済みのキー：%1$d。本体の共通キーがありません</string>
     <string name="wiiu_error_common_key">このゲームは本体の共通キーでも保護されていますが、そのキーがありません。Wii Uの設定で、ご自身の本体のotp.bin、または共通キーを含むkeys.txtを追加してください。WUAファイルなら不要です。</string>
+    <string name="wiiu_cheats_other_version">一部のチートはこのゲームの別バージョン用です</string>
 </resources>

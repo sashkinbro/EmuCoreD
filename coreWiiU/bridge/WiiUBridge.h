@@ -31,6 +31,7 @@ namespace emucored
 		CoreMessage = 5, // text: what the core would show in a message box
 		PackApplied = 6, // a: 1 applied, 0 no matching pack on disk; text: pack and preset
 		DriverFallback = 7, // the custom driver did not load, the system's is used
+		CheatsNotForThisVersion = 8, // a: how many cheats found nothing to change in this version of the game
 	};
 
 	// ---- WiiUEvents.cpp ----
@@ -66,6 +67,8 @@ namespace emucored
 	// ---- WiiUPacks.cpp ----
 	// Sets the resolution and turns on the graphic packs chosen by the option "graphics_packs".
 	void ApplyGraphicPacks(uint64_t titleId);
+	// Puts the cheats of the option "cheats" in place of the present ones, on a thread of its own. The game may run.
+	void ApplyCheats();
 
 	// ---- WiiUInput.cpp ----
 	constexpr int kPlayers = 4;

@@ -2935,4 +2935,5 @@
     <string name="wiiu_driver_fallback">Der gewählte GPU-Treiber wurde nicht geladen, das Spiel nutzt den Systemtreiber</string>
     <string name="wiiu_common_key_missing">Hinzugefügte Schlüssel: %1$d. Der gemeinsame Schlüssel der Konsole fehlt</string>
     <string name="wiiu_error_common_key">Dieses Spiel ist zusätzlich mit dem gemeinsamen Schlüssel der Konsole verschlüsselt, und dieser fehlt. Füge in den Wii-U-Einstellungen die otp.bin deiner eigenen Konsole oder eine keys.txt mit dem gemeinsamen Schlüssel hinzu. Eine WUA-Datei funktioniert ohne ihn.</string>
+    <string name="wiiu_cheats_other_version">Einige Cheats sind für eine andere Version dieses Spiels</string>
 </resources>

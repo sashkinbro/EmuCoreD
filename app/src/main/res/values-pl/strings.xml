@@ -2954,4 +2954,5 @@
     <string name="wiiu_driver_fallback">Wybrany sterownik GPU nie wczytał się, gra korzysta z systemowego</string>
     <string name="wiiu_common_key_missing">Dodane klucze: %1$d. Brakuje wspólnego klucza konsoli</string>
     <string name="wiiu_error_common_key">Ta gra jest zabezpieczona także wspólnym kluczem konsoli, a tego klucza brakuje. W ustawieniach Wii U dodaj otp.bin z własnej konsoli albo plik keys.txt, który zawiera wspólny klucz. Plik WUA działa bez niego.</string>
+    <string name="wiiu_cheats_other_version">Niektóre kody są przeznaczone dla innej wersji tej gry</string>
 </resources>

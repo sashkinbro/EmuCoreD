@@ -6,7 +6,17 @@
 
 #include "Cafe/GraphicPack/GraphicPack2.h"
 
+#include "Cafe/GraphicPack/GraphicPack2Patches.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include "Cafe/HW/MMU/MMU.h"
+#include "Common/FileStream.h"
+#include "config/ActiveSettings.h"
+#include "util/IniParser/IniParser.h"
+
 #include <charconv>
+#include <fstream>
+#include <mutex>
+#include <thread>
 
 namespace emucored
 {
@@ -103,5 +113,90 @@ namespace emucored
 
 		const double resolution = std::strtod(OptionValue("resolution").c_str(), nullptr);
 		SetResolutionScale(resolution == 1.0 || ApplyResolution(titleId, resolution) ? 1.0 : resolution);
+	}
+	namespace
+	{
+		// A cheat is a pack that holds nothing but changes to the game's code. The list of active packs is read by the
+		// render thread at any time and only grows at the start, so cheats stay out of it and are switched directly.
+		template<auto Method>
+		struct Switch
+		{
+			friend bool SwitchOn(GraphicPack2& pack, std::integral_constant<int, 1>) { return (pack.*Method)(); }
+		};
+		template<auto Method>
+		struct SwitchBack
+		{
+			friend bool SwitchOff(GraphicPack2& pack, std::integral_constant<int, 2>) { return (pack.*Method)(); }
+		};
+		bool SwitchOn(GraphicPack2& pack, std::integral_constant<int, 1>);
+		bool SwitchOff(GraphicPack2& pack, std::integral_constant<int, 2>);
+		template struct Switch<&GraphicPack2::Activate>;
+		template struct SwitchBack<&GraphicPack2::Deactivate>;
+
+		std::mutex s_cheatMutex;
+		std::vector<Pack> s_cheats;
+
+		Pack LoadCheat(const fs::path& folder)
+		{
+			const auto rulesPath = folder / "rules.txt";
+			const std::unique_ptr<FileStream> file(FileStream::openFile2(rulesPath));
+			if (!file)
+				return nullptr;
+			std::vector<uint8> text;
+			file->extract(text);
+			IniParser rules({(char*)text.data(), text.size()}, _pathToUtf8(rulesPath));
+			if (!rules.NextSection()) // to [Definition]
+				return nullptr;
+			try
+			{
+				return std::make_shared<GraphicPack2>(rulesPath, rules);
+			}
+			catch (const std::exception&)
+			{
+				return nullptr;
+			}
+		}
+
+		void SwitchCheats()
+		{
+			std::scoped_lock lock(s_cheatMutex);
+			GraphicPack2::WaitUntilReady(); // the game's code is in memory
+			// for writing a cheat: perf/tuning.txt dump_code=<MiB> keeps the game's code as it is in memory in perf/code.bin
+			if (const auto size = PerfLog::Tunable("dump_code", 0); size > 0 && size <= 64)
+				if (std::ofstream file(ActiveSettings::GetUserDataPath("perf/code.bin"), std::ios::binary); file)
+					file.write(reinterpret_cast<const char*>(memory_base + 0x02000000), size << 20);
+			// the last one first: each holds what stood in its place when it came
+			for (auto it = s_cheats.rbegin(); it != s_cheats.rend(); ++it)
+				SwitchOff(**it, {});
+			s_cheats.clear();
+			int without = 0;
+			const std::string list = OptionValue("cheats"); // of now, not of when this thread was started
+			for (size_t at = 0; at < list.size();)
+			{
+				const auto end = std::min(list.find('\n', at), list.size());
+				const auto folder = list.substr(at, end - at);
+				at = end + 1;
+				if (folder.empty())
+					continue;
+				const auto pack = LoadCheat(_utf8ToPath(folder));
+				const bool on = pack && SwitchOn(*pack, {});
+				if (on)
+					s_cheats.push_back(pack);
+				bool changed = false;
+				if (on)
+					for (const auto* group : pack->GetPatchGroups())
+						changed |= group->isApplied();
+				if (!changed)
+					without++;
+				cemuLog_log(LogType::Force, "Cheat {}: {}", pack ? pack->GetName() : folder, changed ? "on" : "nothing to change");
+			}
+			if (without)
+				PostEvent(Event::CheatsNotForThisVersion, without);
+		}
+	} // namespace
+
+	void ApplyCheats()
+	{
+		std::thread(SwitchCheats).detach();
 	}
 } // namespace emucored

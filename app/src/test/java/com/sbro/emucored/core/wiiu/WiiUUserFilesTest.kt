@@ -40,7 +40,7 @@ class WiiUUserFilesTest {
 
     @Test fun theAppOffersExactlyTheOptionsOfTheCore() {
         // Set by the app itself, not by a row in the settings.
-        val internal = setOf(WiiUOptions.CUSTOM_DRIVER_PATH, WiiUOptions.GRAPHICS_PACKS)
+        val internal = setOf(WiiUOptions.CUSTOM_DRIVER_PATH, WiiUOptions.GRAPHICS_PACKS, WiiUOptions.CHEATS)
         val core = WiiUOptions.all.filter { it.key !in internal }.associateBy { it.key }
         val app = CoreOptionSchema.options(ConsolePlatform.WIIU).associateBy { it.key }
         assertEquals(core.keys, app.keys)

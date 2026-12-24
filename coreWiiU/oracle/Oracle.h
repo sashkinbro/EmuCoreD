@@ -16,4 +16,5 @@ namespace oracle
 		bool exactNan = false;    // tell NaNs with different contents apart
 	};
 	int RunCpu(const Settings& settings);
+	int RunCheats(const Settings& settings);
 } // namespace oracle
