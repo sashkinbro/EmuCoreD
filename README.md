@@ -74,7 +74,7 @@ EmuCoreD version `0.1.0` currently targets Android with:
 ### Requirements
 
 - Android Studio with Android SDK and NDK configured
-- JDK 17
+- JDK 17 or newer to start Gradle; the build itself runs on JDK 25, which Gradle downloads when it is missing
 - Android SDK 37 and Android NDK `29.0.14206865`
 - CMake `3.30.5`
 - The libraries of the Wii U core, built once with `core\wiiu\prepare_dependencies.ps1` (see [core/wiiu/README.md](core/wiiu/README.md))
