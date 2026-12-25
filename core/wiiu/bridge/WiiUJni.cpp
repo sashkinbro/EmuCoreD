@@ -138,6 +138,10 @@ BRIDGE(void, keyboardText)(JNIEnv* env, jclass, jstring text, jboolean done)
 	if (done)
 		KeyboardDone();
 }
+BRIDGE(void, keyboardCancel)(JNIEnv*, jclass)
+{
+	KeyboardCancel();
+}
 // { frames, fps, TV window width, height }, null when no game runs
 BRIDGE(jdoubleArray, stats)(JNIEnv* env, jclass)
 {

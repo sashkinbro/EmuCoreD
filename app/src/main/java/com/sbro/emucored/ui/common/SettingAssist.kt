@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -531,6 +532,8 @@ private fun StyledDialogScaffold(
                 // Only the dialog card keeps clear of the camera cutout (in landscape it sits on a side
                 // edge and covered the text field); screens behind stay edge-to-edge.
                 .dialogCutoutPadding()
+                // A dialog with a text field moves up instead of leaving its buttons under the keyboard.
+                .imePadding()
                 .padding(
                     start = if (isLandscape) 10.dp else 14.dp,
                     top = if (isLandscape) 10.dp else 14.dp,

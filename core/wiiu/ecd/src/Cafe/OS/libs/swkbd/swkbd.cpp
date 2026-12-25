@@ -78,6 +78,8 @@ typedef struct
 	bool isActive; // set when SwkbdAppearInputForm() is called
 	//bool isDisplayed; // set when keyboard is rendering
 	bool decideButtonWasPressed; // set to false when keyboard appears, and set to true when enter is pressed. Remains on true after the keyboard is disappeared (todo: Investigate how this really works)
+	bool cancelButtonWasPressed;
+	bool cancelButtonIsUsed; // the game has asked for it since the keyboard appeared
 	// keyboard only mode (no input form)
 	bool keyboardOnlyMode;
 	SwkbdKeyboardArg_t keyboardArg;
@@ -210,6 +212,8 @@ uint32 SwkbdAppearInputForm(const swkbdAppearArg_t* appearArg)
 	swkbdInternalState->formStringLength = 0;
 	swkbdInternalState->isActive = true;
 	swkbdInternalState->decideButtonWasPressed = false;
+	swkbdInternalState->cancelButtonWasPressed = false;
+	swkbdInternalState->cancelButtonIsUsed = false;
 	swkbdInternalState->keyboardOnlyMode = false;
 
 	// setup max text length
@@ -256,6 +260,8 @@ uint32 SwkbdAppearKeyboard(const SwkbdKeyboardArg_t* keyboardArg)
 	swkbdInternalState->isActive = true;
 	swkbdInternalState->keyboardOnlyMode = true;
 	swkbdInternalState->decideButtonWasPressed = false;
+	swkbdInternalState->cancelButtonWasPressed = false;
+	swkbdInternalState->cancelButtonIsUsed = false;
 	swkbdInternalState->formStringBuffer[0] = '\0';
 	swkbdInternalState->formStringLength = 0;
 	swkbdInternalState->keyboardArg = *keyboardArg;
@@ -299,6 +305,17 @@ uint32 SwkbdIsDecideOkButton(uint8*)
 	if (swkbdInternalState->decideButtonWasPressed)
 		return 1;
 	return 0;
+}
+
+uint32 SwkbdIsDecideCancelButton(uint8*)
+{
+	swkbdInternalState->cancelButtonIsUsed = true;
+	return swkbdInternalState->cancelButtonWasPressed ? 1 : 0;
+}
+
+bool swkbd::canCancel()
+{
+	return swkbdInternalState && swkbdInternalState->cancelButtonIsUsed;
 }
 
 typedef struct
@@ -664,6 +681,11 @@ void swkbd::keyInput(uint32 keyCode)
 		swkbd_finishInput();
 		return;
 	}
+	else if (keyCode == CANCEL_KEYCODE)
+	{
+		swkbdInternalState->cancelButtonWasPressed = true;
+		return;
+	}
 	// check if allowed character
 	if ((keyCode >= 'a' && keyCode <= 'z') ||
 		(keyCode >= 'A' && keyCode <= 'Z'))
@@ -738,6 +760,7 @@ namespace swkbd
 			cafeExportRegisterFunc(SwkbdAppearKeyboard, "swkbd", "SwkbdAppearKeyboard__3RplFRCQ3_2nn5swkbd11KeyboardArg", LogType::SWKBD);
 			cafeExportRegisterFunc(SwkbdGetInputFormString, "swkbd", "SwkbdGetInputFormString__3RplFv", LogType::SWKBD);
 			cafeExportRegisterFunc(SwkbdIsDecideOkButton, "swkbd", "SwkbdIsDecideOkButton__3RplFPb", LogType::SWKBD);
+			cafeExportRegisterFunc(SwkbdIsDecideCancelButton, "swkbd", "SwkbdIsDecideCancelButton__3RplFPb", LogType::SWKBD);
 			cafeExportRegisterFunc(SwkbdInitLearnDic, "swkbd", "SwkbdInitLearnDic__3RplFPv", LogType::SWKBD);
 			cafeExportRegisterFunc(SwkbdGetDrawStringInfo, "swkbd", "SwkbdGetDrawStringInfo__3RplFPQ3_2nn5swkbd14DrawStringInfo", LogType::SWKBD);
 			cafeExportRegisterFunc(SwkbdCalcSubThreadFont, "swkbd", "SwkbdCalcSubThreadFont__3RplFv", LogType::SWKBD);

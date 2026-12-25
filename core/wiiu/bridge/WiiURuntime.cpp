@@ -267,6 +267,9 @@ namespace emucored
 			ActiveSettings::Init();
 			LatteOverlay_init();
 			EcdCommonInit();
+			// log_flags=<sum of 2^LogType> in tuning.txt: which calls of the game go to the log
+			if (const auto flags = PerfLog::Tunable("log_flags", 0))
+				ecdLog_setActiveLoggingFlags(static_cast<uint64>(flags));
 			ApplyOptionsBeforeStart();
 			static System system;
 			CafeSystem::SetImplementation(&system);
@@ -542,6 +545,16 @@ namespace emucored
 				return;
 		}
 		swkbd::keyInput(swkbd::RETURN_KEYCODE); // comes back through hideSoftwareKeyboard
+	}
+
+	void KeyboardCancel()
+	{
+		{
+			std::scoped_lock lock(s_keyboardMutex);
+			if (!s_keyboardOpen || !GameRunning())
+				return;
+		}
+		swkbd::keyInput(swkbd::canCancel() ? swkbd::CANCEL_KEYCODE : swkbd::RETURN_KEYCODE);
 	}
 
 	Stats ReadStats()

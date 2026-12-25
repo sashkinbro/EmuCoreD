@@ -136,6 +136,7 @@ class WiiUService : Service() {
         override fun setTouch(x: Float, y: Float, down: Boolean) { if (running) WiiUNative.touch(x, y, down) }
         override fun resetInput() { if (running) WiiUNative.resetInput() }
         override fun setKeyboardText(text: String, done: Boolean) { if (running) WiiUNative.keyboardText(text, done) }
+        override fun cancelKeyboard() { if (running) WiiUNative.keyboardCancel() }
     }
 
     private companion object {

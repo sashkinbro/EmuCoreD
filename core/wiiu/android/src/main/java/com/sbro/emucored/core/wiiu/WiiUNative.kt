@@ -34,6 +34,7 @@ internal object WiiUNative {
     @JvmStatic external fun resetInput()
     @JvmStatic external fun speed(speed: Float): Boolean
     @JvmStatic external fun keyboardText(text: String, done: Boolean)
+    @JvmStatic external fun keyboardCancel()
     /** { frames, fps, TV width, TV height }, null when no game runs. */
     @JvmStatic external fun stats(): DoubleArray?
 

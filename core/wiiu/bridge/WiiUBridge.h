@@ -124,6 +124,7 @@ namespace emucored
 	bool SetSpeed(float speed);
 	void KeyboardText(const std::u16string& text);
 	void KeyboardDone();
+	void KeyboardCancel(); // the same as done for a game that has no cancel button
 
 	struct Stats
 	{

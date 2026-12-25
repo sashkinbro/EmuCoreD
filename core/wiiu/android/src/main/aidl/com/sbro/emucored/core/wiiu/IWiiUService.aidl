@@ -33,4 +33,5 @@ interface IWiiUService {
     oneway void setTouch(float x, float y, boolean down);
     oneway void resetInput();
     oneway void setKeyboardText(String text, boolean done);
+    oneway void cancelKeyboard();
 }

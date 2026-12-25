@@ -193,6 +193,7 @@ class WiiUSession(private val host: WiiUHost, private val listener: Listener, pr
     fun sendTouch(x: Float, y: Float, down: Boolean) = call(Unit) { setTouch(x, y, down) }
     fun resetInput() = call(Unit) { resetInput() }
     fun sendKeyboardText(text: String, done: Boolean) = call(Unit) { setKeyboardText(text, done) }
+    fun cancelKeyboard() = call(Unit) { cancelKeyboard() }
 
     private companion object { const val APPLIED = 0 }
 }

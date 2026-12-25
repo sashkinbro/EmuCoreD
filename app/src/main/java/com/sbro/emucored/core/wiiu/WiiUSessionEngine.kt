@@ -55,12 +55,14 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
         override fun onKeyboard(text: String, maxLength: Int) {
             keyboardWorker.execute {
                 val typed = SoftwareKeyboard.execute(SoftwareKeyboard.KeyboardConfig().apply {
-                    buttonConfig = SoftwareKeyboard.BUTTON_SINGLE
+                    buttonConfig = SoftwareKeyboard.BUTTON_DUAL
                     maxTextLength = maxLength
                     initialText = text
                     rules = SoftwareKeyboard.AnyText
                 })
-                session?.sendKeyboardText(typed.text, done = true)
+                // a dismissed dialog is the console keyboard's Cancel
+                if (typed.button == SoftwareKeyboard.BUTTON_DUAL) session?.sendKeyboardText(typed.text, done = true)
+                else session?.cancelKeyboard()
             }
         }
         override fun onKeyboardClosed() = SoftwareKeyboard.cancelPending()
