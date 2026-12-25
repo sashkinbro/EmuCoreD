@@ -160,7 +160,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
     private val preferences = AppPreferences(application)
     private val homeBackgroundRepository = HomeBackgroundRepository(application)
     private val proPurchaseManager = ProPurchaseManager.getInstance(application)
-    private var allGames: List<GameItem> = emptyList()
+    @Volatile private var allGames: List<GameItem> = emptyList()
     private var recentEntries: List<RecentGameEntry> = emptyList()
     private var coverSyncJob: Job? = null
     private var searchJob: Job? = null
@@ -218,7 +218,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         }
         viewModelScope.launch {
             preferences.homeGridScale.collect { scale ->
-                _uiState.value = _uiState.value.copy(homeGridScale = scale)
+                _uiState.update { it.copy(homeGridScale = scale) }
             }
         }
         viewModelScope.launch {
@@ -231,27 +231,27 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                 } else {
                     HomeBackgroundType.NONE
                 }
-                _uiState.value = _uiState.value.copy(homeBackgroundType = availableType)
+                _uiState.update { it.copy(homeBackgroundType = availableType) }
             }
         }
         viewModelScope.launch {
             preferences.homeBackgroundPreset.collect { preset ->
-                _uiState.value = _uiState.value.copy(homeBackgroundPreset = preset)
+                _uiState.update { it.copy(homeBackgroundPreset = preset) }
             }
         }
         viewModelScope.launch {
             preferences.homeBackgroundRevision.collect { revision ->
-                _uiState.value = _uiState.value.copy(homeBackgroundRevision = revision)
+                _uiState.update { it.copy(homeBackgroundRevision = revision) }
             }
         }
         viewModelScope.launch {
             preferences.homeBackgroundDim.collect { dim ->
-                _uiState.value = _uiState.value.copy(homeBackgroundDim = dim)
+                _uiState.update { it.copy(homeBackgroundDim = dim) }
             }
         }
         viewModelScope.launch {
             preferences.welcomeDialogShown.distinctUntilChanged().collect { shown ->
-                _uiState.value = _uiState.value.copy(showWelcomeDialog = !shown)
+                _uiState.update { it.copy(showWelcomeDialog = !shown) }
             }
         }
         viewModelScope.launch {
@@ -262,10 +262,10 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                 .collect { (shown, snapshot) ->
                     val resolved = snapshot ?: return@collect
                     val shouldShow = HardwareWarningPolicy.shouldShow(resolved.tier, shown)
-                    _uiState.value = _uiState.value.copy(
+                    _uiState.update { it.copy(
                         showHardwareWarning = shouldShow,
                         hardwareWarningGpu = resolved.model?.displayName.orEmpty()
-                    )
+                    ) }
                 }
         }
         viewModelScope.launch {
@@ -280,13 +280,13 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                 CoreUpdateResetAction.STORE_SILENTLY ->
                     preferences.setLastCoreBinaryFingerprint(currentFingerprint)
                 CoreUpdateResetAction.PROMPT ->
-                    _uiState.value = _uiState.value.copy(showCoreResetDialog = true)
+                    _uiState.update { it.copy(showCoreResetDialog = true) }
                 CoreUpdateResetAction.NONE -> Unit
             }
         }
         viewModelScope.launch {
             proPurchaseManager.state.collect { proState ->
-                _uiState.value = _uiState.value.copy(
+                _uiState.update { it.copy(
                     isProUnlocked = proState.isProUnlocked,
                     proPrice = proState.productPrice,
                     proProducts = proState.products,
@@ -296,7 +296,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                     isProProductAvailable = proState.isProductAvailable,
                     isProPurchaseInProgress = proState.isPurchaseInProgress,
                     proPurchaseMessageResId = proState.messageResId
-                )
+                ) }
             }
         }
         viewModelScope.launch {
@@ -318,21 +318,21 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                         allGames = cacheSnapshot.games
                         currentLibraryRoot = libraryKey
                         libraryInitialized = true
-                        _uiState.value = _uiState.value.copy(
+                        _uiState.update { it.copy(
                             gameFolderSet = true,
                             isLoading = false,
                             isRefreshing = false
-                        )
+                        ) }
                         publishVisibleGames()
                         updateBootstrapState()
                     } else {
                         libraryInitialized = false
                         updateBootstrapState()
-                        _uiState.value = _uiState.value.copy(
+                        _uiState.update { it.copy(
                             gameFolderSet = true,
                             isLoading = true,
                             isRefreshing = false
-                        )
+                        ) }
                     }
                     requestLibraryScan(effectivePaths, isInitialLoad = true)
                 } else {
@@ -340,11 +340,11 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                     currentLibraryRoot = null
                     currentLibraryPaths = emptyList()
                     libraryInitialized = true
-                    _uiState.value = _uiState.value.copy(
+                    _uiState.update { it.copy(
                         gameFolderSet = false,
                         isLoading = false,
                         isRefreshing = false
-                    )
+                    ) }
                     publishVisibleGames()
                     updateBootstrapState()
                 }
@@ -352,7 +352,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         }
         viewModelScope.launch {
             preferences.onboardingCompleted.distinctUntilChanged().collect { completed ->
-                _uiState.value = _uiState.value.copy(setupComplete = completed)
+                _uiState.update { it.copy(setupComplete = completed) }
             }
         }
         viewModelScope.launch {
@@ -374,13 +374,13 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         }
         viewModelScope.launch {
             preferences.showRecentGames.distinctUntilChanged().collect { enabled ->
-                _uiState.value = _uiState.value.copy(showRecentGames = enabled)
+                _uiState.update { it.copy(showRecentGames = enabled) }
                 publishVisibleGames()
             }
         }
         viewModelScope.launch {
             preferences.showHomeSearch.distinctUntilChanged().collect { enabled ->
-                _uiState.value = _uiState.value.copy(showHomeSearch = enabled)
+                _uiState.update { it.copy(showHomeSearch = enabled) }
             }
         }
         viewModelScope.launch {
@@ -394,17 +394,17 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                     HomeLibraryViewMode.SHELF -> _uiState.value.lastStandardLibraryViewMode
                     else -> resolvedMode
                 }
-                _uiState.value = _uiState.value.copy(
+                _uiState.update { it.copy(
                     libraryViewMode = resolvedMode,
                     lastStandardLibraryViewMode = lastStandardMode
-                )
+                ) }
             }
         }
         viewModelScope.launch {
             preferences.coverArtStyle.distinctUntilChanged().collect { style ->
-                _uiState.value = _uiState.value.copy(
+                _uiState.update { it.copy(
                     isCoverArtDisabled = style == AppPreferences.COVER_ART_STYLE_DISABLED
-                )
+                ) }
                 val shouldRefreshLibrary = coverArtStyleInitialized && currentCoverArtStyle != style
                 currentCoverArtStyle = style
                 coverArtStyleInitialized = true
@@ -634,7 +634,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
     }
 
     fun updateSearchQuery(query: String) {
-        _uiState.value = _uiState.value.copy(searchQuery = query)
+        _uiState.update { it.copy(searchQuery = query) }
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(180.milliseconds)
@@ -650,7 +650,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
     }
 
     fun updateSortOption(option: HomeSortOption) {
-        _uiState.value = _uiState.value.copy(sortOption = option)
+        _uiState.update { it.copy(sortOption = option) }
         publishVisibleGames()
     }
 
@@ -697,17 +697,17 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                     val cacheSnapshot = resolveCacheSnapshot(rootPath)
                     val cachedGames = cacheSnapshot.games
                     val showFullScreenLoader = false
-                    _uiState.value = _uiState.value.copy(
+                    _uiState.update { it.copy(
                         isLoading = showFullScreenLoader,
                         isRefreshing = showRefreshIndicator && !showFullScreenLoader
-                    )
+                    ) }
                     publishCachedGamesIfAvailable(rootPath, cachedGames)
                     if (shouldSkipAutoRescan(isInitialLoad, cacheSnapshot)) {
                         libraryInitialized = true
-                        _uiState.value = _uiState.value.copy(
+                        _uiState.update { it.copy(
                             isLoading = false,
                             isRefreshing = false
-                        )
+                        ) }
                         updateBootstrapState()
                         syncMissingCovers()
                         return@withLock
@@ -736,20 +736,20 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                             isInitialLoad = false,
                             showRefreshIndicator = showRefreshIndicator
                         )
-                        _uiState.value = _uiState.value.copy(
+                        _uiState.update { it.copy(
                             isLoading = false,
                             isRefreshing = false
-                        )
+                        ) }
                         return@withLock
                     }
                     allGames = scannedGames
                     currentLibraryRoot = rootPath
                     currentLibraryPaths = paths
                     libraryInitialized = true
-                    _uiState.value = _uiState.value.copy(
+                    _uiState.update { it.copy(
                         isLoading = false,
                         isRefreshing = false
-                    )
+                    ) }
                     publishVisibleGames()
                     updateBootstrapState()
                     libraryCacheRepository.save(rootPath, allGames, preferEnglishGameTitles)
@@ -764,10 +764,10 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
     private fun completeLibraryScanWithFallback(rootPath: String) {
         currentLibraryRoot = rootPath
         libraryInitialized = true
-        _uiState.value = _uiState.value.copy(
+        _uiState.update { it.copy(
             isLoading = false,
             isRefreshing = false
-        )
+        ) }
         publishVisibleGames()
         updateBootstrapState()
     }
@@ -793,10 +793,10 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         val cacheSnapshot = resolveCacheSnapshot(rootPath)
         publishCachedGamesIfAvailable(rootPath, cacheSnapshot.games)
         queueDeferredLibraryWork(rootPaths, isInitialLoad, showRefreshIndicator)
-        _uiState.value = _uiState.value.copy(
+        _uiState.update { it.copy(
             isLoading = false,
             isRefreshing = false
-        )
+        ) }
         updateBootstrapState()
         return true
     }
@@ -1043,9 +1043,9 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
     }
 
     private fun updateBootstrapState() {
-        _uiState.value = _uiState.value.copy(
+        _uiState.update { it.copy(
             isBootstrapping = !libraryInitialized
-        )
+        ) }
     }
 
     fun onCoverThemeChanged(darkTheme: Boolean) {
@@ -1070,7 +1070,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
             val coverRepository = CoverArtRepository(context)
             var removedStalePaths = false
             synchronized(this@HomeViewModel) {
-                allGames = allGames.map { game ->
+                val checked = allGames.map { game ->
                     val hasSerial = !game.serial.isNullOrBlank()
                     val resolvedCoverPath = coverRepository.findCachedCoverPath(
                         game.serial, title = game.coverLookupTitle, platform = game.platform
@@ -1093,6 +1093,8 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                         else -> game
                     }
                 }
+                // A library being made ready to show is dropped if the list is another one by then.
+                if (removedStalePaths) allGames = checked
             }
             if (removedStalePaths) publishVisibleGames()
             val gamesToProcess = allGames.filter {
@@ -1219,7 +1221,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
 
     fun resetGeneratedCoreState() {
         if (!_uiState.value.showCoreResetDialog) return
-        _uiState.value = _uiState.value.copy(showCoreResetDialog = false)
+        _uiState.update { it.copy(showCoreResetDialog = false) }
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 CoreMaintenanceRepository(getApplication()).resetGeneratedCoreState()
@@ -1235,7 +1237,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
 
     fun dismissCoreResetPrompt() {
         if (!_uiState.value.showCoreResetDialog) return
-        _uiState.value = _uiState.value.copy(showCoreResetDialog = false)
+        _uiState.update { it.copy(showCoreResetDialog = false) }
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 preferences.setLastCoreBinaryFingerprint(resolveCoreFingerprint())
