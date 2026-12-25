@@ -1,6 +1,8 @@
 
 package com.sbro.emucored.ui.emulation
 
+import com.sbro.emucored.core.inOwnSize
+import com.sbro.emucored.core.ownSizeDensity
 import com.sbro.emucored.ui.common.steadyBarsPadding
 import com.sbro.emucored.ui.common.tvChosen
 import com.sbro.emucored.ui.common.sliderGroup
@@ -1385,6 +1387,8 @@ fun EmulationScreen(
             // stay aligned in Arabic, Persian, and every other RTL language.
             if (controlSkin.loaded) CompositionLocalProvider(
                 LocalLayoutDirection provides LayoutDirection.Ltr,
+                // Their layout has its own scale and must not move when the interface gets larger.
+                LocalDensity provides ownSizeDensity(),
                 com.sbro.emucored.ui.common.LocalControlSkin provides controlSkin.bitmaps,
                 LocalTouchStickFeel provides touchStickFeel
             ) {
@@ -1430,10 +1434,10 @@ fun EmulationScreen(
                     // Keep controls clear of the camera cutout and system bars, regardless
                     // of whether the user allows the game image itself into the cutout.
                     safeInsets = if (onSecondDisplay) PaddingValues(0.dp) else PaddingValues(
-                        start = overlayLeftSafeInset,
-                        top = overlayTopSafeInset,
-                        end = overlayRightSafeInset,
-                        bottom = overlayBottomSafeInset
+                        start = overlayLeftSafeInset.inOwnSize(),
+                        top = overlayTopSafeInset.inOwnSize(),
+                        end = overlayRightSafeInset.inOwnSize(),
+                        bottom = overlayBottomSafeInset.inOwnSize()
                     ),
                     onScreenDoubleTap = { if (!onSecondDisplay && !isNds && !singleScreenConsole) secondScreenTabRevealSignal++ },
                     surfaceBoundsInContainer = if (onSecondDisplay) Rect.Zero else surfaceBoundsInContainer,
@@ -2825,6 +2829,7 @@ private fun BoxScope.EmulationPerformanceOverlay(
             )
             .zIndex(30f)
     ) {
+        CompositionLocalProvider(LocalDensity provides ownSizeDensity()) {
         if (uiState.fpsOverlayMode == FPS_OVERLAY_MODE_SIMPLE) {
             SimpleFpsCounter(
                 fps = performance.fps,
@@ -2840,6 +2845,7 @@ private fun BoxScope.EmulationPerformanceOverlay(
                 fontScale = uiState.fpsOverlayScale / 100f,
                 metricsMask = uiState.fpsOverlayMetrics
             )
+        }
         }
     }
 }

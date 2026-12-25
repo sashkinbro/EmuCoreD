@@ -1,5 +1,7 @@
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.core.inOwnSize
+import com.sbro.emucored.core.ownSizeDensity
 import com.sbro.emucored.ui.common.fadingHorizontalScroll
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -1103,41 +1105,44 @@ private fun ControlsEditorScreenContent(
         )
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        PreviewLayout(
-            state = state,
-            controlLayouts = editorControlLayouts,
-            customControls = consolePolicy.customControls(editorCustomControls.controls),
-            selectedControlId = selectedControlId,
-            showGrid = showLayoutGrid,
-            snapToGrid = snapToGrid,
-            groupScaleAction = groupScaleAction,
-            onSelectControl = { selectedControlId = it },
-            onSetControlOffset = ::setControlOffsetLocally,
-            onUpdateControlScale = ::setControlScaleLocally,
-            onUpdateControlOffsets = ::setControlOffsetsLocally,
-            onCommitControlPosition = ::persistControlPosition,
-            onCommitControlPositions = ::persistControlPositions,
-            dsMode = dsMode,
-            consolePolicy = consolePolicy,
-            onSetCustomControlPosition = { controlId, x, y ->
-                val current = editorCustomControls.controls.firstOrNull { it.id == controlId } ?: return@PreviewLayout
-                setCustomControlLocally(current.copy(positionX = x, positionY = y))
-            },
-            onCommitCustomControlPosition = ::persistCustomControlById,
-            onSelectedGeometryChange = { selectedControlGeometry = it },
-            overlayLeftSafeInset = overlayLeftSafeInset,
-            overlayRightSafeInset = overlayRightSafeInset,
-            overlayTopSafeInset = overlayTopSafeInset,
-            overlayBottomSafeInset = overlayBottomSafeInset,
-            modifier = if (dsMode && LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE) {
-                Modifier
-                    .fillMaxWidth()
-                    .height(dsControlsHeight)
-                    .align(Alignment.BottomCenter)
-            } else {
-                Modifier.fillMaxSize()
-            }
-        )
+        // As large as in the game, whatever the scale of the interface.
+        CompositionLocalProvider(LocalDensity provides ownSizeDensity()) {
+            PreviewLayout(
+                state = state,
+                controlLayouts = editorControlLayouts,
+                customControls = consolePolicy.customControls(editorCustomControls.controls),
+                selectedControlId = selectedControlId,
+                showGrid = showLayoutGrid,
+                snapToGrid = snapToGrid,
+                groupScaleAction = groupScaleAction,
+                onSelectControl = { selectedControlId = it },
+                onSetControlOffset = ::setControlOffsetLocally,
+                onUpdateControlScale = ::setControlScaleLocally,
+                onUpdateControlOffsets = ::setControlOffsetsLocally,
+                onCommitControlPosition = ::persistControlPosition,
+                onCommitControlPositions = ::persistControlPositions,
+                dsMode = dsMode,
+                consolePolicy = consolePolicy,
+                onSetCustomControlPosition = { controlId, x, y ->
+                    val current = editorCustomControls.controls.firstOrNull { it.id == controlId } ?: return@PreviewLayout
+                    setCustomControlLocally(current.copy(positionX = x, positionY = y))
+                },
+                onCommitCustomControlPosition = ::persistCustomControlById,
+                onSelectedGeometryChange = { selectedControlGeometry = it },
+                overlayLeftSafeInset = overlayLeftSafeInset?.inOwnSize(),
+                overlayRightSafeInset = overlayRightSafeInset?.inOwnSize(),
+                overlayTopSafeInset = overlayTopSafeInset?.inOwnSize(),
+                overlayBottomSafeInset = overlayBottomSafeInset?.inOwnSize(),
+                modifier = if (dsMode && LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE) {
+                    Modifier
+                        .fillMaxWidth()
+                        .height(dsControlsHeight)
+                        .align(Alignment.BottomCenter)
+                } else {
+                    Modifier.fillMaxSize()
+                }
+            )
+        }
         }
         Column(
             modifier = Modifier

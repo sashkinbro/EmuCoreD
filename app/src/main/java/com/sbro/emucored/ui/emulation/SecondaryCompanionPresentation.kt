@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.sbro.emucored.ui.emulation
 
+import android.util.DisplayMetrics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.sbro.emucored.core.InterfaceScale
 import android.app.Activity
 import android.app.Presentation
 import android.os.Bundle
@@ -226,29 +230,31 @@ internal class SecondaryCompanionPresentation(
         val composeView = ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
-                val theme = themeState
-                MaterialTheme(
-                    colorScheme = theme.colorScheme,
-                    typography = theme.typography,
-                    shapes = theme.shapes
-                ) {
-                    CompositionLocalProvider(
-                        LocalThemeExtras provides theme.themeExtras,
-                        LocalNeonTheme provides theme.neonTheme,
-                        LocalContentColor provides theme.colorScheme.onSurface
+                ScaledForDisplay(display) {
+                    val theme = themeState
+                    MaterialTheme(
+                        colorScheme = theme.colorScheme,
+                        typography = theme.typography,
+                        shapes = theme.shapes
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.background)
+                        CompositionLocalProvider(
+                            LocalThemeExtras provides theme.themeExtras,
+                            LocalNeonTheme provides theme.neonTheme,
+                            LocalContentColor provides theme.colorScheme.onSurface
                         ) {
-                            CompanionScreen(
-                                snapshot = snapshotState,
-                                actions = actionsState,
-                                panels = panelsState
-                            )
-                            if (theme.neonTheme) {
-                                NeonCrtOverlay()
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.background)
+                            ) {
+                                CompanionScreen(
+                                    snapshot = snapshotState,
+                                    actions = actionsState,
+                                    panels = panelsState
+                                )
+                                if (theme.neonTheme) {
+                                    NeonCrtOverlay()
+                                }
                             }
                         }
                     }
@@ -1158,4 +1164,17 @@ private fun CompanionTelemetryDetailCard(
             )
         }
     }
+}
+
+/** The window of another display has resources of its own, which know nothing about [InterfaceScale]. */
+@Suppress("DEPRECATION")
+@Composable
+private fun ScaledForDisplay(display: Display, content: @Composable () -> Unit) {
+    val scale = InterfaceScale.current
+    val density = LocalDensity.current
+    val scaled = if (scale == AppPreferences.DEFAULT_INTERFACE_SCALE) density else {
+        val metrics = remember(display) { DisplayMetrics().also(display::getRealMetrics) }
+        Density(metrics.density * scale, density.fontScale)
+    }
+    CompositionLocalProvider(LocalDensity provides scaled, content = content)
 }

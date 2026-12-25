@@ -89,6 +89,7 @@ data class SettingsUiState(
     val customTouchControls: CustomTouchControlLibrary = CustomTouchControlLibrary.Empty,
     val appFontChoice: AppFontChoice = AppFontChoice.SYSTEM,
     val appFontScale: Float = AppPreferences.DEFAULT_APP_FONT_SCALE,
+    val interfaceScale: Float = AppPreferences.DEFAULT_INTERFACE_SCALE,
     val customFontName: String? = null,
     val customFontRevision: Int = 0,
     val uiSounds: UiSoundSettings = UiSoundSettings(),
@@ -266,6 +267,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     init {
         initializeAboutInfo()
         refreshShaderPresets()
+        viewModelScope.launch {
+            preferences.interfaceScale.collect { scale -> _uiState.update { it.copy(interfaceScale = scale) } }
+        }
         viewModelScope.launch {
             preferences.settingsSnapshot.collect { snapshot ->
                 applySettingsSnapshot(snapshot)
@@ -571,6 +575,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         ) }
     }
 
+    fun setInterfaceScale(scale: Float) = viewModelScope.launch {
+        preferences.setInterfaceScale(scale)
+    }
+
     fun setAppFontScale(scale: Float) = viewModelScope.launch {
         preferences.setAppFontScale(scale)
     }
@@ -855,6 +863,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferences.setAppFontChoice(AppFontChoice.SYSTEM)
         preferences.clearCustomFont()
         preferences.setAppFontScale(AppPreferences.DEFAULT_APP_FONT_SCALE)
+        preferences.setInterfaceScale(AppPreferences.DEFAULT_INTERFACE_SCALE)
         preferences.setTouchControlVisualStyle(TouchControlVisualStyle.CLASSIC)
         preferences.setTouchControlSkinPack(null)
         preferences.setTouchControlPressEffect(TouchControlPressEffect.GROW)
