@@ -736,13 +736,12 @@ void JitArm64::dcbx(UGeckoInstruction inst)
     // all, if we invalidate 2 cachelines we adjust the registers by one step, and so on.
 
     const auto reg_cycle_count = gpr.GetScopedReg();
-    const auto reg_downcount = gpr.GetScopedReg();
+    constexpr ARM64Reg reg_downcount = DOWNCOUNT_REG;
 
     // Figure out how many loops we want to do.
     const u8 cycle_count_per_loop =
         js.op[0].opinfo->num_cycles + js.op[1].opinfo->num_cycles + js.op[2].opinfo->num_cycles;
 
-    LDR(IndexType::Unsigned, reg_downcount, PPC_REG, PPCSTATE_OFF(downcount));
     MOVI2R(WA, 0);
     CMP(reg_downcount, 0);                                          // if (downcount <= 0)
     FixupBranch downcount_is_zero_or_negative = B(CCFlags::CC_LE);  // only do 1 invalidation; else:
@@ -765,7 +764,6 @@ void JitArm64::dcbx(UGeckoInstruction inst)
     // downcount -= (WA * reg_cycle_count)
     MSUB(reg_downcount, WA, reg_cycle_count, reg_downcount);
     // ^ Note that this cannot overflow because it's limited by (downcount/cycle_count).
-    STR(IndexType::Unsigned, reg_downcount, PPC_REG, PPCSTATE_OFF(downcount));
 
     SetJumpTarget(downcount_is_zero_or_negative);
 
@@ -776,7 +774,7 @@ void JitArm64::dcbx(UGeckoInstruction inst)
     {
       const BitSet32 gpr_caller_save =
           gpr.GetCallerSavedUsed() &
-          ~BitSet32{DecodeReg(WB), DecodeReg(reg_cycle_count), DecodeReg(reg_downcount)};
+          ~BitSet32{DecodeReg(WB), DecodeReg(reg_cycle_count)};
       ABI_PushRegisters(gpr_caller_save);
       const BitSet32 fpr_caller_save = fpr.GetCallerSavedUsed();
       m_float_emit.ABI_PushRegisters(fpr_caller_save, ARM64Reg::X8);

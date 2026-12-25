@@ -159,7 +159,9 @@ void JitArm64::bx(UGeckoInstruction inst)
     ARM64Reg XA = EncodeRegTo64(WA);
 
     MOVP2R(XA, &CoreTiming::GlobalIdle);
+    StoreDowncount();
     BLR(XA);
+    LoadDowncount();
     WA.Unlock();
 
     WriteExceptionExit(js.op->branchTo);
@@ -259,7 +261,9 @@ void JitArm64::bcx(UGeckoInstruction inst)
       ARM64Reg XA = EncodeRegTo64(WA);
 
       MOVP2R(XA, &CoreTiming::GlobalIdle);
+      StoreDowncount();
       BLR(XA);
+      LoadDowncount();
 
       WriteExceptionExit(js.op->branchTo);
     }
@@ -369,8 +373,14 @@ void JitArm64::bclrx(UGeckoInstruction inst)
           JumpIfCRFieldBit(inst.BI >> 2, 3 - (inst.BI & 3), !(inst.BO_2 & BO_BRANCH_IF_TRUE));
     }
 
-    LDR(IndexType::Unsigned, WA, PPC_REG, PPCSTATE_OFF_SPR(SPR_LR));
-    AND(WA, WA, LogicalImm(~0x3, GPRSize::B32));
+    // EmuCoreD: a plain return is by far the most common, its address goes straight where the exit wants it
+    const bool plain = !conditional && !inst.LK && !IsBranchWatchEnabled() &&
+                       js.op->branchAction != PPCAnalyst::BranchAction::IdleLoop;
+    if (!plain)
+    {
+      LDR(IndexType::Unsigned, WA, PPC_REG, PPCSTATE_OFF_SPR(SPR_LR));
+      AND(WA, WA, LogicalImm(~0x3, GPRSize::B32));
+    }
 
     if (inst.LK)
     {
@@ -407,9 +417,17 @@ void JitArm64::bclrx(UGeckoInstruction inst)
       ARM64Reg XA = EncodeRegTo64(WA);
 
       MOVP2R(XA, &CoreTiming::GlobalIdle);
+      StoreDowncount();
       BLR(XA);
+      LoadDowncount();
 
       WriteExceptionExit(js.op->branchTo);
+    }
+    else if (plain)
+    {
+      LDR(IndexType::Unsigned, DISPATCHER_PC, PPC_REG, PPCSTATE_OFF_SPR(SPR_LR));
+      AND(DISPATCHER_PC, DISPATCHER_PC, LogicalImm(~0x3, GPRSize::B32));
+      WriteBLRExit(DISPATCHER_PC);
     }
     else
     {

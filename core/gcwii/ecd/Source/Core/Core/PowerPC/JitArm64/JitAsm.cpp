@@ -46,6 +46,7 @@ void JitArm64::GenerateAsm()
   m_float_emit.ABI_PushRegisters(regs_to_save_fpr, ARM64Reg::X8);
 
   MOVP2R(PPC_REG, &m_ppc_state);
+  LoadDowncount();
 
   // Store the stack pointer, so we can reset it if the BLR optimization fails.
   ADD(ARM64Reg::X8, ARM64Reg::SP, 0);
@@ -105,19 +106,34 @@ void JitArm64::GenerateAsm()
       // Check if there is a block
       ARM64Reg feature_flags = ARM64Reg::W8;
       ARM64Reg pc_and_feature_flags = ARM64Reg::X9;
-      ARM64Reg cache_base = ARM64Reg::X10;
+      ARM64Reg recent = ARM64Reg::X10;
       ARM64Reg block = ARM64Reg::X11;
+      ARM64Reg index = ARM64Reg::W12;
+      ARM64Reg recent_key = ARM64Reg::X13;
+      ARM64Reg cache_base = ARM64Reg::X13;
 
       LDR(IndexType::Unsigned, feature_flags, PPC_REG, PPCSTATE_OFF(feature_flags));
-      MOVP2R(cache_base, GetBlockCache()->GetEntryPoints());
+      MOVP2R(recent, GetBlockCache()->GetRecentEntries());
       // The entry points map is indexed by ((feature_flags << 30) | (pc >> 2)).
       // The map contains 8-byte pointers and that means we need to shift feature_flags
       // left by 33 bits and pc left by 1 bit to get the correct offset in the map.
       LSL(pc_and_feature_flags, EncodeRegTo64(DISPATCHER_PC), 1);
       BFI(pc_and_feature_flags, EncodeRegTo64(feature_flags), 33, 31);
+
+      // EmuCoreD: the small table of recent entry points first
+      UBFX(index, DISPATCHER_PC, 2, MathUtil::IntLog2(JitBaseBlockCache::RECENT_ENTRIES));
+      ADD(recent, recent, EncodeRegTo64(index), ArithOption(EncodeRegTo64(index), ShiftType::LSL, 4));
+      LDP(IndexType::Signed, recent_key, block, recent, 0);
+      CMP(recent_key, pc_and_feature_flags);
+      FixupBranch not_recent = B(CC_NEQ);
+      BR(block);
+      SetJumpTarget(not_recent);
+
+      MOVP2R(cache_base, GetBlockCache()->GetEntryPoints());
       LDR(block, cache_base, pc_and_feature_flags);
 
       FixupBranch not_found = CBZ(block);
+      STP(IndexType::Signed, pc_and_feature_flags, block, recent, 0);
       BR(block);
       SetJumpTarget(not_found);
     }
@@ -168,7 +184,9 @@ void JitArm64::GenerateAsm()
     // Call C version of Dispatch().
     MOVP2R(ARM64Reg::X8, reinterpret_cast<void*>(&JitBase::Dispatch));
     MOVP2R(ARM64Reg::X0, this);
+    StoreDowncount();
     BLR(ARM64Reg::X8);
+    LoadDowncount();
 
     FixupBranch no_block_available = CBZ(ARM64Reg::X0);
 
@@ -225,6 +243,7 @@ void JitArm64::GenerateAsm()
 
   dispatcher_exit = GetCodePtr();
   SetJumpTarget(exit);
+  StoreDowncount();
 
   // Reset the stack pointer, since the BLR optimization may have pushed things onto the stack
   // without popping them.

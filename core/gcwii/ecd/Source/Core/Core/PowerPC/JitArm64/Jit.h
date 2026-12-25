@@ -59,6 +59,17 @@ public:
 
   const char* GetName() const override { return "JITARM64"; }
 
+  // EmuCoreD: C++ may read and change the downcount, which recompiled code keeps in a register
+  void StoreDowncount();
+  void LoadDowncount();
+  template <typename FuncRet, typename... FuncArgs, typename... Args>
+  void ABI_CallFunction(FuncRet (*func)(FuncArgs...), Args... args)
+  {
+    StoreDowncount();
+    ARM64XEmitter::ABI_CallFunction(func, args...);
+    LoadDowncount();
+  }
+
   // OPCODES
   using Instruction = void (JitArm64::*)(UGeckoInstruction);
   void FallBackToInterpreter(UGeckoInstruction inst);

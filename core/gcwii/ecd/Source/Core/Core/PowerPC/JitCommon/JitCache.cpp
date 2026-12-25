@@ -104,6 +104,7 @@ void JitBaseBlockCache::Clear()
 
   if (m_entry_points_ptr)
     m_entry_points_arena.Clear();
+  m_recent_entries.fill({});
 }
 
 bool JitBaseBlockCache::Reset()
@@ -155,6 +156,7 @@ void JitBaseBlockCache::FinalizeBlock(JitBlock& block, bool block_link,
                                       const PPCAnalyst::CodeBlock& code_block,
                                       const PPCAnalyst::CodeBuffer& code_buffer)
 {
+  ForgetRecentEntry(block.effectiveAddress);
   size_t index = FastLookupIndexForAddress(block.effectiveAddress, block.feature_flags);
   if (m_entry_points_ptr)
   {
@@ -505,6 +507,7 @@ void JitBaseBlockCache::UnlinkBlock(const JitBlock& block)
 
 void JitBaseBlockCache::DestroyBlock(JitBlock& block)
 {
+  ForgetRecentEntry(block.effectiveAddress);
   if (m_entry_points_ptr)
   {
     if (m_entry_points_ptr[block.fast_block_map_index] == block.normalEntry)
@@ -545,6 +548,7 @@ JitBlock* JitBaseBlockCache::MoveBlockIntoFastCache(u32 addr, CPUEmuFeatureFlags
     return nullptr;
 
   // Drop old fast block map entry
+  ForgetRecentEntry(addr);
   if (m_entry_points_ptr)
   {
     if (m_entry_points_ptr[block->fast_block_map_index] == block->normalEntry)

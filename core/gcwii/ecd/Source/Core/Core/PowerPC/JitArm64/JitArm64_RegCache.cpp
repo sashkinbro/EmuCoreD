@@ -451,7 +451,6 @@ void Arm64GPRCache::GetAllocationOrder()
       ARM64Reg::W22,
       ARM64Reg::W21,
       ARM64Reg::W20,
-      ARM64Reg::W19,
 
       // Caller saved
       ARM64Reg::W17,

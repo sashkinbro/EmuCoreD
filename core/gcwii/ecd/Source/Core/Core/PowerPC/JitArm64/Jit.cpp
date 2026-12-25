@@ -138,7 +138,16 @@ bool JitArm64::HandleFault(uintptr_t access_address, SContext* ctx)
   // Handle BLR stack faults, may happen in C++ code.
   const uintptr_t stack_guard = reinterpret_cast<uintptr_t>(m_stack_guard);
   if (access_address >= stack_guard && access_address < stack_guard + GUARD_SIZE)
+  {
+    // Recompiled code holds the downcount in a register; C++ code that it called has it in ppcState.
+    const bool in_jit = IsInSpaceOrChildSpace(reinterpret_cast<u8*>(ctx->CTX_PC));
+    auto& downcount = ctx->CTX_REG(DecodeReg(DOWNCOUNT_REG));
+    if (in_jit)
+      m_ppc_state.downcount = static_cast<int>(downcount);
     success = HandleStackFault();
+    if (in_jit)
+      downcount = static_cast<u32>(m_ppc_state.downcount);
+  }
 
   // If the fault is in JIT code space, look for fastmem areas.
   if (!success && IsInSpaceOrChildSpace(reinterpret_cast<u8*>(ctx->CTX_PC)))
@@ -365,11 +374,26 @@ void JitArm64::Cleanup()
   }
 }
 
+// EmuCoreD: the flags that a pushed return address is marked with. Games run with address translation on nearly always,
+// so that state is 0 here and the marking takes no instruction in every call and return.
+static u64 ReturnAddressFlags(CPUEmuFeatureFlags flags)
+{
+  return static_cast<u32>(flags) ^ (FEATURE_FLAG_MSR_DR | FEATURE_FLAG_MSR_IR);
+}
+
 void JitArm64::DoDownCount()
 {
-  LDR(IndexType::Unsigned, ARM64Reg::W0, PPC_REG, PPCSTATE_OFF(downcount));
-  SUBSI2R(ARM64Reg::W0, ARM64Reg::W0, js.downcountAmount, ARM64Reg::W1);
-  STR(IndexType::Unsigned, ARM64Reg::W0, PPC_REG, PPCSTATE_OFF(downcount));
+  SUBSI2R(DOWNCOUNT_REG, DOWNCOUNT_REG, js.downcountAmount, ARM64Reg::W1);
+}
+
+void JitArm64::StoreDowncount()
+{
+  STR(IndexType::Unsigned, DOWNCOUNT_REG, PPC_REG, PPCSTATE_OFF(downcount));
+}
+
+void JitArm64::LoadDowncount()
+{
+  LDR(IndexType::Unsigned, DOWNCOUNT_REG, PPC_REG, PPCSTATE_OFF(downcount));
 }
 
 void JitArm64::ResetStack()
@@ -529,7 +553,7 @@ void JitArm64::WriteExit(u32 destination, bool LK, u32 exit_address_after_return
   {
     // Push {ARM_PC (64-bit); PPC_PC (32-bit); feature_flags (32-bit)} on the stack
     ARM64Reg reg_to_push = ARM64Reg::X1;
-    const u64 feature_flags = m_ppc_state.feature_flags;
+    const u64 feature_flags = ReturnAddressFlags(m_ppc_state.feature_flags);
     if (exit_address_after_return_reg == ARM64Reg::INVALID_REG)
     {
       MOVI2R(ARM64Reg::X1, feature_flags << 32 | exit_address_after_return);
@@ -637,7 +661,7 @@ void JitArm64::WriteExit(Arm64Gen::ARM64Reg dest, bool LK, u32 exit_address_afte
   {
     // Push {ARM_PC (64-bit); PPC_PC (32-bit); feature_flags (32-bit)} on the stack
     ARM64Reg reg_to_push = ARM64Reg::X1;
-    const u64 feature_flags = m_ppc_state.feature_flags;
+    const u64 feature_flags = ReturnAddressFlags(m_ppc_state.feature_flags);
     if (exit_address_after_return_reg == ARM64Reg::INVALID_REG)
     {
       MOVI2R(ARM64Reg::X1, feature_flags << 32 | exit_address_after_return);
@@ -712,7 +736,7 @@ void JitArm64::FakeLKExit(u32 exit_address_after_return, ARM64Reg exit_address_a
     // Push {ARM_PC (64-bit); PPC_PC (32-bit); feature_flags (32-bit)} on the stack
     Arm64RegCache::ScopedARM64Reg after_reg;
     ARM64Reg reg_to_push;
-    const u64 feature_flags = m_ppc_state.feature_flags;
+    const u64 feature_flags = ReturnAddressFlags(m_ppc_state.feature_flags);
     if (exit_address_after_return_reg == ARM64Reg::INVALID_REG)
     {
       after_reg = gpr.GetScopedReg();
@@ -797,7 +821,7 @@ void JitArm64::WriteBLRExit(Arm64Gen::ARM64Reg dest)
 
   // Check if {PPC_PC, feature_flags} matches the current state, then RET to ARM_PC.
   LDP(IndexType::Post, ARM64Reg::X2, ARM64Reg::X1, ARM64Reg::SP, 16);
-  const u64 feature_flags = m_ppc_state.feature_flags;
+  const u64 feature_flags = ReturnAddressFlags(m_ppc_state.feature_flags);
   if (feature_flags == 0)
   {
     CMP(ARM64Reg::X1, EncodeRegTo64(DISPATCHER_PC));
@@ -815,11 +839,23 @@ void JitArm64::WriteBLRExit(Arm64Gen::ARM64Reg dest)
 
   SetJumpTarget(no_match);
 
+  // EmuCoreD: a return to somewhere else is rare; keep it out of the instruction cache's way
+  const bool switch_to_far_code = !IsInFarCode();
+  if (switch_to_far_code)
+  {
+    FixupBranch far_no_match = B();
+    SwitchToFarCode();
+    SetJumpTarget(far_no_match);
+  }
+
   ResetStack();
 
   DoDownCount();
 
   B(dispatcher);
+
+  if (switch_to_far_code)
+    SwitchToNearCode();
 }
 
 void JitArm64::WriteExceptionExit(u32 destination, bool only_external, bool always_exception)

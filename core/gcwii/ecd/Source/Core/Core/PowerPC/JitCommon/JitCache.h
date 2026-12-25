@@ -130,8 +130,19 @@ public:
   void Clear();
   [[nodiscard]] bool Reset();
 
+  // EmuCoreD: the entry points used last. The large map takes 64 GiB of address space, so a look into it misses the caches
+  // and the TLB more often than not; this one is 16 KiB. Only in use together with the large map.
+  struct RecentEntry
+  {
+    u64 key = ~u64(0);  // (feature_flags << 33) | (pc << 1), the byte offset within the large map
+    const u8* entry = nullptr;
+  };
+  static_assert(sizeof(RecentEntry) == 16);
+  static constexpr u32 RECENT_ENTRIES = 1024;
+
   // Code Cache
   u8** GetEntryPoints();
+  RecentEntry* GetRecentEntries() { return m_recent_entries.data(); }
   JitBlock** GetFastBlockMapFallback();
   void RunOnBlocks(const Core::CPUThreadGuard& guard,
                    const std::function<void(const JitBlock&)>& f) const;
@@ -176,6 +187,11 @@ private:
 
   JitBlock* MoveBlockIntoFastCache(u32 em_address, CPUEmuFeatureFlags feature_flags);
 
+  void ForgetRecentEntry(u32 address)
+  {
+    m_recent_entries[(address >> 2) % RECENT_ENTRIES] = RecentEntry{};
+  }
+
   // Fast but risky block lookup based on fast_block_map.
   size_t FastLookupIndexForAddress(u32 address, u32 msr);
 
@@ -204,6 +220,7 @@ private:
   // know where to jump based on pc and msr bits.
   Common::LazyMemoryRegion m_entry_points_arena;
   u8** m_entry_points_ptr = nullptr;
+  alignas(64) std::array<RecentEntry, RECENT_ENTRIES> m_recent_entries{};
 
   // An alternative for the above but without a shm segment
   // in case the shm memory region couldn't be allocated.
