@@ -14,10 +14,12 @@ import android.view.Surface
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.DsSettingsPolicy
 import com.sbro.emucored.data.GamePlatform
+import com.sbro.emucored.data.PlayTimeRepository
 import com.sbro.emucored.core.ds.DsSession
 import com.sbro.emucored.core.platform.session.AdditionalConsoleSession
 import com.sbro.emucored.core.platform.session.EngineLaunchRequest
 import com.sbro.emucored.core.platform.session.ConsoleSessionStorage
+import com.sbro.emucored.core.platform.session.MovedGameData
 import com.sbro.emucored.core.platform.session.CoreCheatCode
 import com.sbro.emucored.core.platform.CoreOptionPreferences
 import com.sbro.emucored.data.DisplayCrop
@@ -272,6 +274,10 @@ object EmulatorBridge {
                 else -> root
             }
             return BackupSessionGate.start(active = { AdditionalConsoleSession.isActive }) {
+                withContext(Dispatchers.IO) {
+                    MovedGameData(context.filesDir) { DocumentPathResolver.exists(context, it) }
+                        .adopt(platform.console, identity, PlayTimeRepository(context).loadSessions().mapNotNull { it.gamePath })
+                }?.let { Log.i(TAG, "Saves of a moved game were taken over") }
                 AdditionalConsoleSession.start(EngineLaunchRequest(
                     context,
                     platform.console,

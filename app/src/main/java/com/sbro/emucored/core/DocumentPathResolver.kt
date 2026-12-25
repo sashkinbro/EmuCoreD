@@ -79,6 +79,17 @@ object DocumentPathResolver {
         return findAccessibleTreeUriForRawPath(context, local.path)?.toString() ?: path
     }
 
+    /** Whether a game still lies at the address and the app may read it. */
+    fun exists(context: Context, path: String): Boolean {
+        val file = ArchiveGameIdentity.parse(path)?.archive ?: path
+        if (!file.startsWith("content://")) return File(file.removePrefix("!").removePrefix("file://")).canRead()
+        return runCatching {
+            context.contentResolver.query(
+                file.toUri(), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null
+            )?.use { it.moveToFirst() }
+        }.getOrNull() == true
+    }
+
     /** Launchers often pass /sdcard/..., while a granted folder is known by the real storage path. */
     internal fun withoutStorageAlias(path: String, storage: String): String {
         val alias = STORAGE_ALIASES.firstOrNull { path == it || path.startsWith("$it/") } ?: return path
