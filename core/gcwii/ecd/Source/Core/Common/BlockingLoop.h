@@ -170,7 +170,9 @@ public:
         }
         else
         {
-          // Busy loop.
+          // Not a busy loop: between two bursts of commands it used to run the payload some 30 million
+          // times per second.
+          WaitForWakeup();
           break;
         }
         [[fallthrough]];
@@ -233,6 +235,24 @@ public:
   void AllowSleep() { m_may_sleep.Set(); }
 
 private:
+  // Rests the CPU core until Wakeup() writes the state, which costs the caller nothing and ends the wait
+  // at once. The timer event of the core ends it after some 100 us as well, so the payload still runs
+  // regularly.
+  void WaitForWakeup()
+  {
+#if defined(__aarch64__)
+    static_assert(sizeof(m_running_state) == sizeof(int) && std::atomic<int>::is_always_lock_free);
+    int state;
+    asm volatile("ldaxr %w0, %1" : "=r"(state) : "Q"(m_running_state) : "memory");
+    if (state == STATE_DONE)
+      asm volatile("wfe" : : : "memory");
+    else
+      asm volatile("clrex" : : : "memory");
+#else
+    std::this_thread::yield();
+#endif
+  }
+
   std::mutex m_wait_lock;
   std::mutex m_prepare_lock;
 

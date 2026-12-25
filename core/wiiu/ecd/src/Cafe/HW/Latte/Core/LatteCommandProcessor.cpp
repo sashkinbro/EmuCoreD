@@ -1110,7 +1110,12 @@ LatteCMDPtr LatteCP_itHLEWaitForFlip(LatteCMDPtr cmd, uint32 nWords)
 		}
 		// check if any GPU events happened
 		LatteTiming_HandleTimedVsync();
-		std::this_thread::yield();
+		// the flip comes with a vsync, up to a whole frame away: sleep until shortly before it
+		const uint32 untilVsync = LatteTiming_GetMicrosecondsUntilNextVSync(1000);
+		if (untilVsync > 200)
+			TCL::TCLGPUWaitForWork(TCL::TCLGPUWakeToken(), untilVsync - 150);
+		else
+			std::this_thread::yield();
 	}
 	s_cpWaitKind = 0;
 	return cmd;

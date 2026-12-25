@@ -31,11 +31,7 @@ struct SCPFifoStruct
   std::atomic<u32> CPEnd = 0;
   u32 CPHiWatermark = 0;
   u32 CPLoWatermark = 0;
-  std::atomic<u32> CPReadWriteDistance = 0;
-  std::atomic<u32> CPWritePointer = 0;
-  std::atomic<u32> CPReadPointer = 0;
   std::atomic<u32> CPBreakpoint = 0;
-  std::atomic<u32> SafeCPReadPointer = 0;
 
   std::atomic<u32> bFF_GPLinkEnable = 0;
   std::atomic<u32> bFF_GPReadEnable = 0;
@@ -49,8 +45,33 @@ struct SCPFifoStruct
   std::atomic<u32> bFF_LoWatermark = 0;
   std::atomic<u32> bFF_HiWatermark = 0;
 
+  // These change with every 32 bytes of commands. Each has a cache line of its own, away from the
+  // registers above, which both threads only read then.
+  u8 pad0[64];
+  std::atomic<u32> CPReadWriteDistance = 0;  // written by both threads
+  u8 pad1[64];
+  std::atomic<u32> CPWritePointer = 0;  // written by the CPU thread
+  u8 pad2[64];
+  std::atomic<u32> CPReadPointer = 0;  // written by the GPU thread
+  std::atomic<u32> SafeCPReadPointer = 0;
+  u8 pad3[64];
+
   void Init();
   void DoState(PointerWrap& p);
+
+  void UpdateWatermarks()
+  {
+    const u32 distance = CPReadWriteDistance.load(std::memory_order_relaxed);
+    SetIfChanged(bFF_HiWatermark, distance > CPHiWatermark);
+    SetIfChanged(bFF_LoWatermark, distance < CPLoWatermark);
+  }
+
+private:
+  static void SetIfChanged(std::atomic<u32>& flag, u32 value)
+  {
+    if (flag.load(std::memory_order_relaxed) != value)
+      flag.store(value, std::memory_order_relaxed);
+  }
 };
 
 // internal hardware addresses

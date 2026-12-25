@@ -88,7 +88,7 @@ u64 Timer::GetLocalTimeSinceJan1970()
 
 // This is requested by Timer::IncreaseResolution on Windows.
 // On Linux/other we hope/assume we already have 1ms scheduling granularity.
-static constexpr int TIMER_RESOLUTION_MS = 1;
+[[maybe_unused]] static constexpr int TIMER_RESOLUTION_MS = 1;
 
 void Timer::IncreaseResolution()
 {
@@ -148,8 +148,14 @@ PrecisionTimer::~PrecisionTimer()
 
 void PrecisionTimer::SleepUntil(Clock::time_point target)
 {
+#if defined(_WIN32)
   constexpr auto SPIN_TIME =
       std::chrono::milliseconds{TIMER_RESOLUTION_MS} + std::chrono::microseconds{20};
+#else
+  // Android wakes a thread within some 100 us. A whole millisecond of spinning, several times per frame,
+  // only made heat.
+  constexpr auto SPIN_TIME = std::chrono::microseconds{200};
+#endif
 
 #if defined(_WIN32)
   while (true)
