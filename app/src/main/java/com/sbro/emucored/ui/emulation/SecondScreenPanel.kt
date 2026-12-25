@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,7 +51,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -79,6 +84,14 @@ private const val TAB_IDLE_HIDE_MS = 3_000L
 private val TAB_WIDTH = 42.dp
 private val TAB_HEIGHT = 168.dp
 private val TAB_EDGE_MARGIN = 8.dp
+private val SCREEN_CORNER = 14.dp
+
+/** The frame is just wide enough for the square corners of the picture to stay inside the round ones around it. */
+private val SCREEN_FRAME = SCREEN_CORNER * 0.32f
+
+/** The height of a framed screen of this width whose picture has the given aspect. */
+private fun framedHeight(width: Dp, aspect: Float): Dp =
+    (width - SCREEN_FRAME * 2) / aspect + SCREEN_FRAME * 2
 
 /**
  * Free-floating bottom screen.
@@ -151,9 +164,9 @@ internal fun SecondScreenPanel(
                 minExtentPx * AppPreferences.SECOND_SCREEN_WIDTH_MAX / 100f
             )
             .coerceAtLeast(1f)
-        val panelHeightPx = panelWidthPx / screenAspect
         val panelWidth = with(density) { panelWidthPx.toDp() }
-        val panelHeight = with(density) { panelHeightPx.toDp() }
+        val panelHeight = framedHeight(panelWidth, screenAspect)
+        val panelHeightPx = with(density) { panelHeight.toPx() }
 
         var tabX by remember { mutableFloatStateOf(position.first.coerceIn(0f, 1f)) }
         var tabY by remember { mutableFloatStateOf(position.second.coerceIn(0f, 1f)) }
@@ -322,12 +335,13 @@ internal fun FloatingSecondScreen(
     val density = LocalDensity.current
     if (!touchSettingsShown()) {
         BoxWithConstraints(modifier.padding(horizontal = 48.dp, vertical = 27.dp)) {
-            SecondaryScreenSurface(
-                Modifier
+            val height = maxHeight * (sizePercent / 100f)
+            FramedSecondaryScreen(
+                color = Color.Black,
+                modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .height(maxHeight * (sizePercent / 100f))
-                    .aspectRatio(screenAspect, matchHeightConstraintsFirst = true)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size((height - SCREEN_FRAME * 2) * screenAspect + SCREEN_FRAME * 2, height)
+                    .clip(RoundedCornerShape(SCREEN_CORNER))
             )
         }
         return
@@ -348,7 +362,7 @@ internal fun FloatingSecondScreen(
             .coerceIn(minWindowWidthPx, maxWindowWidthPx)
         val windowWidth = with(density) { windowWidthPx.toDp() }
         val handleHeight = 30.dp
-        val screenHeight = windowWidth / screenAspect
+        val screenHeight = framedHeight(windowWidth, screenAspect)
 
         var currentX by remember { mutableFloatStateOf(position.first.coerceIn(0f, 1f)) }
         var currentY by remember { mutableFloatStateOf(position.second.coerceIn(0f, 1f)) }
@@ -371,14 +385,11 @@ internal fun FloatingSecondScreen(
                     )
                 }
                 .width(windowWidth)
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.88f),
-                    RoundedCornerShape(14.dp)
-                )
+                .clip(RoundedCornerShape(SCREEN_CORNER))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(
                     BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
-                    RoundedCornerShape(14.dp)
+                    RoundedCornerShape(SCREEN_CORNER)
                 )
         ) {
             Column {
@@ -430,10 +441,9 @@ internal fun FloatingSecondScreen(
                         .fillMaxWidth()
                         .height(screenHeight)
                 ) {
-                    SecondaryScreenSurface(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
+                    FramedSecondaryScreen(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxSize()
                     )
                     Box(
                         modifier = Modifier
@@ -608,19 +618,46 @@ private fun SecondScreenBody(
     interactive: Boolean,
     showScreen: Boolean
 ) {
-    val shape = RoundedCornerShape(16.dp)
     Surface(
-        shape = shape,
+        shape = RoundedCornerShape(SCREEN_CORNER),
         color = Color.Black,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
         modifier = modifier
     ) {
-        if (showScreen) SecondaryScreenSurface(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(shape),
+        if (showScreen) FramedSecondaryScreen(
+            color = Color.Black,
+            modifier = Modifier.fillMaxSize(),
             interactive = interactive
         )
+    }
+}
+
+/**
+ * The second screen in a frame with round corners. The picture is a surface of its own under this window, which no
+ * clip reaches: its corners stay square. So the frame is drawn over them, and must be opaque.
+ */
+@Composable
+private fun FramedSecondaryScreen(
+    color: Color,
+    modifier: Modifier = Modifier,
+    interactive: Boolean = true
+) {
+    Box(
+        modifier.drawWithCache {
+            val width = SCREEN_FRAME.toPx()
+            val corner = CornerRadius(SCREEN_CORNER.toPx() - width)
+            val frame = Path().apply {
+                fillType = PathFillType.EvenOdd
+                addRect(Rect(0f, 0f, size.width, size.height))
+                addRoundRect(RoundRect(width, width, size.width - width, size.height - width, corner))
+            }
+            onDrawWithContent {
+                drawContent()
+                drawPath(frame, color)
+            }
+        }
+    ) {
+        SecondaryScreenSurface(Modifier.fillMaxSize().padding(SCREEN_FRAME), interactive)
     }
 }
 
