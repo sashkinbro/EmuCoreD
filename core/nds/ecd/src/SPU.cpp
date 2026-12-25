@@ -1242,6 +1242,11 @@ void SPU::Mix(u32 spucycles)
                     Channels[i].PanOutput(channelSamples[i], mixLeft, mixRight);
             };
 
+            // Without interpolation a channel holds its sample between two edges of its timer, and it may pass several
+            // edges in one go. Only a capture unit that records has to see the exact moment: usually once per mix, where
+            // the timers of all channels together would stop the mixer ten times and more.
+            const bool stopAtEveryEdge = StopAtEveryEdge || Channels[0].InterpType != AudioInterpolation::None;
+
             u32 cyclesLeft = spucycles;
             while (cyclesLeft > 0)
             {
@@ -1258,13 +1263,36 @@ void SPU::Mix(u32 spucycles)
                     const u32 untilOverflow = 0x10000 - (timer & 0xFFFF);
                     step = std::min(step, untilOverflow);
                 };
-                for (u32 i = 0; i < channelSamples.size(); i++)
+                if (stopAtEveryEdge)
                 {
-                    if (Channels[i].Cnt & (1<<31))
-                        includeTimer(Channels[i].Timer);
+                    for (u32 i = 0; i < channelSamples.size(); i++)
+                    {
+                        if (Channels[i].Cnt & (1<<31))
+                            includeTimer(Channels[i].Timer);
+                    }
                 }
                 if (Capture[0].Cnt & (1<<7)) includeTimer(Capture[0].Timer);
                 if (Capture[1].Cnt & (1<<7)) includeTimer(Capture[1].Timer);
+
+                if (!stopAtEveryEdge)
+                {
+                    const auto records = [&](const SPUCaptureUnit& unit) {
+                        return (unit.Cnt & (1<<7)) && ((unit.Timer + step) >> 16);
+                    };
+                    // up to the cycle before the recording, or to the end when nothing is recorded any more
+                    const u32 quiet = records(Capture[0]) || records(Capture[1]) ? step - 1 : step;
+                    if (quiet > 0)
+                    {
+                        if (Capture[0].Cnt & (1<<7)) Capture[0].Timer += quiet;
+                        if (Capture[1].Cnt & (1<<7)) Capture[1].Timer += quiet;
+                        for (u32 i = 0; i < channelSamples.size(); i++)
+                            channelSamples[i] = Channels[i].DoRun(quiet);
+                        cyclesLeft -= quiet;
+                        step -= quiet;
+                        if (step == 0)
+                            continue;
+                    }
+                }
 
                 const bool edgeAdd01 = (Capture[0].Cnt & 0x81) == 0x81;
                 const bool edgeAdd23 = (Capture[1].Cnt & 0x81) == 0x81;

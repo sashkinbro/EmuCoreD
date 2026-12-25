@@ -681,6 +681,7 @@ private:
     bool Mute;
 
     std::array<SPUChannel, 16> Channels;
+    bool StopAtEveryEdge = false; // the slow way, for the oracle in tests/ds_spu_test.cpp
     std::array<SPUCaptureUnit, 2> Capture;
 };
 

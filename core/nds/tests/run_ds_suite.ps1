@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)][string]$Serial,
-    [ValidateSet('all', 'selftest', 'difftest', 'bench', 'build-only')][string]$Task = 'all',
+    [ValidateSet('all', 'selftest', 'difftest', 'spu', 'bench', 'build-only')][string]$Task = 'all',
     [string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk",
     [string]$NdkVersion = '29.0.14206865',
     [string]$RomDir = 'D:\Nintendo\DS',
@@ -44,7 +44,7 @@ Invoke-Checked $cmake @(
     "-DCMAKE_MAKE_PROGRAM=$ninja",
     "-DCMAKE_TOOLCHAIN_FILE=$toolchain",
     '-DANDROID_ABI=arm64-v8a',
-    '-DANDROID_PLATFORM=android-26',
+    '-DANDROID_PLATFORM=android-30',
     '-DANDROID_STL=c++_static',
     '-DANDROID_ARM_NEON=true',
     '-DCMAKE_BUILD_TYPE=Release',
@@ -53,7 +53,7 @@ Invoke-Checked $cmake @(
     '-DEMUCORED_DIAGNOSTICS=OFF',
     '-DEMUCORED_BUILD_DS_TOOLS=ON'
 )
-Invoke-Checked $cmake @('--build', $buildDir, '--target', 'emucored_ds_jit_difftest', '--parallel', "$Jobs")
+Invoke-Checked $cmake @('--build', $buildDir, '--target', 'emucored_ds_jit_difftest', 'emucored_ds_spu_test', '--parallel', "$Jobs")
 
 if ($Task -eq 'build-only') { exit 0 }
 
@@ -67,6 +67,12 @@ Invoke-Checked $adb @('-s', $Serial, 'shell', "chmod 755 $remoteBin")
 if ($Task -eq 'all' -or $Task -eq 'selftest') {
     Write-Host "`n=== Running JIT Self-Tests ($Serial) ==="
     Invoke-Checked $adb @('-s', $Serial, 'shell', "$remoteBin --self-test")
+}
+
+if ($Task -eq 'all' -or $Task -eq 'spu') {
+    Write-Host "`n=== Sound mixer against its slow way ($Serial) ==="
+    Invoke-Checked $adb @('-s', $Serial, 'push', (Join-Path $buildDir 'emucored_ds_spu_test'), "$remoteDir/emucored_ds_spu_test")
+    Invoke-Checked $adb @('-s', $Serial, 'shell', "chmod 755 $remoteDir/emucored_ds_spu_test && $remoteDir/emucored_ds_spu_test")
 }
 
 if ($Task -eq 'all' -or $Task -eq 'difftest' -or $Task -eq 'bench') {

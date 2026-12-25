@@ -43,6 +43,7 @@ static bool g_stop_requested = false;
 void RequestStop(ecd::Platform::StopReason) { g_stop_requested = true; }
 void WriteNdsSave(const ecd::u8*, ecd::u32, ecd::u32, ecd::u32) {}
 void WriteFirmwareData(const ecd::u8*, ecd::u32, ecd::u32, ecd::u32) {}
+void ReadMicrophone(int16_t*, int) {}
 } // namespace EmuCoreDS
 
 using namespace ecd;
