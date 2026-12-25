@@ -400,9 +400,7 @@ private data class TouchButtonLayoutKey(
 
 private data class LiveSelectionOption(
     val value: Int,
-    val label: String? = null,
-    val icon: ImageVector? = null,
-    val contentDescription: String = label.orEmpty()
+    val label: String
 )
 
 @Composable
@@ -5580,11 +5578,7 @@ private fun EmulationSidebarMenu(
                                     LiveSelectionOption(1, stringResource(R.string.emulation_aspect_auto)),
                                     LiveSelectionOption(2, "4:3"),
                                     LiveSelectionOption(3, "16:9"),
-                                    LiveSelectionOption(
-                                        value = 0,
-                                        icon = Icons.Rounded.Fullscreen,
-                                        contentDescription = stringResource(R.string.emulation_aspect_stretch)
-                                    )
+                                    LiveSelectionOption(0, stringResource(R.string.emulation_aspect_stretch))
                                 ),
                                 currentValue = uiState.aspectRatio,
                                 onValueChange = onSetAspectRatio,
@@ -7114,18 +7108,9 @@ private fun LiveSelectionChip(
         selected = selected,
         onClick = onClick,
         colors = premiumFilterChipColors(),
-        leadingIcon = option.icon?.let { icon ->
-            {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = option.contentDescription,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        },
         label = {
             Text(
-                text = option.label.orEmpty(),
+                text = option.label,
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
                 softWrap = false,

@@ -12,6 +12,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +38,10 @@ import androidx.compose.material.icons.rounded.ScreenshotMonitor
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChange
 import com.sbro.emucored.ui.theme.style.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -78,13 +84,21 @@ import com.sbro.emucored.data.GamePlatform
 import com.sbro.emucored.ui.settings.touchSettingsShown
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val TAB_IDLE_HIDE_MS = 3_000L
 private val TAB_WIDTH = 42.dp
 private val TAB_HEIGHT = 168.dp
 private val TAB_EDGE_MARGIN = 8.dp
 private val SCREEN_CORNER = 14.dp
+
+/** How far from a corner a finger still takes hold of it. */
+private val CORNER_REACH = 28.dp
+private const val CORNER_REST_MS = 350L
+private const val CORNER_TAP_MS = 70L
 
 /** The frame is just wide enough for the square corners of the picture to stay inside the round ones around it. */
 private val SCREEN_FRAME = SCREEN_CORNER * 0.32f
@@ -190,6 +204,7 @@ internal fun SecondScreenPanel(
         val panelTopPx = (tabTopPx + tabHeightPx / 2f - panelHeightPx / 2f)
             .coerceIn(0f, (maxHeightPx - panelHeightPx).coerceAtLeast(0f))
 
+        val grip = remember { CornerGrip() }
         val progress = remember { Animatable(if (open) 1f else 0f) }
         LaunchedEffect(open) {
             progress.animateTo(
@@ -213,56 +228,36 @@ internal fun SecondScreenPanel(
                     }
                     .size(panelWidth, panelHeight)
                     .alpha(progress.value)
+                    .then(
+                        if (!open) Modifier else Modifier.resizedByCorners(
+                            grip = grip,
+                            aspect = screenAspect,
+                            onResize = { _, widthChange ->
+                                currentWidthPercent = (currentWidthPercent + widthChange / minExtentPx * 100f).coerceIn(
+                                    AppPreferences.SECOND_SCREEN_WIDTH_MIN.toFloat(),
+                                    AppPreferences.SECOND_SCREEN_WIDTH_MAX.toFloat()
+                                )
+                            },
+                            onResized = {
+                                val next = currentWidthPercent.roundToInt()
+                                    .let { it - (it % 2) }
+                                    .coerceIn(
+                                        AppPreferences.SECOND_SCREEN_WIDTH_MIN,
+                                        AppPreferences.SECOND_SCREEN_WIDTH_MAX
+                                    )
+                                currentWidthPercent = next.toFloat()
+                                onWidthPercentChange(next)
+                            }
+                        )
+                    )
             ) {
                 SecondScreenBody(
                     modifier = Modifier.fillMaxSize(),
                     interactive = open,
+                    grip = grip,
                     // The surface neither fades nor slides smoothly: it joins once the panel stands.
                     showScreen = open && progress.value >= 1f
                 )
-                if (open) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(32.dp)
-                            .pointerInput(minExtentPx) {
-                                fun commitWidth() {
-                                    val next = currentWidthPercent.roundToInt()
-                                        .let { it - (it % 2) }
-                                        .coerceIn(
-                                            AppPreferences.SECOND_SCREEN_WIDTH_MIN,
-                                            AppPreferences.SECOND_SCREEN_WIDTH_MAX
-                                        )
-                                    currentWidthPercent = next.toFloat()
-                                    onWidthPercentChange(next)
-                                }
-                                detectDragGestures(
-                                    onDragEnd = { commitWidth() },
-                                    onDragCancel = { commitWidth() }
-                                ) { change, dragAmount ->
-                                    change.consume()
-                                    val deltaPercent =
-                                        (dragAmount.x + dragAmount.y) * 0.5f /
-                                            minExtentPx * 100f
-                                    currentWidthPercent =
-                                        (currentWidthPercent + deltaPercent).coerceIn(
-                                            AppPreferences.SECOND_SCREEN_WIDTH_MIN.toFloat(),
-                                            AppPreferences.SECOND_SCREEN_WIDTH_MAX.toFloat()
-                                        )
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DragIndicator,
-                            contentDescription = stringResource(
-                                R.string.settings_second_screen_width
-                            ),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                }
             }
         }
 
@@ -358,8 +353,9 @@ internal fun FloatingSecondScreen(
         }
         val maxWindowWidthPx = (maxWidthPx * 0.8f).coerceAtLeast(1f)
         val minWindowWidthPx = 220f.coerceAtMost(maxWindowWidthPx)
-        val windowWidthPx = (referenceExtentPx * currentSizePercent / 100f)
+        fun widthAt(percent: Float) = (referenceExtentPx * percent / 100f)
             .coerceIn(minWindowWidthPx, maxWindowWidthPx)
+        val windowWidthPx = widthAt(currentSizePercent)
         val windowWidth = with(density) { windowWidthPx.toDp() }
         val handleHeight = 30.dp
         val screenHeight = framedHeight(windowWidth, screenAspect)
@@ -371,10 +367,28 @@ internal fun FloatingSecondScreen(
             if (abs(currentY - position.second) > 0.01f) currentY = position.second.coerceIn(0f, 1f)
         }
 
-        val windowWidthPxDp = windowWidthPx
-        val windowHeightPx = with(density) { (screenHeight + handleHeight).toPx() }
-        val availableX = (maxWidthPx - windowWidthPxDp).coerceAtLeast(1f)
+        fun heightAt(width: Float) = with(density) {
+            (framedHeight(width.toDp(), screenAspect) + handleHeight).toPx()
+        }
+        val windowHeightPx = heightAt(windowWidthPx)
+        val availableX = (maxWidthPx - windowWidthPx).coerceAtLeast(1f)
         val availableY = (maxHeightPx - windowHeightPx).coerceAtLeast(1f)
+        val grip = remember { CornerGrip() }
+
+        /** The corner across from the one that is held stays where it is. */
+        fun resize(corner: Alignment, percent: Float) {
+            val left = corner == Alignment.TopStart || corner == Alignment.BottomStart
+            val top = corner == Alignment.TopStart || corner == Alignment.TopEnd
+            val oldWidth = widthAt(currentSizePercent)
+            val oldHeight = heightAt(oldWidth)
+            val width = widthAt(percent)
+            val height = heightAt(width)
+            val x = currentX * (maxWidthPx - oldWidth).coerceAtLeast(1f) + if (left) oldWidth - width else 0f
+            val y = currentY * (maxHeightPx - oldHeight).coerceAtLeast(1f) + if (top) oldHeight - height else 0f
+            currentSizePercent = percent
+            currentX = (x / (maxWidthPx - width).coerceAtLeast(1f)).coerceIn(0f, 1f)
+            currentY = (y / (maxHeightPx - height).coerceAtLeast(1f)).coerceIn(0f, 1f)
+        }
 
         Box(
             modifier = Modifier
@@ -385,6 +399,28 @@ internal fun FloatingSecondScreen(
                     )
                 }
                 .width(windowWidth)
+                .resizedByCorners(
+                    grip = grip,
+                    aspect = screenAspect,
+                    onResize = { corner, widthChange ->
+                        resize(
+                            corner,
+                            (currentSizePercent + widthChange / referenceExtentPx * 100f).coerceIn(
+                                AppPreferences.SECOND_SCREEN_FLOAT_SIZE_MIN.toFloat(),
+                                AppPreferences.SECOND_SCREEN_FLOAT_SIZE_MAX.toFloat()
+                            )
+                        )
+                    },
+                    onResized = { corner ->
+                        val size = currentSizePercent.roundToInt().coerceIn(
+                            AppPreferences.SECOND_SCREEN_FLOAT_SIZE_MIN,
+                            AppPreferences.SECOND_SCREEN_FLOAT_SIZE_MAX
+                        )
+                        resize(corner, size.toFloat())
+                        onSizePercentChange(size)
+                        onPositionChange(currentX, currentY)
+                    }
+                )
                 .clip(RoundedCornerShape(SCREEN_CORNER))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(
@@ -410,19 +446,20 @@ internal fun FloatingSecondScreen(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Spacer(Modifier.width(4.dp))
+                    FloatingWindowButton(
+                        icon = Icons.Rounded.SwapVert,
+                        description = R.string.emulation_second_screen_swap,
+                        onClick = onSwapScreens
+                    )
+                    // In the middle: a finger at a corner resizes the window
                     Icon(
                         imageVector = Icons.Rounded.DragIndicator,
                         contentDescription = stringResource(R.string.emulation_second_screen_move),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         modifier = Modifier
-                            .padding(start = 8.dp)
+                            .weight(1f)
                             .size(18.dp)
-                    )
-                    Spacer(Modifier.weight(1f))
-                    FloatingWindowButton(
-                        icon = Icons.Rounded.SwapVert,
-                        description = R.string.emulation_second_screen_swap,
-                        onClick = onSwapScreens
                     )
                     FloatingWindowButton(
                         icon = Icons.Rounded.ScreenshotMonitor,
@@ -436,53 +473,13 @@ internal fun FloatingSecondScreen(
                     )
                     Spacer(Modifier.width(4.dp))
                 }
-                Box(
+                FramedSecondaryScreen(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(screenHeight)
-                ) {
-                    FramedSecondaryScreen(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(32.dp)
-                            .pointerInput(referenceExtentPx) {
-                                fun commitSize() {
-                                    val size = currentSizePercent.roundToInt().coerceIn(
-                                        AppPreferences.SECOND_SCREEN_FLOAT_SIZE_MIN,
-                                        AppPreferences.SECOND_SCREEN_FLOAT_SIZE_MAX
-                                    )
-                                    currentSizePercent = size.toFloat()
-                                    onSizePercentChange(size)
-                                }
-                                detectDragGestures(
-                                    onDragEnd = { commitSize() },
-                                    onDragCancel = { commitSize() }
-                                ) { change, dragAmount ->
-                                    change.consume()
-                                    val deltaPercent =
-                                        (dragAmount.x + dragAmount.y) * 0.5f /
-                                            referenceExtentPx * 100f
-                                    currentSizePercent = (currentSizePercent + deltaPercent)
-                                        .coerceIn(
-                                            AppPreferences.SECOND_SCREEN_FLOAT_SIZE_MIN.toFloat(),
-                                            AppPreferences.SECOND_SCREEN_FLOAT_SIZE_MAX.toFloat()
-                                        )
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DragIndicator,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                }
+                        .height(screenHeight),
+                    grip = grip
+                )
             }
         }
     }
@@ -616,6 +613,7 @@ private fun TabActionIcon(
 private fun SecondScreenBody(
     modifier: Modifier = Modifier,
     interactive: Boolean,
+    grip: CornerGrip,
     showScreen: Boolean
 ) {
     Surface(
@@ -627,8 +625,66 @@ private fun SecondScreenBody(
         if (showScreen) FramedSecondaryScreen(
             color = Color.Black,
             modifier = Modifier.fillMaxSize(),
-            interactive = interactive
+            interactive = interactive,
+            grip = grip
         )
+    }
+}
+
+/** The finger at a corner of the second screen, while it is not known whether it resizes the screen or plays. */
+private class CornerGrip {
+    var finger: PointerId? = null
+}
+
+/**
+ * Any corner can be dragged to resize the second screen. [onResize] gets the corner and how much wider the screen
+ * becomes, so that the corner stays under the finger. Everything else, a tap included, goes on to what lies below.
+ */
+@Composable
+private fun Modifier.resizedByCorners(
+    grip: CornerGrip,
+    aspect: Float,
+    onResize: (Alignment, Float) -> Unit,
+    onResized: (Alignment) -> Unit
+): Modifier {
+    val resize by rememberUpdatedState(onResize)
+    val resized by rememberUpdatedState(onResized)
+    return pointerInput(grip, aspect) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val reach = CORNER_REACH.toPx()
+            val left = down.position.x < reach
+            val top = down.position.y < reach
+            if (!left && down.position.x < size.width - reach || !top && down.position.y < size.height - reach) {
+                return@awaitEachGesture
+            }
+            val corner = when {
+                left && top -> Alignment.TopStart
+                top -> Alignment.TopEnd
+                left -> Alignment.BottomStart
+                else -> Alignment.BottomEnd
+            }
+            grip.finger = down.id
+            var moved = Offset.Zero
+            var resizing = false
+            try {
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                        .firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed || grip.finger != down.id) break
+                    moved += change.positionChange()
+                    if (!resizing && moved.getDistance() < viewConfiguration.touchSlop) continue
+                    resizing = true
+                    change.consume()
+                    val out = Offset(if (left) -moved.x else moved.x, if (top) -moved.y else moved.y)
+                    resize(corner, aspect * (aspect * out.x + out.y) / (aspect * aspect + 1f))
+                    moved = Offset.Zero
+                }
+            } finally {
+                if (grip.finger == down.id) grip.finger = null
+                if (resizing) resized(corner)
+            }
+        }
     }
 }
 
@@ -640,7 +696,8 @@ private fun SecondScreenBody(
 private fun FramedSecondaryScreen(
     color: Color,
     modifier: Modifier = Modifier,
-    interactive: Boolean = true
+    interactive: Boolean = true,
+    grip: CornerGrip? = null
 ) {
     Box(
         modifier.drawWithCache {
@@ -657,7 +714,13 @@ private fun FramedSecondaryScreen(
             }
         }
     ) {
-        SecondaryScreenSurface(Modifier.fillMaxSize().padding(SCREEN_FRAME), interactive)
+        SecondaryScreenSurface(Modifier.fillMaxSize().padding(SCREEN_FRAME), interactive, grip)
+        if (grip != null) Icon(
+            imageVector = Icons.Rounded.DragIndicator,
+            contentDescription = stringResource(R.string.settings_second_screen_width),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(9.dp).size(14.dp)
+        )
     }
 }
 
@@ -669,7 +732,8 @@ private fun FramedSecondaryScreen(
 @Composable
 private fun SecondaryScreenSurface(
     modifier: Modifier = Modifier,
-    interactive: Boolean = true
+    interactive: Boolean = true,
+    grip: CornerGrip? = null
 ) {
     val touchActive = remember { mutableStateOf(false) }
     DisposableEffect(interactive) {
@@ -703,7 +767,9 @@ private fun SecondaryScreenSurface(
             }
         },
         modifier = if (interactive) {
-            modifier.pointerInput(touchActive) { forwardSecondaryTouches(touchActive) }
+            modifier.pointerInput(touchActive, grip) {
+                coroutineScope { forwardSecondaryTouches(touchActive, grip, this) }
+            }
         } else {
             modifier
         }
@@ -713,17 +779,51 @@ private fun SecondaryScreenSurface(
 /**
  * Gives the core the finger that touches this screen. The finger is told apart from the others: while a
  * button or the stick is held, a touch here is the second one, and whole motion events would hide it.
+ * A finger at a corner may be there to resize the screen: the game gets it when it is lifted or rests.
  */
-private suspend fun PointerInputScope.forwardSecondaryTouches(touchActive: MutableState<Boolean>) {
+private suspend fun PointerInputScope.forwardSecondaryTouches(
+    touchActive: MutableState<Boolean>,
+    grip: CornerGrip?,
+    scope: CoroutineScope
+) {
     awaitPointerEventScope {
         var finger: PointerId? = null
+        var atCorner: PointerId? = null
+        var corner = Offset.Zero
         try {
             while (true) {
-                val changes = awaitPointerEvent().changes
-                for (change in changes) {
+                val event = if (atCorner == null) awaitPointerEvent()
+                    else withTimeoutOrNull(CORNER_REST_MS) { awaitPointerEvent() }
+                if (event == null) {
+                    grip?.finger = null
+                    if (CoreRuntime.onSecondaryTouch(corner.x, corner.y, true)) {
+                        finger = atCorner
+                        touchActive.value = true
+                    }
+                    atCorner = null
+                    continue
+                }
+                for (change in event.changes) {
                     val x = change.position.x
                     val y = change.position.y
                     when {
+                        change.id == atCorner -> if (change.isConsumed) {
+                            atCorner = null
+                        } else if (!change.pressed) {
+                            atCorner = null
+                            if (finger == null) scope.launch {
+                                if (CoreRuntime.onSecondaryTouch(x, y, true)) {
+                                    touchActive.value = true
+                                    delay(CORNER_TAP_MS)
+                                    touchActive.value = false
+                                    val _ = CoreRuntime.onSecondaryTouch(x, y, false)
+                                }
+                            }
+                        }
+                        finger == null && change.changedToDown() && grip?.finger == change.id -> {
+                            atCorner = change.id
+                            corner = change.position
+                        }
                         change.id == finger -> if (change.pressed) {
                             if (change.positionChanged()) CoreRuntime.onSecondaryTouchMoved(x, y)
                         } else {
