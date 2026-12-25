@@ -19,6 +19,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/externals/cmake-modul
 include(CMakeDependentOption)
 
 project(ecd LANGUAGES C CXX ASM)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../common/profile.cmake)
 
 if(ANDROID)
     option(EMUCORED_DIAGNOSTICS "Compile Android diagnostic logging and dump tools" OFF)

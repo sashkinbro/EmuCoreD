@@ -10,4 +10,5 @@ foreach(feature ENABLE_QT ENABLE_TESTS ENABLE_LLVM ENABLE_ANALYTICS ENABLE_AUTOU
 endforeach()
 set(ENABLE_VULKAN ON CACHE BOOL "Vulkan renderer" FORCE)
 set(ENABLE_CUBEB ON CACHE BOOL "Android audio" FORCE)
+include(${CMAKE_CURRENT_LIST_DIR}/../../common/profile.cmake)
 cmake_language(EVAL CODE "cmake_language(DEFER CALL include \"${CMAKE_CURRENT_LIST_DIR}/Runtime.cmake\")")

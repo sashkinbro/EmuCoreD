@@ -39,3 +39,4 @@ set_target_properties(emucored_ds PROPERTIES
 target_link_options(emucored_ds PRIVATE "-Wl,-z,max-page-size=16384"
     "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
 set_target_properties(emucored_ds PROPERTIES LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
+ecd_profile_writer(emucored_ds nds)

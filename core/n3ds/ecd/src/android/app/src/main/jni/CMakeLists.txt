@@ -45,6 +45,8 @@ set_target_properties(ecd-android PROPERTIES OUTPUT_NAME "emucore_core")
 target_link_options(ecd-android PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
 set_target_properties(ecd-android PROPERTIES LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
 
+ecd_profile_writer(ecd-android n3ds)
+
 if (ENABLE_OPENGL)
     target_sources(ecd-android PRIVATE
         emu_window/emu_window_gl.cpp

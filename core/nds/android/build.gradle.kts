@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
+/** The core's optimization profile, recorded in games; -PecdPgo=generate builds the library that records it. */
+val profile = if (providers.gradleProperty("ecdPgo").orNull == "generate") "generate"
+    else file("../pgo/nds.profdata").takeIf(File::exists)?.absolutePath.orEmpty().replace('\\', '/')
+
 android {
     namespace = "com.sbro.emucored.core.ds"
     compileSdk {
@@ -50,6 +54,7 @@ android {
             externalNativeBuild {
                 cmake {
                     arguments += "-DEMUCORED_DIAGNOSTICS=OFF"
+                    if (profile.isNotEmpty()) arguments += "-DECD_PGO=$profile"
                     arguments += listOf(
                         "-DCMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG -flto=thin",
                         "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG -flto=thin",
