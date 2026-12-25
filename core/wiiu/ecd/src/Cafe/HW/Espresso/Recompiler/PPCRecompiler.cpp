@@ -156,8 +156,9 @@ void PPCRecompiler_attemptEnter(PPCInterpreter_t* hCPU, uint32 enterAddress)
 	}
 }
 bool PPCRecompiler_ApplyIMLPasses(ppcImlGenContext_t& ppcImlGenContext);
+bool PPCRecompiler_GetInlineCallee(uint32 callAddress, PPCFunctionBoundaryTracker::PPCRange_t& callee);
 
-PPCRecFunction_t* PPCRecompiler_recompileFunction(PPCFunctionBoundaryTracker::PPCRange_t range, std::set<uint32>& entryAddresses, std::vector<std::pair<MPTR, uint32>>& entryPointsOut, PPCFunctionBoundaryTracker& boundaryTracker)
+PPCRecFunction_t* PPCRecompiler_recompileFunction(PPCFunctionBoundaryTracker::PPCRange_t range, std::set<uint32>& entryAddresses, std::vector<std::pair<MPTR, uint32>>& entryPointsOut, PPCFunctionBoundaryTracker& boundaryTracker, bool inlineCalls)
 {
 	if (range.startAddress >= PPC_REC_CODE_AREA_END)
 	{
@@ -281,6 +282,7 @@ PPCRecFunction_t* PPCRecompiler_recompileFunction(PPCFunctionBoundaryTracker::PP
 	// generate intermediate code
 	ppcImlGenContext_t ppcImlGenContext = { 0 };
 	ppcImlGenContext.debug_entryPPCAddress = range.startAddress;
+	ppcImlGenContext.inlineCalls = inlineCalls;
 	extern uint32 g_recompilerUnsupportedAddress, g_recompilerUnsupportedOpcode;
 	g_recompilerUnsupportedAddress = 0;
 	g_recompilerUnsupportedOpcode = 0;
@@ -526,6 +528,8 @@ void PPCRecompiler_recompileAtAddress(uint32 address)
 	// MACRO_BL leaves the function and the callee returns through the jump table, so the instruction
 	// after every call is an entry point. Without this, each call site found later recompiles the whole
 	// function again, which for functions of thousands of instructions keeps the recompiler busy for minutes.
+	// Nothing returns after a call that is translated in place.
+	bool inlinesCalls = false;
 	for (uint32 v = range.startAddress; v + 4 < range.startAddress + range.length; v += 4)
 	{
 		const uint32 opcode = memory_readU32(v);
@@ -538,12 +542,16 @@ void PPCRecompiler_recompileAtAddress(uint32 address)
 			const uint32 xo = (opcode >> 1) & 0x3FF;
 			isCall = (xo == 16 || xo == 528) && (opcode & 1) != 0;
 		}
-		if (isCall)
+		if (PPCFunctionBoundaryTracker::PPCRange_t callee; isCall && PPCRecompiler_GetInlineCallee(v, callee))
+			inlinesCalls = true;
+		else if (isCall)
 			entryAddresses.emplace(v + 4);
 	}
 
 	std::vector<std::pair<MPTR, uint32>> functionEntryPoints;
-	PPCRecFunction_t* func = PPCRecompiler_recompileFunction(range, entryAddresses, functionEntryPoints, funcBoundaries);
+	PPCRecFunction_t* func = PPCRecompiler_recompileFunction(range, entryAddresses, functionEntryPoints, funcBoundaries, true);
+	if (!func && inlinesCalls) // an instruction of a called function may be what the recompiler does not know
+		func = PPCRecompiler_recompileFunction(range, entryAddresses, functionEntryPoints, funcBoundaries, false);
 	if (!func)
 		return; // recompilation failed
 	PPCRecompiler_makeRecompiledFunctionActive(address, range, func, functionEntryPoints);

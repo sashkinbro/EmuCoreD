@@ -7,7 +7,8 @@
 | `ops` | Runs every guest instruction, alone and six in a row, with random operands |
 | `random` | Runs whole random functions: branches, loops, calls, short time slices |
 | `links` | Runs functions that call each other while they are being replaced |
-| `all` | Both of the above |
+| `atomics` | Three guest cores work on one free list with `lwarx` and `stwcx.`: no entry may be lost or handed out twice |
+| `all` | `ops` and `random` |
 | `cheats` | Puts every pack in the folder `cheats` into each version of the game it names and takes it out again. A patch that uses `import.` needs a running game and is not applied here |
 | `shaderops` | Runs every shader instruction on the device's GPU with awkward and random operands |
 | `shaders` | Runs whole random pixel shaders there: `only=float`, `mixed`, `branches` or `indexed` |
@@ -33,18 +34,19 @@ a window, and compare the bits of the results with a reference written from the 
 
 Known to differ: sums of not-a-number and infinity inside `DOT4`, and on Mali a clamp of a value that the driver has already
 folded into a minimum or maximum. The translator goes around one fault of the Adreno driver: `float(condition ? -1 : 0)`
-is +1 there.
+is +1 there. Adreno also turns `x - (x + 0.5)` into `-0.5`, whatever `x` loses to rounding.
 
 Options: `only=<instruction, program kind or speed test>`, `count=<cases>`, `seed=<n>`, `examples=<n>`.
-Three more look at places where the recompiler is less exact on purpose or no game depends on it. Without them these
+Four more look at places where the recompiler is less exact on purpose or no game depends on it. Without them these
 are not compared:
 
 - `nan=exact` the bits of not-a-number results
 - `doubles=any` numbers wider than a single as input of single-precision instructions
 - `so=any` programs that start with the summary overflow flag set
+- `estimates=any` random programs with `fres`, `frsqrte`, `ps_res` and `ps_rsqrte`, which are known to differ
 The core's switches are read from `perf/tuning.txt` beside the program, for example `jit_return_pairs=0`.
 
-Known to differ: `fres` and `frsqrte`, and every program that uses them. The recompiler gives the exact result, or with
+Known to differ: `fres` and `frsqrte` in `ops`, and every program that uses them. The recompiler gives the exact result, or with
 `jit_inline_recip=0` the console's estimate rounded to a single.
 
 A change to the recompiler goes in only when `all` shows no other difference. Compare `bench` before and after on the same

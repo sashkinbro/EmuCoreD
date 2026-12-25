@@ -151,7 +151,7 @@ void IMLInstruction::CheckRegisterUsage(IMLUsedRegisters* registersUsed) const
 		{
 			// no effect on registers
 		}
-		else if (operation == IMLOperation::MACRO_B_TO_REG)
+		else if (operation == IMLOperation::MACRO_B_TO_REG || operation == IMLOperation::MACRO_RESERVE)
 		{
 			ecd_assert_debug(op_macro.paramReg.IsValid());
 			registersUsed->readGPR1 = op_macro.paramReg;
@@ -429,7 +429,7 @@ void IMLInstruction::RewriteGPR(const std::unordered_map<IMLRegID, IMLRegID>& tr
 		{
 			// no effect on registers
 		}
-		else if (operation == IMLOperation::MACRO_B_TO_REG)
+		else if (operation == IMLOperation::MACRO_B_TO_REG || operation == IMLOperation::MACRO_RESERVE)
 		{
 			op_macro.paramReg = replaceRegisterIdMultiple(op_macro.paramReg, translationTable);
 		}

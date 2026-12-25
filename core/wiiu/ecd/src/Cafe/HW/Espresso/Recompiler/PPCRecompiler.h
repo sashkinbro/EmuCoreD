@@ -1,5 +1,6 @@
 #pragma once
 #include <boost/container/small_vector.hpp>
+#include "PPCFunctionBoundaryTracker.h"
 
 #define PPC_REC_CODE_AREA_START		(0x00000000) // lower bound of executable memory area. Recompiler expects this address to be 0
 #define PPC_REC_CODE_AREA_END		(0x10000000) // upper bound of executable memory area
@@ -71,6 +72,9 @@ struct ppcImlGenContext_t
 	}tracking;
 	// debug helpers
 	uint32 debug_entryPPCAddress{0};
+	// functions translated in the place of their calls
+	bool inlineCalls{false};
+	std::vector<PPCFunctionBoundaryTracker::PPCRange_t> inlinedRanges;
 
 	~ppcImlGenContext_t()
 	{

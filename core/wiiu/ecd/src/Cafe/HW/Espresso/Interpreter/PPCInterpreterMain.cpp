@@ -2,6 +2,8 @@
 #include "Cafe/OS/RPL/rpl.h"
 #include "Cafe/GameProfile/GameProfile.h"
 #include "Cafe/HW/Espresso/Debugger/Debugger.h"
+#include "Cafe/HW/Espresso/PPCReservation.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 
 #include "bridge/ThreadData.h"
 #define ppcInterpreterCurrentInstance EmuCoreD_Thread().interpreter
@@ -12,6 +14,12 @@ uint64 ppcMainThreadDECCycleStart = 0; // at which cycle the dec register was se
 uint64 ppcCyclesSince2000 = 0;
 uint64 ppcCyclesSince2000TimerClock = 0;
 uint64 ppcCyclesSince2000_UTC = 0;
+
+bool PPCReservation::IsEnabled()
+{
+	static const bool s_enabled = PerfLog::Tunable("guest_reservations", 1) != 0;
+	return s_enabled;
+}
 
 PPCInterpreter_t* PPCInterpreter_createInstance(unsigned int Entrypoint)
 {
@@ -25,6 +33,7 @@ PPCInterpreter_t* PPCInterpreter_createInstance(unsigned int Entrypoint)
 	// set initial register values
 	pData->gpr[GPR_SP] = 0x00000000;
 	pData->spr.LR = 0;
+	pData->reservationEntries = PPCReservation::s_entries;
 	// return instance
 	return pData;
 }

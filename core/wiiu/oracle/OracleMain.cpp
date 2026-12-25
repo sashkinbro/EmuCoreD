@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// wiiu_oracle <all|ops|random|links|bench|cheats|gpu|shaderops|shaders> [only=<name>] [count=<n>] [seed=<n>] [examples=<n>] [nan=exact] [doubles=any] [so=any]
+// wiiu_oracle <all|ops|random|links|atomics|bench|cheats|gpu|shaderops|shaders> [only=<name>] [count=<n>] [seed=<n>] [examples=<n>] [nan=exact] [doubles=any] [estimates=any] [so=any]
 // The core's switches are read from perf/tuning.txt in the current folder.
 #include "Oracle.h"
 
@@ -34,6 +34,8 @@ int main(int argc, char** argv)
 			settings.exactNan = value == "exact";
 		else if (key == "doubles")
 			settings.anyDouble = value == "any";
+		else if (key == "estimates")
+			settings.estimates = value == "any";
 		else if (key == "so")
 			settings.startWithOverflow = value == "any";
 		else

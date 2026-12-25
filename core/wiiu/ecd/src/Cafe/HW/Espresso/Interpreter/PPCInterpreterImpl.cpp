@@ -1,4 +1,5 @@
 #include "PPCInterpreterInternal.h"
+#include "Cafe/HW/Espresso/PPCReservation.h"
 #include "PPCInterpreterHelper.h"
 #include "bridge/PairedSingleConversion.h"
 #define dequantize EmuCoreD_Dequantize

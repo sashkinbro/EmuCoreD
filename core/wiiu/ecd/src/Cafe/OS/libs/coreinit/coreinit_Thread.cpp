@@ -6,6 +6,7 @@ namespace coreinit { uint64 EmuCoreD_ShortestWaitNs(); }
 #include "Cafe/OS/common/OSCommon.h"
 #include "util/helpers/PerformanceHint.h"
 #include "Cafe/HW/Espresso/PPCCallback.h"
+#include "Cafe/HW/Espresso/PPCReservation.h"
 #include "Cafe/OS/RPL/rpl.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Time.h"
@@ -1288,6 +1289,7 @@ namespace coreinit
 		hCPU->PSE = 1;
 		hCPU->reservedMemAddr = MPTR_NULL;
 		hCPU->reservedMemValue = 0;
+		hCPU->reservationEntries = PPCReservation::s_entries;
 		hCPU->spr.UPIR = coreIndex;
 		hCPU->coreInterruptMask = 1;
 		PPCInterpreter_setCurrentInstance(hCPU);

@@ -640,7 +640,7 @@ static void IMLUpdateSinglePrecisionRegisters(const IMLInstruction& inst, IMLSin
 {
 	// calls and macros can change registers without reporting them
 	if (inst.type == IMLType::CALL_IMM ||
-		(inst.type == IMLType::MACRO && inst.operation != IMLOperation::MACRO_COUNT_CYCLES && inst.operation != IMLOperation::MACRO_BARRIER))
+		(inst.type == IMLType::MACRO && inst.operation != IMLOperation::MACRO_COUNT_CYCLES && inst.operation != IMLOperation::MACRO_BARRIER && inst.operation != IMLOperation::MACRO_RESERVE))
 	{
 		singlePrecisionRegisters.reset();
 		return;

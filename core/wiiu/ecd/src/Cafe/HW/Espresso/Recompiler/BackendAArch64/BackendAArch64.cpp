@@ -16,6 +16,7 @@
 #include "HW/Espresso/Interpreter/PPCInterpreterInternal.h"
 #include "HW/Espresso/Interpreter/PPCInterpreterHelper.h"
 #include "HW/Espresso/PPCState.h"
+#include "HW/Espresso/PPCReservation.h"
 #include "bridge/DirectLinks.h"
 #include "bridge/ThreadData.h"
 
@@ -87,6 +88,13 @@ static bool returnPairs()
 }
 
 static const util::Cpu s_cpu;
+
+// jit_lse=0 in tuning.txt: the code for processors without the atomic instructions of ARMv8.1, to test it on others
+static bool HasAtomics()
+{
+	static const bool s_has = s_cpu.isAtomicSupported() && PerfLog::Tunable("jit_lse", 1) != 0;
+	return s_has;
+}
 
 class AArch64Allocator : public Allocator
 {
@@ -227,6 +235,7 @@ struct AArch64GenContext_t : CodeGenerator
 	void compare_s32(IMLInstruction* imlInstruction);
 	bool load(IMLInstruction* imlInstruction, bool indexed);
 	bool store(IMLInstruction* imlInstruction, bool indexed);
+	void reservation_entry(const WReg& eaReg);
 	void atomic_cmp_store(IMLInstruction* imlInstruction);
 	bool macro(IMLInstruction* imlInstruction);
 	void call_imm(IMLInstruction* imlInstruction);
@@ -1557,6 +1566,14 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 		brk(0xf000);
 		return true;
 	}
+	else if (imlInstruction->operation == IMLOperation::MACRO_RESERVE)
+	{
+		reservation_entry(gpReg<WReg>(imlInstruction->op_macro.paramReg));
+		ldar(TEMP_GPR2.WReg, AdrNoOfs(TEMP_GPR1.XReg)); // the load of the word stays behind it
+		and_(TEMP_GPR2.WReg, TEMP_GPR2.WReg, ~1u);
+		str(TEMP_GPR2.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, reservedMemVersion)));
+		return true;
+	}
 	else if (imlInstruction->operation == IMLOperation::MACRO_BARRIER)
 	{
 		switch ((IMLBarrier)imlInstruction->op_macro.param)
@@ -1597,7 +1614,14 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 		mov(x0, HCPU_REG);
 		const HLECALL hleCall = funcId == 0xFFD0 ? PPCRecompiler_unknownHLE : PPCInterpreter_getHLECall(funcId);
 		ecd_assert(hleCall != nullptr);
-		mov(TEMP_GPR1.XReg, (uint64)hleCall);
+		static const bool s_count = PerfLog::Tunable("hle_stats", 0) != 0;
+		if (s_count && funcId != 0xFFD0)
+		{
+			mov(w1, funcId);
+			mov(TEMP_GPR1.XReg, (uint64)PPCInterpreter_countedHLECall);
+		}
+		else
+			mov(TEMP_GPR1.XReg, (uint64)hleCall);
 		blr(TEMP_GPR1.XReg);
 
 		// the call can come back on another host thread, which runs the state of another core
@@ -1759,8 +1783,19 @@ bool AArch64GenContext_t::store(IMLInstruction* imlInstruction, bool indexed)
 	return true;
 }
 
+// TEMP_GPR1 = address of the version for a line, see PPCReservation.h. Keeps the flags, changes TEMP_GPR2
+void AArch64GenContext_t::reservation_entry(const WReg& eaReg)
+{
+	ubfx(TEMP_GPR2.WReg, eaReg, PPCReservation::LINE_BITS, PPCReservation::INDEX_BITS);
+	ldr(TEMP_GPR1.XReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, reservationEntries)));
+	add(TEMP_GPR1.XReg, TEMP_GPR1.XReg, TEMP_GPR2.XReg, LSL, PPCReservation::ENTRY_BITS);
+}
+
 void AArch64GenContext_t::atomic_cmp_store(IMLInstruction* imlInstruction)
 {
+	const bool versions = PPCReservation::IsEnabled();
+	const auto version = AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, reservedMemVersion));
+	const auto scratch = AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, reservedMemScratch));
 	WReg outReg = gpReg<WReg>(imlInstruction->op_atomic_compare_store.regBoolOut);
 	WReg eaReg = gpReg<WReg>(imlInstruction->op_atomic_compare_store.regEA);
 	WReg valReg = gpReg<WReg>(imlInstruction->op_atomic_compare_store.regWriteValue);
@@ -1768,18 +1803,60 @@ void AArch64GenContext_t::atomic_cmp_store(IMLInstruction* imlInstruction)
 
 	Label unaligned;
 	Label done;
-	add(TEMP_GPR1.XReg, MEM_BASE_REG, eaReg, ExtMod::UXTW);
+	Label stored;
+	if (!versions)
+		add(TEMP_GPR1.XReg, MEM_BASE_REG, eaReg, ExtMod::UXTW);
 	// ECD: CASAL and LDAXR/STLXR fault (SIGBUS) on an address that is not 4 byte aligned, where x86's lock cmpxchg
 	// just works. Sonic Lost World runs stwcx. on an odd address after the title screen: compare and store without
 	// atomicity there, like the PC build effectively does
 	tst(eaReg, 3);
 	bne(unaligned);
-	if (s_cpu.isAtomicSupported())
+	if (versions)
+	{
+		reservation_entry(eaReg);
+		if (HasAtomics())
+		{
+			Label held;
+			mov(TEMP_GPR2.WReg, 1);
+			ldsetal(TEMP_GPR2.WReg, TEMP_GPR2.WReg, AdrNoOfs(TEMP_GPR1.XReg));
+			ldr(TEMP_GPR1.WReg, version);
+			cmp(TEMP_GPR2.WReg, TEMP_GPR1.WReg);
+			beq(held);
+			// lost; give the line back unless it is another core's at the moment
+			tbnz(TEMP_GPR2.WReg, 0, done);
+			reservation_entry(eaReg);
+			mov(TEMP_GPR2.WReg, 1);
+			stclrl(TEMP_GPR2.WReg, AdrNoOfs(TEMP_GPR1.XReg));
+			b(done);
+			L(held);
+		}
+		else
+		{
+			// one register more is needed: the value to store waits in memory
+			Label again, lost, held;
+			str(valReg, scratch);
+			L(again);
+			ldr(valReg, version);
+			ldaxr(TEMP_GPR2.WReg, AdrNoOfs(TEMP_GPR1.XReg));
+			cmp(TEMP_GPR2.WReg, valReg);
+			bne(lost);
+			add(TEMP_GPR2.WReg, TEMP_GPR2.WReg, 1);
+			stlxr(valReg, TEMP_GPR2.WReg, AdrNoOfs(TEMP_GPR1.XReg));
+			cbnz(valReg, again);
+			ldr(valReg, scratch);
+			b(held);
+			L(lost);
+			ldr(valReg, scratch);
+			b(done);
+			L(held);
+		}
+		add(TEMP_GPR1.XReg, MEM_BASE_REG, eaReg, ExtMod::UXTW);
+	}
+	if (HasAtomics())
 	{
 		mov(TEMP_GPR2.WReg, cmpValReg);
 		casal(TEMP_GPR2.WReg, valReg, AdrNoOfs(TEMP_GPR1.XReg));
 		cmp(TEMP_GPR2.WReg, cmpValReg);
-		b(done);
 	}
 	else
 	{
@@ -1787,13 +1864,23 @@ void AArch64GenContext_t::atomic_cmp_store(IMLInstruction* imlInstruction)
 		L(storeFailed);
 		ldaxr(TEMP_GPR2.WReg, AdrNoOfs(TEMP_GPR1.XReg));
 		cmp(TEMP_GPR2.WReg, cmpValReg);
-		bne(done);
+		bne(stored);
 		stlxr(TEMP_GPR2.WReg, valReg, AdrNoOfs(TEMP_GPR1.XReg));
 		cbnz(TEMP_GPR2.WReg, storeFailed);
 		// flags still EQ from the compare
-		b(done);
 	}
+	L(stored);
+	if (versions) // the next version, whether the word was as expected or not; the flags stay
+	{
+		reservation_entry(eaReg);
+		ldr(TEMP_GPR2.WReg, version);
+		add(TEMP_GPR2.WReg, TEMP_GPR2.WReg, 2);
+		stlr(TEMP_GPR2.WReg, AdrNoOfs(TEMP_GPR1.XReg));
+	}
+	b(done);
 	L(unaligned);
+	if (versions)
+		add(TEMP_GPR1.XReg, MEM_BASE_REG, eaReg, ExtMod::UXTW);
 	ldr(TEMP_GPR2.WReg, AdrNoOfs(TEMP_GPR1.XReg));
 	cmp(TEMP_GPR2.WReg, cmpValReg);
 	bne(done);

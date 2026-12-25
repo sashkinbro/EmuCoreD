@@ -8,9 +8,12 @@
 #include "Cafe/HW/MMU/MMU.h"
 #include "util/MemMapper/MemMapper.h"
 
+#include <atomic>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstring>
+#include <thread>
 
 void PPCRecompiler_recompileAtAddress(uint32 address);
 extern uint32 g_recompilerUnsupportedOpcode;
@@ -72,6 +75,7 @@ namespace oracle
 		}
 		enum class Floats { Any, Usual };
 		bool s_anyDouble = false;
+		bool s_estimates = false;
 		uint64 RandomDouble(Floats kind)
 		{
 			static const double special[] = {0.0, -0.0, 1.0, -1.0, 0.5, -2.0, 3.0, 255.0, 256.0, -128.5, 32767.0, -32769.0, 2147483647.0, -2147483648.0, 4294967296.0, 1e-3, 1.5e10, 3.4028234663852886e38, -3.4028234663852886e38, 1.1754943508222875e-38};
@@ -105,7 +109,7 @@ namespace oracle
 			uint8 data[kDataSize];
 			uint32 xer; // without its flags
 		};
-		PPCInterpreter_t* s_cpu;
+		thread_local PPCInterpreter_t* s_cpu;
 
 		void Apply(const State& state, uint32 start)
 		{
@@ -181,7 +185,8 @@ namespace oracle
 		{
 			PPCRecompiler_Disable();
 			uint32 steps = 0;
-			while (s_cpu->instructionPointer != kExit && ++steps < maxSteps)
+			// a shortened program can jump anywhere
+			while (s_cpu->instructionPointer != kExit && s_cpu->instructionPointer - kCode < kCodeSize && ++steps < maxSteps)
 				PPCInterpreterSlim_executeInstruction(s_cpu);
 			PPCRecompiler_Enable();
 			return s_cpu->instructionPointer == kExit;
@@ -561,6 +566,8 @@ namespace oracle
 					const Op& op = *usable[rng.below((uint32)usable.size())];
 					if (!s_anyDouble && !strncmp(op.name, "lfd", 3))
 						continue; // would bring in numbers wider than a single
+					if (!s_estimates && (!strcmp(op.name, "fres") || !strcmp(op.name, "frsqrte") || !strcmp(op.name, "ps_res") || !strcmp(op.name, "ps_rsqrte")))
+						continue; // known to differ
 					if (!strncmp(op.name, "fctiw", 5))
 						continue; // the upper half of its result differs and no game looks at it
 					if (!strcmp(op.name, "lmw") || !strcmp(op.name, "mtctr"))
@@ -787,6 +794,128 @@ namespace oracle
 			return wrong ? 1 : 0;
 		}
 
+		void UseGameFpcr()
+		{
+			// as the game's threads have it: flush to zero, NaNs kept
+			uint64 fpcr;
+			asm volatile("mrs %0, fpcr" : "=r"(fpcr));
+			fpcr = (fpcr | 1u << 24) & ~(uint64)(1u << 25);
+			asm volatile("msr fpcr, %0" : : "r"(fpcr));
+		}
+
+		// Three cores take nodes off a list without locks and put them back, with the code Sonic Lost World has for it.
+		// A node two cores own at once, or a list that is not whole at the end, means that stwcx. stored where it must not.
+		// "atomics interpreter" is the same through the interpreter.
+		int Atomics(uint32 count, bool interpreted)
+		{
+			constexpr uint32 kHead = kData + 0x100, kErrors = kData + 0x200, kTotal = kData + 0x300, kNodes = kData + 0x1000, kNodeSize = 0x40;
+			constexpr uint32 kNodeCount = 4, kCores = 3; // few nodes: the same one comes back soon
+			const uint32 rounds = interpreted ? 20000 : 200000;
+			// r3 = head, r4 = errors, r5 = this core, r10 = total, ctr = rounds
+			const std::vector<uint32> code{
+				/* 0 take  */ X(31, 12, 0, 3, 20), // lwarx r12, 0, r3
+				/* 1       */ D(11, 0, 12, 0),
+				/* 2       */ Bc(12, 2, -8), // nothing there
+				/* 3       */ D(32, 0, 12, 0), // the next one
+				/* 4       */ X(31, 0, 0, 3, 150, 1), // stwcx. r0, 0, r3
+				/* 5       */ Bc(4, 2, -20),
+				/* 6       */ X(31, 0, 0, 0, 598), // sync
+				/* 7       */ D(32, 6, 12, 4), // the owner has to be nobody
+				/* 8       */ D(36, 5, 12, 4),
+				/* 9       */ D(11, 0, 6, 0),
+				/* 10      */ Bc(12, 2, 20),
+				/* 11 bad  */ X(31, 7, 0, 4, 20),
+				/* 12      */ D(14, 7, 7, 1),
+				/* 13      */ X(31, 7, 0, 4, 150, 1),
+				/* 14      */ Bc(4, 2, -12),
+				/* 15 own  */ D(32, 6, 12, 4),
+				/* 16      */ X(31, 0, 6, 5, 0), // still this core
+				/* 17      */ Bc(4, 2, -24),
+				/* 18      */ D(14, 6, 0, 0),
+				/* 19      */ D(36, 6, 12, 4),
+				/* 20      */ X(31, 0, 0, 0, 598),
+				/* 21 put  */ X(31, 8, 0, 3, 20),
+				/* 22      */ D(36, 8, 12, 0),
+				/* 23      */ X(31, 12, 0, 3, 150, 1),
+				/* 24      */ Bc(4, 2, -12),
+				/* 25 sum  */ X(31, 9, 0, 10, 20),
+				/* 26      */ D(14, 9, 9, 1),
+				/* 27      */ X(31, 9, 0, 10, 150, 1),
+				/* 28      */ Bc(4, 2, -12),
+				/* 29      */ Bc(16, 0, -29 * 4),
+				/* 30      */ kBlr};
+			const uint32 address = PlaceCode(code);
+			if (!interpreted && !Translate(address))
+			{
+				printf("atomics: not translated\n");
+				return 1;
+			}
+			if (interpreted)
+				PPCRecompiler_Disable();
+			uint32 wrong = 0;
+			for (uint32 run = 0; run < count; run++)
+			{
+				memory_writeU32(kErrors, 0);
+				memory_writeU32(kTotal, 0);
+				memory_writeU32(kHead, kNodes);
+				for (uint32 i = 0; i < kNodeCount; i++)
+				{
+					memory_writeU32(kNodes + i * kNodeSize, i + 1 < kNodeCount ? kNodes + (i + 1) * kNodeSize : 0);
+					memory_writeU32(kNodes + i * kNodeSize + 4, 0);
+				}
+				std::atomic<uint32> ready = 0, stuck = 0;
+				std::vector<std::thread> cores;
+				for (uint32 core = 0; core < kCores; core++)
+					cores.emplace_back([&, core] {
+						UseGameFpcr();
+						s_cpu = PPCInterpreter_createInstance(address);
+						PPCInterpreter_setCurrentInstance(s_cpu);
+						s_cpu->gpr[1] = kData + 0x3000 + core * 0x200;
+						s_cpu->gpr[3] = kHead, s_cpu->gpr[4] = kErrors, s_cpu->gpr[5] = core + 1, s_cpu->gpr[10] = kTotal;
+						s_cpu->spr.CTR = rounds;
+						s_cpu->spr.LR = kExit;
+						ready++;
+						while (ready < kCores)
+							;
+						const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+						for (uint32 step = 0; s_cpu->instructionPointer != kExit; step++)
+						{
+							if ((!interpreted || step % 4096 == 0) && std::chrono::steady_clock::now() > end)
+							{
+								stuck++; // a broken list may have no end
+								break;
+							}
+							if (interpreted)
+							{
+								PPCInterpreterSlim_executeInstruction(s_cpu);
+								continue;
+							}
+							s_cpu->remainingCycles = 100000;
+							auto entry = ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[s_cpu->instructionPointer / 4];
+							if (entry == PPCRecompiler_leaveRecompilerCode_visited || entry == PPCRecompiler_leaveRecompilerCode_unvisited)
+								PPCInterpreterSlim_executeInstruction(s_cpu);
+							else
+								PPCRecompiler_enterRecompilerCode((uint64)entry, (uint64)s_cpu);
+						}
+					});
+				for (auto& core : cores)
+					core.join();
+				uint32 found = 0;
+				for (uint32 node = memory_readU32(kHead); node >= kNodes && node < kNodes + kNodeCount * kNodeSize && found <= kNodeCount; node = memory_readU32(node))
+					found++;
+				const uint32 errors = memory_readU32(kErrors), total = memory_readU32(kTotal);
+				if (errors || stuck || found != kNodeCount || total != rounds * kCores)
+				{
+					if (wrong++ < 5)
+						printf("atomics: run %u: %u nodes with two owners, %u of %u nodes left, %u of %u rounds, %u cores stuck\n", run, errors, found, kNodeCount, total, rounds * kCores, stuck.load());
+				}
+			}
+			if (interpreted)
+				PPCRecompiler_Enable();
+			printf("%s atomics%s: %u runs, %u wrong\n", wrong ? "DIFFERENT" : "same     ", interpreted ? " (interpreter)" : "", count, wrong);
+			return wrong ? 1 : 0;
+		}
+
 		void Bench(const Settings& settings)
 		{
 			static State state;
@@ -838,11 +967,7 @@ namespace oracle
 			PPCRecompiler_allocateRange(kCode, kCodeSize);
 			s_cpu = PPCInterpreter_createInstance(0);
 			PPCInterpreter_setCurrentInstance(s_cpu);
-			// as the game's threads have it: flush to zero, NaNs kept
-			uint64 fpcr;
-			asm volatile("mrs %0, fpcr" : "=r"(fpcr));
-			fpcr = (fpcr | 1u << 24) & ~(uint64)(1u << 25);
-			asm volatile("msr fpcr, %0" : : "r"(fpcr));
+			UseGameFpcr();
 		}
 	} // namespace
 
@@ -852,8 +977,11 @@ namespace oracle
 		s_exactNan = settings.exactNan;
 		s_startWithOverflow = settings.startWithOverflow;
 		s_anyDouble = settings.anyDouble;
+		s_estimates = settings.estimates;
 		if (settings.suite == "links")
 			return Links(settings.count ? settings.count : 5000);
+		if (settings.suite == "atomics")
+			return Atomics(settings.count ? settings.count : 20, false) | Atomics(settings.count ? settings.count : 20, true);
 		if (settings.suite == "bench")
 		{
 			Bench(settings);

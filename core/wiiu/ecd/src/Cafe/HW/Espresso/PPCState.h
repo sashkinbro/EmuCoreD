@@ -66,6 +66,9 @@ struct PPCInterpreter_t
 	// LWARX and STWCX
 	uint32 reservedMemAddr;
 	uint32 reservedMemValue;
+	uint32 reservedMemVersion; // see PPCReservation.h
+	uint32 reservedMemScratch;
+	void* reservationEntries;
 	// temporary storage for recompiler
 	FPR_t temporaryFPR[8];
 	uint32 temporaryGPR[4]; // deprecated, refactor backend dependency on this away
@@ -235,6 +238,7 @@ using HLEIDX = sint32;
 
 HLEIDX PPCInterpreter_registerHLECall(HLECALL hleCall, std::string hleName);
 HLECALL PPCInterpreter_getHLECall(HLEIDX funcIndex);
+void PPCInterpreter_countedHLECall(PPCInterpreter_t* hCPU, uint32 funcIndex); // hle_stats in tuning.txt
 
 // HLE scheduler
 

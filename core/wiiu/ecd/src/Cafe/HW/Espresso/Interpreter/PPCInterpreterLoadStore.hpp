@@ -83,7 +83,16 @@ static void PPCInterpreter_STWCX(PPCInterpreter_t* hCPU, uint32 Opcode)
 				memcpy((void*)wordPtr, &newValue, 4);
 		}
 		else
-			stored = wordPtr->compare_exchange_strong(reservedValue, newValue);
+		{
+			const bool versions = PPCReservation::IsEnabled();
+			stored = !versions || PPCReservation::Hold(ea, hCPU->reservedMemVersion);
+			if (stored)
+			{
+				stored = wordPtr->compare_exchange_strong(reservedValue, newValue);
+				if (versions)
+					PPCReservation::Release(ea, hCPU->reservedMemVersion);
+			}
+		}
 		if (!stored)
 		{
 			// failed
@@ -360,6 +369,7 @@ static void PPCInterpreter_LWARX(PPCInterpreter_t* hCPU, uint32 Opcode)
 	sint32 rA, rD, rB;
 	PPC_OPC_TEMPL_X(Opcode, rD, rA, rB);
 	uint32 ea = (rA ? hCPU->gpr[rA] : 0) + hCPU->gpr[rB];
+	hCPU->reservedMemVersion = PPCReservation::Take(ea);
 	hCPU->gpr[rD] = ppcItpCtrl::ppcMem_readDataU32(hCPU, ea);
 	// set reservation	
 	hCPU->reservedMemAddr = ea;

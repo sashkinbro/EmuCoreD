@@ -12,6 +12,7 @@ namespace oracle
 		uint64 seed = 1;
 		uint32 examples = 2;      // differences printed in full
 		bool anyDouble = false;
+		bool estimates = false;
 		bool startWithOverflow = false;
 		bool exactNan = false;    // tell NaNs with different contents apart
 	};

@@ -2,6 +2,8 @@
 #include <atomic>
 #include <mutex>
 #include "coreinit_Atomic.h"
+#include "Cafe/HW/Espresso/PPCReservation.h"
+#include "Cafe/HW/MMU/MMU.h"
 
 namespace coreinit
 {
@@ -9,6 +11,7 @@ namespace coreinit
 
 	uint32 OSSwapAtomic(std::atomic<uint32be>* mem, uint32 newValue)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
 		uint32be _newValue = newValue;
 		uint32be previousValue = mem->exchange(_newValue);
 		return previousValue;
@@ -16,6 +19,7 @@ namespace coreinit
 
 	bool OSCompareAndSwapAtomic(std::atomic<uint32be>* mem, uint32 compareValue, uint32 swapValue)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
 		// seen in GTA3 homebrew port
 		uint32be _compareValue = compareValue;
 		uint32be _swapValue = swapValue;
@@ -24,6 +28,7 @@ namespace coreinit
 
 	bool OSCompareAndSwapAtomicEx(std::atomic<uint32be>* mem, uint32 compareValue, uint32 swapValue, uint32be* previousValue)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
 		// seen in GTA3 homebrew port
 		uint32be _compareValue = compareValue;
 		uint32be _swapValue = swapValue;
@@ -34,6 +39,7 @@ namespace coreinit
 
 	uint32 OSAddAtomic(std::atomic<uint32be>* mem, uint32 adder)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
         // used by SDL Wii U port
 		uint32be knownValue;
 		while (true)
@@ -94,6 +100,7 @@ namespace coreinit
 
 	uint64 OSSwapAtomic64(std::atomic<uint64be>* mem, uint64 newValue)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
 		if (!IsAligned64(mem))
 			return UnalignedUpdate64(mem, [&](uint64be) -> uint64be { return newValue; });
 		uint64be _newValue = newValue;
@@ -118,6 +125,7 @@ namespace coreinit
 
 	uint64 OSAddAtomic64(std::atomic<uint64be>* mem, uint64 adder)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
 		if (!IsAligned64(mem))
 			return UnalignedUpdate64(mem, [&](uint64be value) -> uint64be { return value + adder; });
 		uint64be knownValue;
@@ -133,6 +141,7 @@ namespace coreinit
 
 	uint64 OSAndAtomic64(std::atomic<uint64be>* mem, uint64 val)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
 		if (!IsAligned64(mem))
 			return UnalignedUpdate64(mem, [&](uint64be value) -> uint64be { return value & val; });
 		uint64be knownValue;
@@ -148,6 +157,7 @@ namespace coreinit
 
 	uint64 OSOrAtomic64(std::atomic<uint64be>* mem, uint64 val)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
 		if (!IsAligned64(mem))
 			return UnalignedUpdate64(mem, [&](uint64be value) -> uint64be { return value | val; });
 		uint64be knownValue;
@@ -163,6 +173,7 @@ namespace coreinit
 
 	bool OSCompareAndSwapAtomic64(std::atomic<uint64be>* mem, uint64 compareValue, uint64 swapValue)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
 		if (!IsAligned64(mem))
 			return UnalignedCompareAndSwap64(mem, compareValue, swapValue, nullptr);
 		uint64be _compareValue = compareValue;
@@ -172,6 +183,7 @@ namespace coreinit
 
 	bool OSCompareAndSwapAtomicEx64(std::atomic<uint64be>* mem, uint64 compareValue, uint64 swapValue, uint64be* previousValue)
 	{
+		const PPCReservation::Store store(memory_getVirtualOffsetFromPointer(mem));
 		if (!IsAligned64(mem))
 			return UnalignedCompareAndSwap64(mem, compareValue, swapValue, previousValue);
 		uint64be _compareValue = compareValue;

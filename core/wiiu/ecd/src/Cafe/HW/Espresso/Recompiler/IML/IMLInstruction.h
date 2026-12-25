@@ -187,6 +187,7 @@ enum class IMLOperation : uint8
 	MACRO_COUNT_CYCLES,	// decrease current remaining thread cycles by a certain amount
 	MACRO_HLE,			// HLE function call
 	MACRO_LEAVE,			// leaves recompiler and switches to interpeter
+	MACRO_RESERVE,			// lwarx, before the load: remembers the version of the line at paramReg, see PPCReservation.h
 	MACRO_BARRIER,			// orders memory accesses for the other cores, param is an IMLBarrier
 	// debugging
 	MACRO_DEBUGBREAK,	// throws a debugbreak

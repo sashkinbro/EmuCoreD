@@ -426,6 +426,10 @@ void IMLDebug_DisassembleInstruction(const IMLInstruction& inst, std::string& di
 		{
 			strOutput.addFmt("MACRO COUNT_CYCLES cycles: {}", inst.op_macro.param);
 		}
+		else if (inst.operation == IMLOperation::MACRO_RESERVE)
+		{
+			strOutput.addFmt("MACRO RESERVE");
+		}
 		else if (inst.operation == IMLOperation::MACRO_BARRIER)
 		{
 			strOutput.addFmt("MACRO BARRIER {}", inst.op_macro.param);

@@ -2,6 +2,7 @@
 #include "Cafe/HW/Espresso/Interpreter/PPCInterpreterInternal.h"
 #include "Cafe/HW/Espresso/Interpreter/PPCInterpreterHelper.h"
 #include "Cafe/HW/Espresso/EspressoISA.h"
+#include "Cafe/HW/Espresso/PPCReservation.h"
 #include "PPCRecompiler.h"
 #include "PPCRecompilerIml.h"
 #include "IML/IML.h"
@@ -28,6 +29,10 @@ struct PPCBasicBlockInfo
 	bool hasContinuedFlow{ true }; // non-branch path goes to next segment, assumed by default
 	bool hasBranchTarget{ false };
 	uint32 branchTarget{};
+	// calls translated in place, see PPCRecompiler_InlineCalls
+	bool callIsInlined{ false }; // the block ends with the call, the blocks of the function follow it
+	uint32 inlinedReturn{}; // for a block of such a function: the address after the call, otherwise zero
+	bool branchesToReturn{ false }; // its branch is a blr
 
 	// associated IML segments
 	IMLSegment* firstSegment{}; // first segment in chain, used as branch target for other segments
@@ -308,88 +313,15 @@ IMLReg _GetRegTemporaryS8(ppcImlGenContext_t* ppcImlGenContext, uint32 index)
 	return PPCRecompilerImlGen_loadRegister(ppcImlGenContext, PPCREC_NAME_TEMPORARY + index);
 }
 
-bool PPCRecompiler_canInlineFunction(MPTR functionPtr, sint32* functionInstructionCount)
-{
-	for (sint32 i = 0; i < 6; i++)
-	{
-		uint32 opcode = memory_readU32(functionPtr + i * 4);
-		switch ((opcode >> 26))
-		{
-		case 14: // ADDI
-		case 15: // ADDIS
-			continue;
-		case 19: // opcode category 19
-			switch (PPC_getBits(opcode, 30, 10))
-			{
-			case 16:
-				if (opcode == 0x4E800020)
-				{
-					*functionInstructionCount = i;
-					return true; // BLR
-				}
-				return false;
-			}
-			return false;
-		case 32: // LWZ
-		case 33: // LWZU
-		case 34: // LBZ
-		case 35: // LBZU
-		case 36: // STW
-		case 37: // STWU
-		case 38: // STB
-		case 39: // STBU
-		case 40: // LHZ
-		case 41: // LHZU
-		case 42: // LHA
-		case 43: // LHAU
-		case 44: // STH
-		case 45: // STHU
-		case 46: // LMW
-		case 47: // STMW
-		case 48: // LFS
-		case 49: // LFSU
-		case 50: // LFD
-		case 51: // LFDU
-		case 52: // STFS
-		case 53: // STFSU
-		case 54: // STFD
-		case 55: // STFDU
-			continue;
-		default:
-			return false;
-		}
-	}
-	return false;
-}
-
-void PPCRecompiler_generateInlinedCode(ppcImlGenContext_t* ppcImlGenContext, uint32 startAddress, sint32 instructionCount)
-{
-	for (sint32 i = 0; i < instructionCount; i++)
-	{
-		ppcImlGenContext->ppcAddressOfCurrentInstruction = startAddress + i * 4;
-		ppcImlGenContext->cyclesSinceLastBranch++;
-		if (PPCRecompiler_decodePPCInstruction(ppcImlGenContext))
-		{
-			ecd_assert_suspicious();
-		}
-	}
-	// add range
-	ecd_assert_unimplemented();
-	//ppcRecRange_t recRange;
-	//recRange.ppcAddress = startAddress;
-	//recRange.ppcSize = instructionCount*4 + 4; // + 4 because we have to include the BLR
-	//ppcImlGenContext->functionRef->list_ranges.push_back(recRange);
-}
-
 // for handling RC bit of many instructions
 void PPCRecompilerImlGen_FNMADD(ppcImlGenContext_t* ppcImlGenContext, uint32 opcode, bool isSingle);
 
 // XER.SO stays 0 in almost every function, then CR0.SO needs no code. Only one thread translates.
 static bool s_functionWritesSummaryOverflow = false;
 
-static bool PPCRecompiler_WritesSummaryOverflow(PPCFunctionBoundaryTracker& boundaryTracker)
+static bool PPCRecompiler_WritesSummaryOverflow(const std::vector<PPCFunctionBoundaryTracker::PPCRange_t>& ranges)
 {
-	for (auto& range : boundaryTracker.GetRanges())
+	for (auto& range : ranges)
 	{
 		for (uint32 address = range.startAddress; address < range.startAddress + range.length; address += 4)
 		{
@@ -665,6 +597,11 @@ bool PPCRecompilerImlGen_CMPI(ppcImlGenContext_t* ppcImlGenContext, uint32 opcod
 	return true;
 }
 
+static bool PPCIMLGen_IsNear(ppcImlGenContext_t& ppcImlGenContext, uint32 address)
+{
+	return ppcImlGenContext.currentBasicBlock->inlinedReturn != 0 || ppcImlGenContext.boundaryTracker->ContainsAddress(address);
+}
+
 bool PPCRecompilerImlGen_B(ppcImlGenContext_t* ppcImlGenContext, uint32 opcode)
 {
 	uint32 li;
@@ -676,12 +613,18 @@ bool PPCRecompilerImlGen_B(ppcImlGenContext_t* ppcImlGenContext, uint32 opcode)
 	}
 	if( opcode&PPC_OPC_LK )
 	{
+		if (ppcImlGenContext->currentBasicBlock->callIsInlined)
+		{
+			IMLReg registerLR = PPCRecompilerImlGen_loadRegister(ppcImlGenContext, PPCREC_NAME_SPR0 + SPR_LR);
+			ppcImlGenContext->emitInst().make_r_s32(IMLOperation::OP_ASSIGN, registerLR, ppcImlGenContext->ppcAddressOfCurrentInstruction + 4);
+			return true;
+		}
 		// function call
 		ppcImlGenContext->emitInst().make_macro(IMLOperation::MACRO_BL, ppcImlGenContext->ppcAddressOfCurrentInstruction, jumpAddressDest, ppcImlGenContext->cyclesSinceLastBranch, IMLREG_INVALID);
 		return true;
 	}
 	// is jump destination within recompiled function?
-	if (ppcImlGenContext->boundaryTracker->ContainsAddress(jumpAddressDest))
+	if (PPCIMLGen_IsNear(*ppcImlGenContext, jumpAddressDest))
 		ppcImlGenContext->emitInst().make_jump();
 	else
 		ppcImlGenContext->emitInst().make_macro(IMLOperation::MACRO_B_FAR, ppcImlGenContext->ppcAddressOfCurrentInstruction, jumpAddressDest, ppcImlGenContext->cyclesSinceLastBranch, IMLREG_INVALID);
@@ -739,7 +682,7 @@ bool PPCRecompilerImlGen_BC(ppcImlGenContext_t* ppcImlGenContext, uint32 opcode)
 	}
 	// a conditional branch out of the translated code (a window of a huge function, see RestrictToWindow): the taken path
 	// leaves through the jump table from a segment of its own, like the conditional call above
-	if ((useDecrementer || !ignoreCondition) && !ppcImlGenContext->boundaryTracker->ContainsAddress(jumpAddressDest))
+	if ((useDecrementer || !ignoreCondition) && !PPCIMLGen_IsNear(*ppcImlGenContext, jumpAddressDest))
 	{
 		IMLReg takenReg = regCRBit;
 		bool takenIfTrue = conditionMustBeTrue;
@@ -797,7 +740,7 @@ bool PPCRecompilerImlGen_BC(ppcImlGenContext_t* ppcImlGenContext, uint32 opcode)
 		}
 		else
 		{
-			if (ppcImlGenContext->boundaryTracker->ContainsAddress(jumpAddressDest))
+			if (PPCIMLGen_IsNear(*ppcImlGenContext, jumpAddressDest))
 			{
 				// near jump
 				ppcImlGenContext->emitInst().make_conditional_jump(regCRBit, conditionMustBeTrue);
@@ -828,6 +771,16 @@ bool PPCRecompilerImlGen_BCSPR(ppcImlGenContext_t* ppcImlGenContext, uint32 opco
 	IMLReg regCRBit;
 	if (!BO.conditionIgnore())
 		regCRBit = _GetRegCR(ppcImlGenContext, crRegister, crBit);
+
+	if (const auto* block = ppcImlGenContext->currentBasicBlock; block->inlinedReturn != 0)
+	{
+		// the return of a function translated in place, to the segment after the call
+		if (!BO.conditionIgnore())
+			ppcImlGenContext->emitInst().make_conditional_jump(regCRBit, !BO.conditionInverted());
+		else if (block->branchesToReturn)
+			ppcImlGenContext->emitInst().make_jump();
+		return true;
+	}
 
 	// for the host's return prediction, see callThrough in the backend
 	const uint32 returnAddress = LK ? ppcImlGenContext->ppcAddressOfCurrentInstruction + 4 : 0;
@@ -1849,6 +1802,8 @@ bool PPCRecompilerImlGen_LWARX(ppcImlGenContext_t* ppcImlGenContext, uint32 opco
 	else
 		ppcImlGenContext->emitInst().make_r_r(IMLOperation::OP_ASSIGN, regMemResEA, regB);
 	// load word
+	if (PPCReservation::IsEnabled())
+		ppcImlGenContext->emitInst().make_macro(IMLOperation::MACRO_RESERVE, 0, 0, 0, regMemResEA);
 	ppcImlGenContext->emitInst().make_r_memory(regD, regMemResEA, 0, 32, false, true);
 	ppcImlGenContext->emitInst().make_r_r(IMLOperation::OP_ASSIGN, regMemResVal, regD);
 	return true;
@@ -3391,6 +3346,155 @@ std::vector<PPCBasicBlockInfo> PPCRecompiler_DetermineBasicBlockRange(PPCFunctio
 	return basicBlockList;
 }
 
+// Games call short functions all the time: getters, vector maths, checks. Each call writes every register back to the
+// processor state and reads what it needs again, twice. A function without calls and loops of its own is translated in
+// the place of the call instead, and the registers simply live on.
+// jit_inline_max=<instructions> in tuning.txt, 0 turns it off.
+bool PPCRecompiler_GetInlineCallee(uint32 callAddress, PPCFunctionBoundaryTracker::PPCRange_t& callee)
+{
+	static const uint32 s_maxInstructions = (uint32)PerfLog::Tunable("jit_inline_max", 32);
+	const uint32 call = memory_readU32(callAddress);
+	if ((call >> 26) != 18 || (call & 1) == 0)
+		return false;
+	uint32 LI;
+	bool AA, LK;
+	Espresso::decodeOp_B(call, LI, AA, LK);
+	const uint32 start = AA ? LI : LI + callAddress;
+	if (!memory_isAddressRangeAccessible(start, s_maxInstructions * 4))
+		return false;
+	uint32 furthest = start;
+	for (uint32 address = start; address < start + s_maxInstructions * 4; address += 4)
+	{
+		const uint32 opcode = memory_readU32(address);
+		const uint32 xo = (opcode >> 1) & 0x3FF;
+		switch (opcode >> 26)
+		{
+		case 0:
+		case 1: // a function of the system
+		case 17: // sc
+			return false;
+		case 16:
+		{
+			uint32 BD, BI;
+			Espresso::BOField BO;
+			Espresso::decodeOp_BC(opcode, BD, BO, BI, AA, LK);
+			const uint32 target = BD + address;
+			if (LK || AA || target <= address || (BO.conditionIgnore() && BO.decrementerIgnore()))
+				return false;
+			furthest = std::max(furthest, target);
+			break;
+		}
+		case 18:
+		{
+			Espresso::decodeOp_B(opcode, LI, AA, LK);
+			const uint32 target = LI + address;
+			if (LK || AA || target <= address)
+				return false;
+			furthest = std::max(furthest, target);
+			break;
+		}
+		case 19:
+			if (xo == 528)
+				return false;
+			if (xo == 16)
+			{
+				Espresso::BOField BO;
+				uint32 BI;
+				Espresso::decodeOp_BCSPR(opcode, BO, BI, LK);
+				if (LK || !BO.decrementerIgnore())
+					return false;
+				if (BO.conditionIgnore() && furthest <= address)
+				{
+					callee.startAddress = start;
+					callee.length = address + 4 - start;
+					return true;
+				}
+			}
+			break;
+		case 31:
+			if (xo == 467 && ((opcode >> 11) & 0x3FF) == (8 << 5)) // mtlr
+				return false;
+			break;
+		default:
+			break;
+		}
+	}
+	return false;
+}
+
+static void PPCRecompiler_AddInlinedBlocks(std::vector<PPCBasicBlockInfo>& blocks, const PPCFunctionBoundaryTracker::PPCRange_t& callee, uint32 returnAddress)
+{
+	const uint32 lastInstruction = callee.getEndAddress() - 4;
+	std::set<uint32> targets;
+	for (uint32 address = callee.startAddress; address < lastInstruction; address += 4)
+	{
+		const uint32 opcode = memory_readU32(address);
+		if ((opcode >> 26) == 16)
+			targets.emplace(address + (sint32)(sint16)(opcode & 0xFFFC));
+		else if ((opcode >> 26) == 18)
+			targets.emplace(address + ((sint32)(opcode << 6) >> 6 & ~3));
+	}
+	bool reachable = true, startsBlock = true;
+	for (uint32 address = callee.startAddress; address <= lastInstruction; address += 4)
+	{
+		if (targets.contains(address))
+			reachable = startsBlock = true;
+		if (!reachable)
+			continue;
+		if (startsBlock)
+		{
+			blocks.emplace_back(address, std::set<uint32>{});
+			blocks.back().inlinedReturn = returnAddress;
+			startsBlock = false;
+		}
+		auto& block = blocks.back();
+		block.lastAddress = address;
+		const uint32 opcode = memory_readU32(address);
+		const uint32 primary = opcode >> 26;
+		if (primary == 16)
+		{
+			block.hasBranchTarget = startsBlock = true;
+			block.branchTarget = address + (sint32)(sint16)(opcode & 0xFFFC);
+		}
+		else if (primary == 18)
+		{
+			block.hasBranchTarget = startsBlock = true;
+			block.branchTarget = address + ((sint32)(opcode << 6) >> 6 & ~3);
+			block.hasContinuedFlow = reachable = false;
+		}
+		else if (primary == 19 && ((opcode >> 1) & 0x3FF) == 16 && address != lastInstruction)
+		{
+			block.branchesToReturn = startsBlock = true;
+			if (((opcode >> 21) & 0x10) != 0)
+				block.hasContinuedFlow = reachable = false;
+		}
+	}
+}
+
+static std::vector<PPCBasicBlockInfo> PPCRecompiler_InlineCalls(ppcImlGenContext_t& ppcImlGenContext, std::vector<PPCBasicBlockInfo>&& blocks, const std::set<uint32>& entryAddresses)
+{
+	constexpr uint32 kMaxInlinedBytes = 16 * 1024;
+	uint32 total = 0;
+	std::vector<PPCBasicBlockInfo> result;
+	result.reserve(blocks.size() * 2);
+	for (size_t i = 0; i < blocks.size(); i++)
+	{
+		result.emplace_back(blocks[i]);
+		const uint32 callAddress = blocks[i].lastAddress;
+		PPCFunctionBoundaryTracker::PPCRange_t callee;
+		if (i + 1 >= blocks.size() || blocks[i + 1].startAddress != callAddress + 4 || total >= kMaxInlinedBytes || !PPCRecompiler_GetInlineCallee(callAddress, callee))
+			continue;
+		total += callee.length;
+		result.back().callIsInlined = true;
+		result.back().hasContinuedFlow = true;
+		blocks[i + 1].isEnterable = entryAddresses.contains(callAddress + 4); // nothing returns there now
+		PPCRecompiler_AddInlinedBlocks(result, callee, callAddress + 4);
+		if (std::none_of(ppcImlGenContext.inlinedRanges.begin(), ppcImlGenContext.inlinedRanges.end(), [&](auto& r) { return r.startAddress == callee.startAddress; }))
+			ppcImlGenContext.inlinedRanges.emplace_back(callee);
+	}
+	return result;
+}
+
 bool PPCIMLGen_FillBasicBlock(ppcImlGenContext_t& ppcImlGenContext, PPCBasicBlockInfo& basicBlockInfo)
 {
 	ppcImlGenContext.currentOutputSegment = basicBlockInfo.GetSegmentForInstructionAppend();
@@ -3533,6 +3637,7 @@ void PPCRecompiler_SetSegmentsUncertainFlow(ppcImlGenContext_t& ppcImlGenContext
 				case IMLOperation::MACRO_DEBUGBREAK:
 				case IMLOperation::MACRO_COUNT_CYCLES:
 				case IMLOperation::MACRO_BARRIER:
+				case IMLOperation::MACRO_RESERVE:
 					break;
 				default:
 				ecd_assert_unimplemented();
@@ -3544,7 +3649,9 @@ void PPCRecompiler_SetSegmentsUncertainFlow(ppcImlGenContext_t& ppcImlGenContext
 bool PPCRecompiler_GenerateIML(ppcImlGenContext_t& ppcImlGenContext, PPCFunctionBoundaryTracker& boundaryTracker, std::set<uint32>& entryAddresses)
 {
 	std::vector<PPCBasicBlockInfo> basicBlockList = PPCRecompiler_DetermineBasicBlockRange(boundaryTracker, entryAddresses);
-	s_functionWritesSummaryOverflow = PPCRecompiler_WritesSummaryOverflow(boundaryTracker);
+	if (ppcImlGenContext.inlineCalls)
+		basicBlockList = PPCRecompiler_InlineCalls(ppcImlGenContext, std::move(basicBlockList), entryAddresses);
+	s_functionWritesSummaryOverflow = PPCRecompiler_WritesSummaryOverflow(boundaryTracker.GetRanges()) || PPCRecompiler_WritesSummaryOverflow(ppcImlGenContext.inlinedRanges);
 
 	// create segments
 	std::unordered_map<uint32, PPCBasicBlockInfo*> addrToBB;
@@ -3557,8 +3664,10 @@ bool PPCRecompiler_GenerateIML(ppcImlGenContext_t& ppcImlGenContext, PPCFunction
 		if(basicBlockInfo.isEnterable)
 			seg->SetEnterable(basicBlockInfo.startAddress);
 		ppcImlGenContext.segmentList2[i] = seg;
-		ecd_assert_debug(addrToBB.find(basicBlockInfo.startAddress) == addrToBB.end());
 		basicBlockInfo.SetInitialSegment(seg);
+		if (basicBlockInfo.inlinedReturn != 0)
+			continue;
+		ecd_assert_debug(addrToBB.find(basicBlockInfo.startAddress) == addrToBB.end());
 		addrToBB.emplace(basicBlockInfo.startAddress, &basicBlockInfo);
 	}
 	// link segments
@@ -3567,6 +3676,20 @@ bool PPCRecompiler_GenerateIML(ppcImlGenContext_t& ppcImlGenContext, PPCFunction
 		PPCBasicBlockInfo& bbInfo = basicBlockList[i];
 		ecd_assert_debug(bbInfo.GetFirstSegmentInChain() == bbInfo.GetSegmentForInstructionAppend());
 		IMLSegment* seg = ppcImlGenContext.segmentList2[i];
+		if (bbInfo.callIsInlined || bbInfo.inlinedReturn != 0)
+		{
+			// the blocks of the function lie between the call and the block after it, and it only branches forward
+			if (bbInfo.hasContinuedFlow)
+				IMLSegment_SetLinkBranchNotTaken(seg, ppcImlGenContext.segmentList2[i + 1]);
+			if (bbInfo.hasBranchTarget || bbInfo.branchesToReturn)
+			{
+				size_t target = i + 1;
+				while (basicBlockList[target].inlinedReturn != 0 && (bbInfo.branchesToReturn || basicBlockList[target].startAddress != bbInfo.branchTarget))
+					target++;
+				IMLSegment_SetLinkBranchTaken(seg, ppcImlGenContext.segmentList2[target]);
+			}
+			continue;
+		}
 		if (bbInfo.hasBranchTarget)
 		{
 			PPCBasicBlockInfo* targetBB = addrToBB[bbInfo.branchTarget];
@@ -3712,6 +3835,14 @@ bool PPCRecompiler_generateIntermediateCode(ppcImlGenContext_t& ppcImlGenContext
 
 	// track ranges covered by this recompiled function
 	for (auto& range : boundaryTracker.GetRanges())
+	{
+		ppcRecRange_t recRange;
+		recRange.ppcAddress = range.startAddress;
+		recRange.ppcSize = range.length;
+		ppcRecFunc->list_ranges.push_back(recRange);
+	}
+	// a change of a function that was translated in place takes this translation away as well
+	for (auto& range : ppcImlGenContext.inlinedRanges)
 	{
 		ppcRecRange_t recRange;
 		recRange.ppcAddress = range.startAddress;
