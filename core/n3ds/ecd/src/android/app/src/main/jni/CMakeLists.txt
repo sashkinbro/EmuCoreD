@@ -41,6 +41,10 @@ target_link_libraries(ecd-android PRIVATE android camera2ndk inih jnigraphics lo
 # EmuCoreD ships the core's own Android bridge under the EmuCoreD library name.
 set_target_properties(ecd-android PROPERTIES OUTPUT_NAME "emucore_core")
 
+# Only the entry points of the app leave the library: calls inside of it become direct and the compiler may inline them.
+target_link_options(ecd-android PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
+set_target_properties(ecd-android PROPERTIES LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
+
 if (ENABLE_OPENGL)
     target_sources(ecd-android PRIVATE
         emu_window/emu_window_gl.cpp

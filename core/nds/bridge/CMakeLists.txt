@@ -35,4 +35,7 @@ set_target_properties(emucored_ds PROPERTIES
     OUTPUT_NAME "emucored_ds"
 )
 
-target_link_options(emucored_ds PRIVATE "-Wl,-z,max-page-size=16384")
+# Only the entry points of the app leave the library: calls inside of it become direct and the compiler may inline them.
+target_link_options(emucored_ds PRIVATE "-Wl,-z,max-page-size=16384"
+    "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
+set_target_properties(emucored_ds PROPERTIES LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
