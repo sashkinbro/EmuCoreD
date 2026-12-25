@@ -14,6 +14,24 @@ uint32 LatteTextureVk_AdjustTextureCompSel(Latte::E_GX2SURFFMT format, uint32 co
 		if (compSel >= 1 && compSel <= 3)
 			compSel = 0;
 		break;
+	// The other formats with one component too: Sonic Lost World reads the measured brightness (R16_FLOAT) from another
+	// channel than red, and a constant 1 there made its levels half as bright as they should be
+	case Latte::E_GX2SURFFMT::R8_UINT:
+	case Latte::E_GX2SURFFMT::R8_SINT:
+	case Latte::E_GX2SURFFMT::R16_UNORM:
+	case Latte::E_GX2SURFFMT::R16_SNORM:
+	case Latte::E_GX2SURFFMT::R16_UINT:
+	case Latte::E_GX2SURFFMT::R16_SINT:
+	case Latte::E_GX2SURFFMT::R16_FLOAT:
+	case Latte::E_GX2SURFFMT::R32_UINT:
+	case Latte::E_GX2SURFFMT::R32_SINT:
+	case Latte::E_GX2SURFFMT::R32_FLOAT:
+	{
+		static const bool s_replicate = PerfLog::Tunable("replicate_red", 1) != 0;
+		if (s_replicate && compSel >= 1 && compSel <= 3)
+			compSel = 0;
+		break;
+	}
 	case Latte::E_GX2SURFFMT::A1_B5_G5_R5_UNORM: // order of components is reversed (RGBA -> ABGR)
 		if (compSel >= 0 && compSel <= 3)
 			compSel = 3 - compSel;
@@ -183,6 +201,10 @@ VKRObjectTextureView* LatteTextureViewVk::GetSamplerView(uint32 gpuSamplerSwizzl
 		VK_COMPONENT_SWIZZLE_ZERO,
 		VK_COMPONENT_SWIZZLE_ZERO
 	};
+	static const bool s_logViews = PerfLog::Tunable("log_views", 0) != 0;
+	if (s_logViews)
+		ecdLog_log(LogType::Force, "Texture view: {:08x} {}x{} format {:04x} channels {}{}{}{}", baseTexture->physAddress, baseTexture->width, baseTexture->height,
+			(uint32)format, (gpuSamplerSwizzle >> 16) & 7, (gpuSamplerSwizzle >> 19) & 7, (gpuSamplerSwizzle >> 22) & 7, (gpuSamplerSwizzle >> 25) & 7);
 	const uint32 compSelR = LatteTextureVk_AdjustTextureCompSel(format, (gpuSamplerSwizzle >> 16) & 0x7);
 	const uint32 compSelG = LatteTextureVk_AdjustTextureCompSel(format, (gpuSamplerSwizzle >> 19) & 0x7);
 	const uint32 compSelB = LatteTextureVk_AdjustTextureCompSel(format, (gpuSamplerSwizzle >> 22) & 0x7);
