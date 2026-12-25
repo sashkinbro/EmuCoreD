@@ -295,6 +295,8 @@ static_assert(offsetof(ARM, CPSR) == 0x64);
 static_assert(offsetof(ARM, FastBlockLookupStart) == 0xd8);
 static_assert(offsetof(ARM, FastBlockLookupSize) == 0xdc);
 static_assert(offsetof(ARM, FastBlockLookup) == 0xe0);
+static_assert(offsetof(ARM, RecentBlocks) == 0xe8);
+static_assert(ARMJIT::RecentBlockCount == 1 << 12); // the index in ARM_Ret
 #endif
 
 ARMJIT::~ARMJIT() noexcept
@@ -656,6 +658,7 @@ void ARMJIT::CompileBlock(ARM* cpu) noexcept
         }
 
         // some memory has been remapped
+        ForgetRecentBlock(cpu->Num, blockAddr);
         RetireJitBlock(existingBlockIt->second);
         map.erase(existingBlockIt);
     }
@@ -1108,6 +1111,7 @@ void ARMJIT::InvalidateByAddr(u32 localAddr) noexcept
         }
 
         FastBlockLookupRegions[block->StartAddrLocal >> 27][(block->StartAddrLocal & 0x7FFFFFF) / 2] = (u64)UINT32_MAX << 32;
+        ForgetRecentBlock(block->Num, block->StartAddr);
         if (block->Num == 0)
             JitBlocks9.erase(block->StartAddr);
         else
@@ -1214,6 +1218,7 @@ void ARMJIT::ResetBlockCache() noexcept
     Memory.Reset();
 
     InvalidLiterals.Clear();
+    memset(RecentBlocks, 0xFF, sizeof(RecentBlocks));
     for (int i = 0; i < ARMJIT_Memory::memregions_Count; i++)
     {
         if (FastBlockLookupRegions[i])

@@ -63,6 +63,24 @@ public:
             InvalidateByAddr(localAddr);
     }
     JitBlockEntry LookUpBlock(u32 num, u64* entries, u32 offset, u32 addr) noexcept;
+
+    /// The blocks of main RAM that ran last, one table per CPU. The full tables have an entry per halfword of memory, 16 MB
+    /// for main RAM, so nearly every jump there waited for the slow memory of the phone. An entry is the same as in the full
+    /// table: address | CPU in the upper half, the block's offset in the lower. ARM_Ret looks here first and fills it.
+    /// Only main RAM: nothing else can be mapped over it.
+    static constexpr u32 RecentBlockCount = 4096;
+    u64 RecentBlocks[2][RecentBlockCount];
+    JitBlockEntry LookUpRecentBlock(u32 num, u32 addr) noexcept
+    {
+        const u64 entry = RecentBlocks[num][(addr >> 1) & (RecentBlockCount - 1)];
+        return (entry >> 32) == (addr | num) ? JITCompiler.AddEntryOffset((u32)entry) : nullptr;
+    }
+    void ForgetRecentBlock(u32 num, u32 addr) noexcept
+    {
+        u64& entry = RecentBlocks[num][(addr >> 1) & (RecentBlockCount - 1)];
+        if ((entry >> 32) == (addr | num))
+            entry = UINT64_MAX;
+    }
     bool SetupExecutableRegion(u32 num, u32 blockAddr, u64*& entry, u32& start, u32& size) noexcept;
     u32 LocaliseCodeAddress(u32 num, u32 addr) const noexcept;
 

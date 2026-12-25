@@ -191,6 +191,7 @@ void ARM::Reset()
     FastBlockLookup = NULL;
     FastBlockLookupStart = 0;
     FastBlockLookupSize = 0;
+    RecentBlocks = NDS.JIT.RecentBlocks[Num];
 #endif
 
 #ifdef GDBSTUB_ENABLED
@@ -622,7 +623,9 @@ void ARMv5::Execute()
         {
             u32 instrAddr = R[15] - ((CPSR&0x20)?2:4);
 
-            if ((instrAddr < FastBlockLookupStart || instrAddr >= (FastBlockLookupStart + FastBlockLookupSize))
+            JitBlockEntry block = NDS.JIT.LookUpRecentBlock(0, instrAddr);
+
+            if (!block && (instrAddr < FastBlockLookupStart || instrAddr >= (FastBlockLookupStart + FastBlockLookupSize))
                 && !NDS.JIT.SetupExecutableRegion(0, instrAddr, FastBlockLookup, FastBlockLookupStart, FastBlockLookupSize))
             {
                 NDS.ARM9Timestamp = NDS.ARM9Target;
@@ -630,8 +633,9 @@ void ARMv5::Execute()
                 return;
             }
 
-            JitBlockEntry block = NDS.JIT.LookUpBlock(0, FastBlockLookup,
-                instrAddr - FastBlockLookupStart, instrAddr);
+            if (!block)
+                block = NDS.JIT.LookUpBlock(0, FastBlockLookup,
+                    instrAddr - FastBlockLookupStart, instrAddr);
             if (block)
 #if defined(__aarch64__)
                 ARM_RunBlocks(this, block, &NDS.ARM9Timestamp, &NDS.ARM9Target, NDS.JIT.JITCompiler.GetRXBase());
@@ -766,7 +770,9 @@ void ARMv4::Execute()
         {
             u32 instrAddr = R[15] - ((CPSR&0x20)?2:4);
 
-            if ((instrAddr < FastBlockLookupStart || instrAddr >= (FastBlockLookupStart + FastBlockLookupSize))
+            JitBlockEntry block = NDS.JIT.LookUpRecentBlock(1, instrAddr);
+
+            if (!block && (instrAddr < FastBlockLookupStart || instrAddr >= (FastBlockLookupStart + FastBlockLookupSize))
                 && !NDS.JIT.SetupExecutableRegion(1, instrAddr, FastBlockLookup, FastBlockLookupStart, FastBlockLookupSize))
             {
                 NDS.ARM7Timestamp = NDS.ARM7Target;
@@ -774,8 +780,9 @@ void ARMv4::Execute()
                 return;
             }
 
-            JitBlockEntry block = NDS.JIT.LookUpBlock(1, FastBlockLookup,
-                instrAddr - FastBlockLookupStart, instrAddr);
+            if (!block)
+                block = NDS.JIT.LookUpBlock(1, FastBlockLookup,
+                    instrAddr - FastBlockLookupStart, instrAddr);
             if (block)
 #if defined(__aarch64__)
                 ARM_RunBlocks(this, block, &NDS.ARM7Timestamp, &NDS.ARM7Target, NDS.JIT.JITCompiler.GetRXBase());

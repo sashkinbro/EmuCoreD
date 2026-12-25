@@ -106,6 +106,16 @@ ARM_Ret:
     sub w5, w3, #2
     csel w3, w5, w4, ne
 
+    // the blocks that ran last: a small table that stays in the cache
+    ldr w8, [RCPU, ARM_Num_offset]
+    ldr x11, [RCPU, ARM_RecentBlocks_offset]
+    orr w12, w3, w8
+    ubfx w10, w3, #1, #12
+    ldr x7, [x11, x10, lsl #3]
+    lsr x9, x7, #32
+    cmp w9, w12
+    b.eq .Lrun_block
+
     ldr w4, [RCPU, ARM_FastBlockLookupStart_offset]
     ldr w5, [RCPU, ARM_FastBlockLookupSize_offset]
     sub w6, w3, w4
@@ -115,12 +125,16 @@ ARM_Ret:
     ldr x7, [RCPU, ARM_FastBlockLookup_offset]
     lsr w6, w6, #1
     ldr x7, [x7, x6, lsl #3]
-    ldr w8, [RCPU, ARM_Num_offset]
-    orr w3, w3, w8
     lsr x9, x7, #32
-    cmp w9, w3
+    cmp w9, w12
     b.ne .Lsingle_exit
 
+    lsr w9, w3, #24
+    cmp w9, #2 // main RAM
+    b.ne .Lrun_block
+    str x7, [x11, x10, lsl #3]
+
+.Lrun_block:
     ldr x10, [sp, #112]
     add x10, x10, w7, uxtw
     br x10
