@@ -221,11 +221,11 @@ void LowerCurrentThreadPriority(int nice);
 void RaiseCurrentThreadPriority(int nice); // for the threads that make every frame
 // pins the calling thread to the host CPUs in mask (bit n = cpu n); returns false if the mask is 0 or the call failed
 bool PinCurrentThreadToCpuMask(uint64 mask);
-// host CPUs with at least 75% of the largest cpu_capacity (cpuinfo_max_freq where the kernel has no capacity); 0 when
-// every CPU qualifies (no little cluster, e.g. Snapdragon 8 Elite) or the topology can't be read
+// host CPUs with at least 75% of the largest cpu_capacity (cpuinfo_max_freq where the kernel has no capacity), 50% when
+// fewer than four have that; 0 when every CPU qualifies (no little cluster, e.g. Snapdragon 8 Elite) or the topology can't be read
 uint64 GetBigCoreMask();
 // on all-big SoCs that have a distinct higher-clocked prime cluster (e.g. Snapdragon 8 Elite 6x perf + 2x prime),
-// returns the mask of the non-prime performance cores (>= 4 cores, all >= 75% of prime capacity) for save_battery mode;
+// returns the mask of the non-prime performance cores (>= 4 cores, all >= 50% of prime capacity) for save_battery mode;
 // returns 0 on big.LITTLE or homogeneous SoCs so little cores are never selected
 uint64 GetSaveBatteryCoreMask();
 

@@ -300,6 +300,12 @@ uint64 GetBigCoreMask()
 		for (size_t cpu = 0; cpu < capacity.size(); cpu++)
 			if (capacity[cpu] * 4 >= largest * 3)
 				mask |= 1ull << cpu;
+		// the three PPC cores and the GPU thread need a CPU each. The next CPUs down are taken in as well, unless they are
+		// little ones: Snapdragon 8 Elite Gen 5 has two CPUs of 1024 and six of 762, just under three quarters
+		if (std::popcount(mask) < 4)
+			for (size_t cpu = 0; cpu < capacity.size(); cpu++)
+				if (capacity[cpu] * 2 >= largest)
+					mask |= 1ull << cpu;
 		const uint64 all = capacity.size() >= 64 ? ~0ull : (1ull << capacity.size()) - 1;
 		return mask == all ? 0 : mask;
 	}();
@@ -332,8 +338,8 @@ uint64 GetSaveBatteryCoreMask()
 			return 0;
 		const uint64 smallest = *std::min_element(capacity.begin(), capacity.end());
 		const uint64 largest = *std::max_element(capacity.begin(), capacity.end());
-		// Only apply to all-big SoCs (no little cluster: smallest >= 75% of largest) that have a faster prime cluster.
-		if (smallest == largest || smallest * 4 < largest * 3)
+		// Only apply to all-big SoCs (no little cluster: smallest >= 50% of largest) that have a faster prime cluster.
+		if (smallest == largest || smallest * 2 < largest)
 			return 0;
 		uint64 mask = 0;
 		int count = 0;
