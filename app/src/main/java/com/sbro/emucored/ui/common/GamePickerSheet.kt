@@ -322,6 +322,7 @@ private fun LetterFilterChip(
             }
         ),
         modifier = Modifier
+            .tvFocusFrame(shape, outlined = isSelected)
             .tvGamepadFocusableCard(
                 shape = shape,
                 interactionSource = interactionSource,
@@ -363,6 +364,7 @@ private fun GamePickerItem(
             .fillMaxWidth()
             .padding(horizontal = ScreenHorizontalPadding)
             .padding(vertical = 2.dp)
+            .tvFocusFrame(shape, outlined = isSelected)
             .tvGamepadFocusableCard(
                 shape = shape,
                 interactionSource = interactionSource,

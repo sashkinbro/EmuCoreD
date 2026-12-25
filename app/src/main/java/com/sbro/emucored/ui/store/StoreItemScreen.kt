@@ -1,5 +1,6 @@
 package com.sbro.emucored.ui.store
 
+import com.sbro.emucored.ui.common.tvFocusFrame
 import android.os.SystemClock
 import com.sbro.emucored.core.LocalTvUiEnvironment
 import androidx.compose.runtime.withFrameNanos
@@ -410,6 +411,7 @@ private fun StoreGallery(
                         .fillMaxSize()
                         .focusProperties { if (rightFocus != null) right = rightFocus }
                         .clip(neonShape(20.dp))
+                        .tvFocusFrame(neonShape(20.dp))
                         .clickable { onOpenViewer(page) }
                 ) {
                     StoreImage(

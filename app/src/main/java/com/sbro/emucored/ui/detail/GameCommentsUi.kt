@@ -1,5 +1,6 @@
 package com.sbro.emucored.ui.detail
 
+import com.sbro.emucored.ui.common.tvFocusFrame
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -386,6 +387,7 @@ private fun RatingPicker(rating: Int, onRatingChange: (Int) -> Unit) {
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
+                    .tvFocusFrame(CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = ripple(bounded = false, radius = 22.dp)

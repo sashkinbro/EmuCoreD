@@ -1,5 +1,7 @@
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.ui.common.tvChosen
+import com.sbro.emucored.ui.common.tvFocusFrame
 import com.sbro.emucored.ui.common.sliderHelp
 import com.sbro.emucored.ui.common.SliderFocus
 import com.sbro.emucored.ui.common.tvReadable
@@ -860,6 +862,7 @@ fun SettingsScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .tvFocusFrame(neonShape(18.dp))
                     .clickable {
                         includeSaveStatesInBackup = !includeSaveStatesInBackup
                     },
@@ -2822,7 +2825,7 @@ private fun CustomizationSettingsTab(
             color = MaterialTheme.colorScheme.onSurface
         )
         FadingLazyRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().tvFocusGroup(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -3515,6 +3518,8 @@ private fun VisualStylePreviewCard(
         modifier = Modifier
             .width(176.dp)
             .height(132.dp)
+            .tvChosen(selected)
+            .tvFocusFrame(shape, outlined = selected)
             .tvGamepadFocusableCard(
                 shape = shape,
                 interactionSource = interactionSource,
@@ -5697,6 +5702,7 @@ private fun SideArtworkPicker(
                 Surface(
                     onClick = { onSelect(value) },
                     modifier = Modifier
+                        .tvChosen(selected)
                         .width(156.dp)
                         .aspectRatio(16f / 9f)
                         .tvGamepadFocusableCard(

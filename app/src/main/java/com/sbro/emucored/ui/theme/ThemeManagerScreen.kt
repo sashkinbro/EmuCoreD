@@ -1,5 +1,6 @@
 package com.sbro.emucored.ui.theme
 
+import com.sbro.emucored.ui.common.tvFocusFrame
 import com.sbro.emucored.ui.common.FadingLazyRow
 import android.graphics.Color as AndroidColor
 import androidx.annotation.StringRes
@@ -960,6 +961,7 @@ private fun ColorEditor(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(managerControlShape())
+                    .tvFocusFrame(managerControlShape())
                     .clickable(onClick = onExpandedChange)
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,

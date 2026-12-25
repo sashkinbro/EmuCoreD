@@ -1,5 +1,6 @@
 package com.sbro.emucored.ui.hub
 
+import com.sbro.emucored.ui.common.tvFocusText
 import com.sbro.emucored.tv.TvVideoPlayer
 import com.sbro.emucored.tv.TvImageViewer
 import com.sbro.emucored.core.LocalTvUiEnvironment
@@ -261,6 +262,7 @@ fun HubImageViewer(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .background(Color.Black.copy(alpha = 0.62f))
+                        .tvFocusText()
                         .clickable(enabled = current.sourceUrl != null) {
                             current.sourceUrl?.let { val _ = runCatching { uriHandler.openUri(it) } }
                         }
