@@ -14,6 +14,7 @@ internal object EcdN64Native {
     /** Motor strengths of the four players, one byte each, or -1 when none changed since the last call. */
     external fun nativeRumble(handle: Long): Long
     external fun nativeRate(handle: Long): Double
+    external fun nativePicture(handle: Long): Long
     external fun nativeSurface(handle: Long, surface: Surface?)
     external fun nativePause(handle: Long, paused: Boolean)
     external fun nativeButton(handle: Long, player: Int, button: Int, pressed: Boolean)

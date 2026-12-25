@@ -168,6 +168,12 @@ JNI(jdouble) Java_com_sbro_emucored_core_snes_EcdSnesSessionEngine_nativeRate(JN
     if(reinterpret_cast<Session*>(handle)!=active || !active) return 60;
     retro_system_av_info info{}; retro_get_system_av_info(&info); return info.timing.fps;
 }
+// width << 32 | height of the last picture
+JNI(jlong) Java_com_sbro_emucored_core_snes_EcdSnesSessionEngine_nativePicture(JNIEnv*,jobject,jlong handle) {
+    auto* s=reinterpret_cast<Session*>(handle);
+    if(!s || s!=active || s->output.lastWidth<=0 || s->output.lastHeight<=0) return 0;
+    return static_cast<jlong>(s->output.lastWidth) << 32 | static_cast<jlong>(s->output.lastHeight);
+}
 JNI(void) Java_com_sbro_emucored_core_snes_EcdSnesSessionEngine_nativeSurface(JNIEnv* env,jobject,jlong handle,jobject surface) {
     if(auto* s=reinterpret_cast<Session*>(handle); s && s==active) s->output.attach(env,surface);
 }

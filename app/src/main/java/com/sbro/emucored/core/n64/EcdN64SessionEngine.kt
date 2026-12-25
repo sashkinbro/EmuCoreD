@@ -25,6 +25,7 @@ class EcdN64SessionEngine : ThreadedFrameSessionEngine() {
         return ran
     }
     override fun nativeFrameRate(handle: Long) = EcdN64Native.nativeRate(handle)
+    override fun nativePictureSize(handle: Long) = EcdN64Native.nativePicture(handle)
     override fun nativeAttachSurface(handle: Long, surface: Surface?, width: Int, height: Int) = EcdN64Native.nativeSurface(handle, surface)
     override fun nativeSetPaused(handle: Long, paused: Boolean) = EcdN64Native.nativePause(handle, paused)
     override fun nativeSetButton(handle: Long, player: Int, button: EngineButton, pressed: Boolean) =

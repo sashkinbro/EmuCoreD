@@ -36,3 +36,9 @@ internal class CorePerformanceSampler {
             actualTarget?.let { value.speedPercent }, value.frameTimeMs)
     }
 }
+
+/** Width and height in one number, the way the cores hand them over. */
+internal fun pictureSize(width: Int, height: Int): Long =
+    if (width <= 0 || height <= 0) 0L else (width.toLong() shl 32) or height.toLong()
+internal fun pictureWidth(size: Long): Int = (size ushr 32).toInt()
+internal fun pictureHeight(size: Long): Int = size.toInt()

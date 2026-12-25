@@ -449,6 +449,12 @@ JNI(jdouble) Java_com_sbro_emucored_core_n64_EcdN64Native_nativeRate(JNIEnv*, jo
     auto* session = reinterpret_cast<Session*>(handle);
     return session && session == active ? session->av.timing.fps : 60.0;
 }
+// width << 32 | height of the last picture
+JNI(jlong) Java_com_sbro_emucored_core_n64_EcdN64Native_nativePicture(JNIEnv*, jobject, jlong handle) {
+    auto* session = reinterpret_cast<Session*>(handle);
+    if (!session || session != active) return 0;
+    return static_cast<jlong>(session->last_width) << 32 | static_cast<jlong>(session->last_height);
+}
 JNI(void) Java_com_sbro_emucored_core_n64_EcdN64Native_nativeSurface(JNIEnv* env, jobject, jlong handle, jobject surface) {
     auto* session = reinterpret_cast<Session*>(handle);
     if (session && session == active) session->attach(env, surface);

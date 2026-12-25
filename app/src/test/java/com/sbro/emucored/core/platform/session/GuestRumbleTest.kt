@@ -9,7 +9,8 @@ class GuestRumbleTest {
     private val events = java.util.Collections.synchronizedList(mutableListOf<Pair<Int, Float>>())
     private val worker = ScheduledThreadPoolExecutor(1)
     private val rumble = GuestRumble(worker) { player, strength -> events += player to strength }
-    private fun settle(ms: Long = 0) { if (ms > 0) Thread.sleep(ms); worker.submit {}.get(2, TimeUnit.SECONDS) }
+    // The limit only ends a hang: a busy computer may need seconds to start the worker.
+    private fun settle(ms: Long = 0) { if (ms > 0) Thread.sleep(ms); worker.submit {}.get(30, TimeUnit.SECONDS) }
 
     @Test fun aRunningMotorIsRenewedUntilItStops() {
         rumble.set(0, 1f); rumble.set(0, 1f); settle()

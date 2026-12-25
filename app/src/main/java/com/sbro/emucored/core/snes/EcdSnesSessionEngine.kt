@@ -20,6 +20,7 @@ class EcdSnesSessionEngine : ThreadedFrameSessionEngine() {
     override fun nativeClose(handle: Long) = nativeDestroy(handle)
     override fun nativeRunFrame(handle: Long) = nativeFrame(handle)
     override fun nativeFrameRate(handle: Long) = nativeRate(handle)
+    override fun nativePictureSize(handle: Long) = nativePicture(handle)
     override fun nativeAttachSurface(handle: Long, surface: Surface?, width: Int, height: Int) = nativeSurface(handle, surface)
     override fun nativeSetPaused(handle: Long, paused: Boolean) = nativePause(handle, paused)
     override fun nativeSetButton(handle: Long, player: Int, button: EngineButton, pressed: Boolean) = nativeButton(handle, player, button.ordinal, pressed)
@@ -32,6 +33,7 @@ class EcdSnesSessionEngine : ThreadedFrameSessionEngine() {
     private external fun nativeDestroy(handle: Long)
     private external fun nativeFrame(handle: Long): Boolean
     private external fun nativeRate(handle: Long): Double
+    private external fun nativePicture(handle: Long): Long
     private external fun nativeSurface(handle: Long, surface: Surface?)
     private external fun nativePause(handle: Long, paused: Boolean)
     private external fun nativeButton(handle: Long, player: Int, button: Int, pressed: Boolean)

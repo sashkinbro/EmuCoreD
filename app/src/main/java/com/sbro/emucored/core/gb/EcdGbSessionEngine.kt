@@ -6,6 +6,7 @@ import com.sbro.emucored.core.platform.session.EngineButton
 import com.sbro.emucored.core.platform.session.EngineLaunchRequest
 import com.sbro.emucored.core.platform.session.GuestRumble
 import com.sbro.emucored.core.platform.session.ThreadedFrameSessionEngine
+import com.sbro.emucored.core.platform.session.pictureSize
 import java.io.File
 
 /** All JNI calls, including open and teardown, run on the session's owned thread. */
@@ -23,6 +24,7 @@ class EcdGbSessionEngine : ThreadedFrameSessionEngine() {
   return ran
  }
  override fun nativeFrameRate(handle: Long): Double = nativeRate()
+ override fun nativePictureSize(handle: Long): Long = pictureSize(160, 144)
  override fun nativeAttachSurface(handle: Long, surface: Surface?, width: Int, height: Int) = nativeSurface(handle,surface)
  override fun nativeSetPaused(handle: Long, paused: Boolean) = nativePause(handle,paused)
  override fun nativeSetButton(handle: Long, player: Int, button: EngineButton, pressed: Boolean) = nativeButton(handle,player,button.ordinal,pressed)

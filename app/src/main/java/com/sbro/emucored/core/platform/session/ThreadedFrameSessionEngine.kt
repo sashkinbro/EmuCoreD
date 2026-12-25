@@ -13,6 +13,8 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
     @Volatile private var width = 0
     @Volatile private var height = 0
     @Volatile private var actualFrameRate: Double? = null
+    @Volatile private var picture = 0L
+    private var framesSincePictureSize = 0
     private var framesSinceSaveFlush = 0
     private val metrics = CorePerformanceSampler()
     private val buttons = FrameButtonLatch { player, button, pressed ->
@@ -22,6 +24,11 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
     private val worker = OwnedCoreThread("EmuCore-frame", {
         val ok = nativeRunFrame(nativeHandle)
         if (ok) buttons.frameFinished()
+        // Some games change their picture size as they run, and the statistics are read a few times a second.
+        if (ok && ++framesSincePictureSize >= 15) {
+            framesSincePictureSize = 0
+            picture = nativePictureSize(nativeHandle)
+        }
         if (ok && ++framesSinceSaveFlush >= 1800) {
             framesSinceSaveFlush = 0
             nativeFlushSave(nativeHandle)
@@ -32,6 +39,7 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
             if (nativeHandle != 0L) nativeClose(nativeHandle)
             nativeHandle = 0L
             actualFrameRate = null
+            picture = 0L
             framesSinceSaveFlush = 0
             metrics.reset()
         }, { pace -> val _ = nativeApplyOption(nativeHandle, "output_pace", pace.toString()) })
@@ -122,7 +130,11 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
     }
     final override fun frameCount(): Long = worker.frames
     final override fun performanceSnapshot(nowMillis: Long): CorePerformanceSnapshot? =
-        metrics.sample(nowMillis, worker.frames, actualFrameRate, worker.isRunning, worker.isPaused)
+        metrics.sample(nowMillis, worker.frames, actualFrameRate, worker.isRunning, worker.isPaused)?.let {
+            val size = picture
+            if (size == 0L) it
+            else it.copy(width = pictureWidth(size), height = pictureHeight(size), sizeIsRendered = true)
+        }
 
     protected abstract fun nativeOpen(request: EngineLaunchRequest, directory: File): Long
     /** Runs on the owned worker before native allocation, never on the UI thread. */
@@ -130,6 +142,8 @@ abstract class ThreadedFrameSessionEngine : CoreSessionEngine {
     protected abstract fun nativeClose(handle: Long)
     protected abstract fun nativeRunFrame(handle: Long): Boolean
     protected abstract fun nativeFrameRate(handle: Long): Double
+    /** The picture the core drew last, see [pictureSize]; 0: not known. Runs on the owned worker. */
+    protected open fun nativePictureSize(handle: Long): Long = 0L
     protected abstract fun nativeAttachSurface(handle: Long, surface: Surface?, width: Int, height: Int)
     protected abstract fun nativeSetPaused(handle: Long, paused: Boolean)
     protected abstract fun nativeSetButton(handle: Long, player: Int, button: EngineButton, pressed: Boolean)
