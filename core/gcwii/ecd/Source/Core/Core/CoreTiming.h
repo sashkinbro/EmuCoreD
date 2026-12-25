@@ -28,6 +28,7 @@
 #include "Common/SPSCQueue.h"
 #include "Common/Timer.h"
 #include "Core/CPUThreadConfigCallback.h"
+#include "../../../../../common/display_clock.h"
 
 class PointerWrap;
 
@@ -215,6 +216,10 @@ private:
   TimePoint m_throttle_reference_time = Clock::now();
   u32 m_throttle_adj_clock_per_sec = 0;
   bool m_throttle_disable_vi_int = false;
+
+  // At normal speed the timing follows the display, see display_clock.h.
+  emucored::DisplayFollower m_display;
+  s64 m_display_cycle = 0;
 
   DT m_max_fallback = {};
   DT m_max_variance = {};

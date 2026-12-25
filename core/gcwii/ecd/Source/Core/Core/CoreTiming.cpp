@@ -22,6 +22,7 @@
 #include "Core/Config/MainSettings.h"
 #include "Core/Core.h"
 #include "Core/HW/SystemTimers.h"
+#include "Core/HW/VideoInterface.h"
 #include "Core/PowerPC/PowerPC.h"
 #include "Core/System.h"
 
@@ -118,6 +119,7 @@ void CoreTimingManager::Init()
 
   m_throttled_after_presentation = false;
   m_frame_hook = m_system.GetVideoEvents().after_present_event.Register([this](const PresentInfo&) {
+    m_display.Presented();
     m_throttled_after_presentation.store(false, std::memory_order_relaxed);
   });
 }
@@ -132,6 +134,7 @@ void CoreTimingManager::Shutdown()
   UnregisterAllEvents();
   CPUThreadConfigCallback::RemoveConfigChangedCallback(m_registered_config_callback_id);
   m_frame_hook.reset();
+  m_display.Stop();
 }
 
 void CoreTimingManager::RefreshConfig()
@@ -487,6 +490,27 @@ void CoreTimingManager::Throttle(const s64 target_cycle)
 
     m_throttle_reference_time += adjustment;
     target_time += adjustment;
+  }
+
+  // Without this the console's 59.94 Hz drift against the display, and for seconds the pictures are ready just when
+  // it takes the next one: some are shown twice and others never. The sound follows, it is far less than a semitone.
+  if (m_emulation_speed == 1.0)
+  {
+    m_display.Start();
+    const double rate = m_system.GetVideoInterface().GetTargetRefreshRate();
+    const double frames = double(target_cycle - m_display_cycle) * rate /
+                          m_system.GetSystemTimers().GetTicksPerSecond();
+    if (rate > 0 && (frames >= 1 || frames < 0))
+    {
+      m_display_cycle = target_cycle;
+      if (frames >= 1 && frames < 8)
+      {
+        const auto shift = std::chrono::duration_cast<Clock::duration>(
+            std::chrono::duration<double, std::nano>(m_display.CorrectionNs(1e9 / rate) * frames));
+        m_throttle_reference_time += shift;
+        target_time += shift;
+      }
+    }
   }
 
   UpdateVISkip(time, target_time);

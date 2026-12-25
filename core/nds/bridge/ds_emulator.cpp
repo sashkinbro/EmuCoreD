@@ -37,6 +37,7 @@
 #include "SPI_Firmware.h"
 #include "ds_presenter.h"
 #include "android_adpf.h"
+#include "display_clock.h"
 #include "frame_rate_hint.h"
 
 namespace EmuCoreDS {
@@ -561,6 +562,7 @@ void DsEmulator::ClearTemporalHistory() {
 
 void DsEmulator::Run() {
     constexpr int64_t kNormalFrameNs = 16'715'000;  // 59.83 Hz
+    constexpr double kDisplayPhaseSmoothing = 8;
     setpriority(PRIO_PROCESS, 0, -8);
     using clock = std::chrono::steady_clock;
     auto next_frame = clock::now();
@@ -570,6 +572,7 @@ void DsEmulator::Run() {
     // Keeps the scheduler from lowering clocks once touch boost ends; closed
     // while paused and when this loop exits.
     emucored::adpf::LoopThreadHint frame_hint;
+    emucored::DisplayClock display;
     while (running_.load() && !stop_requested_.load()) {
         const int pending_state = state_pending_.exchange(0, std::memory_order_acquire);
         if (pending_state != 0 && nds_) {
@@ -599,6 +602,7 @@ void DsEmulator::Run() {
                 else PresentFrame();
             }
             frame_hint.Pause();
+            display.Stop();
             std::this_thread::sleep_for(std::chrono::milliseconds(8));
             next_frame = clock::now();
             last_frame = next_frame;
@@ -606,7 +610,6 @@ void DsEmulator::Run() {
         }
         if (const float wanted = speed_.load(std::memory_order_relaxed); wanted != speed) {
             speed = wanted;
-            frame_ns = static_cast<int64_t>(kNormalFrameNs / speed);
             // Time lost at the old speed is not caught up at the new one.
             next_frame = last_frame = clock::now();
             measured_speed_ = 1.0;
@@ -659,7 +662,17 @@ void DsEmulator::Run() {
                 PresentFrame();
             }
         }
+        // When the display shows a frame for whole refreshes, follow the display: a frame then starts right
+        // after a refresh and is ready for the next one. The sound follows by its skew.
+        display.Start();
+        const emucored::DisplayRefresh refresh = speed == 1.0f ? display.Refresh() : emucored::DisplayRefresh{};
+        const double display_ns = emucored::DisplayFramePeriodNs(refresh.period_ns, kNormalFrameNs);
+        frame_ns = static_cast<int64_t>(display_ns > 0 ? display_ns : kNormalFrameNs / speed);
         next_frame += std::chrono::nanoseconds(frame_ns);
+        if (display_ns > 0) {
+            const double phase = emucored::DisplayPhaseNs(next_frame.time_since_epoch().count(), refresh);
+            next_frame -= std::chrono::nanoseconds(static_cast<int64_t>(phase / kDisplayPhaseSmoothing));
+        }
         const auto now = clock::now();
         if (next_frame > now) {
             std::this_thread::sleep_for(next_frame - now);
