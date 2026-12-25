@@ -15,7 +15,7 @@ namespace
 	{
 		std::vector<uint8_t> packed(ZSTD_compressBound(piece.size()));
 		ZSTD_CCtx* context = ZSTD_createCCtx();
-		ZSTD_CCtx_setParameter(context, ZSTD_c_compressionLevel, 1);
+		ZSTD_CCtx_setParameter(context, ZSTD_c_compressionLevel, 3); // 7 % smaller than 1, a memory of 600 MB still packs in about a second
 		ZSTD_CCtx_setParameter(context, ZSTD_c_checksumFlag, 1);
 		const size_t size = ZSTD_compress2(context, packed.data(), packed.size(), piece.data(), piece.size());
 		ZSTD_freeCCtx(context);
