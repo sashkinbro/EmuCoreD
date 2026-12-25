@@ -368,6 +368,12 @@ void LowerCurrentThreadPriority(int nice)
 		setpriority(PRIO_PROCESS, (id_t)gettid(), nice);
 }
 
+void RaiseCurrentThreadPriority(int nice)
+{
+	if (nice < 0)
+		setpriority(PRIO_PROCESS, (id_t)gettid(), nice);
+}
+
 int PinCurrentThreadToFastCores()
 {
 	static const std::vector<int> s_fastCpus = []() {

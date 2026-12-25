@@ -138,6 +138,7 @@ int Latte_ThreadEntry()
 		if (mask && PinCurrentThreadToCpuMask(mask))
 			ecdLog_log(LogType::Force, "LatteThread: pinned to CPU mask {:#x}", mask);
 	}
+	RaiseCurrentThreadPriority((int)PerfLog::Tunable("core_nice", -6));
 	PerfHint::RegisterCurrentThread(PerfHint::Role::Gpu);
 	sint32 w,h;
 	WindowSystem::GetWindowPhysSize(w,h);

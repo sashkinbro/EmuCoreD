@@ -1224,6 +1224,30 @@ namespace coreinit
 		thread->context.srr0 = hCPU->instructionPointer;
 	}
 
+	// slice_probe=N logs every thread that kept its core for more than N ms: others, such as the sound, had to wait
+	static uint64 __OSSliceProbeNs()
+	{
+		static const uint64 s_ns = (uint64)PerfLog::Tunable("slice_probe", 0) * 1'000'000;
+		return s_ns;
+	}
+	static uint64 s_sliceStartNs[PPC_CORE_COUNT]{};
+
+	std::string __OSDescribeThread(OSThread_t* thread, uint32 ip, uint32 lr)
+	{
+		const uint32 opcode = ip ? memory_readU32(ip) : 0;
+		return fmt::format("{:08x} {} pri {} at {:08x} lr {:08x} {}", memory_getVirtualOffsetFromPointer(thread), thread->threadName ? thread->threadName.GetPtr() : "-",
+			(sint32)thread->effectivePriority, ip, lr, (opcode >> 26) == 1 ? osLib_getFunctionName(opcode & 0xFFFF) : "");
+	}
+
+	static void __OSReportLongSlice(OSThread_t* thread, PPCInterpreter_t* hCPU)
+	{
+		const uint32 core = PPCInterpreter_getCoreIndex(hCPU);
+		const uint64 start = std::exchange(s_sliceStartNs[core], 0), now = PerfHint::NowNs();
+		if (start != 0 && now - start >= __OSSliceProbeNs())
+			ecdLog_log(LogType::Force, "SliceProbe: core {} {} ms, cycles left {}: {}", core, (now - start) / 1'000'000, hCPU->remainingCycles,
+				__OSDescribeThread(thread, hCPU->instructionPointer, hCPU->spr.LR));
+	}
+
 	void __OSStoreThread(OSThread_t* thread, PPCInterpreter_t* hCPU)
 	{
 		if (thread->state == OSThread_t::THREAD_STATE::STATE_RUNNING)
@@ -1250,6 +1274,8 @@ namespace coreinit
 		else
 			executedCycles -= hCPU->skippedCycles;
 		thread->totalCycles += (uint64)executedCycles;
+		if (__OSSliceProbeNs() != 0) [[unlikely]]
+			__OSReportLongSlice(thread, hCPU);
 		// store context and set current thread to null
 		__OSThreadStoreContext(hCPU, thread);
 		OSSetCurrentThread(OSGetCoreId(), nullptr);
@@ -1279,6 +1305,8 @@ namespace coreinit
 	void __OSThreadStartTimeslice(OSThread_t* thread, PPCInterpreter_t* hCPU)
 	{
 		uint32 coreIndex = PPCInterpreter_getCoreIndex(hCPU);
+		if (__OSSliceProbeNs() != 0) [[unlikely]]
+			s_sliceStartNs[coreIndex] = PerfHint::NowNs();
 		// run one timeslice
 		hCPU->remainingCycles = ppcThreadQuantum;
 		hCPU->skippedCycles = 0;
@@ -1712,6 +1740,8 @@ namespace coreinit
 			if (mask && PinCurrentThreadToCpuMask(mask))
 				ecdLog_log(LogType::Force, "OSSched[core={}]: pinned to CPU mask {:#x}", __OSAssignedCoreIndex(), mask);
 		}
+		// with the normal priority Android gives the CPU to other threads for 5 to 20 ms at a time
+		RaiseCurrentThreadPriority((int)PerfLog::Tunable("core_nice", -6));
 		PerfHint::RegisterCurrentThread((PerfHint::Role)std::clamp<sint32>(__OSAssignedCoreIndex(), 0, 2));
 
 		ConfigureHostFloatingPointEnvironment();

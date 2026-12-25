@@ -218,6 +218,7 @@ void SetThreadName(const char* name);
 int PinCurrentThreadToFastCores();
 // Lets the threads that draw and emulate go first when all fast cores are taken
 void LowerCurrentThreadPriority(int nice);
+void RaiseCurrentThreadPriority(int nice); // for the threads that make every frame
 // pins the calling thread to the host CPUs in mask (bit n = cpu n); returns false if the mask is 0 or the call failed
 bool PinCurrentThreadToCpuMask(uint64 mask);
 // host CPUs with at least 75% of the largest cpu_capacity (cpuinfo_max_freq where the kernel has no capacity); 0 when
