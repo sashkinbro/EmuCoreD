@@ -39,29 +39,74 @@ long CubebAPI::data_cb(cubeb_stream* stream, void* user, const void* inputbuffer
 	const auto size = (size_t)nframes * thisptr->m_channels * (thisptr->m_bitsPerSample/8);
 
 	std::unique_lock lock(thisptr->m_mutex);
-	if (thisptr->m_buffer.empty())
+	const auto copied = std::min(thisptr->m_buffer.size(), size);
+	if (copied != 0)
 	{
-		// we got no data, just write silence
-		memset(outputbuffer, 0x00, size);
-		s_underrunCallbacks.fetch_add(1, std::memory_order_relaxed);
-		s_underrunBytes.fetch_add(size, std::memory_order_relaxed);
-	}
-	else
-	{
-		const auto copied = std::min(thisptr->m_buffer.size(), size);
 		memcpy(outputbuffer, thisptr->m_buffer.data(), copied);
 		thisptr->m_buffer.erase(thisptr->m_buffer.begin(), std::next(thisptr->m_buffer.begin(), copied));
-		lock.unlock();
-		// fill rest with silence
-		if (copied != size)
-		{
-			memset((uint8*)outputbuffer + copied, 0x00, size - copied);
-			s_underrunCallbacks.fetch_add(1, std::memory_order_relaxed);
-			s_underrunBytes.fetch_add(size - copied, std::memory_order_relaxed);
-		}
 	}
+	lock.unlock();
+	if (copied != size)
+	{
+		// fill rest with silence
+		memset((uint8*)outputbuffer + copied, 0x00, size - copied);
+		s_underrunCallbacks.fetch_add(1, std::memory_order_relaxed);
+		s_underrunBytes.fetch_add(size - copied, std::memory_order_relaxed);
+		if (!thisptr->m_silent)
+			thisptr->m_gaps.fetch_add(1, std::memory_order_relaxed);
+	}
+	if (thisptr->m_bitsPerSample == 16)
+		thisptr->SmoothGaps((sint16*)outputbuffer, copied / (thisptr->m_channels * sizeof(sint16)), (size_t)nframes);
+	thisptr->m_silent = copied != size;
 
 	return nframes;
+}
+
+// Where the queue ran dry the sound fades out from its last sample and later fades in again: a hard edge clicks.
+void CubebAPI::SmoothGaps(sint16* samples, size_t filled, size_t total)
+{
+	constexpr float kStep = 1.0f / 128.0f; // 2.7 ms
+	const size_t channels = std::min<size_t>(m_channels, m_lastSample.size());
+	for (size_t i = 0; i < filled && m_fade < 1.0f; i++, m_fade = std::min(m_fade + kStep, 1.0f))
+		for (size_t c = 0; c < channels; c++)
+			samples[i * m_channels + c] = (sint16)(samples[i * m_channels + c] * m_fade);
+	if (filled != 0)
+	{
+		for (size_t c = 0; c < channels; c++)
+			m_lastSample[c] = samples[(filled - 1) * m_channels + c];
+		m_tail = 1.0f;
+	}
+	if (filled == total)
+		return;
+	for (size_t i = filled; i < total && m_tail > 0.0f; i++)
+	{
+		m_tail = std::max(m_tail - kStep, 0.0f);
+		for (size_t c = 0; c < channels; c++)
+			samples[i * m_channels + c] = (sint16)(m_lastSample[c] * m_tail);
+	}
+	m_fade = 0.0f;
+}
+
+// A game that cannot deliver its sound evenly (Minecraft while it builds its world) gets a larger reserve: another block
+// (12 ms) for every second with a gap, up to kMaxExtraBlocks. Half a minute without gaps takes one back.
+void CubebAPI::AdaptReserve()
+{
+	constexpr uint32 kMaxExtraBlocks = 4;
+	if (++m_blocksInWindow < std::max<uint32>(1, m_samplerate / std::max<uint32>(1, m_samplesPerBlock)))
+		return;
+	m_blocksInWindow = 0;
+	const uint32 extra = m_extraBlocks.load(std::memory_order_relaxed);
+	if (m_gaps.exchange(0, std::memory_order_relaxed) != 0)
+	{
+		m_calmSeconds = 0;
+		if (extra < kMaxExtraBlocks)
+			m_extraBlocks.store(extra + 1, std::memory_order_relaxed);
+	}
+	else if (extra != 0 && ++m_calmSeconds >= 30)
+	{
+		m_calmSeconds = 0;
+		m_extraBlocks.store(extra - 1, std::memory_order_relaxed);
+	}
 }
 
 CubebAPI::CubebAPI(cubeb_devid devid, uint32 samplerate, uint32 channels, uint32 samples_per_block,
@@ -120,11 +165,12 @@ CubebAPI::~CubebAPI()
 bool CubebAPI::NeedAdditionalBlocks() const
 {
 	std::shared_lock lock(m_mutex);
-	return m_buffer.size() < GetAudioDelay() * m_bytesPerBlock;
+	return m_buffer.size() < (GetAudioDelay() + m_extraBlocks.load(std::memory_order_relaxed)) * m_bytesPerBlock;
 }
 
 bool CubebAPI::FeedBlock(sint16* data)
 {
+	AdaptReserve();
 	{
 		// once every ~5 s of audio: underruns since the last report
 		static uint32 s_blocks = 0;
@@ -140,7 +186,7 @@ bool CubebAPI::FeedBlock(sint16* data)
 				s_reports++;
 				const double bytesPerMs = (double)m_samplerate * m_channels * (m_bitsPerSample / 8) / 1000.0;
 				ecdLog_log(LogType::Force, "Audio: {} underruns ({:.0f} ms of silence inserted), {} blocks dropped in the last 5 s (queue target {} blocks)",
-					underruns, bytesPerMs > 0 ? bytes / bytesPerMs : 0.0, dropped, GetAudioDelay());
+					underruns, bytesPerMs > 0 ? bytes / bytesPerMs : 0.0, dropped, GetAudioDelay() + m_extraBlocks.load(std::memory_order_relaxed));
 			}
 		}
 	}

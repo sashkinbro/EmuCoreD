@@ -4,6 +4,8 @@
 
 #include <cubeb/cubeb.h>
 
+#include <array>
+#include <atomic>
 #include <memory>
 
 class CubebAPI : public IAudioAPI
@@ -48,5 +50,15 @@ private:
 
 	mutable std::shared_mutex m_mutex;
 	std::vector<uint8> m_buffer;
+	// sound callback only
+	float m_fade = 1.0f, m_tail = 0.0f;
+	std::array<sint16, 8> m_lastSample{};
+	bool m_silent = true; // nothing has played yet
+	void SmoothGaps(sint16* samples, size_t filled, size_t total);
+
+	std::atomic<uint32> m_gaps = 0, m_extraBlocks = 0;
+	uint32 m_blocksInWindow = 0, m_calmSeconds = 0;
+	void AdaptReserve();
+
 	static long data_cb(cubeb_stream* stream, void* user, const void* inputbuffer, void* outputbuffer, long nframes);
 };

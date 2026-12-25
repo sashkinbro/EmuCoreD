@@ -515,6 +515,25 @@ namespace snd_core
 		}
 	}
 
+	// slice_probe: how often the sound was asked for too late, and how often its thread did not answer in time
+	static void AXOut_probe(decltype(now_cached()) now)
+	{
+		static decltype(now_cached()) s_last = now, s_report = now;
+		static uint32 s_late = 0, s_unanswered = 0, s_calls = 0;
+		s_calls++;
+		if (now - s_last > std::chrono::milliseconds(6))
+			s_late++;
+		s_last = now;
+		if (numQueuedFramesSndGeneric != snd_core::getNumProcessedFrames())
+			s_unanswered++;
+		if (now - s_report < std::chrono::seconds(2))
+			return;
+		s_report = now;
+		if (s_late || s_unanswered)
+			ecdLog_log(LogType::Force, "SliceProbe: sound asked {} times in 2 s, {} late, {} not answered yet", s_calls, s_late, s_unanswered);
+		s_calls = s_late = s_unanswered = 0;
+	}
+
 	// called periodically to check for AX updates
 	void AXOut_update()
 	{
@@ -550,6 +569,16 @@ namespace snd_core
 		// handle minimum wait time (1.7MS)
 		if ((now - s_last_check) < kWaitDurationMinimum)
 			return;
+
+		// The game has not delivered the previous frame yet. This request stays due and goes out as soon as it has: when it
+		// was counted as done instead, its 3 ms were missing from the sound for good and the reserve could never fill again
+		if (snd_core::isInitialized() && numQueuedFramesSndGeneric != snd_core::getNumProcessedFrames())
+		{
+			static const bool s_probe = PerfLog::Tunable("slice_probe", 0) != 0;
+			if (s_probe) [[unlikely]]
+				AXOut_probe(now);
+			return;
+		}
 		s_last_check = now;
 
 		// if we're too far behind, skip forward
@@ -561,12 +590,12 @@ namespace snd_core
 
 		if (snd_core::isInitialized())
 		{
-			if (numQueuedFramesSndGeneric == snd_core::getNumProcessedFrames())
-			{
-				AXOut_updateDevicePlayState(true);
-				snd_core::AXIst_QueueFrame();
-				numQueuedFramesSndGeneric++;
-			}
+			static const bool s_probe = PerfLog::Tunable("slice_probe", 0) != 0;
+			if (s_probe) [[unlikely]]
+				AXOut_probe(now);
+			AXOut_updateDevicePlayState(true);
+			snd_core::AXIst_QueueFrame();
+			numQueuedFramesSndGeneric++;
 		}
 	}
 
