@@ -5,6 +5,10 @@ plugins { alias(libs.plugins.android.library) }
 val wiiuWorkDir = providers.gradleProperty("emucored.wiiu.workDir")
     .orElse(rootDir.absolutePath.substringBefore(':', "").let { if (it.isEmpty()) "/ecwiiu-build" else "$it:/ecwiiu-build" })
 
+/** The core's optimization profile, recorded in games; -PecdPgo=generate builds the library that records it. */
+val profile = if (providers.gradleProperty("ecdPgo").orNull == "generate") "generate"
+    else file("../ecd/pgo/wiiu.profdata").absolutePath.replace('\\', '/')
+
 android {
     namespace = "com.sbro.emucored.core.wiiu.nativecore"
     compileSdk { version = release(37) }
@@ -18,8 +22,7 @@ android {
             arguments += listOf("-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release",
                 "-DCMAKE_TOOLCHAIN_FILE=${path("bridge/Toolchain.cmake")}",
                 "-DEMUCORED_WIIU_WORK_DIR=${wiiuWorkDir.get().replace('\\', '/')}",
-                // the port's own optimization profile, collected from games on three devices
-                "-DECD_PGO=${path("ecd/pgo/wiiu.profdata")}",
+                "-DECD_PGO=$profile",
                 "-DENABLE_VCPKG=OFF", "-DENABLE_LIBUSB=OFF", "-DBUNDLE_SPEEX=ON",
                 "-DCMAKE_PROJECT_Ecd_INCLUDE=${path("bridge/InjectRuntime.cmake")}")
             arguments += listOf("-DCMAKE_JOB_POOLS=compile=3;link=1", "-DCMAKE_JOB_POOL_COMPILE=compile", "-DCMAKE_JOB_POOL_LINK=link")
