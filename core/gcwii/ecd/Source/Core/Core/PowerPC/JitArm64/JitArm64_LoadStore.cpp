@@ -48,6 +48,7 @@ void JitArm64::SafeLoadToReg(u32 dest, s32 addr, s32 offsetReg, u32 flags, s32 o
   ARM64Reg addr_reg = ARM64Reg::W1;
   u32 imm_addr = 0;
   bool is_immediate = false;
+  HostAddress host;
 
   if (offsetReg == -1)
   {
@@ -60,7 +61,10 @@ void JitArm64::SafeLoadToReg(u32 dest, s32 addr, s32 offsetReg, u32 flags, s32 o
       }
       else
       {
-        ADDI2R(addr_reg, up_reg, offset, addr_reg);
+        if (!update)
+          host = FindHostAddress(addr, offset, flags);
+        if (!host)
+          ADDI2R(addr_reg, up_reg, offset, addr_reg);
       }
     }
     else
@@ -155,7 +159,8 @@ void JitArm64::SafeLoadToReg(u32 dest, s32 addr, s32 offsetReg, u32 flags, s32 o
   else
   {
     set_addr_reg_if_needed();
-    EmitBackpatchRoutine(flags, MemAccessMode::Auto, dest_reg, XA, regs_in_use, fprs_in_use);
+    EmitBackpatchRoutine(flags, MemAccessMode::Auto, dest_reg, XA, regs_in_use, fprs_in_use, false,
+                         host);
   }
 
   gpr.BindToRegister(dest, false, true);
@@ -196,6 +201,7 @@ void JitArm64::SafeStoreFromReg(s32 dest, u32 value, s32 regOffset, u32 flags, s
 
   u32 imm_addr = 0;
   bool is_immediate = false;
+  HostAddress host;
 
   if (regOffset == -1)
   {
@@ -208,7 +214,10 @@ void JitArm64::SafeStoreFromReg(s32 dest, u32 value, s32 regOffset, u32 flags, s
       }
       else
       {
-        ADDI2R(addr_reg, reg_dest, offset, addr_reg);
+        if (!update)
+          host = FindHostAddress(dest, offset, flags);
+        if (!host)
+          ADDI2R(addr_reg, reg_dest, offset, addr_reg);
       }
     }
     else
@@ -328,7 +337,7 @@ void JitArm64::SafeStoreFromReg(s32 dest, u32 value, s32 regOffset, u32 flags, s
   else
   {
     set_addr_reg_if_needed();
-    EmitBackpatchRoutine(flags, MemAccessMode::Auto, RS, XA, regs_in_use, fprs_in_use);
+    EmitBackpatchRoutine(flags, MemAccessMode::Auto, RS, XA, regs_in_use, fprs_in_use, false, host);
   }
 
   if (update && !early_update)

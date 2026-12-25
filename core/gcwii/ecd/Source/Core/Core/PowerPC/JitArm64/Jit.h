@@ -21,6 +21,16 @@
 
 class HostDisassembler;
 
+// Where a guest address is in host memory: base + offset, or if base is MEM_REG, base + guest_base.
+struct HostAddress
+{
+  Arm64Gen::ARM64Reg base = Arm64Gen::ARM64Reg::INVALID_REG;
+  Arm64Gen::ARM64Reg guest_base = Arm64Gen::ARM64Reg::INVALID_REG;
+  s32 offset = 0;
+
+  explicit operator bool() const { return base != Arm64Gen::ARM64Reg::INVALID_REG; }
+};
+
 class JitArm64 : public JitBase, public Arm64Gen::ARM64CodeBlock, public CommonAsmRoutinesBase
 {
 public:
@@ -49,7 +59,7 @@ public:
   void SingleStep() override;
 
   void Jit(u32 em_address) override;
-  void Jit(u32 em_address, bool clear_cache_and_retry_on_failure);
+  void Jit(u32 em_address, u32 attempt);
 
   void EraseSingleBlock(const JitBlock& block) override;
   std::vector<MemoryStats> GetMemoryStats() const override;
@@ -287,9 +297,16 @@ protected:
   //   clobbered if mode != AlwaysFastAccess.
   // - If !emitting_routine && mode != AlwaysFastAccess && jo.memcheck, X30 must not
   //   contain a guest register.
+  //
+  // If host is given, the fast access takes the address from there, and addr is only set (by the slow access code) if needed.
   void EmitBackpatchRoutine(u32 flags, MemAccessMode mode, Arm64Gen::ARM64Reg RS,
                             Arm64Gen::ARM64Reg addr, BitSet32 gprs_to_push = BitSet32(0),
-                            BitSet32 fprs_to_push = BitSet32(0), bool emitting_routine = false);
+                            BitSet32 fprs_to_push = BitSet32(0), bool emitting_routine = false,
+                            HostAddress host = {});
+
+  // EmuCoreD: how to reach guest address GPR a + offset without calculating it first. Empty if there is no such way.
+  HostAddress FindHostAddress(u32 a, s32 offset, u32 flags);
+  bool IsHostBaseUsedAgain(u32 a) const;
 
   // temp_gpr must be a valid register, but temp_fpr can be INVALID_REG.
   void FlushPPCStateBeforeSlowAccess(Arm64Gen::ARM64Reg temp_gpr, Arm64Gen::ARM64Reg temp_fpr);
@@ -308,10 +325,8 @@ protected:
 
   void Trace();
 
-  // Finds a free memory region and sets the near and far code emitters to point at that region.
-  // On success, returns the index of the memory region (either 0 or 1).
-  // If either near code or far code is full, returns std::nullopt.
-  std::optional<size_t> SetEmitterStateToFreeCodeRegion();
+  // Finds a chunk with free memory, sets m_chunk and the near and far code emitters to it. Returns false if there is none.
+  bool SetEmitterStateToFreeCodeRegion(bool want_empty_chunk);
 
   void DoDownCount();
   void Cleanup();
@@ -319,7 +334,6 @@ protected:
 
   void FreeRanges();
   void GenerateAsmAndResetFreeMemoryRanges();
-  void ResetFreeMemoryRanges(size_t routines_near_size, size_t routines_far_size);
 
   void IntializeSpeculativeConstants();
 
@@ -351,6 +365,12 @@ protected:
                                       BitSet32 fpr_caller_save);
 
   // Exits
+  struct Link
+  {
+    u32 address;
+    bool call;
+  };
+  void WriteLinks(std::initializer_list<Link> links);
   void
   WriteExit(u32 destination, bool LK = false, u32 exit_address_after_return = 0,
             Arm64Gen::ARM64Reg exit_address_after_return_reg = Arm64Gen::ARM64Reg::INVALID_REG);
@@ -422,27 +442,16 @@ protected:
 
   Arm64Gen::ARM64FloatEmitter m_float_emit;
 
-  // Because B instructions can't jump farther than +/- 128 MiB, code memory is allocated like this:
-  //
-  // m_far_code_0: x MiB of unused space, followed by 64 - x MiB of far code
-  // m_near_code_0: 64 MiB of near code
-  // m_near_code_1: x MiB of asm routines, followed by 64 - x MiB of near code
-  // m_far_code_1: 64 MiB of far code
-  //
-  // This ensures that:
-  //
-  // * Any code in m_near_code_0 can reach any code in m_far_code_0, and vice versa
-  // * Any code in m_near_code_1 can reach any code in m_far_code_1, and vice versa
-  // * Any near code can reach any near code
-  // * Any code can reach any asm routine
-  //
-  // m_far_code_0 and m_far_code_1 can't reach each other, but that isn't needed, because all blocks
-  // have their entry points in near code.
-
-  Arm64Gen::ARM64CodeBlock m_near_code_0;
-  Arm64Gen::ARM64CodeBlock m_near_code_1;
-  Arm64Gen::ARM64CodeBlock m_far_code_0;
-  Arm64Gen::ARM64CodeBlock m_far_code_1;
+  // EmuCoreD: code memory consists of chunks as long as a conditional branch reaches. Each starts with near code, its far code
+  // follows. Near and far code of a block are always in the same chunk. The asm routines are at the start of the first
+  // one, and any code reaches them and the entry points of all blocks, which are in near code, with an unconditional branch.
+  struct Chunk
+  {
+    Common::RangeSizeSet<u8*> free_near;
+    Common::RangeSizeSet<u8*> free_far;
+  };
+  std::vector<Chunk> m_chunks;
+  size_t m_chunk = 0;  // where new blocks go
 
   Arm64Gen::ARM64CodeBlock m_far_code;
   bool m_in_far_code = false;
@@ -451,11 +460,6 @@ protected:
   u8* m_near_code = nullptr;
   u8* m_near_code_end = nullptr;
   bool m_near_code_write_failed = false;
-
-  Common::RangeSizeSet<u8*> m_free_ranges_near_0;
-  Common::RangeSizeSet<u8*> m_free_ranges_near_1;
-  Common::RangeSizeSet<u8*> m_free_ranges_far_0;
-  Common::RangeSizeSet<u8*> m_free_ranges_far_1;
 
   std::unique_ptr<HostDisassembler> m_disassembler;
 };

@@ -22,63 +22,31 @@ bool JitArm64BlockCache::Init()
 void JitArm64BlockCache::WriteLinkBlock(Arm64Gen::ARM64XEmitter& emit,
                                         const JitBlock::LinkData& source, const JitBlock* dest)
 {
-  const u8* start = emit.GetCodePtr();
-
+  // EmuCoreD: always two instructions; exitFarcode sets DISPATCHER_PC and goes to the dispatcher
+  static_assert(BLOCK_LINK_SIZE == 2 * sizeof(u32));
   if (!dest)
   {
-    emit.MOVI2R(DISPATCHER_PC, source.exitAddress);
-    if (source.call)
-    {
-      if (emit.GetCodePtr() == start + BLOCK_LINK_FAST_BL_OFFSET - sizeof(u32))
-        emit.NOP();
-      DEBUG_ASSERT(emit.GetCodePtr() == start + BLOCK_LINK_FAST_BL_OFFSET || emit.HasWriteFailed());
-      emit.BL(m_jit.GetAsmRoutines()->dispatcher);
-    }
-    else
-    {
-      emit.B(m_jit.GetAsmRoutines()->dispatcher);
-    }
-  }
-  else
-  {
-    if (source.call)
-    {
-      // The "fast" BL should be the last instruction, so that the return address matches the
-      // address that was pushed onto the stack by the function that called WriteLinkBlock
-      FixupBranch fast = emit.B(CC_GT);
-      emit.B(source.exitFarcode);
-      DEBUG_ASSERT(emit.GetCodePtr() == start + BLOCK_LINK_FAST_BL_OFFSET || emit.HasWriteFailed());
-      emit.SetJumpTarget(fast);
-      emit.BL(dest->normalEntry);
-    }
-    else
-    {
-      // Are we able to jump directly to the block?
-      s64 block_distance = ((s64)dest->normalEntry - (s64)emit.GetCodePtr()) >> 2;
-      if (block_distance >= -0x40000 && block_distance <= 0x3FFFF)
-      {
-        emit.B(CC_GT, dest->normalEntry);
-        emit.B(source.exitFarcode);
-      }
-      else
-      {
-        FixupBranch slow = emit.B(CC_LE);
-        emit.B(dest->normalEntry);
-        emit.SetJumpTarget(slow);
-        emit.B(source.exitFarcode);
-      }
-    }
+    emit.B(source.exitFarcode);
+    emit.BRK(101);
+    return;
   }
 
-  // Use a fixed number of instructions so we have enough room for any patching needed later.
-  const u8* end = start + BLOCK_LINK_SIZE;
-  while (emit.GetCodePtr() < end)
+  // Are we able to jump directly to the block?
+  const s64 block_distance = ((s64)dest->normalEntry - (s64)emit.GetCodePtr()) >> 2;
+  if (!source.call && block_distance >= -0x40000 && block_distance <= 0x3FFFF)
   {
-    emit.BRK(101);
-    if (emit.HasWriteFailed())
-      return;
+    emit.B(CC_GT, dest->normalEntry);
+    emit.B(source.exitFarcode);
+    return;
   }
-  ASSERT(emit.GetCodePtr() == end);
+
+  // For a call, the BL should be the last instruction, so that the return address matches the
+  // address that was pushed onto the stack by the function that called WriteLinkBlock
+  emit.B(CC_LE, source.exitFarcode);
+  if (source.call)
+    emit.BL(dest->normalEntry);
+  else
+    emit.B(dest->normalEntry);
 }
 
 void JitArm64BlockCache::WriteLinkBlock(const JitBlock::LinkData& source, const JitBlock* dest)

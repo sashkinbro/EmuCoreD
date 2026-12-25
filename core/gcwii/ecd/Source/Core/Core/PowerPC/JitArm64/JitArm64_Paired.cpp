@@ -363,9 +363,7 @@ void JitArm64::ps_arith(UGeckoInstruction inst)
 
       m_float_emit.FMAXP(nan_temp_reg, result_reg);
       m_float_emit.FCMP(nan_temp_reg);
-      FixupBranch no_nan = B(CCFlags::CC_VC);
-      FixupBranch nan = B();
-      SetJumpTarget(no_nan);
+      FixupBranch nan = B(CCFlags::CC_VS);
 
       SwitchToFarCode();
       SetJumpTarget(nan);

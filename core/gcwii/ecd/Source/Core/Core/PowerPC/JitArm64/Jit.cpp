@@ -41,13 +41,18 @@
 
 using namespace Arm64Gen;
 
-constexpr size_t NEAR_CODE_SIZE = 1024 * 1024 * 64;
-// We use a bigger farcode size for JitArm64 than Jit64, because JitArm64 always emits farcode
-// for the slow path of each loadstore instruction. Jit64 postpones emitting farcode until the
-// farcode actually is needed, saving it from having to emit farcode for most instructions.
-// TODO: Perhaps implement something similar to Jit64. But using more RAM isn't much of a problem.
-constexpr size_t FAR_CODE_SIZE = 1024 * 1024 * 64;
-constexpr size_t TOTAL_CODE_SIZE = NEAR_CODE_SIZE * 2 + FAR_CODE_SIZE * 2;
+// EmuCoreD: near and far code share chunks of 1 MiB, the reach of a conditional branch, so that near code gets to its far
+// code with one instruction. All chunks together stay within the reach of an unconditional branch.
+constexpr size_t CHUNK_SIZE = 1024 * 1024;
+constexpr size_t CHUNK_NEAR_SIZE = CHUNK_SIZE / 16 * 7;
+constexpr size_t CHUNKS = 128;
+constexpr size_t TOTAL_CODE_SIZE = CHUNK_SIZE * CHUNKS;
+
+// A chunk with less space left than this is not used for another block...
+constexpr size_t ENOUGH_NEAR_SPACE = 48 * 1024;
+constexpr size_t ENOUGH_FAR_SPACE = 80 * 1024;
+// ...and a block that still does not fit is compiled again into an empty chunk, no longer than this.
+constexpr size_t LONGEST_RETRIED_BLOCK = 1500;
 
 JitArm64::JitArm64(Core::System& system)
     : JitBase(system), m_float_emit(this),
@@ -66,18 +71,8 @@ bool JitArm64::Init()
 
   RefreshConfig();
 
-  // We want the regions to be laid out in this order in memory:
-  // m_far_code_0, m_near_code_0, m_near_code_1, m_far_code_1.
-  // AddChildCodeSpace grabs space from the end of the parent region,
-  // so we have to call AddChildCodeSpace in reverse order.
   AllocCodeSpace(TOTAL_CODE_SIZE);
-  AddChildCodeSpace(&m_far_code_1, FAR_CODE_SIZE);
-  AddChildCodeSpace(&m_near_code_1, NEAR_CODE_SIZE);
-  AddChildCodeSpace(&m_near_code_0, NEAR_CODE_SIZE);
-  AddChildCodeSpace(&m_far_code_0, FAR_CODE_SIZE);
-  ASSERT(m_far_code_0.GetCodeEnd() == m_near_code_0.GetCodePtr());
-  ASSERT(m_near_code_0.GetCodeEnd() == m_near_code_1.GetCodePtr());
-  ASSERT(m_near_code_1.GetCodeEnd() == m_far_code_1.GetCodePtr());
+  m_chunks.resize(CHUNKS);
 
   jo.optimizeGatherPipe = true;
   SetBlockLinkingEnabled(true);
@@ -155,23 +150,8 @@ bool JitArm64::HandleFault(uintptr_t access_address, SContext* ctx)
     auto& memory = m_system.GetMemory();
     if (memory.IsAddressInFastmemArea(reinterpret_cast<u8*>(access_address)))
     {
-      const uintptr_t memory_base = reinterpret_cast<uintptr_t>(
-          m_ppc_state.msr.DR ? memory.GetLogicalBase() : memory.GetPhysicalBase());
-
-      if (access_address < memory_base || access_address >= memory_base + 0x1'0000'0000)
-      {
-        ERROR_LOG_FMT(DYNA_REC,
-                      "JitArm64 address calculation overflowed. This should never happen! "
-                      "PC {:#018x}, access address {:#018x}, memory base {:#018x}, MSR.DR {}, "
-                      "mem_ptr {}, pbase {}, lbase {}",
-                      ctx->CTX_PC, access_address, memory_base, m_ppc_state.msr.DR,
-                      fmt::ptr(m_ppc_state.mem_ptr), fmt::ptr(memory.GetPhysicalBase()),
-                      fmt::ptr(memory.GetLogicalBase()));
-      }
-      else
-      {
-        success = HandleFastmemFault(ctx);
-      }
+      // The address may lie outside of the 4 GiB of guest addresses, see FindHostAddress.
+      success = HandleFastmemFault(ctx);
     }
   }
 
@@ -190,10 +170,6 @@ void JitArm64::ClearCache()
   blocks.Clear();
   blocks.ClearRangesToFree();
   const Common::ScopedJITPageWriteAndNoExecute enable_jit_page_writes;
-  m_far_code_0.ClearCodeSpace();
-  m_near_code_0.ClearCodeSpace();
-  m_near_code_1.ClearCodeSpace();
-  m_far_code_1.ClearCodeSpace();
   RefreshConfig();
 
   GenerateAsmAndResetFreeMemoryRanges();
@@ -201,19 +177,24 @@ void JitArm64::ClearCache()
 
 void JitArm64::GenerateAsmAndResetFreeMemoryRanges()
 {
-  SetCodePtr(m_near_code_1.GetWritableCodePtr(), m_near_code_1.GetWritableCodeEnd());
-  m_far_code.SetCodePtr(m_far_code_1.GetWritableCodePtr(), m_far_code_1.GetWritableCodeEnd());
-
-  const u8* routines_near_start = GetCodePtr();
-  const u8* routines_far_start = m_far_code.GetCodePtr();
+  // The routines take the start of the first chunk.
+  SetCodePtr(region, region + CHUNK_NEAR_SIZE);
+  m_far_code.SetCodePtr(region + CHUNK_NEAR_SIZE, region + CHUNK_SIZE);
 
   GenerateAsm();
 
-  const u8* routines_near_end = GetCodePtr();
-  const u8* routines_far_end = m_far_code.GetCodePtr();
-
-  ResetFreeMemoryRanges(routines_near_end - routines_near_start,
-                        routines_far_end - routines_far_start);
+  u8* near = GetWritableCodePtr();
+  u8* far = m_far_code.GetWritableCodePtr();
+  u8* start = region;
+  for (Chunk& chunk : m_chunks)
+  {
+    chunk.free_near.clear();
+    chunk.free_far.clear();
+    chunk.free_near.insert(start == region ? near : start, start + CHUNK_NEAR_SIZE);
+    chunk.free_far.insert(start == region ? far : start + CHUNK_NEAR_SIZE, start + CHUNK_SIZE);
+    start += CHUNK_SIZE;
+  }
+  m_chunk = 0;
 
   Host_JitCacheInvalidation();
 }
@@ -227,37 +208,11 @@ void JitArm64::FreeRanges()
     // This erase isn't just a matter of memory usage: because lookups first use lower_bound to get
     // the entries of the currently running block, a destroyed block could interfere if left here.
     m_fault_to_handler.erase(from);
-
-    if (from < m_near_code_0.GetCodeEnd())
-      m_free_ranges_near_0.insert(from, to);
-    else
-      m_free_ranges_near_1.insert(from, to);
+    m_chunks[(from - region) / CHUNK_SIZE].free_near.insert(from, to);
   }
   for (const auto& [from, to] : blocks.GetRangesToFreeFar())
-  {
-    if (from < m_far_code_0.GetCodeEnd())
-      m_free_ranges_far_0.insert(from, to);
-    else
-      m_free_ranges_far_1.insert(from, to);
-  }
+    m_chunks[(from - region) / CHUNK_SIZE].free_far.insert(from, to);
   blocks.ClearRangesToFree();
-}
-
-void JitArm64::ResetFreeMemoryRanges(size_t routines_near_size, size_t routines_far_size)
-{
-  // Set the near and far code regions as unused.
-  m_free_ranges_far_0.clear();
-  m_free_ranges_far_0.insert(m_far_code_0.GetWritableCodePtr() + routines_near_size,
-                             m_far_code_0.GetWritableCodeEnd());
-  m_free_ranges_near_0.clear();
-  m_free_ranges_near_0.insert(m_near_code_0.GetWritableCodePtr(),
-                              m_near_code_0.GetWritableCodeEnd());
-  m_free_ranges_near_1.clear();
-  m_free_ranges_near_1.insert(m_near_code_1.GetWritableCodePtr() + routines_near_size,
-                              m_near_code_1.GetWritableCodeEnd());
-  m_free_ranges_far_1.clear();
-  m_free_ranges_far_1.insert(m_far_code_1.GetWritableCodePtr() + routines_far_size,
-                             m_far_code_1.GetWritableCodeEnd());
 }
 
 void JitArm64::Shutdown()
@@ -440,9 +395,7 @@ void JitArm64::IntializeSpeculativeConstants()
         CMP(value, tmp);
       }
 
-      FixupBranch no_fail = B(CCFlags::CC_EQ);
-      B(fail);
-      SetJumpTarget(no_fail);
+      B(CCFlags::CC_NEQ, fail);
 
       gpr.SetImmediate(i, compile_time_value, true);
     }
@@ -548,7 +501,6 @@ void JitArm64::WriteExit(u32 destination, bool LK, u32 exit_address_after_return
 
   LK &= m_enable_blr_optimization;
 
-  const u8* host_address_after_return = nullptr;
   if (LK)
   {
     // Push {ARM_PC (64-bit); PPC_PC (32-bit); feature_flags (32-bit)} on the stack
@@ -567,74 +519,59 @@ void JitArm64::WriteExit(u32 destination, bool LK, u32 exit_address_after_return
       ORRI2R(ARM64Reg::X1, EncodeRegTo64(exit_address_after_return_reg), feature_flags << 32,
              ARM64Reg::X1);
     }
+    // The host address is the one after the first link, whose last instruction is a BL.
     constexpr s32 adr_offset = JitArm64BlockCache::BLOCK_LINK_SIZE + sizeof(u32) * 2;
-    host_address_after_return = GetCodePtr() + adr_offset;
     ADR(ARM64Reg::X0, adr_offset);
     STP(IndexType::Pre, ARM64Reg::X0, reg_to_push, ARM64Reg::SP, -16);
   }
 
-  constexpr size_t primary_farcode_size = 3 * sizeof(u32);
+  if (LK)
+    WriteLinks({{destination, true}, {exit_address_after_return, false}});
+  else
+    WriteLinks({{destination, false}});
+}
+
+// EmuCoreD: writes exits to known addresses one after the other. Near code holds the two instructions of the link only. What
+// runs when the time slice is over or the block at the other end is not compiled yet lies in far code.
+void JitArm64::WriteLinks(std::initializer_list<Link> links)
+{
+  u8* const near = GetWritableCodePtr();
+  for (size_t i = 0; i < links.size() * (JitArm64BlockCache::BLOCK_LINK_SIZE / sizeof(u32)); i++)
+    BRK(101);
+
   const bool switch_to_far_code = !IsInFarCode();
-  const u8* primary_farcode_addr;
-  if (switch_to_far_code)
-  {
-    SwitchToFarCode();
-    primary_farcode_addr = GetCodePtr();
-    SwitchToNearCode();
-  }
-  else
-  {
-    primary_farcode_addr = GetCodePtr() + JitArm64BlockCache::BLOCK_LINK_SIZE +
-                           (LK ? JitArm64BlockCache::BLOCK_LINK_SIZE : 0);
-  }
-  const u8* return_farcode_addr = primary_farcode_addr + primary_farcode_size;
-
-  JitBlock* b = js.curBlock;
-  JitBlock::LinkData linkData;
-  linkData.exitAddress = destination;
-  linkData.exitPtrs = GetWritableCodePtr();
-  linkData.linkStatus = false;
-  linkData.call = LK;
-  linkData.exitFarcode = primary_farcode_addr;
-  b->linkData.push_back(linkData);
-
-  blocks.WriteLinkBlock(*this, linkData);
-
-  if (LK)
-  {
-    DEBUG_ASSERT(GetCodePtr() == host_address_after_return || HasWriteFailed());
-
-    // Write the regular exit node after the return.
-    linkData.exitAddress = exit_address_after_return;
-    linkData.exitPtrs = GetWritableCodePtr();
-    linkData.linkStatus = false;
-    linkData.call = false;
-    linkData.exitFarcode = return_farcode_addr;
-    b->linkData.push_back(linkData);
-
-    blocks.WriteLinkBlock(*this, linkData);
-  }
-
   if (switch_to_far_code)
     SwitchToFarCode();
-  DEBUG_ASSERT(GetCodePtr() == primary_farcode_addr || HasWriteFailed());
-  MOVI2R(DISPATCHER_PC, destination);
-  if (LK)
-    BL(GetAsmRoutines()->do_timing);
-  else
-    B(GetAsmRoutines()->do_timing);
 
-  if (LK)
+  const size_t first = js.curBlock->linkData.size();
+  u8* exit_ptr = near;
+  for (const Link& link : links)
   {
-    if (GetCodePtr() == return_farcode_addr - sizeof(u32))
-      BRK(101);
-    DEBUG_ASSERT(GetCodePtr() == return_farcode_addr || HasWriteFailed());
-    MOVI2R(DISPATCHER_PC, exit_address_after_return);
-    B(GetAsmRoutines()->do_timing);
+    js.curBlock->linkData.push_back({.exitPtrs = exit_ptr,
+                                     .exitFarcode = GetCodePtr(),
+                                     .exitAddress = link.address,
+                                     .linkStatus = false,
+                                     .call = link.call});
+    exit_ptr += JitArm64BlockCache::BLOCK_LINK_SIZE;
+    MOVI2R(DISPATCHER_PC, link.address);
+    if (link.call)
+      BL(dispatcher);
+    else
+      B(dispatcher);
   }
+  const bool failed = HasWriteFailed();
 
   if (switch_to_far_code)
     SwitchToNearCode();
+  if (failed || HasWriteFailed())
+    return;
+
+  for (size_t i = first; i < js.curBlock->linkData.size(); i++)
+  {
+    const JitBlock::LinkData& data = js.curBlock->linkData[i];
+    ARM64XEmitter emit(data.exitPtrs, data.exitPtrs + JitArm64BlockCache::BLOCK_LINK_SIZE);
+    blocks.WriteLinkBlock(emit, data);
+  }
 }
 
 void JitArm64::WriteExit(Arm64Gen::ARM64Reg dest, bool LK, u32 exit_address_after_return,
@@ -684,33 +621,7 @@ void JitArm64::WriteExit(Arm64Gen::ARM64Reg dest, bool LK, u32 exit_address_afte
     DEBUG_ASSERT(GetCodePtr() == host_address_after_return || HasWriteFailed());
 
     // Write the regular exit node after the return.
-    JitBlock* b = js.curBlock;
-    JitBlock::LinkData linkData;
-    linkData.exitAddress = exit_address_after_return;
-    linkData.exitPtrs = GetWritableCodePtr();
-    linkData.linkStatus = false;
-    linkData.call = false;
-    const bool switch_to_far_code = !IsInFarCode();
-    if (switch_to_far_code)
-    {
-      SwitchToFarCode();
-      linkData.exitFarcode = GetCodePtr();
-      SwitchToNearCode();
-    }
-    else
-    {
-      linkData.exitFarcode = GetCodePtr() + JitArm64BlockCache::BLOCK_LINK_SIZE;
-    }
-    b->linkData.push_back(linkData);
-
-    blocks.WriteLinkBlock(*this, linkData);
-
-    if (switch_to_far_code)
-      SwitchToFarCode();
-    MOVI2R(DISPATCHER_PC, exit_address_after_return);
-    B(GetAsmRoutines()->do_timing);
-    if (switch_to_far_code)
-      SwitchToNearCode();
+    WriteLinks({{exit_address_after_return, false}});
   }
 }
 
@@ -770,33 +681,7 @@ void JitArm64::FakeLKExit(u32 exit_address_after_return, ARM64Reg exit_address_a
   }
 
   // Write the regular exit node after the return.
-  JitBlock* b = js.curBlock;
-  JitBlock::LinkData linkData;
-  linkData.exitAddress = exit_address_after_return;
-  linkData.exitPtrs = GetWritableCodePtr();
-  linkData.linkStatus = false;
-  linkData.call = false;
-  const bool switch_to_far_code = !IsInFarCode();
-  if (switch_to_far_code)
-  {
-    SwitchToFarCode();
-    linkData.exitFarcode = GetCodePtr();
-    SwitchToNearCode();
-  }
-  else
-  {
-    linkData.exitFarcode = GetCodePtr() + JitArm64BlockCache::BLOCK_LINK_SIZE;
-  }
-  b->linkData.push_back(linkData);
-
-  blocks.WriteLinkBlock(*this, linkData);
-
-  if (switch_to_far_code)
-    SwitchToFarCode();
-  MOVI2R(DISPATCHER_PC, exit_address_after_return);
-  B(GetAsmRoutines()->do_timing);
-  if (switch_to_far_code)
-    SwitchToNearCode();
+  WriteLinks({{exit_address_after_return, false}});
 
   SetJumpTarget(skip_exit);
 }
@@ -837,16 +722,11 @@ void JitArm64::WriteBLRExit(Arm64Gen::ARM64Reg dest)
 
   RET(ARM64Reg::X2);
 
-  SetJumpTarget(no_match);
-
   // EmuCoreD: a return to somewhere else is rare; keep it out of the instruction cache's way
   const bool switch_to_far_code = !IsInFarCode();
   if (switch_to_far_code)
-  {
-    FixupBranch far_no_match = B();
     SwitchToFarCode();
-    SetJumpTarget(far_no_match);
-  }
+  SetJumpTarget(no_match);
 
   ResetStack();
 
@@ -1014,10 +894,10 @@ void JitArm64::Trace()
 
 void JitArm64::Jit(u32 em_address)
 {
-  Jit(em_address, true);
+  Jit(em_address, 0);
 }
 
-void JitArm64::Jit(u32 em_address, bool clear_cache_and_retry_on_failure)
+void JitArm64::Jit(u32 em_address, u32 attempt)
 {
   CleanUpAfterStackFault();
 
@@ -1027,7 +907,8 @@ void JitArm64::Jit(u32 em_address, bool clear_cache_and_retry_on_failure)
 
   const Common::ScopedJITPageWriteAndNoExecute enable_jit_page_writes;
 
-  std::size_t block_size = m_code_buffer.size();
+  std::size_t block_size =
+      attempt == 0 ? m_code_buffer.size() : std::min(m_code_buffer.size(), LONGEST_RETRIED_BLOCK);
 
   auto& cpu = m_system.GetCPU();
 
@@ -1067,7 +948,7 @@ void JitArm64::Jit(u32 em_address, bool clear_cache_and_retry_on_failure)
     return;
   }
 
-  if (std::optional<size_t> code_region_index = SetEmitterStateToFreeCodeRegion())
+  if (SetEmitterStateToFreeCodeRegion(attempt != 0))
   {
     u8* near_start = GetWritableCodePtr();
     u8* far_start = m_far_code.GetWritableCodePtr();
@@ -1081,14 +962,12 @@ void JitArm64::Jit(u32 em_address, bool clear_cache_and_retry_on_failure)
       u8* near_end = GetWritableCodePtr();
       if (near_start != near_end)
       {
-        (code_region_index == 0 ? m_free_ranges_near_0 : m_free_ranges_near_1)
-            .erase(near_start, near_end);
+        m_chunks[m_chunk].free_near.erase(near_start, near_end);
       }
       u8* far_end = m_far_code.GetWritableCodePtr();
       if (far_start != far_end)
       {
-        (code_region_index == 0 ? m_free_ranges_far_0 : m_free_ranges_far_1)
-            .erase(far_start, far_end);
+        m_chunks[m_chunk].free_far.erase(far_start, far_end);
       }
 
       // Store the used memory regions in the block so we know what to mark as unused when the
@@ -1114,13 +993,15 @@ void JitArm64::Jit(u32 em_address, bool clear_cache_and_retry_on_failure)
     }
   }
 
-  if (clear_cache_and_retry_on_failure)
+  if (attempt < 2)
   {
-    // Code generation failed due to not enough free space in either the near or far code regions.
-    // Clear the entire JIT cache and retry.
-    WARN_LOG_FMT(DYNA_REC, "flushing code caches, please report if this happens a lot");
-    ClearCache();
-    Jit(em_address, false);
+    // The block did not fit. Try an empty chunk first, then clear the entire JIT cache.
+    if (attempt == 1)
+    {
+      WARN_LOG_FMT(DYNA_REC, "flushing code caches, please report if this happens a lot");
+      ClearCache();
+    }
+    Jit(em_address, attempt + 1);
     return;
   }
 
@@ -1137,10 +1018,13 @@ void JitArm64::EraseSingleBlock(const JitBlock& block)
 
 std::vector<JitBase::MemoryStats> JitArm64::GetMemoryStats() const
 {
-  return {{"near_0", m_free_ranges_near_0.get_stats()},
-          {"near_1", m_free_ranges_near_1.get_stats()},
-          {"far_0", m_free_ranges_far_0.get_stats()},
-          {"far_1", m_free_ranges_far_1.get_stats()}};
+  std::size_t near = 0, far = 0;
+  for (const Chunk& chunk : m_chunks)
+  {
+    near += chunk.free_near.get_stats().first;
+    far += chunk.free_far.get_stats().first;
+  }
+  return {{"near", {near, 0.0}}, {"far", {far, 0.0}}};
 }
 
 std::size_t JitArm64::DisassembleNearCode(const JitBlock& block, std::ostream& stream) const
@@ -1153,52 +1037,31 @@ std::size_t JitArm64::DisassembleFarCode(const JitBlock& block, std::ostream& st
   return m_disassembler->Disassemble(block.far_begin, block.far_end, stream);
 }
 
-std::optional<size_t> JitArm64::SetEmitterStateToFreeCodeRegion()
+bool JitArm64::SetEmitterStateToFreeCodeRegion(bool want_empty_chunk)
 {
-  // Find some large free memory blocks and set code emitters to point at them. If we can't find
-  // free blocks, return std::nullopt instead, which will trigger a JIT cache clear.
-  const auto free_near_0 = m_free_ranges_near_0.by_size_begin();
-  const auto free_near_1 = m_free_ranges_near_1.by_size_begin();
-  const auto free_far_0 = m_free_ranges_far_0.by_size_begin();
-  const auto free_far_1 = m_free_ranges_far_1.by_size_begin();
+  // How much of its fair share a chunk has left. Blocks need both kinds of space.
+  const auto space_left = [](const Chunk& chunk) -> size_t {
+    const auto near = chunk.free_near.by_size_begin();
+    const auto far = chunk.free_far.by_size_begin();
+    if (near == chunk.free_near.by_size_end() || far == chunk.free_far.by_size_end())
+      return 0;
+    return std::min<size_t>((near.to() - near.from()) * ENOUGH_FAR_SPACE,
+                            (far.to() - far.from()) * ENOUGH_NEAR_SPACE);
+  };
 
-  const size_t free_near_1_size = free_near_1.to() - free_near_1.from();
-  const size_t free_far_1_size = free_far_1.to() - free_far_1.from();
-  const size_t free_1_smallest_size = std::min(free_near_1_size, free_far_1_size);
-
-  if (free_1_smallest_size >= 1024 * 1024)
+  // Stay in one chunk while there is enough space, so that code compiled in a row lies in a row.
+  if (want_empty_chunk || space_left(m_chunks[m_chunk]) < ENOUGH_NEAR_SPACE * ENOUGH_FAR_SPACE)
   {
-    // Don't use region 0 unless region 1 is getting full. This improves cache friendliness.
-    SetCodePtr(free_near_1.from(), free_near_1.to());
-    m_far_code.SetCodePtr(free_far_1.from(), free_far_1.to());
-    return std::make_optional(1);
+    m_chunk = std::ranges::max_element(m_chunks, {}, space_left) - m_chunks.begin();
+    if (space_left(m_chunks[m_chunk]) < ENOUGH_NEAR_SPACE * ENOUGH_FAR_SPACE)
+      return false;
   }
 
-  const size_t free_near_0_size = free_near_0.to() - free_near_0.from();
-  const size_t free_far_0_size = free_far_0.to() - free_far_0.from();
-  const size_t free_0_smallest_size = std::min(free_near_0_size, free_far_0_size);
-
-  if (free_0_smallest_size == 0 && free_1_smallest_size == 0)
-  {
-    if (free_near_0_size == 0 && free_near_1_size == 0)
-      WARN_LOG_FMT(DYNA_REC, "Failed to find free memory region in near code regions.");
-    else if (free_far_0_size == 0 && free_far_1_size == 0)
-      WARN_LOG_FMT(DYNA_REC, "Failed to find free memory region in far code regions.");
-    return std::nullopt;
-  }
-
-  if (free_0_smallest_size > free_1_smallest_size)
-  {
-    SetCodePtr(free_near_0.from(), free_near_0.to());
-    m_far_code.SetCodePtr(free_far_0.from(), free_far_0.to());
-    return std::make_optional(0);
-  }
-  else
-  {
-    SetCodePtr(free_near_1.from(), free_near_1.to());
-    m_far_code.SetCodePtr(free_far_1.from(), free_far_1.to());
-    return std::make_optional(1);
-  }
+  const auto near = m_chunks[m_chunk].free_near.by_size_begin();
+  const auto far = m_chunks[m_chunk].free_far.by_size_begin();
+  SetCodePtr(near.from(), near.to());
+  m_far_code.SetCodePtr(far.from(), far.to());
+  return true;
 }
 
 bool JitArm64::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
@@ -1232,8 +1095,7 @@ bool JitArm64::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
     if (!code_block.m_gqr_modified[gqr] && !GQR(m_ppc_state, gqr))
     {
       LDR(IndexType::Unsigned, ARM64Reg::W0, PPC_REG, PPCSTATE_OFF_SPR(SPR_GQR0 + gqr));
-      FixupBranch no_fail = CBZ(ARM64Reg::W0);
-      FixupBranch fail = B();
+      FixupBranch fail = CBNZ(ARM64Reg::W0);
       SwitchToFarCode();
       SetJumpTarget(fail);
       MOVI2R(DISPATCHER_PC, js.blockStart);
@@ -1242,7 +1104,6 @@ bool JitArm64::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
                        static_cast<u32>(JitInterface::ExceptionType::PairedQuantize));
       B(dispatcher_no_check);
       SwitchToNearCode();
-      SetJumpTarget(no_fail);
       js.assumeNoPairedQuantize = true;
     }
   }
@@ -1467,14 +1328,22 @@ bool JitArm64::DoJit(u32 em_address, JitBlock* b, u32 nextPC)
         fpr.DiscardRegisters(op.fprDiscardable);
         gpr.DiscardCRRegisters(op.crDiscardable);
       }
-      gpr.FlushRegisters(~(op.gprWillBeRead | op.gprWillBeWritten) & (op.regsIn | op.regsOut),
-                         FlushMode::Full);
+      BitSet32 final_values_ahead;
+      for (u32 k = 1; k <= std::min<u32>(js.instructionsLeft, Arm64GPRCache::STORE_LOOK_AHEAD); ++k)
+      {
+        const PPCAnalyst::CodeOp& next = js.op[k];
+        if (next.canEndBlock)
+          break;
+        final_values_ahead |= next.regsOut & ~next.gprWillBeWritten;
+      }
+      gpr.StoreFinalValues(~op.gprWillBeWritten & op.regsOut,
+                           ~(op.gprWillBeRead | op.gprWillBeWritten) & (op.regsIn | op.regsOut),
+                           final_values_ahead);
       fpr.FlushRegisters(~(op.fprWillBeRead | op.fprWillBeWritten) &
                              (op.fregsIn | op.GetFregsOut()),
                          FlushMode::Full);
       gpr.FlushCRRegisters(~(op.crWillBeRead | op.crWillBeWritten) & (op.crIn | op.crOut),
                            FlushMode::Full);
-      gpr.FlushRegisters(~op.gprWillBeWritten & op.regsOut, FlushMode::Undirty);
       fpr.FlushRegisters(~op.fprWillBeWritten & op.GetFregsOut(), FlushMode::Undirty);
       gpr.FlushCRRegisters(~op.crWillBeWritten & op.crOut, FlushMode::Undirty);
 

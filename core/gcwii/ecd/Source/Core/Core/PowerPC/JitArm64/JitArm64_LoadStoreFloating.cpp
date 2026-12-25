@@ -73,6 +73,7 @@ void JitArm64::lfXX(UGeckoInstruction inst)
 
   u32 imm_addr = 0;
   bool is_immediate = false;
+  HostAddress host;
 
   const RegType type =
       (flags & BackPatchInfo::FLAG_SIZE_64) != 0 ? RegType::LowerPair : RegType::DuplicatedSingle;
@@ -121,7 +122,9 @@ void JitArm64::lfXX(UGeckoInstruction inst)
       }
       else if (a)
       {
-        ADDI2R(addr_reg, gpr.R(a), offset, addr_reg);
+        host = FindHostAddress(a, offset, flags);
+        if (!host)
+          ADDI2R(addr_reg, gpr.R(a), offset, addr_reg);
       }
       else
       {
@@ -180,7 +183,7 @@ void JitArm64::lfXX(UGeckoInstruction inst)
   }
   else
   {
-    EmitBackpatchRoutine(flags, MemAccessMode::Auto, VD, XA, regs_in_use, fprs_in_use);
+    EmitBackpatchRoutine(flags, MemAccessMode::Auto, VD, XA, regs_in_use, fprs_in_use, false, host);
   }
 
   const ARM64Reg VD_again = fpr.RW(inst.FD, type, true);
@@ -263,6 +266,7 @@ void JitArm64::stfXX(UGeckoInstruction inst)
 
   u32 imm_addr = 0;
   bool is_immediate = false;
+  HostAddress host;
 
   fpr.Lock(ARM64Reg::Q0);
 
@@ -320,7 +324,9 @@ void JitArm64::stfXX(UGeckoInstruction inst)
       }
       else if (a)
       {
-        ADDI2R(addr_reg, gpr.R(a), offset, addr_reg);
+        host = FindHostAddress(a, offset, flags);
+        if (!host)
+          ADDI2R(addr_reg, gpr.R(a), offset, addr_reg);
       }
       else
       {
@@ -415,7 +421,7 @@ void JitArm64::stfXX(UGeckoInstruction inst)
   else
   {
     set_addr_reg_if_needed();
-    EmitBackpatchRoutine(flags, MemAccessMode::Auto, V0, XA, regs_in_use, fprs_in_use);
+    EmitBackpatchRoutine(flags, MemAccessMode::Auto, V0, XA, regs_in_use, fprs_in_use, false, host);
   }
 
   if (update && !early_update)

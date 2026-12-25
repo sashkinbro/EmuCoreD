@@ -269,6 +269,11 @@ protected:
   // Get the order of the host registers
   virtual void GetAllocationOrder() = 0;
 
+  // The value of a guest register is gone, and with it whatever was calculated from it.
+  virtual void ForgetDerived(size_t preg) {}
+  // Unlocks a host register that is held for convenience only. Returns false if there is none.
+  virtual bool ReleaseSpareRegister() { return false; }
+
   // Flushes the most stale register
   void FlushMostStaleRegister();
 
@@ -397,6 +402,19 @@ public:
       Arm64Gen::ARM64Reg tmp_reg = Arm64Gen::ARM64Reg::INVALID_REG,
       IgnoreDiscardedRegisters ignore_discarded_registers = IgnoreDiscardedRegisters::No);
 
+  // EmuCoreD: a 64-bit host register that holds the host address a guest GPR points to (MEM_REG + GPR). Several loads and
+  // stores with different offsets share it, which saves an addition each. It goes away by itself once the GPR changes, is
+  // not needed any longer, or host registers get scarce.
+  Arm64Gen::ARM64Reg GetHostBase(size_t preg) const { return m_host_bases[preg]; }
+  Arm64Gen::ARM64Reg MakeHostBase(size_t preg);
+  void DropHostBase(size_t preg);
+
+  // EmuCoreD: stores the GPRs that were written for the last time in this block (written) and releases those that are not
+  // needed any longer (unused). A GPR whose neighbor gets its last value soon (will_be_written, within the next few
+  // instructions) waits for it, so that one instruction stores both.
+  void StoreFinalValues(BitSet32 written, BitSet32 unused, BitSet32 will_be_written);
+  static constexpr u32 STORE_LOOK_AHEAD = 8;
+
   void DiscardCRRegisters(BitSet8 regs);
   void ResetCRRegisters(BitSet8 regs);
 
@@ -410,7 +428,17 @@ protected:
 
   void FlushRegister(size_t index, FlushMode mode, Arm64Gen::ARM64Reg tmp_reg) override;
 
+  void ForgetDerived(size_t preg) override;
+  bool ReleaseSpareRegister() override;
+
 private:
+  std::array<Arm64Gen::ARM64Reg, 32> m_host_bases;
+
+  BitSet32 m_waiting{};         // GPRs that wait for a neighbor to be stored
+  BitSet32 m_waiting_unused{};  // of those, the ones to release afterwards
+  std::array<u32, 32> m_waiting_until{};
+  u32 m_instruction = 0;
+
   bool IsCallerSaved(Arm64Gen::ARM64Reg reg) const;
 
   struct GuestRegInfo

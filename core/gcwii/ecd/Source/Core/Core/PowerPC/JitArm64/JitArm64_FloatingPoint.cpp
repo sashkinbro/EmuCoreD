@@ -212,9 +212,7 @@ void JitArm64::fp_arith(UGeckoInstruction inst)
     {
       // Check if we need to handle NaNs
       m_float_emit.FCMP(result_reg);
-      FixupBranch no_nan = B(CCFlags::CC_VC);
-      FixupBranch nan = B();
-      SetJumpTarget(no_nan);
+      FixupBranch nan = B(CCFlags::CC_VS);
 
       SwitchToFarCode();
       SetJumpTarget(nan);
@@ -809,19 +807,20 @@ void JitArm64::ConvertSingleToDoubleLower(size_t guest_reg, ARM64Reg dest_reg, A
   // Do we know that the input isn't NaN, and that the input isn't denormal or FPCR.FZ is not set?
   // (This check unfortunately also catches zeroes)
 
-  FixupBranch fast;
+  FixupBranch fast{};  // no jump when the slow way is in far code
   if (scratch_reg != ARM64Reg::INVALID_REG)
   {
     m_float_emit.FABS(EncodeRegToSingle(scratch_reg), EncodeRegToSingle(src_reg));
     m_float_emit.FCMP(EncodeRegToSingle(scratch_reg));
-    fast = B(CCFlags::CC_GT);
-
     if (switch_to_farcode)
     {
-      FixupBranch slow = B();
-
+      FixupBranch slow = B(CCFlags::CC_LE);
       SwitchToFarCode();
       SetJumpTarget(slow);
+    }
+    else
+    {
+      fast = B(CCFlags::CC_GT);
     }
   }
 
@@ -871,7 +870,7 @@ void JitArm64::ConvertSingleToDoublePair(size_t guest_reg, ARM64Reg dest_reg, AR
   // Do we know that neither input is NaN, and that neither input is denormal or FPCR.FZ is not set?
   // (This check unfortunately also catches zeroes)
 
-  FixupBranch fast;
+  FixupBranch fast{};  // no jump when the slow way is in far code
   if (scratch_reg != ARM64Reg::INVALID_REG)
   {
     // Set each 32-bit element of scratch_reg to 0x0000'0000 or 0xFFFF'FFFF depending on whether
@@ -888,14 +887,15 @@ void JitArm64::ConvertSingleToDoublePair(size_t guest_reg, ARM64Reg dest_reg, AR
 
     // Is scratch_reg a NaN (0xFFFF'FFFF'FFFF'FFFF)?
     m_float_emit.FCMP(EncodeRegToDouble(scratch_reg));
-    fast = B(CCFlags::CC_VS);
-
     if (switch_to_farcode)
     {
-      FixupBranch slow = B();
-
+      FixupBranch slow = B(CCFlags::CC_VC);
       SwitchToFarCode();
       SetJumpTarget(slow);
+    }
+    else
+    {
+      fast = B(CCFlags::CC_VS);
     }
   }
 

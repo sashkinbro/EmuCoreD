@@ -55,7 +55,15 @@ void JitArm64::psq_lXX(UGeckoInstruction inst)
   constexpr ARM64Reg scale_reg = ARM64Reg::W2;
   ARM64Reg VS = fpr.RW(inst.RS, RegType::Single, false);
 
-  if (inst.RA || update)  // Always uses the register on update
+  HostAddress host;
+  if (js.assumeNoPairedQuantize && !indexed && !update && inst.RA)
+    host = FindHostAddress(inst.RA, offset, BackPatchInfo::FLAG_FLOAT | (w ? BackPatchInfo::FLAG_SIZE_32 : BackPatchInfo::FLAG_SIZE_64));
+
+  if (host)
+  {
+    // no address to calculate
+  }
+  else if (inst.RA || update)  // Always uses the register on update
   {
     if (indexed)
       ADD(addr_reg, gpr.R(inst.RA), gpr.R(inst.RB));
@@ -96,7 +104,7 @@ void JitArm64::psq_lXX(UGeckoInstruction inst)
       flags |= BackPatchInfo::FLAG_PAIR;
 
     EmitBackpatchRoutine(flags, MemAccessMode::Auto, VS, EncodeRegTo64(addr_reg), gprs_in_use,
-                         fprs_in_use);
+                         fprs_in_use, false, host);
   }
   else
   {
@@ -213,7 +221,15 @@ void JitArm64::psq_stXX(UGeckoInstruction inst)
   constexpr ARM64Reg scale_reg = ARM64Reg::W1;
   constexpr ARM64Reg addr_reg = ARM64Reg::W2;
 
-  if (inst.RA || update)  // Always uses the register on update
+  HostAddress host;
+  if (js.assumeNoPairedQuantize && !indexed && !update && inst.RA)
+    host = FindHostAddress(inst.RA, offset, BackPatchInfo::FLAG_FLOAT | (w ? BackPatchInfo::FLAG_SIZE_32 : BackPatchInfo::FLAG_SIZE_64));
+
+  if (host)
+  {
+    // no address to calculate
+  }
+  else if (inst.RA || update)  // Always uses the register on update
   {
     if (indexed)
       ADD(addr_reg, gpr.R(inst.RA), gpr.R(inst.RB));
@@ -252,7 +268,7 @@ void JitArm64::psq_stXX(UGeckoInstruction inst)
       flags |= BackPatchInfo::FLAG_PAIR;
 
     EmitBackpatchRoutine(flags, MemAccessMode::Auto, VS, EncodeRegTo64(addr_reg), gprs_in_use,
-                         fprs_in_use);
+                         fprs_in_use, false, host);
   }
   else
   {

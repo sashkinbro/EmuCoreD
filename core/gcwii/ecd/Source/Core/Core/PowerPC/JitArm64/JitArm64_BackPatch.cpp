@@ -54,9 +54,90 @@ void JitArm64::DoBacktrace(uintptr_t access_address, SContext* ctx)
   ERROR_LOG_FMT(DYNA_REC, "Full block: {}", pc_memory);
 }
 
+// The offset can be part of a load or store instruction.
+static bool IsHostOffset(s32 offset, u32 size)
+{
+  const s32 bytes = size / 8;
+  return (offset >= 0 && offset % bytes == 0 && offset / bytes < 4096) || (offset >= -256 && offset < 256);
+}
+
+bool JitArm64::IsHostBaseUsedAgain(u32 a) const
+{
+  constexpr u32 LOOK_AHEAD = 24;
+  if (js.op->regsOut[a])
+    return false;
+  for (u32 i = 1; i <= std::min<u32>(js.instructionsLeft, LOOK_AHEAD); ++i)
+  {
+    const PPCAnalyst::CodeOp& op = js.op[i];
+    if (op.inst.RA == a)
+    {
+      u32 size = 0;
+      s32 offset = op.inst.SIMM_16;
+      switch (op.inst.OPCD)
+      {
+      case 32:  // lwz
+      case 36:  // stw
+      case 48:  // lfs
+      case 52:  // stfs
+        size = 32;
+        break;
+      case 34:  // lbz
+      case 38:  // stb
+        size = 8;
+        break;
+      case 40:  // lhz
+      case 42:  // lha
+      case 44:  // sth
+        size = 16;
+        break;
+      case 50:  // lfd
+      case 54:  // stfd
+        size = 64;
+        break;
+      case 56:  // psq_l
+      case 60:  // psq_st
+        size = !js.assumeNoPairedQuantize ? 0 : op.inst.W ? 32 : 64;
+        offset = op.inst.SIMM_12;
+        break;
+      }
+      if (size != 0 && IsHostOffset(offset, size))
+        return true;
+    }
+    if (op.regsOut[a])
+      return false;
+  }
+  return false;
+}
+
+HostAddress JitArm64::FindHostAddress(u32 a, s32 offset, u32 flags)
+{
+  // There are 2 GiB of guard on both sides of the 4 GiB of guest addresses, so a sum that wraps around on the guest faults,
+  // and the slow access takes over.
+  if (!jo.fastmem || jo.memcheck || m_accurate_cpu_cache_enabled)
+    return {};
+
+  if (IsHostOffset(offset, BackPatchInfo::GetFlagSize(flags)))
+  {
+    constexpr u32 FREE_REGISTERS = 4;
+    const bool again = IsHostBaseUsedAgain(a);
+    ARM64Reg base = gpr.GetHostBase(a);
+    if (base == ARM64Reg::INVALID_REG && again && gpr.GetUnlockedRegisterCount() >= FREE_REGISTERS)
+      base = gpr.MakeHostBase(a);
+    if (base != ARM64Reg::INVALID_REG)
+    {
+      if (!again)
+        gpr.DropHostBase(a);  // nothing else gets the register before this access is over
+      return {base, gpr.R(a), offset};
+    }
+  }
+  if (offset == 0)
+    return {MEM_REG, gpr.R(a), 0};
+  return {};
+}
+
 void JitArm64::EmitBackpatchRoutine(u32 flags, MemAccessMode mode, ARM64Reg RS, ARM64Reg addr,
                                     BitSet32 gprs_to_push, BitSet32 fprs_to_push,
-                                    bool emitting_routine)
+                                    bool emitting_routine, HostAddress host)
 {
   const u32 access_size = BackPatchInfo::GetFlagSize(flags);
 
@@ -74,6 +155,10 @@ void JitArm64::EmitBackpatchRoutine(u32 flags, MemAccessMode mode, ARM64Reg RS, 
   {
     ARM64Reg memory_base = MEM_REG;
     ARM64Reg memory_offset = addr;
+    if (host)
+      memory_offset = host.guest_base;
+    const bool with_offset = host && host.base != MEM_REG;
+    const bool scaled = host.offset >= 0 && host.offset % (access_size / 8) == 0;
 
     if (!jo.fastmem)
     {
@@ -87,9 +172,7 @@ void JitArm64::EmitBackpatchRoutine(u32 flags, MemAccessMode mode, ARM64Reg RS, 
 
       if (emit_slow_access)
       {
-        FixupBranch pass = CBNZ(memory_base);
-        slow_access_fixup = B();
-        SetJumpTarget(pass);
+        slow_access_fixup = CBZ(memory_base);
       }
 
       AND(memory_offset, addr, LogicalImm(PowerPC::BAT_PAGE_SIZE - 1, GPRSize::B64));
@@ -107,11 +190,21 @@ void JitArm64::EmitBackpatchRoutine(u32 flags, MemAccessMode mode, ARM64Reg RS, 
       ARM64Reg temp = ARM64Reg::D0;
       temp = ByteswapBeforeStore(this, &m_float_emit, temp, EncodeRegToDouble(RS), flags, true);
 
-      m_float_emit.STR(access_size, temp, memory_base, memory_offset);
+      if (!with_offset)
+        m_float_emit.STR(access_size, temp, memory_base, memory_offset);
+      else if (scaled)
+        m_float_emit.STR(access_size, IndexType::Unsigned, temp, host.base, host.offset);
+      else
+        m_float_emit.STUR(access_size, temp, host.base, host.offset);
     }
     else if ((flags & BackPatchInfo::FLAG_LOAD) && (flags & BackPatchInfo::FLAG_FLOAT))
     {
-      m_float_emit.LDR(access_size, EncodeRegToDouble(RS), memory_base, memory_offset);
+      if (!with_offset)
+        m_float_emit.LDR(access_size, EncodeRegToDouble(RS), memory_base, memory_offset);
+      else if (scaled)
+        m_float_emit.LDR(access_size, IndexType::Unsigned, EncodeRegToDouble(RS), host.base, host.offset);
+      else
+        m_float_emit.LDUR(access_size, EncodeRegToDouble(RS), host.base, host.offset);
 
       ByteswapAfterLoad(this, &m_float_emit, EncodeRegToDouble(RS), EncodeRegToDouble(RS), flags,
                         true, false);
@@ -121,7 +214,25 @@ void JitArm64::EmitBackpatchRoutine(u32 flags, MemAccessMode mode, ARM64Reg RS, 
       ARM64Reg temp = ARM64Reg::W1;
       temp = ByteswapBeforeStore(this, &m_float_emit, temp, RS, flags, true);
 
-      if (flags & BackPatchInfo::FLAG_SIZE_32)
+      if (with_offset && scaled)
+      {
+        if (flags & BackPatchInfo::FLAG_SIZE_32)
+          STR(IndexType::Unsigned, temp, host.base, host.offset);
+        else if (flags & BackPatchInfo::FLAG_SIZE_16)
+          STRH(IndexType::Unsigned, temp, host.base, host.offset);
+        else
+          STRB(IndexType::Unsigned, temp, host.base, host.offset);
+      }
+      else if (with_offset)
+      {
+        if (flags & BackPatchInfo::FLAG_SIZE_32)
+          STUR(temp, host.base, host.offset);
+        else if (flags & BackPatchInfo::FLAG_SIZE_16)
+          STURH(temp, host.base, host.offset);
+        else
+          STURB(temp, host.base, host.offset);
+      }
+      else if (flags & BackPatchInfo::FLAG_SIZE_32)
         STR(temp, memory_base, memory_offset);
       else if (flags & BackPatchInfo::FLAG_SIZE_16)
         STRH(temp, memory_base, memory_offset);
@@ -138,7 +249,25 @@ void JitArm64::EmitBackpatchRoutine(u32 flags, MemAccessMode mode, ARM64Reg RS, 
     }
     else
     {
-      if (flags & BackPatchInfo::FLAG_SIZE_32)
+      if (with_offset && scaled)
+      {
+        if (flags & BackPatchInfo::FLAG_SIZE_32)
+          LDR(IndexType::Unsigned, RS, host.base, host.offset);
+        else if (flags & BackPatchInfo::FLAG_SIZE_16)
+          LDRH(IndexType::Unsigned, RS, host.base, host.offset);
+        else
+          LDRB(IndexType::Unsigned, RS, host.base, host.offset);
+      }
+      else if (with_offset)
+      {
+        if (flags & BackPatchInfo::FLAG_SIZE_32)
+          LDUR(RS, host.base, host.offset);
+        else if (flags & BackPatchInfo::FLAG_SIZE_16)
+          LDURH(RS, host.base, host.offset);
+        else
+          LDURB(RS, host.base, host.offset);
+      }
+      else if (flags & BackPatchInfo::FLAG_SIZE_32)
         LDR(RS, memory_base, memory_offset);
       else if (flags & BackPatchInfo::FLAG_SIZE_16)
         LDRH(RS, memory_base, memory_offset);
@@ -172,6 +301,9 @@ void JitArm64::EmitBackpatchRoutine(u32 flags, MemAccessMode mode, ARM64Reg RS, 
 
     if (slow_access_fixup)
       SetJumpTarget(*slow_access_fixup);
+
+    if (host)
+      ADDI2R(EncodeRegTo32(addr), host.guest_base, host.offset, EncodeRegTo32(addr));
 
     const ARM64Reg temp_gpr = ARM64Reg::W1;
     const int temp_gpr_index = DecodeReg(temp_gpr);

@@ -39,13 +39,14 @@ void Arm64RegCache::ResetRegisters(BitSet32 regs)
     ASSERT_MSG(DYNA_REC, host_reg == ARM64Reg::INVALID_REG,
                "Attempted to reset a loaded register (did you mean to flush it?)");
     reg.Flush();
+    ForgetDerived(i);
   }
 }
 
 ARM64Reg Arm64RegCache::GetReg()
 {
   // If we have no registers left, dump the most stale register first
-  if (GetUnlockedRegisterCount() == 0)
+  if (GetUnlockedRegisterCount() == 0 && !ReleaseSpareRegister())
     FlushMostStaleRegister();
 
   for (auto& it : m_host_registers)
@@ -134,14 +135,102 @@ void Arm64RegCache::DiscardRegister(size_t preg)
   reg.Discard();
   if (host_reg != ARM64Reg::INVALID_REG)
     UnlockRegister(host_reg);
+  ForgetDerived(preg);
 }
 
 Arm64GPRCache::Arm64GPRCache() : Arm64RegCache(GUEST_GPR_COUNT + GUEST_CR_COUNT)
 {
+  m_host_bases.fill(ARM64Reg::INVALID_REG);
 }
 
 void Arm64GPRCache::Start(PPCAnalyst::BlockRegStats& stats)
 {
+  m_waiting = {};
+  m_waiting_unused = {};
+  m_instruction = 0;
+}
+
+void Arm64GPRCache::StoreFinalValues(BitSet32 written, BitSet32 unused, BitSet32 will_be_written)
+{
+  constexpr u32 FREE_REGISTERS = 4;
+  const auto needs_store = [this](size_t i) {
+    const OpArg& reg = m_guest_registers[GUEST_GPR_OFFSET + i];
+    return reg.IsInHostRegister() && !reg.IsInPPCState();
+  };
+
+  ++m_instruction;
+  m_waiting_unused |= unused & m_waiting;
+  for (int i : written)
+  {
+    if (!needs_store(i))
+      continue;
+    const int neighbor = i > 0 && m_waiting[i - 1] ? i - 1 : i + 1;
+    if (neighbor < 32 && m_waiting[neighbor] && needs_store(neighbor))
+    {
+      const int first = std::min(i, neighbor);
+      m_emit->STP(IndexType::Signed, m_guest_registers[GUEST_GPR_OFFSET + first].GetReg(),
+                  m_guest_registers[GUEST_GPR_OFFSET + first + 1].GetReg(), PPC_REG, u32(PPCSTATE_OFF_GPR(first)));
+      m_guest_registers[GUEST_GPR_OFFSET + i].SetDirty(false);
+      m_guest_registers[GUEST_GPR_OFFSET + neighbor].SetDirty(false);
+      m_waiting[neighbor] = false;
+      if (m_waiting_unused[neighbor])
+        FlushRegister(GUEST_GPR_OFFSET + neighbor, FlushMode::Full, ARM64Reg::INVALID_REG);
+    }
+    else if (((i > 0 && will_be_written[i - 1]) || (i < 31 && will_be_written[i + 1])) &&
+             GetUnlockedRegisterCount() >= FREE_REGISTERS)
+    {
+      m_waiting[i] = true;
+      m_waiting_unused[i] = bool(unused[i]);
+      m_waiting_until[i] = m_instruction + STORE_LOOK_AHEAD;
+    }
+  }
+
+  // The neighbor may have become a constant, or something else came in between.
+  for (int i : m_waiting)
+  {
+    if (m_instruction < m_waiting_until[i])
+      continue;
+    m_waiting[i] = false;
+    FlushRegister(GUEST_GPR_OFFSET + i, m_waiting_unused[i] ? FlushMode::Full : FlushMode::Undirty,
+                  ARM64Reg::INVALID_REG);
+  }
+
+  FlushRegisters(unused & ~m_waiting, FlushMode::Full);
+  FlushRegisters(written & ~m_waiting, FlushMode::Undirty);
+}
+
+ARM64Reg Arm64GPRCache::MakeHostBase(size_t preg)
+{
+  DropHostBase(preg);
+  const ARM64Reg guest_reg = R(preg);
+  const ARM64Reg host_base = EncodeRegTo64(GetReg());
+  m_emit->ADD(host_base, MEM_REG, guest_reg, ArithOption(guest_reg, ExtendSpecifier::UXTW));
+  m_host_bases[preg] = host_base;
+  return host_base;
+}
+
+void Arm64GPRCache::DropHostBase(size_t preg)
+{
+  const ARM64Reg host_base = std::exchange(m_host_bases[preg], ARM64Reg::INVALID_REG);
+  if (host_base != ARM64Reg::INVALID_REG)
+    UnlockRegister(EncodeRegTo32(host_base));
+}
+
+void Arm64GPRCache::ForgetDerived(size_t preg)
+{
+  if (!IsIndexGPR(preg))
+    return;
+  DropHostBase(preg - GUEST_GPR_OFFSET);
+  m_waiting[preg - GUEST_GPR_OFFSET] = false;
+}
+
+bool Arm64GPRCache::ReleaseSpareRegister()
+{
+  const auto it = std::ranges::find_if(m_host_bases, [](ARM64Reg reg) { return reg != ARM64Reg::INVALID_REG; });
+  if (it == m_host_bases.end())
+    return false;
+  DropHostBase(it - m_host_bases.begin());
+  return true;
 }
 
 // Returns if a register is set as an immediate. Only valid for guest GPRs.
@@ -196,6 +285,9 @@ void Arm64GPRCache::FlushRegister(size_t index, FlushMode mode, ARM64Reg tmp_reg
   OpArg& reg = guest_reg.reg;
   size_t bitsize = guest_reg.bitsize;
   const bool is_gpr = IsIndexGPR(index);
+
+  if (mode == FlushMode::Full)
+    ForgetDerived(index);
 
   if (reg.IsInHostRegister())
   {
@@ -295,6 +387,8 @@ void Arm64GPRCache::FlushRegisters(BitSet32 regs, FlushMode mode, ARM64Reg tmp_r
               UnlockRegister(reg2.GetReg());
             reg1.Flush();
             reg2.Flush();
+            ForgetDerived(GUEST_GPR_OFFSET + i);
+            ForgetDerived(GUEST_GPR_OFFSET + i + 1);
           }
           else if (mode == FlushMode::Undirty)
           {
@@ -388,6 +482,7 @@ void Arm64GPRCache::SetImmediateInternal(size_t index, u32 imm, bool dirty)
 {
   GuestRegInfo guest_reg = GetGuestByIndex(index);
   OpArg& reg = guest_reg.reg;
+  ForgetDerived(index);
   if (reg.IsInHostRegister())
     UnlockRegister(EncodeRegTo32(reg.GetReg()));
   reg.Discard();
@@ -402,6 +497,8 @@ void Arm64GPRCache::BindForWrite(size_t index, bool will_read, bool will_write)
   const size_t bitsize = guest_reg.bitsize;
   const bool is_gpr = IsIndexGPR(index);
 
+  if (will_write)
+    ForgetDerived(index);
   reg.ResetLastUsed();
 
   if (!reg.IsInHostRegister())
@@ -502,6 +599,12 @@ BitSet32 Arm64GPRCache::GetDirtyGPRs() const
 
 void Arm64GPRCache::FlushByHost(ARM64Reg host_reg, ARM64Reg tmp_reg)
 {
+  for (size_t i = 0; i < m_host_bases.size(); ++i)
+  {
+    if (m_host_bases[i] != ARM64Reg::INVALID_REG && DecodeReg(m_host_bases[i]) == DecodeReg(host_reg))
+      DropHostBase(i);
+  }
+
   for (size_t i = 0; i < m_guest_registers.size(); ++i)
   {
     const OpArg& reg = m_guest_registers[i];

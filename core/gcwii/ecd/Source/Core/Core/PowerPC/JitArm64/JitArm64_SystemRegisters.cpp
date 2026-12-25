@@ -338,16 +338,12 @@ void JitArm64::twx(UGeckoInstruction inst)
       fixups.push_back(f);
     }
   }
-  FixupBranch dont_trap = B();
 
+  SwitchToFarCode();
   for (const FixupBranch& fixup : fixups)
   {
     SetJumpTarget(fixup);
   }
-
-  FixupBranch far_addr = B();
-  SwitchToFarCode();
-  SetJumpTarget(far_addr);
 
   gpr.Flush(FlushMode::MaintainState, WA);
   fpr.Flush(FlushMode::MaintainState, ARM64Reg::INVALID_REG);
@@ -362,8 +358,6 @@ void JitArm64::twx(UGeckoInstruction inst)
   WriteExceptionExit(js.compilerPC, false, true);
 
   SwitchToNearCode();
-
-  SetJumpTarget(dont_trap);
 
   if (!analyzer.HasOption(PPCAnalyst::PPCAnalyzer::OPTION_CONDITIONAL_CONTINUE))
   {
