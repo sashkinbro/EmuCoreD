@@ -8,6 +8,7 @@
 #include "bridge/StateStream.h"
 
 #include <atomic>
+#include <set>
 #include <string>
 #include <tuple>
 #include <type_traits>
@@ -39,6 +40,8 @@ public:
 			{
 				StateStream content;
 				value->m_transfer(content, value->m_variable);
+				if (!content.Ok())
+					return stream.Fail(value->m_name + ": " + content.Error());
 				std::vector<uint8_t> bytes = content.Take();
 				std::string name = value->m_name;
 				uint32_t size = static_cast<uint32_t>(bytes.size());
@@ -110,6 +113,14 @@ private:
 		}
 		for (T& entry : list)
 			PassOne(stream, entry);
+	}
+
+	template<typename T>
+	static void PassOne(StateStream& stream, std::set<T>& values)
+	{
+		std::vector<T> list(values.begin(), values.end());
+		PassOne(stream, list);
+		values = std::set<T>(list.begin(), list.end());
 	}
 
 	template<typename T, size_t N>

@@ -1,3 +1,4 @@
+#include "bridge/SavedValues.h"
 #include "Cafe/OS/common/OSCommon.h"
 #include "nsysnet.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
@@ -1957,6 +1958,7 @@ void nsysnetExport_sendto_multi_ex(PPCInterpreter_t* hCPU)
 namespace nsysnet
 {
 	std::vector<NSSLInternalState_t> g_nsslInternalStates;
+	SAVED_VALUE(g_nsslInternalStates);
 	std::mutex s_nsslContextMutex;
 
 	NSSLInternalState_t* GetNSSLContext(sint32 index)

@@ -333,6 +333,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private companion object {
         const val TAG = "EmulationViewModel"
         private const val AUTO_SAVE_SLOT = 0
+        private const val STATE_LOAD_WAIT_STEPS = 240 // of 250 ms: a large Wii U game takes a while to start
         private const val PLAY_TIME_LOCAL_CACHE_INTERVAL_MS = 60_000L
         private const val PLAY_TIME_CLOUD_SYNC_INTERVAL_MS = 10L * 60_000L
         private val SAVE_STATE_FILE_REGEX = Regex("""^(.+?)\.(\d{2})\.cst$""")
@@ -1583,10 +1584,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             }
 
+            var stateLoad: Job? = null
             if (hasPendingStateLoad) {
-                viewModelScope.launch(Dispatchers.IO) {
+                stateLoad = viewModelScope.launch(Dispatchers.IO) {
                     var vmReadyWaitFrames = 0
-                    while (vmReadyWaitFrames < 60 && isActive) {
+                    while (vmReadyWaitFrames < STATE_LOAD_WAIT_STEPS && isActive) {
                         try {
                             if (EmulatorBridge.hasValidVm()) break
                         } catch (_: Exception) { }
@@ -1641,9 +1643,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             }
 
             if (!hasPendingStateLoad) {
-                viewModelScope.launch(Dispatchers.IO) {
+                stateLoad = viewModelScope.launch(Dispatchers.IO) {
                     var waitFrames = 0
-                    while (waitFrames < 60 && isActive) {
+                    while (waitFrames < STATE_LOAD_WAIT_STEPS && isActive) {
                         if (EmulatorBridge.hasValidVm()) {
                             if (tryAutoLoadOnStart()) {
                                 break
@@ -1688,6 +1690,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 false
             }
             Log.i(TAG, "EmulatorBridge.startEmulation returned $started path=$pathToLaunch")
+            if (!started) stateLoad?.cancel()
             if (started) {
                 val console = activeGamePlatform().console
                 analyticsConsole.set(console)

@@ -13,15 +13,16 @@ using PPCCallableExport = void (*)(PPCInterpreter_t* hCPU);
 bool RPLLoader_NamePPCCallable(PPCCallableExport function, std::string name);
 uint32 RPLLoader_GetPPCCallableAddress(PPCCallableExport function);
 
-template<auto fn>
+// <named> is what the name is taken from: the compiler names every instance of a template wrapper alike
+template<auto fn, auto named = fn>
 struct PPCCallableName
 {
 	static std::string Get()
 	{
-		std::string_view name = __PRETTY_FUNCTION__; // "... [fn = &coreinit::threadEntry]"
-		const size_t from = name.rfind("[fn = ");
+		std::string_view name = __PRETTY_FUNCTION__; // "... [fn = ..., named = &coreinit::threadEntry]"
+		const size_t from = name.rfind(", named = ");
 		if (from != std::string_view::npos)
-			name = name.substr(from + 6, name.size() - from - 7);
+			name = name.substr(from + 10, name.size() - from - 11);
 		std::string result(name);
 		// a lambda is named after its place in the source; drop the folder of the computer it was built on
 		if (const size_t at = result.find("(lambda at "); at != std::string::npos)
@@ -35,9 +36,9 @@ struct PPCCallableName
 	static inline const bool s_named = RPLLoader_NamePPCCallable(fn, Get());
 };
 
-template<auto fn>
+template<auto fn, auto named = fn>
 uint32 RPLLoader_MakePPCCallable()
 {
-	(void)&PPCCallableName<fn>::s_named;
+	(void)&PPCCallableName<fn, named>::s_named;
 	return RPLLoader_GetPPCCallableAddress(fn);
 }

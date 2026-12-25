@@ -16,6 +16,7 @@
 #include "Cafe/OS/RPL/rpl.h"
 #include "Cafe/OS/libs/TCL/TCL.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
+#include "Cafe/OS/libs/nlibcurl/nlibcurl.h"
 #include "Common/CafeStaticVar.h"
 
 void PPCTimer_State(StateStream& stream);
@@ -190,7 +191,7 @@ void EmuCoreD_QuickSaveStep()
 	if (!ready)
 		who = "a core";
 	// also before a load: an answer or file data on its way would end up in the restored game
-	ready = ready && iosu::kernel::AtRest(&who);
+	ready = ready && iosu::kernel::AtRest(&who) && nlibcurl::EmuCoreD_AtRest(s_request->load, &who);
 	if (ready && !s_request->load)
 		ready = TCL::EmuCoreD_GpuIsIdle() && coreinit::EmuCoreD_GuestThreadsAtRest(&who) && EmuCoreD_GpuCanBeSaved(&who);
 	if (!ready)

@@ -132,6 +132,7 @@ public:
 
 	VkImageView m_textureImageView{ VK_NULL_HANDLE };
 	VkSampler m_textureDefaultSampler[2] = { VK_NULL_HANDLE, VK_NULL_HANDLE }; // relict from LatteTextureViewVk, get rid of it eventually
+	VkDescriptorSet m_outputDescriptorSet[2]{}; // for showing it on the screen, without and with linear filtering
 };
 
 

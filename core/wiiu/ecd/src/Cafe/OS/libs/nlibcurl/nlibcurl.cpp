@@ -15,6 +15,7 @@
 #include "Cafe/OS/libs/coreinit/coreinit_MEM.h"
 #include "Cafe/OS/common/PPCConcurrentQueue.h"
 #include "config/EcdConfig.h"
+#include "bridge/SavedValues.h"
 
 namespace nlibcurl
 {
@@ -34,6 +35,7 @@ namespace nlibcurl
 		MEMPTR<curl_strdup_callback> strdup;
 		MEMPTR<curl_calloc_callback> calloc;
 	} g_nlibcurl = {};
+	SAVED_VALUE(g_nlibcurl);
 
 	// option and info IDs as used by nlibcurl
 	enum class WU_CURLOPT : uint32
@@ -309,6 +311,86 @@ namespace nlibcurl
 	// avoid storing host pointers in guest memory where they could be manipulated
 	std::unordered_map<CURL_t*, CURLHostState*> s_curlHandles;
 	std::unordered_map<CURLM_t*, CURLMHostState*> s_multiHandles;
+
+	bool EmuCoreD_AtRest(bool load, std::string* whoIsNot)
+	{
+		std::unique_lock _l(s_curlMutex);
+		bool busy = s_activeWorkerCount != 0;
+		for (const auto& it : s_curlHandles)
+			busy |= it.second->useCount != 0;
+		for (const auto& it : s_multiHandles)
+			busy |= it.second->useCount != 0 || (!load && it.second->runningHandles > 0);
+		if (busy)
+			*whoIsNot = "a transfer from the network";
+		return !busy;
+	}
+
+	// The options of a handle lie in the game's memory, so a new handle of the host only has to take them over again.
+	// Only called while EmuCoreD_AtRest
+	static void EmuCoreD_HandlesState(StateStream& stream, void*)
+	{
+		const auto address = [](const void* guest) { return (uint32)((const uint8*)guest - memory_base); };
+		const auto part = [&stream](auto& value) { SavedValue::Pass<std::remove_reference_t<decltype(value)>>(stream, &value); };
+		std::vector<uint32> easy, multi;
+		if (stream.Loading())
+		{
+			// closing a connection calls the game's functions, and none of them may run now
+			s_abortWorkers = true;
+			for (auto& it : s_multiHandles)
+				delete it.second;
+			s_multiHandles.clear();
+			for (auto& it : s_curlHandles)
+				delete it.second;
+			s_curlHandles.clear();
+			s_abortWorkers = false;
+		}
+		for (const auto& it : s_multiHandles)
+			multi.push_back(address(it.first));
+		for (const auto& it : s_curlHandles)
+			easy.push_back(address(it.first));
+		part(multi);
+		part(easy);
+		if (!stream.Ok())
+			return;
+		if (stream.Loading() && (!multi.empty() || !easy.empty()))
+			::curl_global_init(CURL_GLOBAL_DEFAULT);
+		for (uint32 guest : multi)
+		{
+			if (stream.Loading())
+				s_multiHandles.emplace((CURLM_t*)(memory_base + guest), new CURLMHostState());
+		}
+		for (uint32 guest : easy)
+		{
+			CURL_t* curl = (CURL_t*)(memory_base + guest);
+			if (stream.Loading())
+				s_curlHandles.emplace(curl, new CURLHostState(curl));
+			CURLHostState* state = s_curlHandles.at(curl);
+			part(state->readFunc);
+			part(state->readData);
+			part(state->pauseMask);
+			part(state->progressReset);
+			part(state->multiTransferStarted);
+			part(state->multiMsg);
+			uint32 owner = 0;
+			for (const auto& it : s_multiHandles)
+			{
+				if (it.second == state->multi)
+					owner = address(it.first);
+			}
+			part(owner);
+			if (!stream.Loading() || owner == 0)
+				continue;
+			const auto found = s_multiHandles.find((CURLM_t*)(memory_base + owner));
+			if (!stream.Ok() || found == s_multiHandles.end())
+				return stream.Fail("a transfer without its list");
+			state->multi = found->second;
+			found->second->easyHandles.push_back(state);
+			// a finished transfer stays finished: the host's list only gets those that are still to begin
+			if (!state->multiTransferStarted)
+				::curl_multi_add_handle(found->second->curlm, state->curl);
+		}
+	}
+	static const SavedValue s_savedHandles(__FILE_NAME__, "handles", nullptr, &EmuCoreD_HandlesState);
 
 	// an easy handle is also in use while its multi handle is in use and vice versa. Requires s_curlMutex
 	bool CanAccess(CURLHostState* hostState, bool exclusive)

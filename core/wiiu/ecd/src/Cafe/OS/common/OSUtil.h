@@ -257,7 +257,7 @@ void cafeCallableExportWrapper(PPCInterpreter_t* hCPU)
 template<auto fn>
 MPTR makeCallableExport()
 {
-	return RPLLoader_MakePPCCallable<&cafeCallableExportWrapper<fn>>();
+	return RPLLoader_MakePPCCallable<&cafeCallableExportWrapper<fn>, fn>();
 }
 
 void osLib_addVirtualPointer(const char* libraryName, const char* functionName, uint32 vPtr);

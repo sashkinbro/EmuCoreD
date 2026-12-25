@@ -36,6 +36,8 @@ namespace nsysnet
 		uint32 clientPKI;
 		std::set<uint32> serverPKIs;
 		std::vector<std::vector<uint8>> serverCustomPKIs;
+
+		auto Saved() { return std::tie(destroyed, sslVersion, clientPKI, serverPKIs, serverCustomPKIs); } // quick saves
 	};
 
 	NSSLInternalState_t* GetNSSLContext(sint32 index);

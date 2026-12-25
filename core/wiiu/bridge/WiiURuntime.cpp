@@ -405,13 +405,13 @@ namespace emucored
 
 	std::string QuickState(const std::string& path, bool load)
 	{
-		// a game that has just been started loads its modules first
-		const auto until = s_startTime + std::chrono::seconds(30);
+		// a game that has just been started loads its modules and reads its files first
+		const auto until = s_startTime + std::chrono::seconds(60);
 		while (true)
 		{
 			bool paused = false;
 			std::string error = TryQuickState(path, load, paused);
-			if (!load || error != "not_ready" || paused || s_stopping || std::chrono::steady_clock::now() > until)
+			if (!load || (error != "not_ready" && error != "busy") || paused || !s_running || s_stopping || std::chrono::steady_clock::now() > until)
 				return error;
 			std::this_thread::sleep_for(std::chrono::milliseconds(300));
 		}

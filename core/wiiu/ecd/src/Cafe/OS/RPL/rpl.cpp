@@ -861,6 +861,8 @@ static void _callableState(StateStream& state)
 		for (const auto& [function, address] : g_map_callableExports)
 		{
 			std::string name = _nameOfCallable(function);
+			if (name.empty()) // better no quick save than one that can't be loaded
+				return state.Fail(fmt::format("the callback at {:08x} has no name of its own", address));
 			uint32 codeAddr = address;
 			state.Text(name);
 			state.Value(codeAddr);

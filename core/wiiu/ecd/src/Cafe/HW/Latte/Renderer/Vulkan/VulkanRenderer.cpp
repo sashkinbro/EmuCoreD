@@ -1013,16 +1013,6 @@ VulkanRenderer::~VulkanRenderer()
 
 	vkDestroyPipelineCache(m_logicalDevice, m_pipeline_cache, nullptr);
 
-	if(!m_backbufferBlitDescriptorSetCache.empty())
-	{
-		std::vector<VkDescriptorSet> freeVector;
-		freeVector.reserve(m_backbufferBlitDescriptorSetCache.size());
-		std::transform(m_backbufferBlitDescriptorSetCache.begin(), m_backbufferBlitDescriptorSetCache.end(), std::back_inserter(freeVector), [](auto& i) {
-		  return i.second;
-		});
-		vkFreeDescriptorSets(m_logicalDevice, m_descriptorPool, freeVector.size(), freeVector.data());
-	}
-
 	for (auto& target : m_outputPassTarget)
 		outputPass_destroyTarget(target);
 	if (m_outputPassRenderPass != VK_NULL_HANDLE)
@@ -1031,6 +1021,7 @@ VulkanRenderer::~VulkanRenderer()
 		vkDestroySampler(m_logicalDevice, m_outputPassSampler, nullptr);
 
 	vkDestroyDescriptorPool(m_logicalDevice, m_descriptorPool, nullptr);
+	m_descriptorPool = VK_NULL_HANDLE; // views that go later have nothing to give back
 	for (VkDescriptorPool pool : m_extraDescriptorPools)
 		vkDestroyDescriptorPool(m_logicalDevice, pool, nullptr);
 	m_extraDescriptorPools.clear();
@@ -4591,13 +4582,10 @@ VkDescriptorSet VulkanRenderer::backbufferBlit_createDescriptorSet(VkDescriptorS
 {
 	auto* view = texViewVk->GetSamplerView(LatteTextureViewVk::LATTE_RGBA_SWIZZLE);
 	VkSampler sampler = texViewVk->GetDefaultTextureSampler(useLinearTexFilter);
-	uint64 hash = 0;
-	hash += (uint64)view;
-	hash += (uint64)sampler;
-
-	const auto it = m_backbufferBlitDescriptorSetCache.find(hash);
-	if (it != m_backbufferBlitDescriptorSetCache.cend())
-		return it->second;
+	view->flagForCurrentCommandBuffer(); // it owns the set
+	VkDescriptorSet& result = view->m_outputDescriptorSet[useLinearTexFilter ? 1 : 0];
+	if (result != VK_NULL_HANDLE)
+		return result;
 
 	VkDescriptorSetAllocateInfo allocInfo = {};
 	allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
@@ -4605,7 +4593,6 @@ VkDescriptorSet VulkanRenderer::backbufferBlit_createDescriptorSet(VkDescriptorS
 	allocInfo.descriptorSetCount = 1;
 	allocInfo.pSetLayouts = &descriptor_set_layout;
 
-	VkDescriptorSet result;
 	if (vkAllocateDescriptorSets(m_logicalDevice, &allocInfo, &result) != VK_SUCCESS)
 		UnrecoverableError("Failed to allocate descriptor sets for backbuffer blit");
 	performanceMonitor.vk.numDescriptorSets.increment();
@@ -4642,8 +4629,6 @@ VkDescriptorSet VulkanRenderer::backbufferBlit_createDescriptorSet(VkDescriptorS
 
 	vkUpdateDescriptorSets(m_logicalDevice, std::size(descriptorWrites), descriptorWrites, 0, nullptr);
 	performanceMonitor.vk.numDescriptorSamplerTextures.increment();
-
-	m_backbufferBlitDescriptorSetCache[hash] = result;
 	return result;
 }
 
@@ -6229,6 +6214,15 @@ VKRObjectTextureView::VKRObjectTextureView(VKRObjectTexture* tex, VkImageView vi
 VKRObjectTextureView::~VKRObjectTextureView()
 {
 	auto logicalDevice = VulkanRenderer::GetInstance()->GetLogicalDevice();
+	for (VkDescriptorSet set : m_outputDescriptorSet)
+	{
+		if (set == VK_NULL_HANDLE)
+			continue;
+		if (const VkDescriptorPool pool = VulkanRenderer::GetInstance()->GetDescriptorPool(); pool != VK_NULL_HANDLE)
+			vkFreeDescriptorSets(logicalDevice, pool, 1, &set);
+		performanceMonitor.vk.numDescriptorSets.decrement();
+		performanceMonitor.vk.numDescriptorSamplerTextures.decrement();
+	}
 	if (m_textureDefaultSampler[0] != VK_NULL_HANDLE)
 		vkDestroySampler(logicalDevice, m_textureDefaultSampler[0], nullptr);
 	if (m_textureDefaultSampler[1] != VK_NULL_HANDLE)
