@@ -1557,6 +1557,16 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 		brk(0xf000);
 		return true;
 	}
+	else if (imlInstruction->operation == IMLOperation::MACRO_BARRIER)
+	{
+		switch ((IMLBarrier)imlInstruction->op_macro.param)
+		{
+		case IMLBarrier::Full: dmb(ISH); break;
+		case IMLBarrier::Stores: dmb(ISHST); break;
+		case IMLBarrier::Loads: dmb(ISHLD); break;
+		}
+		return true;
+	}
 	else if (imlInstruction->operation == IMLOperation::MACRO_COUNT_CYCLES)
 	{
 		uint32 cycleCount = imlInstruction->op_macro.param;

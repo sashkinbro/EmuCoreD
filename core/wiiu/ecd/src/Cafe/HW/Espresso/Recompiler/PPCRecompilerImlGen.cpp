@@ -385,18 +385,36 @@ void PPCRecompiler_generateInlinedCode(ppcImlGenContext_t* ppcImlGenContext, uin
 void PPCRecompilerImlGen_FNMADD(ppcImlGenContext_t* ppcImlGenContext, uint32 opcode, bool isSingle);
 
 // XER.SO stays 0 in almost every function, then CR0.SO needs no code. Only one thread translates.
-static bool s_functionSetsOverflow = false;
+static bool s_functionWritesSummaryOverflow = false;
 
-static bool PPCRecompiler_SetsOverflow(PPCFunctionBoundaryTracker& boundaryTracker)
+static bool PPCRecompiler_WritesSummaryOverflow(PPCFunctionBoundaryTracker& boundaryTracker)
 {
 	for (auto& range : boundaryTracker.GetRanges())
 	{
 		for (uint32 address = range.startAddress; address < range.startAddress + range.length; address += 4)
 		{
 			const uint32 opcode = memory_readU32(address);
-			if ((opcode >> 26) != 31)
-				continue;
 			const uint32 xo = (opcode >> 1) & 0x3FF;
+			switch (opcode >> 26) // other code that writes the bit in CR0 itself
+			{
+			case 4: case 63: // the float compares and mcrfs
+				if ((xo & ~0x60u) == 0 && ((opcode >> 23) & 7) == 0)
+					return true;
+				continue;
+			case 19: // mcrf, the operations on single CR bits
+				if (xo == 0 && ((opcode >> 23) & 7) == 0)
+					return true;
+				if ((xo == 33 || xo == 129 || xo == 193 || xo == 225 || xo == 257 || xo == 289 || xo == 417 || xo == 449) &&
+					((opcode >> 21) & 31) == Espresso::CR_BIT_INDEX_SO)
+					return true;
+				continue;
+			case 31:
+				break;
+			default:
+				continue;
+			}
+			if (xo == 144 && ((opcode >> 12) & 0x80) != 0) // mtcrf
+				return true;
 			if (xo == 467) // mtspr, 1 = XER with its halves swapped
 			{
 				if (((opcode >> 11) & 0x3FF) == (1 << 5))
@@ -425,7 +443,7 @@ void PPCImlGen_UpdateCR0(ppcImlGenContext_t* ppcImlGenContext, IMLReg regR)
 	ppcImlGenContext->emitInst().make_compare_s32(regR, 0, crBitRegGT, IMLCondition::SIGNED_GT);
 	ppcImlGenContext->emitInst().make_compare_s32(regR, 0, crBitRegEQ, IMLCondition::EQ);
 
-	if (s_functionSetsOverflow)
+	if (s_functionWritesSummaryOverflow)
 		ppcImlGenContext->emitInst().make_r_r(IMLOperation::OP_ASSIGN, _GetRegCR(ppcImlGenContext, 0, Espresso::CR_BIT::CR_BIT_INDEX_SO), PPCRecompilerImlGen_loadRegister(ppcImlGenContext, PPCREC_NAME_XER_SO));
 }
 
@@ -855,13 +873,24 @@ bool PPCRecompilerImlGen_BCSPR(ppcImlGenContext_t* ppcImlGenContext, uint32 opco
 	return true;
 }
 
+// Games build their own locks and job queues from lwarx/stwcx. and these. x86 keeps memory accesses in order anyway, but an
+// ARM core may show another one "the job is there" before the job itself: Sonic Lost World called an empty job and crashed.
+static void PPCRecompilerImlGen_Barrier(ppcImlGenContext_t* ppcImlGenContext, IMLBarrier barrier)
+{
+	static const bool s_enabled = PerfLog::Tunable("guest_barriers", 1) != 0;
+	if (s_enabled)
+		ppcImlGenContext->emitInst().make_macro(IMLOperation::MACRO_BARRIER, (uint32)barrier, 0, 0, IMLREG_INVALID);
+}
+
 bool PPCRecompilerImlGen_ISYNC(ppcImlGenContext_t* ppcImlGenContext, uint32 opcode)
 {
+	PPCRecompilerImlGen_Barrier(ppcImlGenContext, IMLBarrier::Loads);
 	return true;
 }
 
 bool PPCRecompilerImlGen_SYNC(ppcImlGenContext_t* ppcImlGenContext, uint32 opcode)
 {
+	PPCRecompilerImlGen_Barrier(ppcImlGenContext, IMLBarrier::Full);
 	return true;
 }
 
@@ -2683,7 +2712,8 @@ bool PPCRecompiler_decodePPCInstruction(ppcImlGenContext_t* ppcImlGenContext)
 			// DCBI (cache invalidate) -> No-Op, as in the interpreter
 			break;
 		case 854:
-			// EIEIO (I/O ordering barrier) -> No-Op like SYNC. Batman: Arkham Origins had 37 functions in the interpreter because of it
+			// EIEIO (I/O ordering barrier). Batman: Arkham Origins had 37 functions in the interpreter because of it
+			PPCRecompilerImlGen_Barrier(ppcImlGenContext, IMLBarrier::Stores);
 			break;
 		case 87: // LBZX
 			PPCRecompilerImlGen_LOAD_INDEXED(ppcImlGenContext, opcode, 8, false, true, false);
@@ -3502,6 +3532,7 @@ void PPCRecompiler_SetSegmentsUncertainFlow(ppcImlGenContext_t& ppcImlGenContext
 					break;
 				case IMLOperation::MACRO_DEBUGBREAK:
 				case IMLOperation::MACRO_COUNT_CYCLES:
+				case IMLOperation::MACRO_BARRIER:
 					break;
 				default:
 				ecd_assert_unimplemented();
@@ -3513,7 +3544,7 @@ void PPCRecompiler_SetSegmentsUncertainFlow(ppcImlGenContext_t& ppcImlGenContext
 bool PPCRecompiler_GenerateIML(ppcImlGenContext_t& ppcImlGenContext, PPCFunctionBoundaryTracker& boundaryTracker, std::set<uint32>& entryAddresses)
 {
 	std::vector<PPCBasicBlockInfo> basicBlockList = PPCRecompiler_DetermineBasicBlockRange(boundaryTracker, entryAddresses);
-	s_functionSetsOverflow = PPCRecompiler_SetsOverflow(boundaryTracker);
+	s_functionWritesSummaryOverflow = PPCRecompiler_WritesSummaryOverflow(boundaryTracker);
 
 	// create segments
 	std::unordered_map<uint32, PPCBasicBlockInfo*> addrToBB;
