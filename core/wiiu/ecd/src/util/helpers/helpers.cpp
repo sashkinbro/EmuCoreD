@@ -13,6 +13,8 @@
 
 
 #include <sched.h>
+#include <sys/resource.h>
+#include <unistd.h>
 #include <fstream>
 
 std::string& ltrim(std::string& str, const std::string& chars)
@@ -358,6 +360,12 @@ bool PinCurrentThreadToCpuMask(uint64 mask)
 		if (mask & (1ull << cpu))
 			CPU_SET(cpu, &set);
 	return sched_setaffinity(0, sizeof(set), &set) == 0;
+}
+
+void LowerCurrentThreadPriority(int nice)
+{
+	if (nice > 0)
+		setpriority(PRIO_PROCESS, (id_t)gettid(), nice);
 }
 
 int PinCurrentThreadToFastCores()

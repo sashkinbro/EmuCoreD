@@ -492,12 +492,7 @@ void VulkanRenderer::GetDeviceFeatures()
 		ecdLog_log(LogType::Force, "Shader round mode control not available on this device or driver. Some rendering issues might occur.");
 
 	if (!m_featureControl.deviceExtensions.pipeline_creation_cache_control)
-	{
-		ecdLog_log(LogType::Force, "VK_EXT_pipeline_creation_cache_control not supported. Cannot use asynchronous shader and pipeline compilation");
-		// if async shader compilation is enabled show warning message
-		if (GetConfig().async_compile)
-			LatteOverlay_pushNotification(_tr("Async shader compile is enabled but not supported by the graphics driver\nEcd will use synchronous compilation which can cause additional stutter"), 10000);
-	}
+		ecdLog_log(LogType::Force, "VK_EXT_pipeline_creation_cache_control not supported: new pipelines go straight to the compile threads");
 	if (!m_featureControl.deviceExtensions.custom_border_color_without_format)
 	{
 		if (m_featureControl.deviceExtensions.custom_border_color)

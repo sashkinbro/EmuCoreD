@@ -54,7 +54,10 @@ void LatteDraw_handleSpecialState8_clearAsDepth()
 			if (view->baseTexture->isDepth)
 				g_renderer->texture_clearDepthSlice(view->baseTexture, sliceIndex + view->firstSlice, mipIndex + view->firstMip, true, view->baseTexture->hasStencil, 0.0f, 0);
 			else
+			{
+				view->baseTexture->TrackClear(LatteGPUState.frameCounter);
 				g_renderer->texture_clearColorSlice(view->baseTexture, sliceIndex + view->firstSlice, mipIndex + view->firstMip, regClearColor[0], regClearColor[1], regClearColor[2], regClearColor[3]);
+			}
 		}
 		}
 	}

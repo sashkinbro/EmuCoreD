@@ -34,6 +34,8 @@ extern "C" int __llvm_profile_write_file(void);
 extern "C" void __llvm_profile_set_filename(const char*);
 #endif
 
+extern std::atomic_bool g_emucoredPaused; // the in-game menu is open
+
 namespace PerfLog
 {
 	using Clock = std::chrono::steady_clock;
@@ -596,7 +598,8 @@ namespace PerfLog
 			if (const sint32 hangDumpS = (sint32)Tunable("hang_dump_s", 30); hangDumpS > 0)
 			{
 				framesSeen = framesSeen || n != 0;
-				zeroFrameSeconds = n ? 0 : zeroFrameSeconds + 1;
+				// a paused game shows no frames either
+				zeroFrameSeconds = n || g_emucoredPaused ? 0 : zeroFrameSeconds + 1;
 				if (framesSeen && zeroFrameSeconds == hangDumpS && !hangDumped)
 				{
 					hangDumped = true;

@@ -776,6 +776,7 @@ void LatteRenderTarget_applyTextureColorClear(LatteTexture* texture, uint32 slic
 	}
 	else
 	{
+		texture->TrackClear(LatteGPUState.frameCounter);
 		g_renderer->texture_clearColorSlice(texture, sliceIndex, mipIndex, r, g, b, a);
 		LatteTexture_MarkDynamicTextureAsChanged(texture->baseView, sliceIndex, mipIndex, eventCounter);
 	}

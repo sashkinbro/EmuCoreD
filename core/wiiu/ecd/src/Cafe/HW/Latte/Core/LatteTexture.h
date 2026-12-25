@@ -164,6 +164,21 @@ public:
 	uint32 reloadCount{};
 	// last update (from RAM data)
 	uint32 lastDataUpdateFrameCounter{};
+	// Games clear the pictures they draw anew each frame. A draw that is left out of such a picture is made up for in the
+	// next frame, one left out of a picture that is drawn once is lost.
+	uint32 lastClearFrame{};
+	uint32 clearedFramesInRow{};
+	void TrackClear(uint32 frame)
+	{
+		if (frame == lastClearFrame && clearedFramesInRow != 0)
+			return;
+		clearedFramesInRow = frame - lastClearFrame <= 4 ? clearedFramesInRow + 1 : 1; // games may take turns between a few pictures
+		lastClearFrame = frame;
+	}
+	bool IsDrawnAnewEachFrame(uint32 frame) const
+	{
+		return clearedFramesInRow >= 8 && frame - lastClearFrame <= 4;
+	}
 	// optimization
 	bool useLightHash{};
 	// overwrite info

@@ -196,6 +196,24 @@ void VulkanRenderer::unregisterGraphicsPipeline(PipelineInfo* pipelineInfo)
 	}
 }
 
+// The draw only adds to pictures that the game draws anew each frame: parts of the HUD, flares, smoke. Left out while its
+// pipeline compiles it shows up a few frames later, waited for it stops the game for a quarter of a second on a phone.
+static bool BlendsOntoTransientTargets(const CachedFBOVk* fbo)
+{
+	const uint32 blendMask = LatteGPUState.contextNew.CB_COLOR_CONTROL.get_BLEND_MASK();
+	bool hasTarget = false;
+	for (uint32 i = 0; i < std::size(fbo->colorBuffer); i++)
+	{
+		const auto* view = fbo->colorBuffer[i].texture;
+		if (!view)
+			continue;
+		if ((blendMask & (1u << i)) == 0 || !view->baseTexture->IsDrawnAnewEachFrame(LatteGPUState.frameCounter))
+			return false;
+		hasTarget = true;
+	}
+	return hasTarget;
+}
+
 // make a guess if a pipeline is not essential
 // non-essential means that skipping these drawcalls shouldn't lead to permanently corrupted graphics
 bool VulkanRenderer::IsAsyncPipelineAllowed(uint32 numIndices)
@@ -226,10 +244,7 @@ bool VulkanRenderer::IsAsyncPipelineAllowed(uint32 numIndices)
 
 	// small index count (3,4,5,6) is often associated with full-viewport quads (which are considered essential due to often being used to generate persistent textures)
 	if (numIndices <= 6)
-	{
-
-		return false;
-	}
+		return BlendsOntoTransientTargets(currentFBO);
 
 	return true;
 }
@@ -273,13 +288,14 @@ PipelineInfo* VulkanRenderer::draw_createGraphicsPipeline(uint32 indexCount)
 
 	// use heuristics based on parameter patterns to determine if the current drawcall is essential (non-skipable)
 	bool allowAsyncCompile = false;
-	if (GetConfig().async_compile)
+	if (GetConfig().async_compile && !m_isPowerVR) // PowerVR's compiler only works from one thread
 		allowAsyncCompile = IsAsyncPipelineAllowed(indexCount);
 
 	if (allowAsyncCompile)
 	{
 		// even when async is allowed, attempt synchronous creation first (which will immediately fail if the pipeline is not cached)
-		if (pipelineCompiler->Compile(false, true, true) == false)
+		// a driver without cache control can't say so and would compile right here, so there the pool gets it at once
+		if (!m_featureControl.deviceExtensions.pipeline_creation_cache_control || pipelineCompiler->Compile(false, true, true) == false)
 		{
 			// shaders or pipeline not cached -> asynchronous compilation
 			PipelineCompiler::CompileThreadPool_QueueCompilation(pipelineCompiler);
@@ -292,8 +308,18 @@ PipelineInfo* VulkanRenderer::draw_createGraphicsPipeline(uint32 indexCount)
 	else
 	{
 		// synchronous compilation
+		const auto compileStart = std::chrono::steady_clock::now();
 		pipelineCompiler->Compile(true, true, true);
 		delete pipelineCompiler;
+		// the render thread stood still for this: which draw was it
+		if (const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - compileStart).count(); ms >= 20)
+		{
+			const auto extend = cachedFboVk->GetExtend();
+			PerfLog::Event(fmt::format("sync_pipeline {:016x}", pipelineHash),
+				fmt::format("{} ms for a draw of {} indices into {}x{}{}, blend {:x}, cleared {} frames in a row", ms, indexCount, extend.width, extend.height,
+					cachedFboVk->hasDepthBuffer() ? " with depth" : "", LatteGPUState.contextNew.CB_COLOR_CONTROL.get_BLEND_MASK(),
+					cachedFboVk->colorBuffer[0].texture ? cachedFboVk->colorBuffer[0].texture->baseTexture->clearedFramesInRow : 0));
+		}
 	}
 
 	return pipelineInfo;
