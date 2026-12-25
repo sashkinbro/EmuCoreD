@@ -68,6 +68,7 @@
     <string name="emulation_quick_save_confirm_desc">Bu işlem, mevcut oyun durumunu yuva %1$d üzerine yazacaktır.</string>
     <string name="emulation_quick_load_confirm_title">Durum yüklensin mi?</string>
     <string name="emulation_quick_load_confirm_desc">Bu işlem, yuva %1$d\'i geri yükleyecek ve kaydedilmemiş mevcut ilerlemenizin yerini alacaktır.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Bu işlem, otomatik kaydı geri yükleyecek ve kaydedilmemiş mevcut ilerlemenizin yerini alacaktır.</string>
     <string name="emulation_save_slot_saved_at">Kaydedildi: %1$s</string>
     <string name="emulation_save_slot_empty">Bu yuva boş.</string>
     <string name="emulation_auto_save_title">Otomatik Kayıt</string>
@@ -77,7 +78,6 @@
     <string name="emulation_auto_save_interval_suffix">dk</string>
     <string name="emulation_play_time_badge">Oynama süresi %1$s</string>
     <string name="emulation_settings">Ayarlar</string>
-    <string name="emulation_menu_subtitle">Oyundan çıkmadan mevcut oturumu yönetin.</string>
     <string name="emulation_exit">Çıkış</string>
     <string name="emulation_exit_confirm">Oyundan çıkılsın mı?</string>
     <string name="emulation_exit_confirm_desc">Kaydedilmemiş ilerleme kaybolacak.</string>

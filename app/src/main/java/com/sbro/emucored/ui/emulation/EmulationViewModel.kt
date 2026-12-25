@@ -19,6 +19,7 @@ import com.sbro.emucored.core.AudioDefaults
 import com.sbro.emucored.core.DocumentPathResolver
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.ds.DsSession
+import com.sbro.emucored.core.GameCodeReader
 import com.sbro.emucored.core.RendererDefaults
 import com.sbro.emucored.core.EmulatorStorage
 import com.sbro.emucored.core.GamepadManager
@@ -95,6 +96,7 @@ import com.sbro.emucored.data.GameMenuSectionId
 import com.sbro.emucored.data.DefaultGameMenuTabOrder
 import com.sbro.emucored.data.DefaultGameMenuSectionOrder
 import com.sbro.emucored.data.PerformanceOverlayMetrics
+import com.sbro.emucored.ui.settings.consolePlatformLabelId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -102,6 +104,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.flow.StateFlow
@@ -416,6 +419,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private var currentGameSerial: String = ""
     @Volatile
     private var currentGameRegionLabel: String = ""
+    /** Only shown; everything that is stored goes by [currentGameSerial]. */
+    private var currentGameCode: String? = null
     @Volatile
     private var currentGameCoverArtPath: String? = null
     @Volatile
@@ -1134,11 +1139,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 if (performanceCpuName.isNotBlank()) append('\n').append("CPU: ").append(performanceCpuName)
                 if (performanceGpuName.isNotBlank()) append('\n').append("GPU: ").append(performanceGpuName)
                 measured.backend?.let { append('\n').append("Renderer: ").append(it) }
-                // Engines report the guest/display size, not the internal render size.
+                // Most engines report the guest/display size, not the internal render size.
                 // Apply the active upscale so this line follows in-game resolution changes.
+                val upscale = if (measured.sizeIsRendered) 1f else state.upscale
                 measured.width?.let { width ->
                     measured.height?.let { height ->
-                        scaledPerformanceResolution(width, height, state.upscale)?.let { resolution ->
+                        scaledPerformanceResolution(width, height, upscale)?.let { resolution ->
                             append('\n').append("Res: ").append(resolution)
                         }
                     }
@@ -1395,6 +1401,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     currentGameTitle = File(safePath).nameWithoutExtension.ifBlank { "Autotest ELF" }
                     currentGameSerial = ""
                     currentGameRegionLabel = ""
+                    currentGameCode = null
                     currentGameCoverArtPath = null
                     currentGameCrc = ""
                     currentGameSource = "autotest_elf"
@@ -1422,6 +1429,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     currentGameSerial = metadata.serial?.takeIf { it.isNotBlank() }
                         ?.uppercase(java.util.Locale.ROOT).orEmpty()
                     currentGameRegionLabel = resolveRegionLabel(safePath)
+                    currentGameCode = if (currentGameSerial.isNotBlank()) null else GameCodeReader.read(
+                        getApplication(), currentGamePath ?: safePath, activeGamePlatform(), preferences.gamePaths.first())
                     currentGameCoverArtPath = gameRepository.findCoverForGame(
                         path = safePath,
                         context = getApplication(),
@@ -1808,6 +1817,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    /** Whoever loads a state from the menu wants to play on from there; after a failed load the menu stays. */
+    private fun continueLoadedGame() {
+        if (_uiState.value.showMenu) closeMenu()
+    }
+
     private fun closeMenu() {
         pausedForBackground = false
         _uiState.update { latest -> latest.copy(showMenu = false, isPaused = false) }
@@ -1908,6 +1922,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 perGameSettingsRepository.save(profile)
                 _uiState.update { latest -> latest.copy(gameSettingsProfileActive = true,
                     swapScreens = if (key == "main_screen") value == "gamepad" else latest.swapScreens,
+                    // The core draws in the new size already, and the statistics show it.
+                    upscale = if (key == "resolution" && !option.restartRequired) value.toFloatOrNull() ?: latest.upscale else latest.upscale,
                     perGameCoreOptions = store.effectiveOptions(selectedPlatform.console, identity)) }
             }
             return
@@ -3139,7 +3155,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun currentGameSubtitle(): String = buildList {
-        currentGameSerial.takeIf { it.isNotBlank() }?.let(::add)
+        add(currentGameSerial.takeIf { it.isNotBlank() } ?: currentGameCode
+            ?: getApplication<Application>().getString(consolePlatformLabelId(activeGamePlatform().console)))
         currentGameRegionLabel.takeIf { it.isNotBlank() }?.let(::add)
         currentGameCrc.takeIf { it.isNotBlank() }?.let(::add)
     }.joinToString("  /  ")
@@ -4101,15 +4118,23 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         return matches.maxByOrNull { it.lastModified() }
     }
 
+    /**
+     * One save or load at a time. The buttons keep their look meanwhile, so a second press ends here; [label] names
+     * the one button that shows the progress.
+     */
+    private fun beginStateAction(label: String): Boolean {
+        val before = _uiState.getAndUpdate {
+            if (it.isActionInProgress) it else it.copy(isActionInProgress = true, actionLabel = label)
+        }
+        return !before.isActionInProgress
+    }
+
     fun quickSave() {
         val slot = _uiState.value.currentSlot
+        if (!beginStateAction("saving")) return
         viewModelScope.launch(Dispatchers.IO) {
             val path = currentGamePath
             val previousModified = path?.let { saveStateLastModified(it, slot) } ?: 0L
-            _uiState.update { latest -> latest.copy(
-                isActionInProgress = true,
-                actionLabel = "saving"
-            ) }
             val scheduled = lifecycleMutex.withLock {
                 if (isShuttingDown) {
                     false
@@ -4141,11 +4166,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun quickLoad() {
         val slot = _uiState.value.currentSlot
+        if (!beginStateAction("loading")) return
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { latest -> latest.copy(
-                isActionInProgress = true,
-                actionLabel = "loading"
-            ) }
             val success = lifecycleMutex.withLock {
                 if (isShuttingDown) {
                     false
@@ -4162,17 +4184,15 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 // A failed manual load must not be silent; the slot stays as it was.
                 toastMessage = if (success) "loaded" else "load_failed"
             ) }
+            if (success) withContext(Dispatchers.Main) { continueLoadedGame() }
             delay(2000.milliseconds)
             _uiState.update { latest -> latest.copy(toastMessage = null) }
         }
     }
 
     fun loadAutoSave() {
+        if (!beginStateAction("loading_auto")) return
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { latest -> latest.copy(
-                isActionInProgress = true,
-                actionLabel = "loading"
-            ) }
             val success = lifecycleMutex.withLock {
                 if (isShuttingDown) {
                     false
@@ -4189,6 +4209,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 // A failed manual load must not be silent; the slot stays as it was.
                 toastMessage = if (success) "loaded" else "load_failed"
             ) }
+            if (success) withContext(Dispatchers.Main) { continueLoadedGame() }
             delay(2000.milliseconds)
             _uiState.update { latest -> latest.copy(toastMessage = null) }
         }

@@ -27,7 +27,9 @@ internal fun ConsoleSelector(selected: ConsolePlatform, onSelected: (ConsolePlat
 }
 
 @Composable
-internal fun consolePlatformLabel(platform: ConsolePlatform): String = stringResource(when (platform) {
+internal fun consolePlatformLabel(platform: ConsolePlatform): String = stringResource(consolePlatformLabelId(platform))
+
+internal fun consolePlatformLabelId(platform: ConsolePlatform): Int = when (platform) {
     ConsolePlatform.NDS -> R.string.profile_platform_ds
     ConsolePlatform.N3DS -> R.string.profile_platform_3ds
     ConsolePlatform.N64 -> R.string.console_n64
@@ -39,4 +41,4 @@ internal fun consolePlatformLabel(platform: ConsolePlatform): String = stringRes
     ConsolePlatform.GBC -> R.string.console_gbc
     ConsolePlatform.NES -> R.string.console_nes
     ConsolePlatform.SNES -> R.string.console_snes
-})
+}

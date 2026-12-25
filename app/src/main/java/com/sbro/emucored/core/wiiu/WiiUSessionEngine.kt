@@ -230,7 +230,8 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
         val stats = current.stats
         // Games choose 30 or 60 themselves and the core does not say which, so there is no target and no speed in percent.
         return performance.sample(nowMillis, stats.frames, null, current.isRunning, current.isPaused)?.copy(
-            width = stats.width.takeIf { it > 0 }, height = stats.height.takeIf { it > 0 }, backend = "Vulkan")
+            width = stats.width.takeIf { it > 0 }, height = stats.height.takeIf { it > 0 }, backend = "Vulkan",
+            sizeIsRendered = true)
     }
 
     companion object {

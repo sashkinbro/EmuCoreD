@@ -55,7 +55,6 @@
     <string name="emulation_quick_save_desc">将目前状态写入快速栏位。</string>
     <string name="emulation_quick_load_desc">从快速栏位还原最新状态。</string>
     <string name="emulation_settings">设置</string>
-    <string name="emulation_menu_subtitle">在不离开游戏的情况下管理目前的会话。</string>
     <string name="emulation_exit">退出</string>
     <string name="emulation_exit_confirm">要退出游戏吗？</string>
     <string name="emulation_exit_confirm_desc">未保存的进度将会遗失。</string>
@@ -418,6 +417,7 @@
     <string name="emulation_quick_save_confirm_desc">这将使用当前游戏状态覆盖插槽 %1$d。</string>
     <string name="emulation_quick_load_confirm_title">加载状态？</string>
     <string name="emulation_quick_load_confirm_desc">这将恢复插槽 %1$d 并替换您当前未保存的进度。</string>
+    <string name="emulation_auto_save_restore_confirm_desc">这将恢复自动存档并替换您当前未保存的进度。</string>
     <string name="emulation_screen_tab">屏幕</string>
     <string name="settings_gamepad_player_1">玩家 1</string>
     <string name="settings_gamepad_player_2">玩家 2</string>

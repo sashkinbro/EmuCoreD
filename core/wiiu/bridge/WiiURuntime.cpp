@@ -564,7 +564,9 @@ namespace emucored
 			return stats;
 		stats.frames = LatteGPUState.frameCounter;
 		stats.fps = LatteOverlay_GetFps();
-		WindowSystem::GetWindowPhysSize(stats.tvWidth, stats.tvHeight);
+		const uint64 picture = g_emucoredTvPicture;
+		stats.tvWidth = static_cast<int>(picture >> 32);
+		stats.tvHeight = static_cast<int>(picture & 0xFFFFFFFF);
 		return stats;
 	}
 } // namespace emucored

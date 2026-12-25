@@ -68,8 +68,8 @@
     <string name="emulation_quick_save_confirm_desc">यह वर्तमान गेम स्थिति के साथ स्लॉट %1$d को ओवरराइट कर देगा।</string>
     <string name="emulation_quick_load_confirm_title">स्थिति लोड करें?</string>
     <string name="emulation_quick_load_confirm_desc">यह स्लॉट %1$d को पुनर्स्थापित करेगा और आपकी वर्तमान बिना सेव की गई प्रगति को बदल देगा।</string>
+    <string name="emulation_auto_save_restore_confirm_desc">यह ऑटो सेव को पुनर्स्थापित करेगा और आपकी वर्तमान बिना सहेजी गई प्रगति को बदल देगा।</string>
     <string name="emulation_settings">सेटिंग्स</string>
-    <string name="emulation_menu_subtitle">गेम छोड़े बिना वर्तमान सत्र को प्रबंधित करें।</string>
     <string name="emulation_exit">बाहर निकलें</string>
     <string name="emulation_exit_confirm">गेम से बाहर निकलें?</string>
     <string name="emulation_exit_confirm_desc">बिना सेव की गई प्रगति नष्ट हो जाएगी।</string>

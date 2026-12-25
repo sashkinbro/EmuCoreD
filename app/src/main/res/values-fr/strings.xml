@@ -55,7 +55,6 @@
     <string name="emulation_quick_save_desc">Écrire l\'état actuel dans l\'emplacement rapide.</string>
     <string name="emulation_quick_load_desc">Restaurer le dernier état à partir de l\'emplacement rapide.</string>
     <string name="emulation_settings">Paramètres</string>
-    <string name="emulation_menu_subtitle">Gérer la session en cours sans quitter le jeu.</string>
     <string name="emulation_exit">Quitter</string>
     <string name="emulation_exit_confirm">Quitter le jeu ?</string>
     <string name="emulation_exit_confirm_desc">La progression non sauvegardée sera perdue.</string>
@@ -418,6 +417,7 @@
     <string name="emulation_quick_save_confirm_desc">Cela écrasera l\'emplacement %1$d avec l\'état actuel du jeu.</string>
     <string name="emulation_quick_load_confirm_title">Charger l\'état ?</string>
     <string name="emulation_quick_load_confirm_desc">Cela restaurera l\'emplacement %1$d et remplacera votre progression actuelle non sauvegardée.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Cela restaurera la sauvegarde automatique et remplacera votre progression actuelle non sauvegardée.</string>
     <string name="emulation_screen_tab">Écran</string>
     <string name="settings_gamepad_player_1">Joueur 1</string>
     <string name="settings_gamepad_player_2">Joueur 2</string>

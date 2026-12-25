@@ -56,7 +56,6 @@
     <string name="emulation_quick_save_desc">Записати поточний стан у швидкий слот.</string>
     <string name="emulation_quick_load_desc">Відновити останній стан зі швидкого слота.</string>
     <string name="emulation_settings">Налаштування</string>
-    <string name="emulation_menu_subtitle">Керуйте поточним сеансом, не виходячи з гри.</string>
     <string name="emulation_exit">Вийти</string>
     <string name="emulation_exit_confirm">Вийти з гри?</string>
     <string name="emulation_exit_confirm_desc">Незбережений прогрес буде втрачено.</string>
@@ -454,6 +453,7 @@
     <string name="emulation_quick_save_confirm_desc">Це перезапише слот %1$d поточним станом гри.</string>
     <string name="emulation_quick_load_confirm_title">Завантажити стан?</string>
     <string name="emulation_quick_load_confirm_desc">Це відновить слот %1$d і замінить ваш поточний незбережений прогрес.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Це відновить автозбереження і замінить ваш поточний незбережений прогрес.</string>
     <string name="emulation_screen_tab">Екран</string>
     <string name="settings_gamepad_player_1">Гравець 1</string>
     <string name="settings_gamepad_player_2">Гравець 2</string>

@@ -72,6 +72,7 @@
     <string name="emulation_quick_save_confirm_desc">Tímto přepíšete pozici %1$d aktuálním stavem hry.</string>
     <string name="emulation_quick_load_confirm_title">Načíst stav?</string>
     <string name="emulation_quick_load_confirm_desc">Tímto obnovíte pozici %1$d a nahradíte váš aktuální neuložený postup.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Tímto obnovíte automatické uložení a nahradíte váš aktuální neuložený postup.</string>
     <string name="emulation_save_slot_saved_at">Uloženo: %1$s</string>
     <string name="emulation_save_slot_empty">Tato pozice je prázdná.</string>
     <string name="emulation_auto_save_title">Automatické ukládání</string>
@@ -85,7 +86,6 @@
     <string name="emulation_auto_load_on_start_desc">Při startu automaticky načíst poslední automatické uložení této hry.</string>
     <string name="emulation_play_time_badge">Doba hraní %1$s</string>
     <string name="emulation_settings">Nastavení</string>
-    <string name="emulation_menu_subtitle">Spravujte aktuální relaci, aniž byste opustili hru.</string>
     <string name="emulation_exit">Ukončit</string>
     <string name="emulation_exit_confirm">Ukončit hru?</string>
     <string name="emulation_exit_confirm_desc">Neuložený postup bude ztracen.</string>

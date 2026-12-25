@@ -131,7 +131,7 @@ namespace emucored
 	{
 		uint32_t frames = 0;
 		double fps = 0;
-		int tvWidth = 0, tvHeight = 0;
+		int tvWidth = 0, tvHeight = 0; // the size in which the game's TV picture is drawn, 0: none yet
 	};
 	Stats ReadStats();
 } // namespace emucored

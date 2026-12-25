@@ -68,6 +68,7 @@
     <string name="emulation_quick_save_confirm_desc">現在のゲーム状態でスロット %1$d を上書きします。</string>
     <string name="emulation_quick_load_confirm_title">状態をロードしますか？</string>
     <string name="emulation_quick_load_confirm_desc">スロット %1$d を復元し、セーブされていない現在の進行状況を置き換えます。</string>
+    <string name="emulation_auto_save_restore_confirm_desc">オートセーブを復元し、セーブされていない現在の進行状況を置き換えます。</string>
     <string name="emulation_save_slot_saved_at">セーブ日時: %1$s</string>
     <string name="emulation_save_slot_empty">このスロットは空です。</string>
     <string name="emulation_auto_save_title">オートセーブ</string>
@@ -77,7 +78,6 @@
     <string name="emulation_auto_save_interval_suffix">分</string>
     <string name="emulation_play_time_badge">プレイ時間 %1$s</string>
     <string name="emulation_settings">設定</string>
-    <string name="emulation_menu_subtitle">ゲームを終了せずに現在のセッションを管理します。</string>
     <string name="emulation_exit">終了</string>
     <string name="emulation_exit_confirm">ゲームを終了しますか？</string>
     <string name="emulation_exit_confirm_desc">セーブされていない進行状況は失われます。</string>

@@ -72,6 +72,7 @@
     <string name="emulation_quick_save_confirm_desc">Ini akan menimpa slot %1$d dengan status game saat ini.</string>
     <string name="emulation_quick_load_confirm_title">Muat status?</string>
     <string name="emulation_quick_load_confirm_desc">Ini akan memulihkan slot %1$d dan menggantikan progres Anda yang belum disimpan saat ini.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Ini akan memulihkan simpanan otomatis dan menggantikan progres Anda yang belum disimpan saat ini.</string>
     <string name="emulation_save_slot_saved_at">Disimpan: %1$s</string>
     <string name="emulation_save_slot_empty">Slot ini kosong.</string>
     <string name="emulation_auto_save_title">Simpan Otomatis</string>
@@ -85,7 +86,6 @@
     <string name="emulation_auto_load_on_start_desc">Muat otomatis simpanan terbaru game ini saat dimulai.</string>
     <string name="emulation_play_time_badge">Waktu main %1$s</string>
     <string name="emulation_settings">Pengaturan</string>
-    <string name="emulation_menu_subtitle">Kelola sesi saat ini tanpa meninggalkan game.</string>
     <string name="emulation_exit">Keluar</string>
     <string name="emulation_exit_confirm">Keluar dari game?</string>
     <string name="emulation_exit_confirm_desc">Progres yang belum disimpan akan hilang.</string>

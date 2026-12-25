@@ -55,7 +55,6 @@
     <string name="emulation_quick_save_desc">Salvar o estado atual no slot rápido.</string>
     <string name="emulation_quick_load_desc">Restaurar o estado mais recente do slot rápido.</string>
     <string name="emulation_settings">Configurações</string>
-    <string name="emulation_menu_subtitle">Gerencie a sessão atual sem sair do jogo.</string>
     <string name="emulation_exit">Sair</string>
     <string name="emulation_exit_confirm">Sair do jogo?</string>
     <string name="emulation_exit_confirm_desc">O progresso não salvo será perdido.</string>
@@ -418,6 +417,7 @@
     <string name="emulation_quick_save_confirm_desc">Isso substituirá o slot %1$d pelo estado atual do jogo.</string>
     <string name="emulation_quick_load_confirm_title">Carregar estado?</string>
     <string name="emulation_quick_load_confirm_desc">Isso restaurará o slot %1$d e substituirá seu progresso atual não salvo.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Isso restaurará o salvamento automático e substituirá seu progresso atual não salvo.</string>
     <string name="emulation_screen_tab">Tela</string>
     <string name="settings_gamepad_player_1">Jogador 1</string>
     <string name="settings_gamepad_player_2">Jogador 2</string>

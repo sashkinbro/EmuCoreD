@@ -11,7 +11,9 @@ data class CorePerformanceSnapshot(
     val frameTimeMs: Double? = null,
     val width: Int? = null,
     val height: Int? = null,
-    val backend: String? = null
+    val backend: String? = null,
+    /** [width] and [height] are what the core really draws; false: the size of the console, before the upscale. */
+    val sizeIsRendered: Boolean = false
 )
 
 internal class CorePerformanceSampler {

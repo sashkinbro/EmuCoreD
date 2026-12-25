@@ -1131,6 +1131,8 @@ void EmuCoreD_ShownPicturesState(StateStream& stream)
 	stream.Value(s_emucoredShown);
 }
 
+std::atomic<uint64> g_emucoredTvPicture = 0; // the size in which the TV picture is drawn: width << 32 | height
+
 void LatteRenderTarget_itHLECopyColorBufferToScanBuffer(MPTR colorBufferPtr, uint32 colorBufferWidth, uint32 colorBufferHeight, uint32 colorBufferSliceIndex, uint32 colorBufferFormat, uint32 colorBufferPitch, Latte::E_HWTILEMODE colorBufferTilemode, uint32 colorBufferSwizzle, uint32 renderTarget)
 {
 	for (uint32 screen = 0; screen < 2; screen++)
@@ -1141,6 +1143,12 @@ void LatteRenderTarget_itHLECopyColorBufferToScanBuffer(MPTR colorBufferPtr, uin
 	if (!texView)
 	{
 		return;
+	}
+	if (renderTarget & RENDER_TARGET_TV)
+	{
+		sint32 width, height;
+		texView->baseTexture->GetEffectiveSize(width, height, texView->firstMip);
+		g_emucoredTvPicture = (uint64)(uint32)width << 32 | (uint32)height;
 	}
 	texView = EmuCoreD_InspectedPicture(texView);
 

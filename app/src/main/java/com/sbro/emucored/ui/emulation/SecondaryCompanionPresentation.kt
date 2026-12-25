@@ -832,7 +832,7 @@ private fun CompanionSaveSlotCard(
                 )
                 IconButton(
                     onClick = actions.onPrevSlot,
-                    enabled = snapshot.currentSlot > 1 && !snapshot.isActionInProgress,
+                    enabled = snapshot.currentSlot > 1,
                     colors = slotIconColors
                 ) {
                     Icon(
@@ -848,7 +848,7 @@ private fun CompanionSaveSlotCard(
                 )
                 IconButton(
                     onClick = actions.onNextSlot,
-                    enabled = snapshot.currentSlot < 10 && !snapshot.isActionInProgress,
+                    enabled = snapshot.currentSlot < 10,
                     colors = slotIconColors
                 ) {
                     Icon(
@@ -864,7 +864,6 @@ private fun CompanionSaveSlotCard(
         ) {
             Button(
                 onClick = actions.onQuickSave,
-                enabled = !snapshot.isActionInProgress,
                 modifier = Modifier.weight(1f),
                 shape = neonShape(16.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
@@ -883,7 +882,6 @@ private fun CompanionSaveSlotCard(
             }
             OutlinedButton(
                 onClick = actions.onQuickLoad,
-                enabled = !snapshot.isActionInProgress,
                 modifier = Modifier.weight(1f),
                 shape = neonShape(16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -992,8 +990,8 @@ private fun CompanionQuickActionsGrid(
             ) {
                 rowTiles.forEach { spec ->
                     CompanionActionTile(
-                        spec = spec,
-                        enabled = !snapshot.isActionInProgress,
+                        spec = spec.copy(onClick = { if (!snapshot.isActionInProgress) spec.onClick() }),
+                        enabled = true,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()

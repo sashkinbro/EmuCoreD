@@ -73,6 +73,7 @@
     <string name="emulation_quick_save_confirm_desc">This will overwrite slot %1$d with the current game state.</string>
     <string name="emulation_quick_load_confirm_title">Load state?</string>
     <string name="emulation_quick_load_confirm_desc">This will restore slot %1$d and replace your current unsaved progress.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">This will restore the auto save and replace your current unsaved progress.</string>
     <string name="emulation_save_slot_saved_at">Saved: %1$s</string>
     <string name="emulation_save_slot_empty">This slot is empty.</string>
     <string name="emulation_auto_save_title">Auto Save</string>
@@ -86,7 +87,6 @@
     <string name="emulation_auto_load_on_start_desc">Load this game\'s latest auto-save automatically when it starts.</string>
     <string name="emulation_play_time_badge">Play time %1$s</string>
     <string name="emulation_settings">Settings</string>
-    <string name="emulation_menu_subtitle">Manage the current session without leaving the game.</string>
     <string name="emulation_exit">Exit</string>
     <string name="emulation_exit_confirm">Exit the game?</string>
     <string name="emulation_exit_confirm_desc">Unsaved progress will be lost.</string>

@@ -152,6 +152,7 @@ void LatteTC_UnloadAllTextures();
 void LatteTextureReadback_Initate(LatteTextureView* textureView);
 void LatteTextureReadback_StartTransfer(LatteTextureView* textureView);
 bool LatteTextureReadback_Update(bool forceStart = false);
+extern std::atomic<uint64> g_emucoredTvPicture; // LatteRenderTarget.cpp: the size in which the TV picture is drawn, width << 32 | height
 void LatteTextureReadback_NotifyTextureDeletion(LatteTexture* texture);
 void LatteTextureReadback_UpdateFinishedTransfers(bool forceFinish);
 bool LatteTextureReadback_ReadbackToLinearBlocking(LatteTextureView* sourceView, uint8* dstPtr, uint32 dstWidth, uint32 dstHeight, uint32 dstPitch);

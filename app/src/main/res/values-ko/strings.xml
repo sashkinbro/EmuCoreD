@@ -68,6 +68,7 @@
     <string name="emulation_quick_save_confirm_desc">현재 게임 상태로 슬롯 %1$d을(를) 덮어씁니다.</string>
     <string name="emulation_quick_load_confirm_title">상태를 불러오시겠습니까?</string>
     <string name="emulation_quick_load_confirm_desc">슬롯 %1$d을(를) 복원하며, 현재 저장되지 않은 진행 상황이 대체됩니다.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">자동 저장을 복원하며, 현재 저장되지 않은 진행 상황이 대체됩니다.</string>
     <string name="emulation_save_slot_saved_at">저장됨: %1$s</string>
     <string name="emulation_save_slot_empty">이 슬롯은 비어 있습니다.</string>
     <string name="emulation_auto_save_title">자동 저장</string>
@@ -77,7 +78,6 @@
     <string name="emulation_auto_save_interval_suffix">분</string>
     <string name="emulation_play_time_badge">플레이 시간 %1$s</string>
     <string name="emulation_settings">설정</string>
-    <string name="emulation_menu_subtitle">게임을 종료하지 않고 현재 세션을 관리합니다.</string>
     <string name="emulation_exit">종료</string>
     <string name="emulation_exit_confirm">게임을 종료하시겠습니까?</string>
     <string name="emulation_exit_confirm_desc">저장하지 않은 진행 상황은 손실됩니다.</string>

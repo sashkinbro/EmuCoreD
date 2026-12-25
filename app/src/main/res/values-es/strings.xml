@@ -55,7 +55,6 @@
     <string name="emulation_quick_save_desc">Escribe el estado actual en la ranura rápida.</string>
     <string name="emulation_quick_load_desc">Restaura el último estado desde la ranura rápida.</string>
     <string name="emulation_settings">Ajustes</string>
-    <string name="emulation_menu_subtitle">Gestiona la sesión actual sin salir del juego.</string>
     <string name="emulation_exit">Salir</string>
     <string name="emulation_exit_confirm">¿Salir del juego?</string>
     <string name="emulation_exit_confirm_desc">El progreso no guardado se perderá.</string>
@@ -418,6 +417,7 @@
     <string name="emulation_quick_save_confirm_desc">Esto sobrescribirá la ranura %1$d con el estado actual del juego.</string>
     <string name="emulation_quick_load_confirm_title">¿Cargar estado?</string>
     <string name="emulation_quick_load_confirm_desc">Esto restaurará la ranura %1$d y reemplazará tu progreso actual no guardado.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Esto restaurará el autoguardado y reemplazará tu progreso actual no guardado.</string>
     <string name="emulation_screen_tab">Pantalla</string>
     <string name="settings_gamepad_player_1">Jugador 1</string>
     <string name="settings_gamepad_player_2">Jugador 2</string>

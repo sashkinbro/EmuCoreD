@@ -55,7 +55,6 @@
     <string name="emulation_quick_save_desc">Den aktuellen Zustand in den Schnell-Slot schreiben.</string>
     <string name="emulation_quick_load_desc">Den letzten Zustand aus dem Schnell-Slot wiederherstellen.</string>
     <string name="emulation_settings">Einstellungen</string>
-    <string name="emulation_menu_subtitle">Verwalte die aktuelle Sitzung, ohne das Spiel zu verlassen.</string>
     <string name="emulation_exit">Beenden</string>
     <string name="emulation_exit_confirm">Spiel beenden?</string>
     <string name="emulation_exit_confirm_desc">Nicht gespeicherter Fortschritt geht verloren.</string>
@@ -418,6 +417,7 @@
     <string name="emulation_quick_save_confirm_desc">Dies überschreibt Steckplatz %1$d mit dem aktuellen Spielstand.</string>
     <string name="emulation_quick_load_confirm_title">Spielstand laden?</string>
     <string name="emulation_quick_load_confirm_desc">Dies stellt Steckplatz %1$d wieder her und ersetzt deinen aktuellen, ungespeicherten Fortschritt.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Dies stellt den automatischen Speicherstand wieder her und ersetzt deinen aktuellen, ungespeicherten Fortschritt.</string>
     <string name="emulation_screen_tab">Bildschirm</string>
     <string name="settings_gamepad_player_1">Spieler 1</string>
     <string name="settings_gamepad_player_2">Spieler 2</string>

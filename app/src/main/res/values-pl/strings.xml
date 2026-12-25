@@ -72,6 +72,7 @@
     <string name="emulation_quick_save_confirm_desc">Zastąpi to gniazdo %1$d obecnym stanem gry.</string>
     <string name="emulation_quick_load_confirm_title">Wczytać stan?</string>
     <string name="emulation_quick_load_confirm_desc">Przywróci to gniazdo %1$d i zastąpi obecne, niezapisane postępy.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Przywróci to autozapis i zastąpi obecne, niezapisane postępy.</string>
     <string name="emulation_save_slot_saved_at">Zapisano: %1$s</string>
     <string name="emulation_save_slot_empty">To gniazdo jest puste.</string>
     <string name="emulation_auto_save_title">Autozapis</string>
@@ -85,7 +86,6 @@
     <string name="emulation_auto_load_on_start_desc">Automatycznie wczytaj najnowszy autozapis tej gry po jej uruchomieniu.</string>
     <string name="emulation_play_time_badge">Czas gry %1$s</string>
     <string name="emulation_settings">Ustawienia</string>
-    <string name="emulation_menu_subtitle">Zarządzaj bieżącą sesją bez wychodzenia z gry.</string>
     <string name="emulation_exit">Wyjście</string>
     <string name="emulation_exit_confirm">Wyjść z gry?</string>
     <string name="emulation_exit_confirm_desc">Niezapisane postępy zostaną utracone.</string>

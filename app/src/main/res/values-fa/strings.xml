@@ -72,6 +72,7 @@
     <string name="emulation_quick_save_confirm_desc">این کار وضعیت فعلی بازی را روی شکاف %1$d بازنویسی می‌کند.</string>
     <string name="emulation_quick_load_confirm_title">بارگذاری وضعیت؟</string>
     <string name="emulation_quick_load_confirm_desc">این کار شکاف %1$d را بازیابی کرده و جایگزین پیشرفت فعلی ذخیره‌نشده شما می‌شود.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">این کار ذخیره خودکار را بازیابی کرده و جایگزین پیشرفت فعلی ذخیره‌نشده شما می‌شود.</string>
     <string name="emulation_save_slot_saved_at">ذخیره شده: %1$s</string>
     <string name="emulation_save_slot_empty">این شکاف خالی است.</string>
     <string name="emulation_auto_save_title">ذخیره خودکار</string>
@@ -85,7 +86,6 @@
     <string name="emulation_auto_load_on_start_desc">هنگام شروع، آخرین ذخیره خودکار این بازی را به طور خودکار بارگذاری کنید.</string>
     <string name="emulation_play_time_badge">زمان بازی %1$s</string>
     <string name="emulation_settings">تنظیمات</string>
-    <string name="emulation_menu_subtitle">مدیریت جلسه فعلی بدون خروج از بازی.</string>
     <string name="emulation_exit">خروج</string>
     <string name="emulation_exit_confirm">خروج از بازی؟</string>
     <string name="emulation_exit_confirm_desc">پیشرفت‌های ذخیره‌نشده از دست خواهند رفت.</string>

@@ -68,6 +68,7 @@
     <string name="emulation_quick_save_confirm_desc">سيؤدي هذا إلى الكتابة فوق الفتحة %1$d بحالة اللعبة الحالية.</string>
     <string name="emulation_quick_load_confirm_title">تحميل الحالة؟</string>
     <string name="emulation_quick_load_confirm_desc">سيؤدي هذا إلى استعادة الفتحة %1$d واستبدال تقدمك الحالي غير المحفوظ.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">سيؤدي هذا إلى استعادة الحفظ التلقائي واستبدال تقدمك الحالي غير المحفوظ.</string>
     <string name="emulation_save_slot_saved_at">تم الحفظ: %1$s</string>
     <string name="emulation_save_slot_empty">هذه الفتحة فارغة.</string>
     <string name="emulation_auto_save_title">حفظ تلقائي</string>
@@ -77,7 +78,6 @@
     <string name="emulation_auto_save_interval_suffix">دقيقة</string>
     <string name="emulation_play_time_badge">وقت اللعب %1$s</string>
     <string name="emulation_settings">الإعدادات</string>
-    <string name="emulation_menu_subtitle">إدارة الجلسة الحالية دون مغادرة اللعبة.</string>
     <string name="emulation_exit">خروج</string>
     <string name="emulation_exit_confirm">الخروج من اللعبة؟</string>
     <string name="emulation_exit_confirm_desc">سيتم فقدان التقدم غير المحفوظ.</string>

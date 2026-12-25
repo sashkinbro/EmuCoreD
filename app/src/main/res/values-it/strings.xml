@@ -68,8 +68,8 @@
     <string name="emulation_quick_save_confirm_desc">Questo sovrascriverà lo slot %1$d con lo stato di gioco attuale.</string>
     <string name="emulation_quick_load_confirm_title">Caricare lo stato?</string>
     <string name="emulation_quick_load_confirm_desc">Questo ripristinerà lo slot %1$d e sostituirà i tuoi attuali progressi non salvati.</string>
+    <string name="emulation_auto_save_restore_confirm_desc">Questo ripristinerà il salvataggio automatico e sostituirà i tuoi attuali progressi non salvati.</string>
     <string name="emulation_settings">Impostazioni</string>
-    <string name="emulation_menu_subtitle">Gestisci la sessione attuale senza uscire dal gioco.</string>
     <string name="emulation_exit">Esci</string>
     <string name="emulation_exit_confirm">Uscire dal gioco?</string>
     <string name="emulation_exit_confirm_desc">I progressi non salvati andranno persi.</string>
