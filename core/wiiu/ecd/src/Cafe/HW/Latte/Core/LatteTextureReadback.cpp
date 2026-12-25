@@ -33,6 +33,31 @@ void LatteTextureReadback_StartTransfer(LatteTextureView* textureView)
 	readbackInfo->transferStartTime = currentTick;
 }
 
+// diagnostics, perf/tuning.txt tex_watch0..tex_watch7=<guest address, decimal> with readback_dump=1: every 120 frames the
+// texture there is read back as the frame before left it, and written to perf/rb/
+static void LatteTextureReadback_Watch()
+{
+	static const std::vector<MPTR> s_addresses = [] {
+		std::vector<MPTR> list;
+		for (sint32 i = 0; i < 8; i++)
+			if (const sint64 address = PerfLog::Tunable(fmt::format("tex_watch{}", i).c_str(), 0); address != 0)
+				list.push_back((MPTR)address);
+		return list;
+	}();
+	static uint32 s_frame = 0;
+	if (s_addresses.empty() || LatteGPUState.frameCounter - s_frame < 120)
+		return;
+	s_frame = LatteGPUState.frameCounter;
+	for (const MPTR address : s_addresses)
+	{
+		std::vector<LatteTexture*> textures;
+		LatteTC_LookupTexturesByPhysAddr(address, textures);
+		for (LatteTexture* texture : textures)
+			if (texture && texture->isUpdatedOnGPU)
+				LatteTextureReadback_StartTransfer(texture->baseView);
+	}
+}
+
 /*
  * Checks for queued transfers and starts them if at least five drawcalls have passed since the last write
  * Called after a draw sequence is completed
@@ -40,6 +65,7 @@ void LatteTextureReadback_StartTransfer(LatteTextureView* textureView)
  */
 bool LatteTextureReadback_Update(bool forceStart)
 {
+	LatteTextureReadback_Watch();
 	bool hasStartedTransfer = false;
 	for (size_t i = 0; i < sTextureScheduledReadbacks.size(); i++)
 	{

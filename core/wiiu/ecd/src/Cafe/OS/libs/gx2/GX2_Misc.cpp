@@ -217,6 +217,7 @@ namespace GX2
 	void GX2SetTVBuffer(void* imageBuffePtr, uint32 imageBufferSize, E_TVRES tvResolutionMode, uint32 _surfaceFormat, E_TVBUFFERMODE bufferMode)
 	{
 		Latte::E_GX2SURFFMT surfaceFormat = (Latte::E_GX2SURFFMT)_surfaceFormat;
+		ecdLog_log(LogType::Force, "GX2SetTVBuffer: format {:04x}", _surfaceFormat);
 		LatteGPUState.tvBufferUsesSRGB = HAS_FLAG(surfaceFormat, Latte::E_GX2SURFFMT::FMT_BIT_SRGB);
 		GX2RegisterScanBuffer(GX2_SCAN_TARGET_TV, memory_getVirtualOffsetFromPointer(imageBuffePtr), imageBufferSize);
 		// todo - actually allocate a scanbuffer
@@ -246,6 +247,8 @@ namespace GX2
 
 	void GX2SetTVGamma(float gamma)
 	{
+		if (LatteGPUState.tvGamma != 1.0f - gamma)
+			ecdLog_log(LogType::Force, "GX2SetTVGamma: {}", gamma);
 		LatteGPUState.tvGamma = (1.0f - gamma);
 	}
 

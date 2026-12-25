@@ -433,6 +433,32 @@ uint32 VulkanRenderer::uniformData_uploadUniformDataBufferGetOffset(std::span<ui
 	return uniformOffset;
 }
 
+// diagnostics, perf/tuning.txt uf_watch0..uf_watch7=<shader hash, decimal>: its constants go to the log every 120 frames
+static void DiagLogConstants(LatteDecompilerShader* shader, const float* values)
+{
+	static const std::vector<uint64> s_shaders = [] {
+		std::vector<uint64> list;
+		for (sint32 i = 0; i < 8; i++)
+			list.push_back((uint64)PerfLog::Tunable(fmt::format("uf_watch{}", i).c_str(), 0));
+		return list;
+	}();
+	const auto it = std::find(s_shaders.begin(), s_shaders.end(), shader->baseHash);
+	if (it == s_shaders.end())
+		return;
+	static uint32 s_next[8]{};
+	uint32& next = s_next[it - s_shaders.begin()];
+	if (LatteGPUState.frameCounter < next)
+		return;
+	next = LatteGPUState.frameCounter + 120;
+	std::string text;
+	for (const auto& entry : shader->list_remappedUniformEntries)
+	{
+		const float* v = values + entry.mappedIndex * 4;
+		text += fmt::format(" [{} = {}{}:{}] {} {} {} {}", entry.mappedIndex, entry.isRegister ? "reg" : "buf", entry.kcacheBankId, entry.index, v[0], v[1], v[2], v[3]);
+	}
+	ecdLog_log(LogType::Force, "Constants of {:016x}, frame {}:{}", shader->baseHash, LatteGPUState.frameCounter, text);
+}
+
 void VulkanRenderer::uniformData_updateUniformVars(uint32 shaderStageIndex, LatteDecompilerShader* shader, float* __restrict uniformBuf)
 {
 	auto GET_UNIFORM_DATA_PTR = [&uniformBuf](size_t index) { return uniformBuf + (index / 4); };
@@ -462,6 +488,9 @@ void VulkanRenderer::uniformData_updateUniformVars(uint32 shaderStageIndex, Latt
 	if (shader->uniform.loc_remapped >= 0)
 	{
 		LatteBufferCache_LoadRemappedUniforms(shader, GET_UNIFORM_DATA_PTR(shader->uniform.loc_remapped), true, (1<<LATTE_NUM_MAX_UNIFORM_BUFFERS)-1);
+		static const bool s_watch = PerfLog::Tunable("uf_watch0", 0) != 0;
+		if (s_watch) [[unlikely]]
+			DiagLogConstants(shader, GET_UNIFORM_DATA_PTR(shader->uniform.loc_remapped));
 	}
 	if (shader->uniform.loc_uniformRegister >= 0)
 	{
