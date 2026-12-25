@@ -118,6 +118,8 @@ uint64 EmuCoreD_RefreshPeriodNs(uint64 nominal)
 // Even frames. A game that draws every second or fourth refresh of the display is ready a little earlier or later each
 // time, so a steady 30 fps came out as 25, 33 and 42 ms. Here each picture is asked for at an even time instead, late
 // enough that all but one of thirty are ready for it. perf/tuning.txt even_frames=0: as soon as possible, as before.
+// A game that draws every refresh gets one refresh after the other: Bayonetta 2 is ready after 10 to 24 ms, so of 60
+// pictures a second five came together with the next one and were never seen.
 namespace
 {
 	constexpr double kConsoleRefresh = 1e9 / 59.94;
@@ -132,6 +134,9 @@ namespace
 		double even = 0;                  // the even time of the last picture
 		uint32 lates = 0, shownLate = 0, evened = 0; // for the log
 		double lead = 0;                  // how much later than it is handed over a picture is asked for
+		sint64 last = 0;                  // the refresh the last picture was asked for, if the game draws every refresh
+		uint32 raised = 0;                // the picture at which lead grew last
+		double slack = 0;                 // the time pictures have until then, on average
 
 		// The time from one picture to the next in console refreshes, 0 when the game has no steady speed.
 		uint32 Cadence() const
@@ -140,6 +145,8 @@ namespace
 				return 0;
 			const double mean = (double)(handed.back() - handed.front()) / (double)(handed.size() - 1) / kConsoleRefresh;
 			const double whole = std::round(mean);
+			if (whole == 1 && last != 0 && mean < 1.13) // one or two are missing: EveryRefresh leaves a refresh out for them
+				return 1;
 			if (whole < 1 || whole > 4 || std::abs(mean - whole) > 0.06 * whole)
 				return 0;
 			for (size_t i = 1; i < handed.size(); i++) // one picture may be ready far later than the next, but none is missing
@@ -162,15 +169,38 @@ namespace
 					continue;
 				const double late = (double)((sint64)past[i].actualPresentTime - want);
 				lates++, shownLate += late > (double)period * 0.5;
-				lead = std::clamp(lead + (late > (double)period * 0.5 ? 1200000.0 : -40000.0), 0.0, 24e6);
+				if (last != 0) // moving to another refresh is seen, so it should be rare; one disturbance counts once
+				{
+					const bool raise = late > (double)period * 0.5 && id - raised >= 12;
+					if (raise)
+						raised = id;
+					lead = std::clamp(lead + (raise ? 3000000.0 : -5000.0), 0.0, 24e6);
+				}
+				else
+					lead = std::clamp(lead + (late > (double)period * 0.5 ? 1200000.0 : -40000.0), 0.0, 24e6);
 			}
+		}
+
+		// The next refresh. All pictures move to a later one when too many are not ready in time, and back when they all are.
+		sint64 EveryRefresh(sint64 now, sint64 period, sint64 refresh)
+		{
+			const double time = last != 0 ? (double)(last + period - refresh) : (double)(now - refresh) + lead + (double)period * 0.5;
+			sint64 at = refresh + (sint64)std::round(time / (double)period) * period;
+			while (at <= now) // the game left a picture out
+				at += period;
+			slack = last != 0 ? slack + ((double)(at - now) - slack) / 24 : (double)(at - now);
+			if (slack < lead)
+				at += period, slack += (double)period;
+			else if (slack > lead + 1.3 * (double)period)
+				at -= period, slack -= (double)period;
+			return last = at;
 		}
 
 		uint64 Next(VkDevice device, VkSwapchainKHR chain)
 		{
 			const sint64 now = NowNs(), period = s_periodNs, refresh = s_refreshNs;
 			if (chain != swapchain)
-				*this = {.swapchain = chain, .id = id, .lead = lead};
+				*this = {.swapchain = chain, .id = id, .lead = lead, .raised = id};
 			id++;
 			asked[id % asked.size()] = 0;
 			std::move(handed.begin() + 1, handed.end(), handed.begin());
@@ -182,11 +212,21 @@ namespace
 				ecdLog_log(LogType::Force, "Even frames: {} of 256 asked for, {} of {} shown late, asked {:.1f} ms later, display {:.2f} ms", evened, shownLate, lates, lead / 1e6, (double)period / 1e6);
 				lates = shownLate = evened = 0;
 			}
-			if (step == 0 || period == 0 || step < 1.6 * (double)period)
+			if (step == 0 || period == 0 || std::abs(step - (double)period) > 0.01 * step && step < 1.6 * (double)period)
 			{
 				even = 0;
+				last = 0;
 				return 0;
 			}
+			if (step < 1.6 * (double)period)
+			{
+				even = 0;
+				const sint64 at = EveryRefresh(now, period, refresh);
+				asked[id % asked.size()] = at;
+				evened++;
+				return (uint64)(at - period / 2);
+			}
+			last = 0;
 			const double ready = (double)now + lead;
 			if (even == 0 || std::abs(ready - (even + step)) > 0.7 * step)
 				even = ready;
@@ -204,12 +244,18 @@ namespace
 	VkPresentTimesInfoGOOGLE s_times{VK_STRUCTURE_TYPE_PRESENT_TIMES_INFO_GOOGLE};
 }
 
-// What to chain to VkPresentInfoKHR in front of <next> for the next picture of the game.
-const void* EmuCoreD_EvenPresent(VkDevice device, VkSwapchainKHR swapchain, const void* next)
+// Whether pictures are asked for ahead of time. One more of them then waits for the display.
+bool EmuCoreD_EvenFrames()
 {
 	static const sint64 s_enabled = PerfLog::Tunable("even_frames", 1); // 2: also tells the log how it goes
 	s_logEven = s_enabled == 2;
-	if (!s_enabled || !vkGetPastPresentationTimingGOOGLE)
+	return s_enabled && vkGetPastPresentationTimingGOOGLE;
+}
+
+// What to chain to VkPresentInfoKHR in front of <next> for the next picture of the game.
+const void* EmuCoreD_EvenPresent(VkDevice device, VkSwapchainKHR swapchain, const void* next)
+{
+	if (!EmuCoreD_EvenFrames())
 		return next;
 	s_time.desiredPresentTime = s_even.Next(device, swapchain);
 	s_time.presentID = s_even.id;

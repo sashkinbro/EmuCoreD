@@ -42,6 +42,7 @@ void SwapchainInfoVk::RecreateSurface()
 	surfaceWasLost = false;
 }
 
+bool EmuCoreD_EvenFrames();
 void SwapchainInfoVk::Create()
 {
 	if (surfaceWasLost)
@@ -53,6 +54,8 @@ void SwapchainInfoVk::Create()
 
 	// use at least two swapchain images. fewer than that causes problems on some drivers
 	uint32_t image_count = std::max(2u, details.capabilities.minImageCount);
+	if (mainWindow && EmuCoreD_EvenFrames())
+		image_count = std::max(image_count, 4u); // one shown, two that wait for their time, one to draw to
 	if(details.capabilities.maxImageCount > 0)
 		image_count = std::min(image_count, details.capabilities.maxImageCount);
 	if(image_count < 2)
@@ -418,7 +421,7 @@ VkPresentModeKHR SwapchainInfoVk::ChoosePresentMode(const std::vector<VkPresentM
 		return VK_PRESENT_MODE_FIFO_KHR;
 	}
 
-	m_maxQueued = 1;
+	m_maxQueued = mainWindow && EmuCoreD_EvenFrames() ? 2 : 1;
 	return VK_PRESENT_MODE_FIFO_KHR;
 }
 
