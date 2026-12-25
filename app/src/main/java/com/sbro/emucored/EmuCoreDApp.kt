@@ -2,6 +2,7 @@ package com.sbro.emucored
 
 import android.app.Application
 import android.os.Build
+import android.view.contentcapture.ContentCaptureManager
 import androidx.annotation.RequiresApi
 import com.sbro.emucored.core.AppAnalytics
 import com.sbro.emucored.core.AppIconManager
@@ -40,6 +41,9 @@ class EmuCoreDApp : Application() {
         if (getProcessName().endsWith(":discord") || getProcessName().endsWith(":wiiu")) return
         // CrashLogger must be the very first thing — it catches crashes in all subsequent init steps
         CrashLogger.init(this)
+        // For the system's suggestions Compose looks through all elements of the screen whenever one moves, so it did
+        // for every picture while a finger was on the stick.
+        getSystemService(ContentCaptureManager::class.java)?.isContentCaptureEnabled = false
         com.sbro.emucored.core.gcwii.GcWiiKeyFolder.path = com.sbro.emucored.core.keys.ConsoleKeyFiles.wiiFolder(this).absolutePath
         // Close play sessions a killed process left open, at their last heartbeat. Queued on the
         // play-time writer ahead of any new session; sessions of this process are never touched.

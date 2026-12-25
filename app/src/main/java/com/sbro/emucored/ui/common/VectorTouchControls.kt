@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -74,7 +75,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sbro.emucored.R
@@ -1249,10 +1249,14 @@ fun VectorAnalogStick(
     )
     // The drawing below is scaled by stickVisualScale, so divide the offset back out: the thumb
     // then sits exactly under the finger while the ring is drawn tighter.
-    // Called only while placing the thumb, so a moving finger does not recompose the whole stick.
-    fun displayedThumbOffset(): IntOffset {
+    // Only the layer of the thumb reads it: an offset would lay the screen out again, and look through
+    // all its elements for the accessibility tree, at every movement of the finger.
+    fun GraphicsLayerScope.placeThumb() {
         val offset = if (activePointerId != null) thumbOffset else Offset(animatedVisualThumbX, animatedVisualThumbY)
-        return IntOffset((offset.x / stickVisualScale).roundToInt(), (offset.y / stickVisualScale).roundToInt())
+        translationX = offset.x / stickVisualScale
+        translationY = offset.y / stickVisualScale
+        scaleX = thumbScale
+        scaleY = thumbScale
     }
     val selectionShape = if (!surfaceOnly) {
         CircleShape
@@ -1417,8 +1421,7 @@ fun VectorAnalogStick(
                             }
                         )
                         .background(guideColor.copy(alpha = 0.78f))
-                        .offset { displayedThumbOffset() }
-                        .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
+                        .graphicsLayer { placeThumb() }
                 )
             } else if (analogSkinBase != null || analogSkinStick != null) {
                 val skinStickShown = if (isActivelyPressed) {
@@ -1452,8 +1455,7 @@ fun VectorAnalogStick(
                         contentDescription = null,
                         modifier = Modifier
                             .size(analogSize * 0.52f)
-                            .offset { displayedThumbOffset() }
-                            .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale },
+                            .graphicsLayer { placeThumb() },
                         contentScale = rememberSkinArtworkScale(R.drawable.ic_controller_analog_stick),
                         alpha = skinAlpha,
                         colorFilter = skin.tintFilter,
@@ -1465,8 +1467,7 @@ fun VectorAnalogStick(
                         contentDescription = null,
                         modifier = Modifier
                             .size(analogSize * 0.52f)
-                            .offset { displayedThumbOffset() }
-                            .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale },
+                            .graphicsLayer { placeThumb() },
                         contentScale = ContentScale.Fit,
                         alpha = skinAlpha
                     )
@@ -1485,8 +1486,7 @@ fun VectorAnalogStick(
                             contentDescription = null,
                             modifier = Modifier
                                 .size(analogSize * 0.52f)
-                                .offset { displayedThumbOffset() }
-                                .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale },
+                                .graphicsLayer { placeThumb() },
                             contentScale = ContentScale.Fit
                         )
                     }
@@ -1513,8 +1513,7 @@ fun VectorAnalogStick(
                         Box(
                             modifier = Modifier
                                 .size(analogSize * 0.52f)
-                                .offset { displayedThumbOffset() }
-                                .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
+                                .graphicsLayer { placeThumb() }
                                 .shadow(5.dp, CircleShape, clip = false)
                                 .clip(CircleShape)
                                 .background(Brush.verticalGradient(listOf(Color(0xFF707885), Color(0xFF242831))))
@@ -1577,8 +1576,7 @@ fun VectorAnalogStick(
                         Box(
                             modifier = Modifier
                                 .size(analogSize * 0.48f)
-                                .offset { displayedThumbOffset() }
-                                .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
+                                .graphicsLayer { placeThumb() }
                                 .shadow(6.dp, thumbShape, clip = false)
                                 .clip(thumbShape)
                                 .background(
@@ -1623,8 +1621,7 @@ fun VectorAnalogStick(
                         Box(
                             modifier = Modifier
                                 .size(analogSize * 0.5f)
-                                .offset { displayedThumbOffset() }
-                                .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
+                                .graphicsLayer { placeThumb() }
                                 .shadow(7.dp, CircleShape, clip = false)
                                 .clip(CircleShape)
                                 .background(
@@ -1658,8 +1655,7 @@ fun VectorAnalogStick(
                         Box(
                             modifier = Modifier
                                 .size(analogSize * 0.38f)
-                                .offset { displayedThumbOffset() }
-                                .graphicsLayer { scaleX = thumbScale; scaleY = thumbScale }
+                                .graphicsLayer { placeThumb() }
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.52f))
                                 .border(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f), CircleShape)
