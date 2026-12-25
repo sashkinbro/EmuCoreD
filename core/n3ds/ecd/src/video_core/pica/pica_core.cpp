@@ -2,6 +2,8 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
+#include <algorithm>
+#include <cstring>
 #include "common/arch.h"
 #include "common/archives.h"
 #include "common/microprofile.h"
@@ -373,6 +375,28 @@ static bool any_byte_match(u32 a, u32 b) {
            (((a >> 16) & 0xFF) == ((b >> 16) & 0xFF)) || (((a >> 24) & 0xFF) == ((b >> 24) & 0xFF));
 }
 
+/**
+ * Writes the words into a table from the index on, going round at its end. Games send the same tables
+ * for every object, so they are compared as blocks first. Returns whether the table has changed.
+ */
+template <typename Entry, std::size_t Size>
+static bool UploadLut(std::array<Entry, Size>& table, u32 index, const u32* values, u32 count) {
+    static_assert(sizeof(Entry) == sizeof(u32));
+    bool changed = false;
+    while (count != 0) {
+        index %= Size;
+        const u32 run = std::min(count, static_cast<u32>(Size) - index);
+        if (std::memcmp(&table[index], values, run * sizeof(u32)) != 0) {
+            std::memcpy(static_cast<void*>(&table[index]), values, run * sizeof(u32));
+            changed = true;
+        }
+        index += run;
+        values += run;
+        count -= run;
+    }
+    return changed;
+}
+
 // Handle registers which our backend support batch writes.
 void PicaCore::HandleSpecialRegBatch(u32 id, const u32* values, u32 count) {
     switch (id) {
@@ -499,15 +523,9 @@ void PicaCore::HandleSpecialRegBatch(u32 id, const u32* values, u32 count) {
     case PICA_REG_INDEX(lighting.lut_data[7]): {
         auto& lut_config = regs.internal.lighting.lut_config;
 
-        for (u32 i = 0; i < count; i++) {
-            const u32 prev =
-                std::exchange(lighting
-                                  .luts[lut_config.type][(lut_config.index + i) %
-                                                         lighting.luts[lut_config.type].size()]
-                                  .raw,
-                              values[i]);
-            lighting.lut_dirty |= (prev != values[i]) << lut_config.type;
-        }
+        lighting.lut_dirty |=
+            u32(UploadLut(lighting.luts[lut_config.type], lut_config.index, values, count))
+            << lut_config.type;
         lut_config.index.Assign(lut_config.index + count);
         break;
     }
@@ -519,11 +537,8 @@ void PicaCore::HandleSpecialRegBatch(u32 id, const u32* values, u32 count) {
     case PICA_REG_INDEX(texturing.fog_lut_data[5]):
     case PICA_REG_INDEX(texturing.fog_lut_data[6]):
     case PICA_REG_INDEX(texturing.fog_lut_data[7]): {
-        for (u32 i = 0; i < count; i++) {
-            const u32 prev = std::exchange(
-                fog.lut[(regs.internal.texturing.fog_lut_offset + i) % 128].raw, values[i]);
-            fog.lut_dirty |= prev != values[i];
-        }
+        fog.lut_dirty |=
+            UploadLut(fog.lut, regs.internal.texturing.fog_lut_offset, values, count);
         regs.internal.texturing.fog_lut_offset.Assign(regs.internal.texturing.fog_lut_offset +
                                                       count);
         break;
@@ -539,31 +554,27 @@ void PicaCore::HandleSpecialRegBatch(u32 id, const u32* values, u32 count) {
         auto& index = regs.internal.texturing.proctex_lut_config.index;
         const auto lut_table = regs.internal.texturing.proctex_lut_config.ref_table.Value();
 
-        for (u32 i = 0; i < count; i++) {
+        const auto sync_lut = [&](auto& proctex_table) {
+            proctex.table_dirty |= u32(UploadLut(proctex_table, index, values, count))
+                                   << u32(lut_table);
+        };
 
-            const auto sync_lut = [&](auto& proctex_table) {
-                const u32 prev =
-                    std::exchange(proctex_table[(index + i) % proctex_table.size()].raw, values[i]);
-                proctex.table_dirty |= (prev != values[i]) << u32(lut_table);
-            };
-
-            switch (lut_table) {
-            case TexturingRegs::ProcTexLutTable::Noise:
-                sync_lut(proctex.noise_table);
-                break;
-            case TexturingRegs::ProcTexLutTable::ColorMap:
-                sync_lut(proctex.color_map_table);
-                break;
-            case TexturingRegs::ProcTexLutTable::AlphaMap:
-                sync_lut(proctex.alpha_map_table);
-                break;
-            case TexturingRegs::ProcTexLutTable::Color:
-                sync_lut(proctex.color_table);
-                break;
-            case TexturingRegs::ProcTexLutTable::ColorDiff:
-                sync_lut(proctex.color_diff_table);
-                break;
-            }
+        switch (lut_table) {
+        case TexturingRegs::ProcTexLutTable::Noise:
+            sync_lut(proctex.noise_table);
+            break;
+        case TexturingRegs::ProcTexLutTable::ColorMap:
+            sync_lut(proctex.color_map_table);
+            break;
+        case TexturingRegs::ProcTexLutTable::AlphaMap:
+            sync_lut(proctex.alpha_map_table);
+            break;
+        case TexturingRegs::ProcTexLutTable::Color:
+            sync_lut(proctex.color_table);
+            break;
+        case TexturingRegs::ProcTexLutTable::ColorDiff:
+            sync_lut(proctex.color_diff_table);
+            break;
         }
         index.Assign(index + count);
         break;
