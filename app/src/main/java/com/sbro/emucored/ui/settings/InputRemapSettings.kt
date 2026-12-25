@@ -240,6 +240,8 @@ private fun PerGameControlFeelDialog(gameKey: String, repository: InputRemapRepo
         feel = withContext(Dispatchers.IO) { repository.read().feel[gameKey] }
         loaded = true
     }
+    // A TV dialog puts the focus on what it shows first, so it opens with its content.
+    if (!loaded && LocalTvUiEnvironment.current.enabled) return
     AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.TouchApp, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
@@ -310,6 +312,8 @@ internal fun InputRemapDialog(gameKey: String?, platform: ConsolePlatform, onDis
         }
         loaded = true
     }
+    // A TV dialog puts the focus on what it shows first, so it opens with its content.
+    if (!loaded && LocalTvUiEnvironment.current.enabled) return
 
     fun save(next: InputRemapProfile) {
         profile = next
