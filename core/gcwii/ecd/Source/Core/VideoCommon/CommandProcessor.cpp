@@ -368,7 +368,9 @@ void CommandProcessorManager::GatherPipeBursted()
   }
   else
   {
-    m_fifo.CPWritePointer.fetch_add(GPFifo::GATHER_PIPE_SIZE, std::memory_order_relaxed);
+    // only this thread writes it
+    m_fifo.CPWritePointer.store(m_fifo.CPWritePointer.load(std::memory_order_relaxed) + GPFifo::GATHER_PIPE_SIZE,
+                                std::memory_order_relaxed);
   }
 
   if (m_cp_ctrl_reg.GPReadEnable && m_cp_ctrl_reg.GPLinkEnable)

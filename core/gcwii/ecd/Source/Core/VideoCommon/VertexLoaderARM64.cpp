@@ -24,6 +24,9 @@ constexpr ARM64Reg stride_reg = ARM64Reg::X11;
 constexpr ARM64Reg arraybase_reg = ARM64Reg::X10;
 constexpr ARM64Reg scale_reg = ARM64Reg::X9;
 
+static constexpr Common::EnumMap<u8, ComponentFormat::InvalidFloat7> NORMAL_SCALE_MAP = {7, 6, 15, 14,
+                                                                                         0, 0, 0,  0};
+
 static constexpr int GetLoadSize(int load_bytes)
 {
   if (load_bytes == 1)
@@ -87,6 +90,13 @@ std::pair<Arm64Gen::ARM64Reg, u32> VertexLoaderARM64::GetVertexAddr(CPArray arra
       m_skip_vertex = CBZ(scratch2_reg);
     }
 
+    const ARM64Reg base = m_array_bases[static_cast<u8>(array)];
+    if (base != ARM64Reg::INVALID_REG)
+    {
+      UMADDL(EncodeRegTo64(scratch1_reg), scratch1_reg, m_array_strides[static_cast<u8>(array)], base);
+      return {EncodeRegTo64(scratch1_reg), 0};
+    }
+
     LDR(IndexType::Unsigned, scratch2_reg, stride_reg, static_cast<u8>(array) * 4);
     MUL(scratch1_reg, scratch1_reg, scratch2_reg);
 
@@ -143,7 +153,16 @@ void VertexLoaderARM64::ReadVertex(VertexComponentFormat attribute, ComponentFor
 
     if (dequantize && scaling_exponent)
     {
-      m_float_emit.LDR(32, IndexType::Unsigned, scale, scale_reg, scaling_exponent * 4);
+      if (m_scales[scaling_exponent] != ARM64Reg::INVALID_REG)
+      {
+        scale = m_scales[scaling_exponent];
+        if (count_in == 3)
+          scale = EncodeRegToQuad(scale);
+      }
+      else
+      {
+        m_float_emit.LDR(32, IndexType::Unsigned, scale, scale_reg, scaling_exponent * 4);
+      }
       m_float_emit.FMUL(32, coords, coords, scale, 0);
     }
   }
@@ -339,6 +358,67 @@ void VertexLoaderARM64::ReadColor(VertexComponentFormat attribute, ColorFormat f
     m_src_ofs += load_bytes;
 }
 
+void VertexLoaderARM64::LoadConstants()
+{
+  m_array_bases.fill(ARM64Reg::INVALID_REG);
+  m_array_strides.fill(ARM64Reg::INVALID_REG);
+  m_scales.fill(ARM64Reg::INVALID_REG);
+
+  // scales: V16 to V29 belong to us
+  u32 next_scale = 0;
+  const auto load_scale = [&](ComponentFormat format, u8 exponent) {
+    constexpr u32 SCALE_REGISTERS = 14;
+    if (format >= ComponentFormat::Float || exponent == 0 || next_scale == SCALE_REGISTERS ||
+        m_scales[exponent] != ARM64Reg::INVALID_REG)
+    {
+      return;
+    }
+    const ARM64Reg reg = static_cast<ARM64Reg>(static_cast<int>(ARM64Reg::D16) + next_scale++);
+    m_float_emit.LDR(32, IndexType::Unsigned, reg, scale_reg, exponent * 4);
+    m_scales[exponent] = reg;
+  };
+  if (m_VtxAttr.g0.ByteDequant)
+    load_scale(m_VtxAttr.g0.PosFormat, m_VtxAttr.g0.PosFrac);
+  if (m_VtxDesc.low.Normal != VertexComponentFormat::NotPresent)
+    load_scale(m_VtxAttr.g0.NormalFormat, NORMAL_SCALE_MAP[m_VtxAttr.g0.NormalFormat]);
+  for (u8 i = 0; i < m_VtxDesc.high.TexCoord.Size(); i++)
+  {
+    if (m_VtxAttr.g0.ByteDequant && m_VtxDesc.high.TexCoord[i] != VertexComponentFormat::NotPresent)
+      load_scale(m_VtxAttr.GetTexFormat(i), m_VtxAttr.GetTexFrac(i));
+  }
+
+  // where the arrays are: four of them, or three if the others have to be looked up
+  std::array<u8, 12> arrays;
+  size_t count = 0;
+  const auto add = [&](CPArray array, VertexComponentFormat attribute) {
+    if (IsIndexed(attribute))
+      arrays[count++] = static_cast<u8>(array);
+  };
+  add(CPArray::Position, m_VtxDesc.low.Position);
+  add(CPArray::Normal, m_VtxDesc.low.Normal);
+  for (u8 i = 0; i < m_VtxDesc.low.Color.Size(); i++)
+    add(CPArray::Color0 + i, m_VtxDesc.low.Color[i]);
+  for (u8 i = 0; i < m_VtxDesc.high.TexCoord.Size(); i++)
+    add(CPArray::TexCoord0 + i, m_VtxDesc.high.TexCoord[i]);
+
+  // The last pair overwrites the pointers the others are loaded from.
+  static constexpr std::array<std::pair<ARM64Reg, ARM64Reg>, 4> REGISTERS{{
+      {ARM64Reg::X3, ARM64Reg::W4},
+      {ARM64Reg::X5, ARM64Reg::W6},
+      {ARM64Reg::X7, ARM64Reg::W8},
+      {arraybase_reg, EncodeRegTo32(stride_reg)},
+  }};
+  const size_t in_registers = count <= REGISTERS.size() ? count : REGISTERS.size() - 1;
+  for (size_t i = 0; i < in_registers; i++)
+  {
+    const auto [base, stride] = REGISTERS[i];
+    LDR(IndexType::Unsigned, base, arraybase_reg, arrays[i] * 8);
+    LDR(IndexType::Unsigned, stride, stride_reg, arrays[i] * 4);
+    m_array_bases[arrays[i]] = base;
+    m_array_strides[arrays[i]] = stride;
+  }
+}
+
 void VertexLoaderARM64::GenerateVertexLoader()
 {
   // The largest input vertex (with the position matrix index and all texture matrix indices
@@ -385,6 +465,8 @@ void VertexLoaderARM64::GenerateVertexLoader()
   if (need_scale)
     MOVP2R(scale_reg, scale_factors);
 
+  LoadConstants();
+
   const u8* loop_start = GetCodePtr();
 
   if (m_VtxDesc.low.PosMatIdx)
@@ -428,9 +510,7 @@ void VertexLoaderARM64::GenerateVertexLoader()
 
   if (m_VtxDesc.low.Normal != VertexComponentFormat::NotPresent)
   {
-    static constexpr Common::EnumMap<u8, ComponentFormat::InvalidFloat7> SCALE_MAP = {7, 6, 15, 14,
-                                                                                      0, 0, 0,  0};
-    const u8 scaling_exponent = SCALE_MAP[m_VtxAttr.g0.NormalFormat];
+    const u8 scaling_exponent = NORMAL_SCALE_MAP[m_VtxAttr.g0.NormalFormat];
 
     // Normal
     auto [reg, offset] = GetVertexAddr(CPArray::Normal, m_VtxDesc.low.Normal);

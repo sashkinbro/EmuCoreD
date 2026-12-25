@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstring>
 
+#include "Common/Align.h"
 #include "Common/Assert.h"
 #include "Common/BlockingLoop.h"
 #include "Common/ChunkFile.h"
@@ -219,16 +220,16 @@ void* FifoManager::PopFifoAuxBuffer(size_t size)
 }
 
 // Description: RunGpuLoop() sends data through this function.
-void FifoManager::ReadDataFromFifo(u32 read_ptr)
+void FifoManager::ReadDataFromFifo(u32 read_ptr, u32 size)
 {
-  if (GPFifo::GATHER_PIPE_SIZE >
+  if (size >
       static_cast<size_t>(m_video_buffer + FIFO_SIZE - m_video_buffer_write_ptr))
   {
     const size_t existing_len = m_video_buffer_write_ptr - m_video_buffer_read_ptr;
-    if (GPFifo::GATHER_PIPE_SIZE > static_cast<size_t>(FIFO_SIZE - existing_len))
+    if (size > static_cast<size_t>(FIFO_SIZE - existing_len))
     {
       PanicAlertFmt("FIFO out of bounds (existing {} + new {} > {})", existing_len,
-                    GPFifo::GATHER_PIPE_SIZE, FIFO_SIZE);
+                    size, FIFO_SIZE);
       return;
     }
     memmove(m_video_buffer, m_video_buffer_read_ptr, existing_len);
@@ -237,8 +238,8 @@ void FifoManager::ReadDataFromFifo(u32 read_ptr)
   }
   // Copy new video instructions to m_video_buffer for future use in rendering the new picture
   auto& memory = m_system.GetMemory();
-  memory.CopyFromEmu(m_video_buffer_write_ptr, read_ptr, GPFifo::GATHER_PIPE_SIZE);
-  m_video_buffer_write_ptr += GPFifo::GATHER_PIPE_SIZE;
+  memory.CopyFromEmu(m_video_buffer_write_ptr, read_ptr, size);
+  m_video_buffer_write_ptr += size;
 }
 
 // The deterministic_gpu_thread version.
@@ -288,6 +289,48 @@ void FifoManager::ResetVideoBuffer()
   m_fifo_aux_read_ptr = m_fifo_aux_data;
 }
 
+// EmuCoreD: how many bytes of commands to take in one go. The CPU thread adds them 32 at a time, and when this thread takes
+// them the same way, both wait for each other's cache line all the time and a long command is looked at again and again until
+// it is complete.
+static u32 GetFifoReadSize(const CommandProcessor::SCPFifoStruct& fifo, u32 read_ptr)
+{
+  constexpr u32 MAX_SIZE = 512;
+
+  u32 distance = fifo.CPReadWriteDistance.load(std::memory_order_acquire);
+#if defined(__aarch64__)
+  if (distance < MAX_SIZE)
+  {
+    // This thread is faster than the game. Let more commands arrive for half a microsecond.
+    static const u64 s_wait = [] {
+      u64 frequency;
+      asm volatile("mrs %0, cntfrq_el0" : "=r"(frequency));
+      return frequency / 2'000'000;
+    }();
+    u64 start, now;
+    asm volatile("mrs %0, cntvct_el0" : "=r"(start));
+    do
+    {
+      asm volatile("isb; mrs %0, cntvct_el0" : "=r"(now));
+    } while (now - start < s_wait);
+    distance = fifo.CPReadWriteDistance.load(std::memory_order_acquire);
+  }
+#endif
+
+  u32 size = std::min(distance, MAX_SIZE);
+  // The FIFO wraps around after the last 32 bytes, which are at CPEnd.
+  const u32 end = fifo.CPEnd.load(std::memory_order_relaxed);
+  if (read_ptr <= end)
+    size = std::min(size, end - read_ptr + GPFifo::GATHER_PIPE_SIZE);
+  // A breakpoint is set before the commands behind it are written, so it is known by now.
+  if (fifo.bFF_BPEnable.load(std::memory_order_relaxed))
+  {
+    const u32 breakpoint = fifo.CPBreakpoint.load(std::memory_order_relaxed);
+    if (breakpoint > read_ptr)
+      size = std::min(size, breakpoint - read_ptr);
+  }
+  return std::max(size & ~(GPFifo::GATHER_PIPE_SIZE - 1), GPFifo::GATHER_PIPE_SIZE);
+}
+
 // Description: Main FIFO update loop
 // Purpose: Keep the Core HW updated about the CPU-GPU distance
 void FifoManager::RunGpuLoop()
@@ -331,16 +374,16 @@ void FifoManager::RunGpuLoop()
 
             u32 cyclesExecuted = 0;
             u32 readPtr = fifo.CPReadPointer.load(std::memory_order_relaxed);
-            ReadDataFromFifo(readPtr);
+            const u32 size = m_config_sync_gpu ? GPFifo::GATHER_PIPE_SIZE : GetFifoReadSize(fifo, readPtr);
+            ReadDataFromFifo(readPtr, size);
 
-            if (readPtr == fifo.CPEnd.load(std::memory_order_relaxed))
+            if (readPtr + size - GPFifo::GATHER_PIPE_SIZE == fifo.CPEnd.load(std::memory_order_relaxed))
               readPtr = fifo.CPBase.load(std::memory_order_relaxed);
             else
-              readPtr += GPFifo::GATHER_PIPE_SIZE;
+              readPtr += size;
 
             const s32 distance =
-                static_cast<s32>(fifo.CPReadWriteDistance.load(std::memory_order_relaxed)) -
-                GPFifo::GATHER_PIPE_SIZE;
+                static_cast<s32>(fifo.CPReadWriteDistance.load(std::memory_order_relaxed)) - size;
             ASSERT_MSG(COMMANDPROCESSOR, distance >= 0,
                        "Negative fifo.CPReadWriteDistance = {} in FIFO Loop !\nThat can produce "
                        "instability in the game. Please report it.",
@@ -351,11 +394,17 @@ void FifoManager::RunGpuLoop()
                 DataReader(m_video_buffer_read_ptr, write_ptr), &cyclesExecuted);
 
             fifo.CPReadPointer.store(readPtr, std::memory_order_relaxed);
-            fifo.CPReadWriteDistance.fetch_sub(GPFifo::GATHER_PIPE_SIZE, std::memory_order_seq_cst);
+            fifo.CPReadWriteDistance.fetch_sub(size, std::memory_order_seq_cst);
             if ((write_ptr - m_video_buffer_read_ptr) == 0)
             {
               fifo.SafeCPReadPointer.store(fifo.CPReadPointer.load(std::memory_order_relaxed),
                                            std::memory_order_relaxed);
+            }
+            else if (const u32 rest = Common::AlignUp(static_cast<u32>(write_ptr - m_video_buffer_read_ptr), GPFifo::GATHER_PIPE_SIZE);
+                     readPtr >= fifo.CPBase.load(std::memory_order_relaxed) + rest)
+            {
+              // everything before the command that is not complete yet
+              fifo.SafeCPReadPointer.store(readPtr - rest, std::memory_order_relaxed);
             }
 
             command_processor.SetCPStatusFromGPU();
@@ -462,7 +511,7 @@ int FifoManager::RunGpuOnCpu(int ticks)
         Common::FPU::LoadDefaultSIMDState();
         reset_simd_state = true;
       }
-      ReadDataFromFifo(fifo.CPReadPointer.load(std::memory_order_relaxed));
+      ReadDataFromFifo(fifo.CPReadPointer.load(std::memory_order_relaxed), GPFifo::GATHER_PIPE_SIZE);
       u32 cycles = 0;
       m_video_buffer_read_ptr = OpcodeDecoder::RunFifo(
           DataReader(m_video_buffer_read_ptr, m_video_buffer_write_ptr), &cycles);

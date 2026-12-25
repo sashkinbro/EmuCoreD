@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <array>
 #include <utility>
 
 #include "Common/Arm64Emitter.h"
@@ -34,4 +35,10 @@ private:
   void ReadColor(VertexComponentFormat attribute, ColorFormat format, Arm64Gen::ARM64Reg reg,
                  u32 offset);
   void GenerateVertexLoader();
+
+  // EmuCoreD: what does not change from one vertex to the next is read into registers before the loop.
+  void LoadConstants();
+  std::array<Arm64Gen::ARM64Reg, 16> m_array_bases;
+  std::array<Arm64Gen::ARM64Reg, 16> m_array_strides;
+  std::array<Arm64Gen::ARM64Reg, 32> m_scales;
 };
