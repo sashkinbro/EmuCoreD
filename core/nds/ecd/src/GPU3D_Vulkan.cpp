@@ -1018,6 +1018,14 @@ void VulkanRenderer3D::RenderFrame(GPU& gpu)
 
     const bool useThreadedRenderContexts = Threaded;
     RenderContext* renderContext = nullptr;
+    // The toon table, the clear plane and the textures are shared by both command buffers. The previous scene was
+    // submitted most of a frame ago, so this rarely waits.
+    if (!useThreadedRenderContexts && VallaFiel[0] != VK_NULL_HANDLE && VallaFiel[1] != VK_NULL_HANDLE
+        && vkWaitForFences(Device, 2, VallaFiel, VK_TRUE, kFenceWaitTimeoutNs) != VK_SUCCESS)
+    {
+        HasCpuFrame = false;
+        return;
+    }
     if (useThreadedRenderContexts)
     {
         renderContext = tryAcquireReadyRenderContext();
@@ -9415,6 +9423,7 @@ bool VulkanRenderer3D::dispatchGraphicsRasterAndReadback(
 
     const VkPipelineStageFlags rasterAttachmentSrcStage = ColorImageInitialized
         ? VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT
+            | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT // the compositor may still read the previous picture
         : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
     vkCmdPipelineBarrier(
         commandBuffer,

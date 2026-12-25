@@ -626,7 +626,11 @@ void DMA::Run9()
 
             if (IsGXFIFODMA)
             {
-                NDS.GPU.GPU3D.Write32(CurDstAddr, NDS.ARM9Read32(CurSrcAddr));
+                // Main RAM to the geometry port, thousands of words in every 3D frame.
+                const u32 value = (CurSrcAddr >> 24) == 0x02
+                    ? *reinterpret_cast<const u32*>(&NDS.MainRAM[CurSrcAddr & NDS.MainRAMMask & ~3u])
+                    : NDS.ARM9Read32(CurSrcAddr);
+                NDS.GPU.GPU3D.WriteGeometryPort(value);
             }
             else if (lineageBatch)
             {

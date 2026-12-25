@@ -1423,6 +1423,20 @@ VulkanPresentationResult VulkanSurfacePresenter::presentFrame(
             return false;
         }
 
+        // The GPU itself waits for the composed picture before it draws it to the screen, and the CPU
+        // goes on with the next frame: waiting here cost a quarter of every frame on a phone.
+        if (useTimelineSemaphores && !inputs.needsReadback && !inputs.validationMode
+            && !postProcessFilterRequested
+            && output.getFramePresentationDependency(frame, sourceReadySemaphore, sourceReadyValue))
+        {
+            frameImage = output.getFrameImage(frame);
+            frameImageView = output.getFrameImageView(frame);
+            if (frameImage != VK_NULL_HANDLE && frameImageView != VK_NULL_HANDLE)
+                return true;
+            sourceReadySemaphore = VK_NULL_HANDLE;
+            sourceReadyValue = 0;
+        }
+
         const u64 composeWaitTimeoutNs = gpuWaitTimeoutNs;
         const u64 composeWaitStartNs = DiagnosticNowNs();
         const VulkanCausalWaitResult composeWaitResult = waitRunner(

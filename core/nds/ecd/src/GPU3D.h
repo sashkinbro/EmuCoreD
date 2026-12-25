@@ -149,6 +149,11 @@ public:
     void Write8(u32 addr, u8 val) noexcept;
     void Write16(u32 addr, u16 val) noexcept;
     void Write32(u32 addr, u32 val) noexcept;
+    /** What Write32 does for 04000400h. */
+    void WriteGeometryPort(u32 val) noexcept
+    {
+        if (GeometryEnabled) WriteToGXFIFO(val);
+    }
     void Blit(const GPU& gpu) noexcept;
 private:
     ecd::NDS& NDS;
