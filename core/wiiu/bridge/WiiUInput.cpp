@@ -108,11 +108,12 @@ namespace emucored
 			void start_rumble() override { Rumble(255); }
 			void stop_rumble() override { Rumble(0); }
 
-			bool has_motion() override { return !m_remote && m_player == 0 && m_motionEnabled; }
+			// A GamePad always knows how it is held: games wait for that, so without a sensor it is held still before the TV.
+			bool has_motion() override { return !m_remote && m_player == 0; }
 			MotionSample get_motion_sample() override
 			{
 				std::scoped_lock lock(m_mutex);
-				return m_motion.getMotionSample();
+				return m_motionEnabled && m_moved ? m_motion.getMotionSample() : HeldStill().getMotionSample();
 			}
 			bool get_remote_pose(RemotePose& pose) override
 			{
@@ -153,6 +154,17 @@ namespace emucored
 				m_motionTime = timeNs;
 				if (step <= 0 || step > 1'000'000'000)
 					return; // the first sample, or a gap after a pause
+				if (std::isnan(gyro[0]))
+				{
+					// a device with no gyroscope: only the tilt is known, from where "down" is
+					const glm::vec3 now(-accel[0], accel[1], accel[2]);
+					m_down = m_moved ? m_down + (now - m_down) * 0.2f : now;
+					m_motion = {};
+					m_motion.processMotionSample(static_cast<float>(step) * 1e-9f, 0.0f, 0.0f, 0.0f, m_down.x, m_down.y, m_down.z);
+					m_moved = true;
+					return;
+				}
+				m_moved = true;
 				// the core's axes are Android's in a mirror: left and right swapped, so turns about the others go the other way
 				m_motion.processMotionSample(static_cast<float>(step) * 1e-9f, gyro[0], -gyro[1], -gyro[2], -accel[0], accel[1], accel[2]);
 			}
@@ -162,6 +174,7 @@ namespace emucored
 				m_remote = IsRemote(kind);
 				m_hand.Hold(kind);
 				m_motion = {};
+				m_moved = false;
 				m_motionTime = 0;
 				m_aim = {};
 				m_touch = {0.5f, 0.5f};
@@ -181,6 +194,7 @@ namespace emucored
 				if (enabled && !m_motionEnabled)
 				{
 					m_motion = {};
+					m_moved = false;
 					m_motionTime = 0;
 				}
 				m_motionEnabled = enabled;
@@ -193,6 +207,17 @@ namespace emucored
 			}
 
 		  private:
+			// upright and leaned back a little, as in the player's hands
+			static WiiUMotionHandler& HeldStill()
+			{
+				static WiiUMotionHandler held = [] {
+					WiiUMotionHandler motion{};
+					for (int i = 0; i < 2; i++)
+						motion.processMotionSample(0.02f, 0.0f, 0.0f, 0.0f, 0.0f, 0.94f, 0.34f);
+					return motion;
+				}();
+				return held;
+			}
 			void Rumble(int strength)
 			{
 				if (!m_rumbleEnabled)
@@ -204,6 +229,8 @@ namespace emucored
 			std::mutex m_mutex;
 			WiiUMotionHandler m_motion{};
 			int64_t m_motionTime = 0;
+			bool m_moved = false; // the device has sent its position
+			glm::vec3 m_down{};
 			glm::vec2 m_touch{}, m_aim{};
 			RemoteInHand m_hand;
 			bool m_touching = false;

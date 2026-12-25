@@ -172,7 +172,8 @@ namespace emucored
 			const auto mlc = ActiveSettings::GetMlcPath();
 			for (const char* folder : {"sys", "usr/title/00050000", "usr/title/0005000c", "usr/title/0005000e",
 					 "usr/save/00050010/1004a000/user/common/db", "usr/save/00050010/1004a100/user/common/db",
-					 "usr/save/00050010/1004a200/user/common/db", "sys/title/0005001b/1005c000/content"})
+					 "usr/save/00050010/1004a200/user/common/db", "sys/title/0005001b/1005c000/content",
+					 "sys/title/0005001b/10056000/content"})
 				fs::create_directories(mlc / folder, ec);
 			fs::create_directories(ActiveSettings::GetConfigPath("controllerProfiles"), ec);
 			fs::create_directories(ActiveSettings::GetUserDataPath("graphicPacks"), ec);
@@ -195,6 +196,16 @@ namespace emucored
 					else
 						file << '"' << country << "\",\n";
 				}
+			}
+			// The console keeps the shapes of the Mii faces there. Without them the Mii library of a game does not start, and
+			// some games (Minecraft) then stop at once. These hold only the header, with no shapes: such a Mii stays invisible.
+			const auto faces = mlc / "sys/title/0005001b/10056000/content";
+			for (const char* name : {"FFLResMiddle.dat", "FFLResHigh.dat"})
+			{
+				if (fs::exists(faces / name, ec))
+					continue;
+				std::array<char, 0x8000> empty{'F', 'F', 'R', 'A', 0, 7, 0, 0};
+				std::ofstream(faces / name, std::ios::binary).write(empty.data(), empty.size());
 			}
 		}
 

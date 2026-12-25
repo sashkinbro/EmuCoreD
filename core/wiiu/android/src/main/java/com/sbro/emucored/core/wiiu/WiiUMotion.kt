@@ -21,16 +21,20 @@ internal class WiiUMotion(context: Context, private val send: (Long, FloatArray,
     private val accel = FloatArray(3)
     private var hasGyro = false
     private var hasAccel = false
+    private var tiltOnly = false
 
     @Synchronized fun listen(on: Boolean) {
         if (on == (thread != null)) return
         if (on) {
-            val gyroscope = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: return
             val accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+            val gyroscope = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+            // many phones have no gyroscope: the tilt alone is still enough to steer
+            tiltOnly = gyroscope == null
+            if (tiltOnly) gyro.fill(Float.NaN)
             val started = HandlerThread("WiiU-Motion").apply { start() }
             thread = started
             val handler = Handler(started.looper)
-            sensors.registerListener(this, gyroscope, SensorManager.SENSOR_DELAY_GAME, handler)
+            if (gyroscope != null) sensors.registerListener(this, gyroscope, SensorManager.SENSOR_DELAY_GAME, handler)
             sensors.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME, handler)
         } else {
             sensors.unregisterListener(this)
@@ -43,7 +47,7 @@ internal class WiiUMotion(context: Context, private val send: (Long, FloatArray,
         val rotation = display?.rotation ?: Surface.ROTATION_0
         if (event.sensor.type == Sensor.TYPE_GYROSCOPE) { toScreen(event.values, rotation, 1f, gyro); hasGyro = true }
         else { toScreen(event.values, rotation, 1f / SensorManager.GRAVITY_EARTH, accel); hasAccel = true }
-        if (!hasGyro || !hasAccel) return
+        if (!hasAccel || (!hasGyro && !tiltOnly)) return
         hasGyro = false
         hasAccel = false
         send(event.timestamp, gyro, accel)
