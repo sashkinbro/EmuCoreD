@@ -58,6 +58,7 @@ object WiiUOptions {
         choice("controller", WiiUOptionGroup.CONTROLS, "gamepad", "gamepad", "pro", "remote", "sideways", "nunchuk"),
         choice("other_controllers", WiiUOptionGroup.CONTROLS, "pro", "pro", "remote", "sideways", "nunchuk"),
         toggle("motion", WiiUOptionGroup.CONTROLS),
+        toggle("motion_stick", WiiUOptionGroup.CONTROLS, false),
         toggle("rumble", WiiUOptionGroup.CONTROLS),
     )
     private val byKey = all.associateBy(WiiUOption::key)

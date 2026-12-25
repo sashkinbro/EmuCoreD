@@ -3038,4 +3038,6 @@
     <string name="guide_encoding">Codificação do texto</string>
     <string name="guide_encoding_auto">Automática</string>
     <string name="guide_encoding_text">Se o guia mostrar letras erradas, escolha a codificação em que foi escrito.</string>
+    <string name="core_option_wiiu_motion_stick">Girar o GamePad com o analógico direito</string>
+    <string name="core_option_help_wiiu_motion_stick">Para dispositivos sem sensores de movimento e para jogar na TV com um controle. O analógico direito gira o GamePad para a esquerda, a direita, cima e baixo, e o jogo vê que ele se move. Enquanto isto está ativado, o jogo não recebe o analógico direito; desative onde precisar dele.</string>
 </resources>

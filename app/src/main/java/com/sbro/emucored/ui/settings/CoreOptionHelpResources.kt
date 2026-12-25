@@ -90,6 +90,7 @@ internal val coreOptionHelpResources = mapOf(
     "core_option_help_wiiu_controller" to R.string.core_option_help_wiiu_controller,
     "core_option_help_wiiu_other_controllers" to R.string.core_option_help_wiiu_other_controllers,
     "core_option_help_wiiu_motion" to R.string.core_option_help_wiiu_motion,
+    "core_option_help_wiiu_motion_stick" to R.string.core_option_help_wiiu_motion_stick,
     "core_option_help_wiiu_rumble" to R.string.core_option_help_wiiu_rumble,
     "core_option_help_wii_speaker" to R.string.core_option_help_wii_speaker,
     "core_option_help_rewind" to R.string.core_option_help_rewind,

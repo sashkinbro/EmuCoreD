@@ -3036,4 +3036,6 @@
     <string name="guide_encoding">Metin kodlaması</string>
     <string name="guide_encoding_auto">Otomatik</string>
     <string name="guide_encoding_text">Rehber yanlış harfler gösteriyorsa yazıldığı kodlamayı seçin.</string>
+    <string name="core_option_wiiu_motion_stick">GamePad’i sağ çubukla döndür</string>
+    <string name="core_option_help_wiiu_motion_stick">Hareket sensörü olmayan cihazlar ve televizyonda oyun koluyla oynamak için. Sağ çubuk GamePad’i sola, sağa, yukarı ve aşağı döndürür; oyun onun hareket ettiğini görür. Bu açıkken oyunun kendisi sağ çubuğu almaz, bu yüzden çubuğa ihtiyaç duyduğunuz yerde kapatın.</string>
 </resources>

@@ -3057,4 +3057,6 @@
     <string name="guide_encoding">Kodowanie tekstu</string>
     <string name="guide_encoding_auto">Automatyczne</string>
     <string name="guide_encoding_text">Jeśli poradnik pokazuje złe litery, wybierz kodowanie, w którym go zapisano.</string>
+    <string name="core_option_wiiu_motion_stick">Obracaj GamePad prawą gałką</string>
+    <string name="core_option_help_wiiu_motion_stick">Dla urządzeń bez czujników ruchu i do grania na telewizorze z padem. Prawa gałka obraca GamePad w lewo, w prawo, w górę i w dół, a gra widzi, że się nim porusza. Gdy ta opcja jest włączona, sama gra nie dostaje prawej gałki, więc wyłącz ją tam, gdzie gałka jest potrzebna.</string>
 </resources>

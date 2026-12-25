@@ -80,6 +80,7 @@ namespace emucored
 	void SetTouch(float x, float y, bool down);
 	void SetMotion(int64_t timeNs, const float gyro[3], const float accel[3]);
 	void SetMotionEnabled(bool enabled);
+	void SetMotionStick(bool enabled); // the right stick turns the GamePad
 	void SetRumbleEnabled(bool enabled);
 	void ResetInput();
 

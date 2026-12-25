@@ -3057,4 +3057,6 @@
     <string name="guide_encoding">Kódování textu</string>
     <string name="guide_encoding_auto">Automaticky</string>
     <string name="guide_encoding_text">Pokud návod zobrazuje špatná písmena, vyberte kódování, ve kterém byl napsán.</string>
+    <string name="core_option_wiiu_motion_stick">Otáčet GamePadem pravou páčkou</string>
+    <string name="core_option_help_wiiu_motion_stick">Pro zařízení bez pohybových senzorů a pro hraní na televizi s gamepadem. Pravá páčka otáčí GamePadem doleva, doprava, nahoru a dolů a hra vidí, že se s ním hýbe. Dokud je to zapnuté, samotná hra pravou páčku nedostává, proto to vypněte tam, kde ji potřebujete.</string>
 </resources>

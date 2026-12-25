@@ -3041,4 +3041,6 @@
     <string name="guide_encoding">Кодування тексту</string>
     <string name="guide_encoding_auto">Автоматично</string>
     <string name="guide_encoding_text">Якщо гайд показує не ті літери, виберіть кодування, у якому його написано.</string>
+    <string name="core_option_wiiu_motion_stick">Повертати GamePad правим стіком</string>
+    <string name="core_option_help_wiiu_motion_stick">Для пристроїв без датчиків руху та для гри на телевізорі з геймпадом. Правий стік повертає GamePad ліворуч, праворуч, угору й униз, і гра бачить, що ним рухають. Поки це ввімкнено, сама гра правого стіка не отримує, тож вимикайте там, де він потрібен.</string>
 </resources>

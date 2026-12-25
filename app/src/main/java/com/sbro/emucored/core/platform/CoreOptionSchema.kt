@@ -134,6 +134,7 @@ object CoreOptionSchema {
             option("controller", SettingsCategory.Controls, "gamepad", "gamepad", "pro", "remote", "sideways", "nunchuk"),
             option("other_controllers", SettingsCategory.Controls, "pro", "pro", "remote", "sideways", "nunchuk"),
             toggle("motion", SettingsCategory.Controls),
+            toggle("motion_stick", SettingsCategory.Controls, false),
             toggle("rumble", SettingsCategory.Controls)
         )
         ConsolePlatform.GBA -> frame + runAhead + listOf(

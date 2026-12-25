@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "WiiUBridge.h"
 
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "input/InputManager.h"
 #include "input/api/Controller.h"
 #include "input/emulated/ProController.h"
@@ -86,6 +87,46 @@ namespace emucored
 			RemotePose m_pose{};
 		};
 
+		constexpr float kPi = 3.14159265f;
+
+		// nearly upright, facing the TV: Nintendo Land waits for this pose. pad_tilt=<degrees> in tuning.txt, 0 lies on a table.
+		float UprightTilt()
+		{
+			static const float s_tilt = PerfLog::Tunable("pad_tilt", 70) * kPi / 180.0f;
+			return s_tilt;
+		}
+
+		// A GamePad that a stick turns in place of the player's hands.
+		class GamePadInHand
+		{
+		  public:
+			void Turn(glm::vec2 stick) { m_stick = stick; }
+			MotionSample Now()
+			{
+				const auto now = Clock::now();
+				const float passed = std::chrono::duration<float>(now - m_last).count();
+				if (passed < 0.002f)
+					return m_motion.getMotionSample();
+				m_last = now;
+				const float step = std::min(passed, 0.1f);
+				constexpr float kSpeed = 2.0f; // radians in a second at the stick's edge
+				m_speed += (m_stick * glm::abs(m_stick) * kSpeed - m_speed) * (1.0f - std::exp(-step / 0.04f)); // a hand is not instant
+				const float before = m_tilt;
+				m_tilt = std::clamp(m_tilt + m_speed.y * step, 10.0f * kPi / 180.0f, 160.0f * kPi / 180.0f);
+				// "up" as the GamePad sees it; it turns about that to look left and right, and about its own x to look up and down
+				const glm::vec3 up(0.0f, std::cos(m_tilt), -std::sin(m_tilt));
+				const glm::vec3 turn = glm::vec3((m_tilt - before) / step, 0.0f, 0.0f) - up * m_speed.x;
+				m_motion.processMotionSample(step, turn.x, -turn.y, -turn.z, -up.x, up.y, up.z); // see AppController::Motion
+				return m_motion.getMotionSample();
+			}
+
+		  private:
+			glm::vec2 m_stick{}, m_speed{};
+			float m_tilt = UprightTilt();
+			Clock::time_point m_last{};
+			WiiUMotionHandler m_motion{};
+		};
+
 		// What the app sends for one player. Buttons and sticks go straight to the emulated controller; this carries what
 		// the core only takes from a host controller: touch, motion and rumble.
 		class AppController : public ControllerBase
@@ -113,6 +154,8 @@ namespace emucored
 			MotionSample get_motion_sample() override
 			{
 				std::scoped_lock lock(m_mutex);
+				if (m_stickTurns)
+					return m_pad.Now();
 				return m_motionEnabled && m_moved ? m_motion.getMotionSample() : HeldStill().getMotionSample();
 			}
 			bool get_remote_pose(RemotePose& pose) override
@@ -154,10 +197,11 @@ namespace emucored
 				m_motionTime = timeNs;
 				if (step <= 0 || step > 1'000'000'000)
 					return; // the first sample, or a gap after a pause
+				const glm::vec3 up = AsGamePad(accel);
 				if (std::isnan(gyro[0]))
 				{
 					// a device with no gyroscope: only the tilt is known, from where "down" is
-					const glm::vec3 now(-accel[0], accel[1], accel[2]);
+					const glm::vec3 now(-up.x, up.y, up.z);
 					m_down = m_moved ? m_down + (now - m_down) * 0.2f : now;
 					m_motion = {};
 					m_motion.processMotionSample(static_cast<float>(step) * 1e-9f, 0.0f, 0.0f, 0.0f, m_down.x, m_down.y, m_down.z);
@@ -165,8 +209,9 @@ namespace emucored
 					return;
 				}
 				m_moved = true;
-				// the core's axes are Android's in a mirror: left and right swapped, so turns about the others go the other way
-				m_motion.processMotionSample(static_cast<float>(step) * 1e-9f, gyro[0], -gyro[1], -gyro[2], -accel[0], accel[1], accel[2]);
+				// the core's axes are a gamepad's in a mirror: left and right swapped, so turns about the others go the other way
+				const glm::vec3 turn = AsGamePad(gyro);
+				m_motion.processMotionSample(static_cast<float>(step) * 1e-9f, turn.x, -turn.y, -turn.z, -up.x, up.y, up.z);
 			}
 			void Become(Kind kind)
 			{
@@ -188,6 +233,21 @@ namespace emucored
 				m_aim = pointer;
 				m_hand.Aim({m_touch.x * 2.0f - 1.0f, 1.0f - m_touch.y * 2.0f}, tilt, shake);
 			}
+			void EnableStick(bool enabled)
+			{
+				std::scoped_lock lock(m_mutex);
+				if (enabled != m_stickTurns)
+					m_pad = {};
+				m_stickTurns = enabled;
+			}
+			// Returns false if the stick does not turn the GamePad.
+			bool TurnGamePad(glm::vec2 stick)
+			{
+				std::scoped_lock lock(m_mutex);
+				if (m_stickTurns)
+					m_pad.Turn(stick);
+				return m_stickTurns;
+			}
 			void EnableMotion(bool enabled)
 			{
 				std::scoped_lock lock(m_mutex);
@@ -207,13 +267,17 @@ namespace emucored
 			}
 
 		  private:
-			// upright and leaned back a little, as in the player's hands
+			// Android's y runs up the screen and z out of it. A gamepad's axes are those of one that lies on a table:
+			// y out of its face, z towards the player.
+			static glm::vec3 AsGamePad(const float screen[3]) { return {screen[0], screen[2], -screen[1]}; }
+
 			static WiiUMotionHandler& HeldStill()
 			{
 				static WiiUMotionHandler held = [] {
 					WiiUMotionHandler motion{};
+					const float tilt = UprightTilt();
 					for (int i = 0; i < 2; i++)
-						motion.processMotionSample(0.02f, 0.0f, 0.0f, 0.0f, 0.0f, 0.94f, 0.34f);
+						motion.processMotionSample(0.02f, 0.0f, 0.0f, 0.0f, 0.0f, std::cos(tilt), -std::sin(tilt));
 					return motion;
 				}();
 				return held;
@@ -233,6 +297,8 @@ namespace emucored
 			glm::vec3 m_down{};
 			glm::vec2 m_touch{}, m_aim{};
 			RemoteInHand m_hand;
+			GamePadInHand m_pad;
+			bool m_stickTurns = false;
 			bool m_touching = false;
 			Clock::time_point m_touchUntil{};
 			std::atomic_bool m_remote = false, m_motionEnabled = false, m_rumbleEnabled = true;
@@ -317,6 +383,7 @@ namespace emucored
 			InputManager::instance().delete_controller(i);
 		Connect(0, KindOf(OptionValue("controller")));
 		s_players[0].app->EnableMotion(OptionValue("motion") == "true");
+		s_players[0].app->EnableStick(OptionValue("motion_stick") == "true");
 		s_players[0].app->EnableRumble(OptionValue("rumble") == "true");
 	}
 
@@ -367,6 +434,8 @@ namespace emucored
 		{
 			using P = VPADController;
 			Stick(pad, P::kButtonId_StickL_Up, P::kButtonId_StickL_Down, P::kButtonId_StickL_Left, P::kButtonId_StickL_Right, lx, ly);
+			if (player.app->TurnGamePad({rx, ry}))
+				rx = ry = 0.0f;
 			Stick(pad, P::kButtonId_StickR_Up, P::kButtonId_StickR_Down, P::kButtonId_StickR_Left, P::kButtonId_StickR_Right, rx, ry);
 		}
 		else
@@ -398,6 +467,13 @@ namespace emucored
 		std::scoped_lock lock(s_mutex);
 		if (s_players[0].app)
 			s_players[0].app->EnableMotion(enabled);
+	}
+
+	void SetMotionStick(bool enabled)
+	{
+		std::scoped_lock lock(s_mutex);
+		if (s_players[0].app)
+			s_players[0].app->EnableStick(enabled);
 	}
 
 	void SetRumbleEnabled(bool enabled)

@@ -3035,4 +3035,6 @@
     <string name="guide_encoding">文字コード</string>
     <string name="guide_encoding_auto">自動</string>
     <string name="guide_encoding_text">文字化けする場合は、ガイドが書かれた文字コードを選んでください。</string>
+    <string name="core_option_wiiu_motion_stick">右スティックで GamePad を動かす</string>
+    <string name="core_option_help_wiiu_motion_stick">モーションセンサーのない端末や、テレビとゲームパッドで遊ぶときのための設定です。右スティックで GamePad を左右上下に向けると、ゲームには動かしているように伝わります。オンの間はゲーム自体に右スティックの操作が届かないので、必要な場面ではオフにしてください。</string>
 </resources>

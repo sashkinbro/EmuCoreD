@@ -193,6 +193,7 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
     "controller" -> R.string.core_option_wiiu_controller
     "other_controllers" -> R.string.core_option_wiiu_other_controllers
     "motion" -> R.string.core_option_wiiu_motion
+    "motion_stick" -> R.string.core_option_wiiu_motion_stick
     "rumble" -> R.string.core_option_wiiu_rumble
     else -> error("Missing core option title: ${option.key}")
 })

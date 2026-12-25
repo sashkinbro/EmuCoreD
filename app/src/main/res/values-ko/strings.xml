@@ -3035,4 +3035,6 @@
     <string name="guide_encoding">텍스트 인코딩</string>
     <string name="guide_encoding_auto">자동</string>
     <string name="guide_encoding_text">글자가 깨져 보이면 공략이 작성된 인코딩을 선택하세요.</string>
+    <string name="core_option_wiiu_motion_stick">오른쪽 스틱으로 GamePad 돌리기</string>
+    <string name="core_option_help_wiiu_motion_stick">모션 센서가 없는 기기나 TV에서 게임패드로 플레이할 때 사용합니다. 오른쪽 스틱으로 GamePad를 좌우와 위아래로 돌리면 게임은 GamePad가 움직이는 것으로 인식합니다. 켜져 있는 동안 게임에는 오른쪽 스틱이 전달되지 않으니, 스틱이 필요한 곳에서는 끄세요.</string>
 </resources>

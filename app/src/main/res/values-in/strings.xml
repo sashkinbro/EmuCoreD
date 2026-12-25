@@ -3050,4 +3050,6 @@
     <string name="guide_encoding">Enkode teks</string>
     <string name="guide_encoding_auto">Otomatis</string>
     <string name="guide_encoding_text">Jika panduan menampilkan huruf yang salah, pilih enkode yang dipakai saat menulisnya.</string>
+    <string name="core_option_wiiu_motion_stick">Putar GamePad dengan stik kanan</string>
+    <string name="core_option_help_wiiu_motion_stick">Untuk perangkat tanpa sensor gerak dan untuk bermain di TV dengan gamepad. Stik kanan memutar GamePad ke kiri, kanan, atas, dan bawah, sehingga game melihatnya digerakkan. Selama ini aktif, game sendiri tidak menerima stik kanan, jadi nonaktifkan di tempat Anda membutuhkannya.</string>
 </resources>

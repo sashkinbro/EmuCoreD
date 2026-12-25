@@ -3037,4 +3037,6 @@
     <string name="guide_encoding">文字编码</string>
     <string name="guide_encoding_auto">自动</string>
     <string name="guide_encoding_text">如果攻略显示乱码，请选择它所用的编码。</string>
+    <string name="core_option_wiiu_motion_stick">用右摇杆转动 GamePad</string>
+    <string name="core_option_help_wiiu_motion_stick">适用于没有动作传感器的设备，以及在电视上用手柄游玩时。右摇杆可让 GamePad 向左、右、上、下转动，游戏会认为它正在移动。开启时游戏本身收不到右摇杆的操作，需要用到右摇杆时请关闭。</string>
 </resources>

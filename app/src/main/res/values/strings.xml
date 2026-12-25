@@ -3060,4 +3060,6 @@
     <string name="guide_encoding">Text encoding</string>
     <string name="guide_encoding_auto">Automatic</string>
     <string name="guide_encoding_text">If the guide shows wrong letters, choose the encoding it was written in.</string>
+    <string name="core_option_wiiu_motion_stick">Turn the GamePad with the right stick</string>
+    <string name="core_option_help_wiiu_motion_stick">For devices without motion sensors, and for playing on a TV with a gamepad. The right stick turns the GamePad left, right, up and down, so the game sees it being moved. While this is on, the game itself does not get the right stick, so turn it off where you need the stick.</string>
 </resources>

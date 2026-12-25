@@ -3051,4 +3051,6 @@
     <string name="guide_encoding">رمزگذاری متن</string>
     <string name="guide_encoding_auto">خودکار</string>
     <string name="guide_encoding_text">اگر حروف راهنما نادرست نمایش داده می‌شوند، رمزگذاری‌ای را که با آن نوشته شده انتخاب کنید.</string>
+    <string name="core_option_wiiu_motion_stick">چرخاندن GamePad با استیک راست</string>
+    <string name="core_option_help_wiiu_motion_stick">برای دستگاه‌های بدون حسگر حرکت و برای بازی روی تلویزیون با دسته. استیک راست GamePad را به چپ، راست، بالا و پایین می‌چرخاند و بازی حرکت آن را می‌بیند. تا وقتی این گزینه روشن است، خود بازی استیک راست را دریافت نمی‌کند؛ هر جا به آن نیاز دارید خاموشش کنید.</string>
 </resources>

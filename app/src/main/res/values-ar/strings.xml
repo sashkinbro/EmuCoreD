@@ -3044,4 +3044,6 @@
     <string name="guide_encoding">ترميز النص</string>
     <string name="guide_encoding_auto">تلقائي</string>
     <string name="guide_encoding_text">إذا ظهرت حروف خاطئة في الدليل فاختر الترميز الذي كُتب به.</string>
+    <string name="core_option_wiiu_motion_stick">تدوير GamePad بالعصا اليمنى</string>
+    <string name="core_option_help_wiiu_motion_stick">للأجهزة التي لا تحتوي على مستشعرات حركة وللعب على التلفاز بوحدة تحكم. تدير العصا اليمنى GamePad يسارًا ويمينًا ولأعلى ولأسفل، فترى اللعبة أنه يتحرك. ما دام هذا الخيار مفعّلًا لا تصل العصا اليمنى إلى اللعبة نفسها، لذا أوقفه حيث تحتاج إليها.</string>
 </resources>

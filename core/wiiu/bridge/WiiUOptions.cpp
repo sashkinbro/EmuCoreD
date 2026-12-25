@@ -50,6 +50,7 @@ namespace emucored
 			{"controller", "gamepad", "gamepad,pro,remote,sideways,nunchuk", false},
 			{"other_controllers", "pro", "pro,remote,sideways,nunchuk", false},
 			{"motion", "true", "true,false", false},
+			{"motion_stick", "false", "true,false", false},
 			{"rumble", "true", "true,false", false},
 		};
 
@@ -172,6 +173,8 @@ namespace emucored
 			SetControllers();
 		if (key == "controller" || key == "motion")
 			SetMotionEnabled(OptionValue("motion") == "true");
+		if (key == "motion_stick")
+			SetMotionStick(value == "true");
 		if (key == "rumble")
 			SetRumbleEnabled(value == "true");
 		if (key == "cheats")

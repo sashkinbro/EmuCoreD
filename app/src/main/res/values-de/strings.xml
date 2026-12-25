@@ -3038,4 +3038,6 @@
     <string name="guide_encoding">Textkodierung</string>
     <string name="guide_encoding_auto">Automatisch</string>
     <string name="guide_encoding_text">Zeigt die Lösung falsche Buchstaben, wähle die Kodierung, in der sie geschrieben wurde.</string>
+    <string name="core_option_wiiu_motion_stick">GamePad mit dem rechten Stick drehen</string>
+    <string name="core_option_help_wiiu_motion_stick">Für Geräte ohne Bewegungssensoren und zum Spielen am Fernseher mit einem Gamepad. Der rechte Stick dreht das GamePad nach links, rechts, oben und unten, sodass das Spiel eine Bewegung erkennt. Solange das eingeschaltet ist, bekommt das Spiel selbst den rechten Stick nicht. Schalte es aus, wo du ihn brauchst.</string>
 </resources>

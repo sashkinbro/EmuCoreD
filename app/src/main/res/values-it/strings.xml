@@ -3036,4 +3036,6 @@
     <string name="guide_encoding">Codifica del testo</string>
     <string name="guide_encoding_auto">Automatica</string>
     <string name="guide_encoding_text">Se la guida mostra lettere sbagliate, scegli la codifica con cui è stata scritta.</string>
+    <string name="core_option_wiiu_motion_stick">Ruota il GamePad con la levetta destra</string>
+    <string name="core_option_help_wiiu_motion_stick">Per i dispositivi senza sensori di movimento e per giocare sul televisore con un controller. La levetta destra gira il GamePad a sinistra, a destra, in alto e in basso, e il gioco lo vede muoversi. Finché è attiva, il gioco non riceve la levetta destra: disattivala dove ti serve.</string>
 </resources>

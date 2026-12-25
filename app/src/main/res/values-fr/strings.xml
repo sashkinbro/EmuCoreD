@@ -3038,4 +3038,6 @@
     <string name="guide_encoding">Encodage du texte</string>
     <string name="guide_encoding_auto">Automatique</string>
     <string name="guide_encoding_text">Si le guide affiche de mauvaises lettres, choisissez l’encodage dans lequel il a été écrit.</string>
+    <string name="core_option_wiiu_motion_stick">Tourner le GamePad avec le stick droit</string>
+    <string name="core_option_help_wiiu_motion_stick">Pour les appareils sans capteurs de mouvement et pour jouer sur un téléviseur avec une manette. Le stick droit tourne le GamePad à gauche, à droite, vers le haut et vers le bas, et le jeu voit qu’on le bouge. Tant que cette option est activée, le jeu ne reçoit pas le stick droit : désactivez-la là où vous en avez besoin.</string>
 </resources>
