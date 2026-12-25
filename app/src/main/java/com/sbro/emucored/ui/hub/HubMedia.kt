@@ -1,5 +1,8 @@
 package com.sbro.emucored.ui.hub
 
+import com.sbro.emucored.tv.TvVideoPlayer
+import com.sbro.emucored.tv.TvImageViewer
+import com.sbro.emucored.core.LocalTvUiEnvironment
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContentValues
@@ -159,6 +162,12 @@ fun HubImageViewer(
     onDismiss: () -> Unit
 ) {
     if (images.isEmpty()) return
+    if (LocalTvUiEnvironment.current.enabled) {
+        TvImageViewer(title, images.size, startIndex, onDismiss, note = { images[it].attribution }) { page ->
+            HubImage(images[page], Modifier.fillMaxSize(), ContentScale.Fit)
+        }
+        return
+    }
     val context = LocalContext.current
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val repository = remember(context) { HubRepository.get(context) }
@@ -385,6 +394,7 @@ fun HubVideoPlayer(
             }
         }
     }
+    if (LocalTvUiEnvironment.current.enabled) return TvVideoPlayer(title, listOf(normalizedYoutubeId), 0, onDismiss)
     val options = remember {
         IFramePlayerOptions.Builder(context).controls(1).build()
     }

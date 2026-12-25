@@ -1,5 +1,12 @@
 package com.sbro.emucored.ui.emulation
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.sbro.emucored.core.LocalTvUiEnvironment
+import com.sbro.emucored.ui.common.tvChosen
+import com.sbro.emucored.ui.common.tvDialogContent
 import com.sbro.emucored.ui.common.safeLaunch
 import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import com.sbro.emucored.ui.common.dialogCutoutPadding
@@ -65,8 +72,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -265,7 +270,7 @@ private fun ShaderSelectionCard(
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tvFocusGroup(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -280,7 +285,7 @@ private fun ShaderSelectionCard(
                     checked = selection.effectiveEnabled,
                     onCheckedChange = onSetEnabled,
                     enabled = canEnable || selection.effectiveEnabled,
-                    modifier = Modifier.scale(0.85f),
+                    modifier = Modifier.tvChosen(true).scale(0.85f),
                     colors = androidx.compose.material3.SwitchDefaults.colors(
                         checkedThumbColor = MaterialTheme.colorScheme.primary,
                         checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
@@ -628,6 +633,27 @@ private fun ShaderPresetPickerDialog(
     val rowFocusRequester = remember { FocusRequester() }
     var focusedCategoryKey by remember { mutableStateOf<String?>(null) }
 
+    // On a TV the focus goes along: into a category to its chosen preset, and back to the category it came from.
+    val tv = LocalTvUiEnvironment.current.enabled
+    val rowFocus = remember { FocusRequester() }
+    var leftCategoryKey by remember { mutableStateOf<String?>(null) }
+    val focusedPath = expandedGroup?.options?.let { options ->
+        (options.firstOrNull { it.first == selectedPath } ?: options.firstOrNull())?.first
+    }
+    LaunchedEffect(expandedCategoryKey) {
+        if (!tv || expandedCategoryKey == null && leftCategoryKey == null) return@LaunchedEffect
+        expandedGroup?.let { group ->
+            leftCategoryKey = group.key
+            // The heading, the search field and the category's own row come before its presets.
+            val chosen = group.options.indexOfFirst { it.first == focusedPath }
+            listState.scrollToItem(if (chosen < 4) 2 else chosen + 1)
+        }
+        repeat(20) {
+            withFrameNanos { }
+            if (runCatching { rowFocus.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+        }
+    }
+
     LaunchedEffect(query) {
         expandedCategoryKey = null
         restoreCategoryScroll = false
@@ -641,7 +667,7 @@ private fun ShaderPresetPickerDialog(
             expandedCategoryKey != null -> {
                 // The header and the search field are the first two items.
                 // Scroll them out of the way so presets use the whole dialog.
-                listState.scrollToItem(2)
+                if (!tv) listState.scrollToItem(2)
                 focusedCategoryKey?.let { runCatching { rowFocusRequester.requestFocus() } }
             }
             restoreCategoryScroll -> {
@@ -668,6 +694,10 @@ private fun ShaderPresetPickerDialog(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
+            BackHandler(enabled = tv && expandedGroup != null) {
+                restoreCategoryScroll = true
+                expandedCategoryKey = null
+            }
             val isLandscape = maxWidth > maxHeight
             Surface(
                 modifier = Modifier
@@ -686,7 +716,7 @@ private fun ShaderPresetPickerDialog(
                         state = listState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .tvFocusGroup(),
+                            .tvDialogContent(),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
                     ) {
@@ -784,11 +814,9 @@ private fun ShaderPresetPickerDialog(
                                 ShaderCategoryCard(
                                     group = group,
                                     selected = group.options.any { (path, _) -> path == selectedPath },
-                                    modifier = if (group.key == focusedCategoryKey) {
-                                        Modifier.focusRequester(rowFocusRequester)
-                                    } else {
-                                        Modifier
-                                    },
+                                    modifier = Modifier
+                                        .then(if (group.key == leftCategoryKey) Modifier.focusRequester(rowFocus) else Modifier)
+                                        .then(if (group.key == focusedCategoryKey) Modifier.focusRequester(rowFocusRequester) else Modifier),
                                     onClick = {
                                         focusedCategoryKey = group.key
                                         savedCategoryIndex = listState.firstVisibleItemIndex
@@ -837,11 +865,9 @@ private fun ShaderPresetPickerDialog(
                                         label
                                     },
                                     selected = path == selectedPath,
-                                    modifier = if (path == expandedGroup.focusedPath(selectedPath)) {
-                                        Modifier.focusRequester(rowFocusRequester)
-                                    } else {
-                                        Modifier
-                                    },
+                                    modifier = Modifier
+                                        .then(if (path == focusedPath) Modifier.focusRequester(rowFocus) else Modifier)
+                                        .then(if (path == expandedGroup.focusedPath(selectedPath)) Modifier.focusRequester(rowFocusRequester) else Modifier),
                                     onSelect = onSelect
                                 )
                             }
@@ -884,6 +910,7 @@ private fun ShaderCategoryCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
+            .tvChosen(selected)
             .tvGamepadFocusableCard(shape = shape, addFocusTarget = false),
         shape = shape,
         color = if (selected) {
@@ -960,6 +987,7 @@ private fun ShaderOptionRow(
         onClick = { onSelect(path) },
         modifier = modifier
             .fillMaxWidth()
+            .tvChosen(selected)
             .tvGamepadFocusableCard(shape = shape, addFocusTarget = false),
         shape = shape,
         color = if (selected) {

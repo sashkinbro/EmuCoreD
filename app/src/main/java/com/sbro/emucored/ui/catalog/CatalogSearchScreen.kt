@@ -1,5 +1,6 @@
 package com.sbro.emucored.ui.catalog
 
+import com.sbro.emucored.tv.tvBackToTop
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -117,8 +118,8 @@ fun CatalogSearchScreen(
         uiState.minRating != null
     val backFocusRequester = remember { FocusRequester() }
     val firstResultFocusRequester = remember { FocusRequester() }
-    val shouldRequestGamepadFocus =
-        LocalTvUiEnvironment.current.enabled || remember { GamepadManager.isGamepadConnected() }
+    val tvUiEnabled = LocalTvUiEnvironment.current.enabled
+    val shouldRequestGamepadFocus = tvUiEnabled || remember { GamepadManager.isGamepadConnected() }
 
     DisposableEffect(viewModel) {
         viewModel.onScreenStart()
@@ -128,7 +129,7 @@ fun CatalogSearchScreen(
     }
 
     LaunchedEffect(uiState.isLoading, uiState.results.size, shouldRequestGamepadFocus) {
-        if (!uiState.isLoading && shouldRequestGamepadFocus) {
+        if (!uiState.isLoading && shouldRequestGamepadFocus && !tvUiEnabled) {
             if (uiState.results.isNotEmpty()) {
                 firstResultFocusRequester.requestFocus()
             } else {
@@ -424,6 +425,7 @@ private fun ScrollToTopButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    if (tvBackToTop(visible, onClick)) return
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(180)) + scaleIn(tween(180)),

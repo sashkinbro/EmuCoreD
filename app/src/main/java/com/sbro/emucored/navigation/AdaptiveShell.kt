@@ -35,7 +35,6 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Home
@@ -72,12 +71,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,10 +103,13 @@ import androidx.compose.ui.unit.dp
 import com.sbro.emucored.R
 import com.sbro.emucored.core.GamepadManager
 import com.sbro.emucored.core.LocalTvUiEnvironment
-import com.sbro.emucored.core.TvUiMetrics
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.DrawerItemId
 import com.sbro.emucored.data.DrawerVisualStyle
+import com.sbro.emucored.tv.TvMenuItem
+import com.sbro.emucored.tv.TvMenuSection
+import com.sbro.emucored.tv.TvShell
+import com.sbro.emucored.tv.rememberTvFilesMenuItem
 import com.sbro.emucored.ui.common.ProvideGamepadMenuAction
 import com.sbro.emucored.ui.common.rememberDebouncedClick
 import com.sbro.emucored.ui.common.appStatusBarTopPadding
@@ -173,13 +178,6 @@ fun AdaptiveShell(
     val preferences = remember(context) { AppPreferences(context) }
     val hiddenDrawerItems by preferences.hiddenDrawerItems.collectAsState(initial = emptySet())
     val drawerVisualStyle by preferences.drawerVisualStyle.collectAsState(initial = DrawerVisualStyle.CLASSIC)
-    val tvNavigationFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(tvUiEnabled, selected) {
-        if (tvUiEnabled) {
-            withFrameNanos { }
-            val _ = runCatching { tvNavigationFocusRequester.requestFocus() }
-        }
-    }
     val navContent: @Composable () -> Unit = {
         SideNavigation(
             selected = selected,
@@ -205,48 +203,99 @@ fun AdaptiveShell(
             onNavigateProfile = onNavigateProfile,
             onNavigatePlayTime = onNavigatePlayTime,
             onLaunchGame = onLaunchGame,
-            selectedItemFocusRequester = if (tvUiEnabled) tvNavigationFocusRequester else null,
-            topInset = if (tvUiEnabled) 0.dp else appStatusBarTopPadding(),
             onCloseDrawer = { }
         )
     }
+    val latestContent = rememberUpdatedState(content)
+    val movableContent = remember {
+        movableContentOf<(() -> Unit)?> { openDrawer ->
+            latestContent.value(openDrawer)
+        }
+    }
+    if (tvUiEnabled) {
+        var showResetDialog by remember { mutableStateOf(false) }
+        fun item(id: DrawerItemId, icon: ImageVector, label: String, onClick: (() -> Unit)?, destination: PrimaryDestination? = null, destructive: Boolean = false) =
+            onClick?.takeIf { id.required || id !in hiddenDrawerItems }?.let {
+                TvMenuItem(icon, label, selected = destination == selected, destructive = destructive, onClick = it)
+            }
+        TvShell(
+            sections = listOf(
+                TvMenuSection(
+                    stringResource(R.string.shell_quick_actions),
+                    listOfNotNull(
+                        item(DrawerItemId.LIBRARY, Icons.Rounded.Home, stringResource(R.string.shell_library), onNavigateHome, PrimaryDestination.Home),
+                        item(DrawerItemId.CATALOG_SEARCH, Icons.Rounded.Search, stringResource(R.string.shell_catalog_search), onNavigateSearch, PrimaryDestination.Search),
+                        item(DrawerItemId.HUB, Icons.Rounded.Newspaper, stringResource(R.string.hub_title), onNavigateHub, PrimaryDestination.Hub),
+                        item(DrawerItemId.PROFILE, Icons.Rounded.Person, stringResource(R.string.profile_title), onNavigateProfile, PrimaryDestination.Profile),
+                        item(DrawerItemId.PLAY_TIME, Icons.Rounded.Timer, stringResource(R.string.nav_play_time), onNavigatePlayTime, PrimaryDestination.PlayTime),
+                        item(DrawerItemId.DISCORD, Icons.Rounded.Forum, stringResource(R.string.discord_title), onNavigateDiscord, PrimaryDestination.Discord)
+                    )
+                ),
+                TvMenuSection(
+                    stringResource(R.string.shell_executables_section),
+                    listOfNotNull(
+                        item(DrawerItemId.LAUNCH_GAME, Icons.Rounded.PlayArrow, stringResource(R.string.shell_launch_game), onLaunchGame)
+                    )
+                ),
+                TvMenuSection(
+                    stringResource(R.string.shell_tools_section),
+                    listOfNotNull(
+                        item(DrawerItemId.MEMORY_CARDS, Icons.Rounded.Memory, stringResource(R.string.shell_memory_cards), onNavigateMemoryCardManager),
+                        item(DrawerItemId.GAME_SETTINGS, Icons.Rounded.Tune, stringResource(R.string.shell_game_settings_manager), onNavigateGameSettingsManager),
+                        item(DrawerItemId.TEXTURE_MANAGER, Icons.Rounded.FolderZip, stringResource(R.string.shell_texture_manager), onNavigateTextureManager),
+                        item(DrawerItemId.CHEAT_MANAGER, Icons.Rounded.Gamepad, stringResource(R.string.shell_cheat_manager), onNavigateCheatManager),
+                        item(DrawerItemId.SAVE_STATES, Icons.Rounded.Save, stringResource(R.string.shell_save_states), onNavigateSaveManager),
+                        rememberTvFilesMenuItem()
+                    )
+                ),
+                TvMenuSection(
+                    stringResource(R.string.shell_app_section),
+                    listOfNotNull(
+                        item(DrawerItemId.APP_SETTINGS, Icons.Rounded.Settings, stringResource(R.string.shell_app_settings), onNavigateSettings, PrimaryDestination.Settings),
+                        item(DrawerItemId.SUPPORTED_FORMATS, Icons.Rounded.Description, stringResource(R.string.shell_supported_formats), onNavigateFormats, PrimaryDestination.Formats),
+                        item(DrawerItemId.DATA_TRANSFER, Icons.Rounded.SwapVert, stringResource(R.string.shell_data_transfer), onNavigateDataTransfer),
+                        onNavigateProjects?.let { TvMenuItem(Icons.Rounded.Apps, stringResource(R.string.projects_title), selected == PrimaryDestination.Projects, onClick = it) },
+                        item(DrawerItemId.FEEDBACK, Icons.Rounded.RateReview, stringResource(R.string.feedback_title), onNavigateFeedback, PrimaryDestination.Feedback),
+                        onResetAllSettings?.let {
+                            item(DrawerItemId.RESET_SETTINGS, Icons.Rounded.Restore, stringResource(R.string.settings_reset_all_action), { showResetDialog = true }, destructive = true)
+                        }
+                    )
+                )
+            ).filter { it.items.isNotEmpty() },
+            menuEnabled = drawerEnabled,
+            logo = if (isProUnlocked) R.drawable.ic_drawer_app_pro else R.drawable.ic_drawer_app,
+            itemShape = drawerItemShape(drawerVisualStyle),
+            content = { movableContent(null) }
+        )
+        if (showResetDialog && onResetAllSettings != null) {
+            ResetSettingsDialog(onResetAllSettings) { showResetDialog = false }
+        }
+        return
+    }
     val configuration = LocalConfiguration.current
     val isTabletClass = configuration.smallestScreenWidthDp >= 600
-    val isWide = tvUiEnabled || (isTabletClass && configuration.screenWidthDp >= 900)
-    val tvSafeHorizontal = TvUiMetrics.safeHorizontalDp(configuration.screenWidthDp).dp
-    val tvSafeVertical = TvUiMetrics.safeVerticalDp(configuration.screenHeightDp).dp
-    val tvNavigationWidth = TvUiMetrics.navigationWidthDp(configuration.screenWidthDp).dp
+    val isWide = isTabletClass && configuration.screenWidthDp >= 900
+    val showPermanentRail = isWide && drawerEnabled
 
     if (isWide && drawerEnabled) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .then(
-                    if (tvUiEnabled) {
-                        Modifier.padding(horizontal = tvSafeHorizontal, vertical = tvSafeVertical)
-                    } else {
-                        Modifier
-                    }
-                )
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(
-                        when {
-                            tvUiEnabled -> tvNavigationWidth
-                            else -> when (drawerVisualStyle) {
+                        when (drawerVisualStyle) {
                             DrawerVisualStyle.COMPACT -> 272.dp
                             DrawerVisualStyle.CONSOLE -> 348.dp
                             else -> 320.dp
                         }
-                        }
                     )
                     .padding(
                         start = 12.dp,
-                        end = if (tvUiEnabled) 16.dp else 0.dp,
-                        top = if (tvUiEnabled) 6.dp else 12.dp,
+                        top = 12.dp,
                         bottom = 12.dp
                     )
             ) {
@@ -908,16 +957,7 @@ private fun SideNavigation(
         }
 
         if (showResetDialog && onResetAllSettings != null) {
-            com.sbro.emucored.ui.common.DestructiveConfirmDialog(
-                title = stringResource(R.string.settings_reset_all_title),
-                message = stringResource(R.string.settings_reset_all_confirm),
-                confirmLabel = stringResource(R.string.settings_reset_all_confirm_button),
-                onConfirm = {
-                    showResetDialog = false
-                    onResetAllSettings()
-                },
-                onDismissRequest = { showResetDialog = false }
-            )
+            ResetSettingsDialog(onResetAllSettings) { showResetDialog = false }
         }
     }
 
@@ -956,6 +996,20 @@ private fun SideNavigation(
     }
 }
 
+@Composable
+private fun ResetSettingsDialog(onReset: () -> Unit, onClose: () -> Unit) {
+    com.sbro.emucored.ui.common.DestructiveConfirmDialog(
+        title = stringResource(R.string.settings_reset_all_title),
+        message = stringResource(R.string.settings_reset_all_confirm),
+        confirmLabel = stringResource(R.string.settings_reset_all_confirm_button),
+        onConfirm = {
+            onClose()
+            onReset()
+        },
+        onDismissRequest = onClose
+    )
+}
+
 /** An action row in the drawer: the same row as a destination, so every entry has one look. */
 @Composable
 private fun ShellAction(
@@ -980,6 +1034,14 @@ private fun DrawerSectionTitle(text: String) {
 }
 
 @Composable
+private fun drawerItemShape(style: DrawerVisualStyle): Shape = when (style) {
+    DrawerVisualStyle.COMPACT -> neonShape(9.dp)
+    DrawerVisualStyle.GLASS -> neonShape(22.dp)
+    DrawerVisualStyle.CONSOLE -> neonShape(6.dp)
+    DrawerVisualStyle.CLASSIC -> neonShape(18.dp)
+}
+
+@Composable
 private fun ShellItem(
     modifier: Modifier = Modifier,
     icon: ImageVector,
@@ -989,12 +1051,7 @@ private fun ShellItem(
     onClick: () -> Unit
 ) {
     val style = LocalDrawerVisualStyle.current
-    val shape = when (style) {
-        DrawerVisualStyle.COMPACT -> neonShape(9.dp)
-        DrawerVisualStyle.GLASS -> neonShape(22.dp)
-        DrawerVisualStyle.CONSOLE -> neonShape(6.dp)
-        DrawerVisualStyle.CLASSIC -> neonShape(18.dp)
-    }
+    val shape = drawerItemShape(style)
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val border = if (isFocused) {

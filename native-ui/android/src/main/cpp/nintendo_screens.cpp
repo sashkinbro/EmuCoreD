@@ -177,7 +177,9 @@ void NintendoRenderer::DrawTopBar(const LayoutMetrics& m, const std::string& tit
         if (status_.wifiConnected) statusLine += "WiFi  ";
         if (status_.bluetoothConnected) statusLine += "BT  ";
         if (status_.audioMuted) statusLine += "MUTE  ";
-        statusLine += std::string(coreBuf) + "  |  " + batBuf;
+        statusLine += coreBuf;
+        // Below zero: the device has no battery.
+        if (status_.batteryLevel >= 0) statusLine += std::string("  |  ") + batBuf;
     } else {
         statusLine = std::string(coreBuf) + "  |  " + batBuf;
     }
@@ -207,8 +209,11 @@ void NintendoRenderer::DrawBottomBar(const LayoutMetrics& m, float alpha) {
         RgbaColor badgeCol;
     };
     std::vector<HintBtn> btns;
-    const std::string confirmGlyph = settings_.swapConfirm ? "B" : "A";
-    const std::string backGlyph = settings_.swapConfirm ? "A" : "B";
+    const std::string confirmGlyph = remote_mode_ ? "OK" : settings_.swapConfirm ? "B" : "A";
+    const std::string backGlyph = remote_mode_ ? "\u21A9" : settings_.swapConfirm ? "A" : "B";
+    const std::string holdGlyph = remote_mode_ ? TextOr("nintendoui_hint_hold_ok", "Hold OK") : "";
+    const std::string sideGlyph = "\u25C0 \u25B6";
+    const float badgeMaxW = remote_mode_ ? 150.0f : 70.0f;
     const RgbaColor cOk = PrimaryAccentColor(1.0f);
     const RgbaColor cBack = SecondaryAccentColor(1.0f);
     const RgbaColor cOpt = {0.20f, 0.72f, 0.48f, 1.0f};
@@ -229,9 +234,12 @@ void NintendoRenderer::DrawBottomBar(const LayoutMetrics& m, float alpha) {
     } else if (screen_ == SCREEN_GAMES) {
         btns.push_back({confirmGlyph, TextOr("nintendoui_btn_start", "Start"), KEY_CONFIRM, cOk});
         if (!m.portrait) {
-            btns.push_back({"Y", TextOr("nintendoui_btn_options", "Options"), KEY_OPTIONS, cOpt});
+            btns.push_back({remote_mode_ ? holdGlyph : "Y", TextOr("nintendoui_btn_options", "Options"), KEY_OPTIONS, cOpt});
         }
-        btns.push_back({"L/R", TextOr("nintendoui_hint_tab", "Tab"), KEY_NEXT_TAB, cTab});
+        btns.push_back({remote_mode_ ? sideGlyph : "L/R", TextOr("nintendoui_hint_tab", "Tab"), KEY_NEXT_TAB, cTab});
+        btns.push_back({backGlyph, TextOr("nintendoui_action_back", "Back"), KEY_BACK, cBack});
+    } else if (screen_ == SCREEN_FILE && file_focus_pane_ == 2) {
+        btns.push_back({remote_mode_ ? sideGlyph : "L/R", TextOr("nintendoui_hint_tab", "Tab"), KEY_NEXT_TAB, cTab});
         btns.push_back({backGlyph, TextOr("nintendoui_action_back", "Back"), KEY_BACK, cBack});
     } else if (screen_ == SCREEN_FILE) {
         const bool cards = (file_tab_ == 2);
@@ -239,12 +247,13 @@ void NintendoRenderer::DrawBottomBar(const LayoutMetrics& m, float alpha) {
         btns.push_back({confirmGlyph, cards ? TextOr("nintendoui_action_backup", "Backup")
                                             : TextOr("nintendoui_hint_select", "Select"), KEY_CONFIRM, cOk});
         if (any && !m.portrait) {
-            btns.push_back({"X", TextOr("nintendoui_action_delete", "Delete"), KEY_SECONDARY, {0.84f, 0.22f, 0.24f, 1.0f}});
+            btns.push_back({remote_mode_ ? holdGlyph : "X", TextOr("nintendoui_action_delete", "Delete"), KEY_SECONDARY, {0.84f, 0.22f, 0.24f, 1.0f}});
         }
-        btns.push_back({"L/R", TextOr("nintendoui_hint_tab", "Tab"), KEY_NEXT_TAB, cTab});
+        // A remote reaches the tabs with Up.
+        btns.push_back({remote_mode_ ? "\u25B2" : "L/R", TextOr("nintendoui_hint_tab", "Tab"), KEY_NEXT_TAB, cTab});
         btns.push_back({backGlyph, TextOr("nintendoui_action_back", "Back"), KEY_BACK, cBack});
     } else if (screen_ == SCREEN_SETTINGS) {
-        btns.push_back({"</>", TextOr("nintendoui_hint_change", "Change"), KEY_RIGHT, cOk});
+        btns.push_back({remote_mode_ ? sideGlyph : "</>", TextOr("nintendoui_hint_change", "Change"), KEY_RIGHT, cOk});
         btns.push_back({backGlyph, TextOr("nintendoui_action_back", "Back"), KEY_BACK, cBack});
     }
 
@@ -255,7 +264,7 @@ void NintendoRenderer::DrawBottomBar(const LayoutMetrics& m, float alpha) {
     float totalW = 0.0f;
     for (const auto& b : btns) {
         float bw = 0.0f, bh = 0.0f, lw = 0.0f, lh = 0.0f;
-        MeasureText(b.badge, 13.5f, STYLE_MONO, 70.0f, 1, bw, bh);
+        MeasureText(b.badge, 13.5f, STYLE_MONO, badgeMaxW, 1, bw, bh);
         MeasureText(b.label, 14.0f, STYLE_BODY_BOLD, 150.0f, 1, lw, lh);
         const float w = bw + lw + 32.0f;
         widths.push_back(w);
@@ -270,11 +279,11 @@ void NintendoRenderer::DrawBottomBar(const LayoutMetrics& m, float alpha) {
         DrawPanel(curX, barY, w, barH, 10.0f, 1.1f,
                   PanelTopColor(0.86f * alpha), PanelBotColor(0.94f * alpha), PanelBorderColor(0.74f * alpha));
         float bw = 0.0f, bh = 0.0f, lw = 0.0f, lh = 0.0f;
-        MeasureText(btns[i].badge, 13.5f, STYLE_MONO, 70.0f, 1, bw, bh);
+        MeasureText(btns[i].badge, 13.5f, STYLE_MONO, badgeMaxW, 1, bw, bh);
         MeasureText(btns[i].label, 14.0f, STYLE_BODY_BOLD, 150.0f, 1, lw, lh);
         RgbaColor bCol = btns[i].badgeCol;
         bCol.a *= alpha;
-        DrawText(btns[i].badge, curX + 11.0f, barY + (barH - bh) * 0.5f, 13.5f, STYLE_MONO, bCol, 70.0f, 1, 0);
+        DrawText(btns[i].badge, curX + 11.0f, barY + (barH - bh) * 0.5f, 13.5f, STYLE_MONO, bCol, badgeMaxW, 1, 0);
         DrawText(btns[i].label, curX + 17.0f + bw, barY + (barH - lh) * 0.5f, 14.0f, STYLE_BODY_BOLD,
                  PrimaryTextColor(alpha), 150.0f, 1, 0);
 
@@ -556,7 +565,7 @@ void NintendoRenderer::EnsureMemoryVisible(int count, float listH, float rowStep
 
 void NintendoRenderer::EnsureSettingVisible(float viewH) {
     const float rowStep = 55.0f;
-    const float maxScroll = std::max(0.0f, static_cast<float>(kSettingsCount) * rowStep - viewH + 8.0f);
+    const float maxScroll = std::max(0.0f, static_cast<float>(SettingsShown()) * rowStep - viewH + 8.0f);
     const float top = static_cast<float>(settings_index_) * rowStep;
     const float bot = top + 48.0f;
     if (top < settings_scroll_target_y_) settings_scroll_target_y_ = top;
@@ -1320,6 +1329,10 @@ void NintendoRenderer::DrawFileScreen(const LayoutMetrics& m, float alpha) {
     for (int i = 0; i < 3; ++i) {
         const float tx = m.padX + static_cast<float>(i) * (tabW + gap);
         const bool sel = (i == file_tab_);
+        if (sel && file_focus_pane_ == 2) {
+            DrawPanel(tx - 3.0f, tabY - 3.0f, tabW + 6.0f, tabH + 6.0f, 16.0f, 2.4f,
+                      RgbaColor{0, 0, 0, 0}, RgbaColor{0, 0, 0, 0}, SelectedBorderColor(alpha));
+        }
         DrawPanel(tx, tabY, tabW, tabH, 14.0f, sel ? 1.6f : 1.0f,
                   sel ? RgbaColor{ac.r, ac.g, ac.b, 0.94f * alpha} : PanelTopColor(0.82f * alpha),
                   sel ? RgbaColor{ac.r * 0.80f, ac.g * 0.80f, ac.b * 0.80f, 0.98f * alpha} : PanelBotColor(0.90f * alpha),
@@ -1371,7 +1384,7 @@ void NintendoRenderer::DrawSettingsScreen(const LayoutMetrics& m, float alpha) {
     const std::string offTxt = TextOr("nintendoui_state_off", "Off");
 
     struct SettingRowData { std::string label; std::string value; bool hasLeftRight; };
-    const SettingRowData rows[kSettingsCount] = {
+    const SettingRowData allRows[kSettingsCount] = {
         {TextOr("nintendoui_setting_theme", "Theme"), themes[std::clamp(settings_.theme, 0, 4)], true},
         {TextOr("nintendoui_setting_aspect", "Aspect Layout"), aspects[std::clamp(settings_.aspectMode, 0, 3)], true},
         {TextOr("nintendoui_setting_motion", "Motion & Battery"), motions[std::clamp(settings_.motionMode, 0, 3)], true},
@@ -1391,7 +1404,7 @@ void NintendoRenderer::DrawSettingsScreen(const LayoutMetrics& m, float alpha) {
 
     const float viewX = m.padX, viewY = m.bodyTop, viewW = m.bodyW, viewH = m.bodyH;
     const float rowH = 48.0f, rowStep = 55.0f;
-    const float maxScroll = std::max(0.0f, static_cast<float>(kSettingsCount) * rowStep - viewH + 4.0f);
+    const float maxScroll = std::max(0.0f, static_cast<float>(SettingsShown()) * rowStep - viewH + 4.0f);
     settings_scroll_target_y_ = std::clamp(settings_scroll_target_y_, 0.0f, maxScroll);
     settings_scroll_y_ = std::clamp(settings_scroll_y_, 0.0f, maxScroll);
 
@@ -1400,7 +1413,8 @@ void NintendoRenderer::DrawSettingsScreen(const LayoutMetrics& m, float alpha) {
         ScopedScissor scissor(view_x_, view_y_, view_width_, view_height_, screen_width_, screen_height_, viewX, viewY, viewW, viewH);
         const RgbaColor ac = PrimaryAccentColor(1.0f);
 
-        for (int i = 0; i < kSettingsCount; ++i) {
+        for (int i = 0; i < SettingsShown(); ++i) {
+            const SettingRowData& row = allRows[SettingAt(i)];
             const float ry = viewY + static_cast<float>(i) * rowStep - settings_scroll_y_;
             if (ry + rowH < viewY - 4.0f || ry > viewY + viewH + 4.0f) continue;
 
@@ -1413,17 +1427,17 @@ void NintendoRenderer::DrawSettingsScreen(const LayoutMetrics& m, float alpha) {
             const float valBoxW = m.portrait ? 168.0f : 230.0f;
             const float lblMaxW = std::max(80.0f, viewW - valBoxW - 36.0f);
             float lw = 0.0f, lh = 0.0f;
-            MeasureText(rows[i].label, 15.0f, STYLE_BODY_BOLD, lblMaxW, 1, lw, lh);
-            DrawText(rows[i].label, viewX + 16.0f, ry + (rowH - lh) * 0.5f, 15.0f, STYLE_BODY_BOLD,
+            MeasureText(row.label, 15.0f, STYLE_BODY_BOLD, lblMaxW, 1, lw, lh);
+            DrawText(row.label, viewX + 16.0f, ry + (rowH - lh) * 0.5f, 15.0f, STYLE_BODY_BOLD,
                      PrimaryTextColor(alpha), lblMaxW, 1, 0);
 
             const float vx = viewX + viewW - valBoxW - 10.0f;
-            if (rows[i].hasLeftRight) {
+            if (row.hasLeftRight) {
                 const float arrowW = 30.0f, midW = valBoxW - arrowW * 2.0f;
                 DrawText("<", vx, ry + 13.0f, 15.0f, STYLE_MONO, SecondaryAccentColor(alpha), arrowW, 1, 1, arrowW);
                 float vw = 0.0f, vh = 0.0f;
-                MeasureText(rows[i].value, 14.0f, STYLE_BODY_BOLD, midW, 1, vw, vh);
-                DrawText(rows[i].value, vx + arrowW, ry + (rowH - vh) * 0.5f, 14.0f, STYLE_BODY_BOLD,
+                MeasureText(row.value, 14.0f, STYLE_BODY_BOLD, midW, 1, vw, vh);
+                DrawText(row.value, vx + arrowW, ry + (rowH - vh) * 0.5f, 14.0f, STYLE_BODY_BOLD,
                          sel ? PrimaryAccentColor(alpha) : PrimaryTextColor(alpha), midW, 1, 1, midW);
                 DrawText(">", vx + arrowW + midW, ry + 13.0f, 15.0f, STYLE_MONO, SecondaryAccentColor(alpha), arrowW, 1, 1, arrowW);
                 if (overlay_ == OVERLAY_NONE && ry + rowH >= viewY && ry <= viewY + viewH) {
@@ -1438,8 +1452,8 @@ void NintendoRenderer::DrawSettingsScreen(const LayoutMetrics& m, float alpha) {
                           {ac.r, ac.g, ac.b, 0.90f * alpha}, {ac.r * 0.78f, ac.g * 0.78f, ac.b * 0.78f, 0.95f * alpha},
                           {1, 1, 1, 0.4f * alpha});
                 float vw = 0.0f, vh = 0.0f;
-                MeasureText(rows[i].value, 13.5f, STYLE_BODY_BOLD, pillW - 8.0f, 1, vw, vh, 1);
-                DrawText(rows[i].value, px, py + (32.0f - vh) * 0.5f, 13.5f, STYLE_BODY_BOLD,
+                MeasureText(row.value, 13.5f, STYLE_BODY_BOLD, pillW - 8.0f, 1, vw, vh, 1);
+                DrawText(row.value, px, py + (32.0f - vh) * 0.5f, 13.5f, STYLE_BODY_BOLD,
                          {1, 1, 1, alpha}, pillW - 8.0f, 1, 1, pillW, 1);
                 if (overlay_ == OVERLAY_NONE && ry + rowH >= viewY && ry <= viewY + viewH) {
                     RegisterHit(viewX, ry, viewW, rowH, HIT_SETTING_ROW, i);

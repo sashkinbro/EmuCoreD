@@ -1259,7 +1259,7 @@ void NintendoRenderer::ClampSelectionIndices() {
     const int totalPages = std::max(1, (static_cast<int>(FilteredSaveIndices().size()) + perPage - 1) / perPage);
     save_page_ = std::clamp(save_page_, 0, totalPages - 1);
     save_slot_index_ = std::clamp(save_slot_index_, 0, perPage - 1);
-    settings_index_ = std::clamp(settings_index_, 0, kSettingsCount - 1);
+    settings_index_ = std::clamp(settings_index_, 0, SettingsShown() - 1);
 }
 
 void NintendoRenderer::UpdateCachedClockStrings() {
@@ -1375,6 +1375,13 @@ void NintendoRenderer::SetTouchMode(bool active, bool showTutorial) {
     if (showTutorial && overlay_ == OVERLAY_NONE && !boot_active_) {
         overlay_ = OVERLAY_TOUCH_GUIDE;
     }
+    static_idle_frames_ = 0;
+}
+
+void NintendoRenderer::SetTvMode(bool tv, bool remote) {
+    tv_mode_ = tv;
+    remote_mode_ = tv && remote;
+    settings_index_ = std::clamp(settings_index_, 0, SettingsShown() - 1);
     static_idle_frames_ = 0;
 }
 

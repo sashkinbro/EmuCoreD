@@ -1,9 +1,20 @@
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.ui.common.sliderHelp
+import com.sbro.emucored.ui.common.SliderFocus
+import com.sbro.emucored.ui.common.tvReadable
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import com.sbro.emucored.ui.common.tvDialogContent
 import com.sbro.emucored.ui.common.gamepadActionLabel
 import com.sbro.emucored.ui.common.safeLaunch
 import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import com.sbro.emucored.ui.common.dialogCutoutPadding
+import com.sbro.emucored.ui.common.NameAndChoices
+import com.sbro.emucored.ui.common.focusFrame
+import com.sbro.emucored.ui.common.nameFocus
+import com.sbro.emucored.ui.common.sliderCardFocus
 import com.sbro.emucored.ui.common.FadingLazyRow
 import com.sbro.emucored.ui.theme.style.HeaderSurface
 import androidx.compose.ui.platform.LocalConfiguration
@@ -484,7 +495,7 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(selectedTab, shouldRequestGamepadFocus) {
-        if (shouldRequestGamepadFocus) {
+        if (shouldRequestGamepadFocus && !tvUiEnabled) {
             selectedTabFocusRequester.requestFocus()
         }
     }
@@ -1158,6 +1169,9 @@ private fun SettingsContent(
     onOpenTouchControlCreator: (() -> Unit)? = null
 ) {
     val supportsN3dsOptions = CoreCapabilities.forPlatform(platform).supportsN3dsOptions
+    val touch = touchSettingsShown()
+    val gyroscope = gyroSettingsShown()
+    val screenTurns = LocalTvUiEnvironment.current.let { !it.enabled || !it.launchedFromTv }
     val coreOptionsRevision by viewModel.coreOptionsRevision.collectAsState()
     val consoleCoreOptions = remember(platform, coreOptionsRevision) { viewModel.coreOptions(platform) }
     val gamepadConsolePolicy = remember(platform, consoleCoreOptions[com.sbro.emucored.ui.common.ConsoleOverlayPolicy.controllerOption(platform)]) {
@@ -1173,6 +1187,7 @@ private fun SettingsContent(
     val ignoredGamepadDevices by GamepadManager.ignoredGamepadDevicesState.collectAsState()
     val defaults = remember { SettingsSnapshot() }
     val overlayDefaults = remember { OverlayLayoutSnapshot() }
+    val absentTitles = absentSettingTitles()
     val searchEntries = rememberSettingsSearchEntries(platform, uiState.dsRenderer, secondaryDisplay != null)
     val floatingQuickActionsEnabled by viewModel.floatingQuickActionsEnabled.collectAsState()
     val orientationLock by viewModel.orientationLock.collectAsState()
@@ -1217,7 +1232,7 @@ private fun SettingsContent(
             if (searchQuery.isNotBlank()) {
                 SettingsSearchResults(
                     query = searchQuery,
-                    entries = searchEntries,
+                    entries = searchEntries.filter { it.titleRes !in absentTitles },
                     onOpen = onSearchResultSelected
                 )
             } else if (platform !in setOf(ConsolePlatform.N3DS, ConsolePlatform.NDS) &&
@@ -1271,7 +1286,7 @@ private fun SettingsContent(
                                 }
                             )
                         )
-                        ChoiceSection(
+                        if (screenTurns) ChoiceSection(
                             title = stringResource(R.string.settings_orientation_lock),
                             options = listOf(
                                 AppPreferences.ORIENTATION_LOCK_AUTO to
@@ -1346,7 +1361,7 @@ private fun SettingsContent(
                             helpText = stringResource(R.string.settings_help_keep_screen_on),
                             onResetToDefault = { viewModel.setKeepScreenOn(defaults.keepScreenOn) }
                         )
-                        ToggleItem(
+                        if (screenTurns) ToggleItem(
                             icon = Icons.Rounded.ScreenRotation,
                             title = stringResource(R.string.settings_emulation_both_orientations),
                             subtitle = stringResource(R.string.settings_emulation_both_orientations_desc),
@@ -1355,7 +1370,7 @@ private fun SettingsContent(
                             helpText = stringResource(R.string.settings_help_emulation_both_orientations),
                             onResetToDefault = { viewModel.setEmulationAllowsBothOrientations(false) }
                         )
-                        ToggleItem(
+                        if (screenTurns) ToggleItem(
                             icon = Icons.Rounded.PhoneAndroid,
                             title = stringResource(R.string.settings_respect_display_cutout),
                             subtitle = stringResource(R.string.settings_respect_display_cutout_desc),
@@ -1382,7 +1397,7 @@ private fun SettingsContent(
                             helpText = stringResource(R.string.settings_help_confirm_save_load_actions),
                             onResetToDefault = { viewModel.setConfirmSaveLoadActions(defaults.confirmSaveLoadActions) }
                         )
-                        ToggleItem(
+                        if (touch) ToggleItem(
                             icon = Icons.Rounded.Save,
                             title = stringResource(R.string.settings_floating_quick_actions),
                             subtitle = stringResource(R.string.settings_floating_quick_actions_desc),
@@ -1496,264 +1511,272 @@ private fun SettingsContent(
                 SettingsTab.Controls -> {
                     ConsoleCoreOptionsPanel(platform, SettingsCategory.Controls, consoleCoreOptions,
                         onChange = { key, value -> viewModel.setConsoleCoreOption(platform, key, value) })
-                    SettingsSection(title = stringResource(R.string.settings_touch_controls)) {
-                        ActionItem(
-                            icon = Icons.Rounded.Tune,
-                            title = stringResource(R.string.settings_edit_global_controls),
-                            subtitle = stringResource(R.string.settings_edit_global_controls_desc),
-                            actionIcon = Icons.Rounded.Gamepad,
-                            actionLabel = stringResource(R.string.settings_edit_controls_action),
-                            onClick = { onOpenControlsLayoutEditor?.invoke() },
-                            enabled = onOpenControlsLayoutEditor != null
-                        )
-                        if (supportsN3dsOptions) {
-                            StickToggleTargetPicker(
-                                selected = uiState.stickToggleTarget,
-                                onSelect = viewModel::setStickToggleTarget
-                            )
-                        }
-                        SliderItem(
-                            icon = Icons.Rounded.TouchApp,
-                            title = stringResource(R.string.settings_overlay_scale),
-                            subtitle = "${uiState.overlayScale}%",
-                            value = uiState.overlayScale.toFloat(),
-                            range = 50f..150f,
-                            steps = 9,
-                            onValueChange = { viewModel.setOverlayScale(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_overlay_scale),
-                            onResetToDefault = { viewModel.setOverlayScale(overlayDefaults.overlayScale) }
-                        )
-                        SliderItem(
-                            icon = Icons.Rounded.Visibility,
-                            title = stringResource(R.string.settings_overlay_opacity),
-                            subtitle = "${uiState.overlayOpacity}%",
-                            value = uiState.overlayOpacity.toFloat(),
-                            range = AppPreferences.OVERLAY_OPACITY_MIN.toFloat()..
-                                AppPreferences.OVERLAY_OPACITY_MAX.toFloat(),
-                            steps = AppPreferences.OVERLAY_OPACITY_MAX -
-                                AppPreferences.OVERLAY_OPACITY_MIN - 1,
-                            onValueChange = { viewModel.setOverlayOpacity(it.toInt()) },
-                            helpText = stringResource(R.string.settings_help_overlay_opacity),
-                            onResetToDefault = { viewModel.setOverlayOpacity(overlayDefaults.overlayOpacity) }
-                        )
-                        if (supportsN3dsOptions) {
-                            ToggleItem(
-                                icon = Icons.Rounded.TouchApp,
-                                title = stringResource(R.string.settings_touchscreen_left_stick),
-                                subtitle = stringResource(R.string.settings_touchscreen_left_stick_desc),
-                                checked = uiState.touchscreenLeftStick,
-                                onCheckedChange = viewModel::setTouchscreenLeftStick,
-                                helpText = stringResource(R.string.settings_help_touchscreen_left_stick),
-                                onResetToDefault = {
-                                    viewModel.setTouchscreenLeftStick(
-                                        AppPreferences.DEFAULT_TOUCHSCREEN_LEFT_STICK
-                                    )
-                                }
-                            )
-                            if (uiState.touchscreenLeftStick) {
-                                SliderItem(
-                                    icon = Icons.Rounded.TouchApp,
-                                    title = stringResource(R.string.settings_touchscreen_left_stick_sensitivity),
-                                    subtitle = "${uiState.touchscreenLeftStickSensitivity}%",
-                                    value = uiState.touchscreenLeftStickSensitivity.toFloat(),
-                                    range = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN.toFloat()..
-                                        AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX.toFloat(),
-                                    steps = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX -
-                                        AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN - 1,
-                                    onValueChange = {
-                                        viewModel.setTouchscreenLeftStickSensitivity(it.roundToInt())
-                                    },
-                                    helpText = stringResource(
-                                        R.string.settings_help_touchscreen_left_stick_sensitivity
-                                    ),
-                                    onResetToDefault = {
-                                        viewModel.setTouchscreenLeftStickSensitivity(
-                                            AppPreferences.DEFAULT_TOUCHSCREEN_LEFT_STICK_SENSITIVITY
-                                        )
-                                    }
-                                )
-                            }
-                            ToggleItem(
-                                icon = Icons.Rounded.TouchApp,
-                                title = stringResource(R.string.settings_touchscreen_right_stick),
-                                subtitle = stringResource(R.string.settings_touchscreen_right_stick_desc),
-                                checked = uiState.touchscreenRightStick,
-                                onCheckedChange = viewModel::setTouchscreenRightStick,
-                                helpText = stringResource(R.string.settings_help_touchscreen_right_stick),
-                                onResetToDefault = {
-                                    viewModel.setTouchscreenRightStick(
-                                        AppPreferences.DEFAULT_TOUCHSCREEN_RIGHT_STICK
-                                    )
-                                }
-                            )
-                            if (uiState.touchscreenRightStick) {
-                                SliderItem(
-                                    icon = Icons.Rounded.TouchApp,
-                                    title = stringResource(R.string.settings_touchscreen_right_stick_sensitivity),
-                                    subtitle = "${uiState.touchscreenRightStickSensitivity}%",
-                                    value = uiState.touchscreenRightStickSensitivity.toFloat(),
-                                    range = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN.toFloat()..
-                                        AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX.toFloat(),
-                                    steps = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX -
-                                        AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN - 1,
-                                    onValueChange = {
-                                        viewModel.setTouchscreenRightStickSensitivity(it.roundToInt())
-                                    },
-                                    helpText = stringResource(
-                                        R.string.settings_help_touchscreen_right_stick_sensitivity
-                                    ),
-                                    onResetToDefault = {
-                                        viewModel.setTouchscreenRightStickSensitivity(
-                                            AppPreferences.DEFAULT_TOUCHSCREEN_RIGHT_STICK_SENSITIVITY
-                                        )
-                                    }
-                                )
-                            }
-                            ToggleItem(
-                                icon = Icons.Rounded.TouchApp,
-                                title = stringResource(R.string.settings_racing_mode),
-                                subtitle = stringResource(R.string.settings_racing_mode_desc),
-                                checked = uiState.racingMode,
-                                onCheckedChange = viewModel::setRacingMode,
-                                helpText = stringResource(R.string.settings_help_racing_mode),
-                                onResetToDefault = { viewModel.setRacingMode(defaults.racingMode) }
-                            )
-                            StickyButtonsSelector(
-                                selected = uiState.stickyButtons,
-                                onSelectionChange = viewModel::setStickyButtons,
-                                helpText = stringResource(R.string.settings_help_sticky_buttons),
-                                onResetToDefault = { viewModel.setStickyButtons(defaults.stickyButtons) }
-                            )
-                        }
-                        ToggleItem(
-                            icon = Icons.Rounded.Vibration,
-                            title = stringResource(R.string.settings_touch_haptics),
-                            subtitle = stringResource(R.string.settings_touch_haptics_desc),
-                            checked = uiState.touchHaptics,
-                            onCheckedChange = viewModel::setTouchHaptics,
-                            helpText = stringResource(R.string.settings_help_touch_haptics),
-                            onResetToDefault = { viewModel.setTouchHaptics(defaults.touchHaptics) }
-                        )
-                        // Preset, strength and test only matter while touch haptics are on, like the gyro options below.
-                        if (uiState.touchHaptics) {
-                            ChoiceSection(
-                                title = stringResource(R.string.settings_touch_haptics_preset),
-                                options = touchHapticsPresetOptions(),
-                                selectedValue = uiState.touchHapticsPreset,
-                                onSelect = viewModel::setTouchHapticsPreset,
-                                helpText = stringResource(R.string.settings_help_touch_haptics_preset),
-                                onResetToDefault = { viewModel.setTouchHapticsPreset(defaults.touchHapticsPreset) }
-                            )
-                            SettingsInlineNote(text = stringResource(R.string.settings_touch_haptics_preset_desc))
-                            SliderItem(
-                                icon = Icons.Rounded.Vibration,
-                                title = stringResource(R.string.settings_touch_haptics_strength),
-                                subtitle = "${uiState.touchHapticsStrength}%",
-                                valueLabel = { "${it.roundToInt()}%" },
-                                value = uiState.touchHapticsStrength.toFloat(),
-                                range = 10f..100f,
-                                steps = 8,
-                                onValueChange = { viewModel.setTouchHapticsStrength(it.roundToInt()) },
-                                helpText = stringResource(R.string.settings_help_touch_haptics_strength),
-                                onResetToDefault = { viewModel.setTouchHapticsStrength(defaults.touchHapticsStrength) }
-                            )
+                    if (touch || supportsN3dsOptions) SettingsSection(
+                        title = stringResource(if (touch) R.string.settings_touch_controls else R.string.settings_general_tab)
+                    ) {
+                        if (touch) {
                             ActionItem(
-                                icon = Icons.Rounded.Vibration,
-                                title = stringResource(R.string.settings_touch_haptics_test),
-                                subtitle = stringResource(R.string.settings_touch_haptics_test_desc),
-                                actionIcon = Icons.Rounded.PlayArrow,
-                                actionLabel = stringResource(R.string.settings_pad_vibration_test_action),
-                                onClick = {
-                                    viewModel.testTouchHaptics(
-                                        strengthPercent = uiState.touchHapticsStrength,
-                                        preset = uiState.touchHapticsPreset
-                                    )
-                                },
-                                helpText = stringResource(R.string.settings_help_touch_haptics_test)
+                                icon = Icons.Rounded.Tune,
+                                title = stringResource(R.string.settings_edit_global_controls),
+                                subtitle = stringResource(R.string.settings_edit_global_controls_desc),
+                                actionIcon = Icons.Rounded.Gamepad,
+                                actionLabel = stringResource(R.string.settings_edit_controls_action),
+                                onClick = { onOpenControlsLayoutEditor?.invoke() },
+                                enabled = onOpenControlsLayoutEditor != null
                             )
-                        }
-                        if (supportsN3dsOptions) {
-                            ChoiceSection(
-                                title = stringResource(R.string.settings_gyro_mode),
-                                options = gyroModeOptions(),
-                                selectedValue = uiState.gyroMode,
-                                onSelect = viewModel::setGyroMode,
-                                helpText = stringResource(R.string.settings_help_gyro_mode),
-                                onResetToDefault = { viewModel.setGyroMode(defaults.gyroMode) }
-                            )
-                            if (uiState.gyroMode != AppPreferences.GYRO_MODE_OFF &&
-                                !AndroidGyroscopeInput.isModeAvailable(context, uiState.gyroMode)
-                            ) {
-                                SettingsInlineNote(text = stringResource(R.string.settings_gyro_unavailable))
+                            if (supportsN3dsOptions) {
+                                StickToggleTargetPicker(
+                                    selected = uiState.stickToggleTarget,
+                                    onSelect = viewModel::setStickToggleTarget
+                                )
                             }
-                            if (uiState.gyroMode != AppPreferences.GYRO_MODE_OFF) {
-                                SliderItem(
-                                    icon = Icons.Rounded.ScreenRotation,
-                                    title = stringResource(R.string.settings_gyro_sensitivity),
-                                    subtitle = "${uiState.gyroSensitivity}%",
-                                    valueLabel = { "${it.roundToInt()}%" },
-                                    value = uiState.gyroSensitivity.toFloat(),
-                                    range = 25f..300f,
-                                    steps = 10,
-                                    onValueChange = { viewModel.setGyroSensitivity(it.roundToInt()) },
-                                    helpText = stringResource(R.string.settings_help_gyro_sensitivity),
-                                    onResetToDefault = { viewModel.setGyroSensitivity(defaults.gyroSensitivity) }
-                                )
-                                SliderItem(
-                                    icon = Icons.Rounded.Tune,
-                                    title = stringResource(R.string.settings_gyro_smoothing),
-                                    subtitle = "${uiState.gyroSmoothing}%",
-                                    valueLabel = { "${it.roundToInt()}%" },
-                                    value = uiState.gyroSmoothing.toFloat(),
-                                    range = 0f..90f,
-                                    steps = 8,
-                                    onValueChange = { viewModel.setGyroSmoothing(it.roundToInt()) },
-                                    helpText = stringResource(R.string.settings_help_gyro_smoothing),
-                                    onResetToDefault = { viewModel.setGyroSmoothing(defaults.gyroSmoothing) }
-                                )
+                            SliderItem(
+                                icon = Icons.Rounded.TouchApp,
+                                title = stringResource(R.string.settings_overlay_scale),
+                                subtitle = "${uiState.overlayScale}%",
+                                value = uiState.overlayScale.toFloat(),
+                                range = 50f..150f,
+                                steps = 9,
+                                onValueChange = { viewModel.setOverlayScale(it.toInt()) },
+                                helpText = stringResource(R.string.settings_help_overlay_scale),
+                                onResetToDefault = { viewModel.setOverlayScale(overlayDefaults.overlayScale) }
+                            )
+                            SliderItem(
+                                icon = Icons.Rounded.Visibility,
+                                title = stringResource(R.string.settings_overlay_opacity),
+                                subtitle = "${uiState.overlayOpacity}%",
+                                value = uiState.overlayOpacity.toFloat(),
+                                range = AppPreferences.OVERLAY_OPACITY_MIN.toFloat()..
+                                    AppPreferences.OVERLAY_OPACITY_MAX.toFloat(),
+                                steps = AppPreferences.OVERLAY_OPACITY_MAX -
+                                    AppPreferences.OVERLAY_OPACITY_MIN - 1,
+                                onValueChange = { viewModel.setOverlayOpacity(it.toInt()) },
+                                helpText = stringResource(R.string.settings_help_overlay_opacity),
+                                onResetToDefault = { viewModel.setOverlayOpacity(overlayDefaults.overlayOpacity) }
+                            )
+                            if (supportsN3dsOptions) {
                                 ToggleItem(
-                                    icon = Icons.Rounded.SwapHoriz,
-                                    title = stringResource(R.string.settings_gyro_invert_x),
-                                    subtitle = stringResource(R.string.settings_gyro_invert_x_desc),
-                                    checked = uiState.gyroInvertX,
-                                    onCheckedChange = viewModel::setGyroInvertX,
-                                    helpText = stringResource(R.string.settings_help_gyro_invert_x),
-                                    onResetToDefault = { viewModel.setGyroInvertX(defaults.gyroInvertX) }
+                                    icon = Icons.Rounded.TouchApp,
+                                    title = stringResource(R.string.settings_touchscreen_left_stick),
+                                    subtitle = stringResource(R.string.settings_touchscreen_left_stick_desc),
+                                    checked = uiState.touchscreenLeftStick,
+                                    onCheckedChange = viewModel::setTouchscreenLeftStick,
+                                    helpText = stringResource(R.string.settings_help_touchscreen_left_stick),
+                                    onResetToDefault = {
+                                        viewModel.setTouchscreenLeftStick(
+                                            AppPreferences.DEFAULT_TOUCHSCREEN_LEFT_STICK
+                                        )
+                                    }
                                 )
-                                if (uiState.gyroMode == AppPreferences.GYRO_MODE_AIM) {
-                                    ToggleItem(
-                                        icon = Icons.Rounded.SwapVert,
-                                        title = stringResource(R.string.settings_gyro_invert_y),
-                                        subtitle = stringResource(R.string.settings_gyro_invert_y_desc),
-                                        checked = uiState.gyroInvertY,
-                                        onCheckedChange = viewModel::setGyroInvertY,
-                                        helpText = stringResource(R.string.settings_help_gyro_invert_y),
-                                        onResetToDefault = { viewModel.setGyroInvertY(defaults.gyroInvertY) }
+                                if (uiState.touchscreenLeftStick) {
+                                    SliderItem(
+                                        icon = Icons.Rounded.TouchApp,
+                                        title = stringResource(R.string.settings_touchscreen_left_stick_sensitivity),
+                                        subtitle = "${uiState.touchscreenLeftStickSensitivity}%",
+                                        value = uiState.touchscreenLeftStickSensitivity.toFloat(),
+                                        range = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN.toFloat()..
+                                            AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX.toFloat(),
+                                        steps = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX -
+                                            AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN - 1,
+                                        onValueChange = {
+                                            viewModel.setTouchscreenLeftStickSensitivity(it.roundToInt())
+                                        },
+                                        helpText = stringResource(
+                                            R.string.settings_help_touchscreen_left_stick_sensitivity
+                                        ),
+                                        onResetToDefault = {
+                                            viewModel.setTouchscreenLeftStickSensitivity(
+                                                AppPreferences.DEFAULT_TOUCHSCREEN_LEFT_STICK_SENSITIVITY
+                                            )
+                                        }
                                     )
                                 }
+                                ToggleItem(
+                                    icon = Icons.Rounded.TouchApp,
+                                    title = stringResource(R.string.settings_touchscreen_right_stick),
+                                    subtitle = stringResource(R.string.settings_touchscreen_right_stick_desc),
+                                    checked = uiState.touchscreenRightStick,
+                                    onCheckedChange = viewModel::setTouchscreenRightStick,
+                                    helpText = stringResource(R.string.settings_help_touchscreen_right_stick),
+                                    onResetToDefault = {
+                                        viewModel.setTouchscreenRightStick(
+                                            AppPreferences.DEFAULT_TOUCHSCREEN_RIGHT_STICK
+                                        )
+                                    }
+                                )
+                                if (uiState.touchscreenRightStick) {
+                                    SliderItem(
+                                        icon = Icons.Rounded.TouchApp,
+                                        title = stringResource(R.string.settings_touchscreen_right_stick_sensitivity),
+                                        subtitle = "${uiState.touchscreenRightStickSensitivity}%",
+                                        value = uiState.touchscreenRightStickSensitivity.toFloat(),
+                                        range = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN.toFloat()..
+                                            AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX.toFloat(),
+                                        steps = AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MAX -
+                                            AppPreferences.TOUCHSCREEN_RIGHT_STICK_SENSITIVITY_MIN - 1,
+                                        onValueChange = {
+                                            viewModel.setTouchscreenRightStickSensitivity(it.roundToInt())
+                                        },
+                                        helpText = stringResource(
+                                            R.string.settings_help_touchscreen_right_stick_sensitivity
+                                        ),
+                                        onResetToDefault = {
+                                            viewModel.setTouchscreenRightStickSensitivity(
+                                                AppPreferences.DEFAULT_TOUCHSCREEN_RIGHT_STICK_SENSITIVITY
+                                            )
+                                        }
+                                    )
+                                }
+                                ToggleItem(
+                                    icon = Icons.Rounded.TouchApp,
+                                    title = stringResource(R.string.settings_racing_mode),
+                                    subtitle = stringResource(R.string.settings_racing_mode_desc),
+                                    checked = uiState.racingMode,
+                                    onCheckedChange = viewModel::setRacingMode,
+                                    helpText = stringResource(R.string.settings_help_racing_mode),
+                                    onResetToDefault = { viewModel.setRacingMode(defaults.racingMode) }
+                                )
+                                StickyButtonsSelector(
+                                    selected = uiState.stickyButtons,
+                                    onSelectionChange = viewModel::setStickyButtons,
+                                    helpText = stringResource(R.string.settings_help_sticky_buttons),
+                                    onResetToDefault = { viewModel.setStickyButtons(defaults.stickyButtons) }
+                                )
                             }
-                            SliderItem(
-                                icon = Icons.Rounded.Gamepad,
-                                title = stringResource(R.string.settings_left_stick_sensitivity),
-                                subtitle = "${uiState.leftStickSensitivity}%",
-                                value = uiState.leftStickSensitivity.toFloat(),
-                                range = 50f..200f,
-                                steps = 14,
-                                onValueChange = { viewModel.setLeftStickSensitivity(it.toInt()) },
-                                helpText = stringResource(R.string.settings_help_left_stick_sensitivity),
-                                onResetToDefault = { viewModel.setLeftStickSensitivity(overlayDefaults.leftStickSensitivity) }
+                            ToggleItem(
+                                icon = Icons.Rounded.Vibration,
+                                title = stringResource(R.string.settings_touch_haptics),
+                                subtitle = stringResource(R.string.settings_touch_haptics_desc),
+                                checked = uiState.touchHaptics,
+                                onCheckedChange = viewModel::setTouchHaptics,
+                                helpText = stringResource(R.string.settings_help_touch_haptics),
+                                onResetToDefault = { viewModel.setTouchHaptics(defaults.touchHaptics) }
                             )
-                            SliderItem(
-                                icon = Icons.Rounded.Gamepad,
-                                title = stringResource(R.string.settings_right_stick_sensitivity),
-                                subtitle = "${uiState.rightStickSensitivity}%",
-                                value = uiState.rightStickSensitivity.toFloat(),
-                                range = 50f..200f,
-                                steps = 14,
-                                onValueChange = { viewModel.setRightStickSensitivity(it.toInt()) },
-                                helpText = stringResource(R.string.settings_help_right_stick_sensitivity),
-                                onResetToDefault = { viewModel.setRightStickSensitivity(overlayDefaults.rightStickSensitivity) }
-                            )
+                            // Preset, strength and test only matter while touch haptics are on, like the gyro options below.
+                            if (uiState.touchHaptics) {
+                                ChoiceSection(
+                                    title = stringResource(R.string.settings_touch_haptics_preset),
+                                    options = touchHapticsPresetOptions(),
+                                    selectedValue = uiState.touchHapticsPreset,
+                                    onSelect = viewModel::setTouchHapticsPreset,
+                                    helpText = stringResource(R.string.settings_help_touch_haptics_preset),
+                                    onResetToDefault = { viewModel.setTouchHapticsPreset(defaults.touchHapticsPreset) }
+                                )
+                                SettingsInlineNote(text = stringResource(R.string.settings_touch_haptics_preset_desc))
+                                SliderItem(
+                                    icon = Icons.Rounded.Vibration,
+                                    title = stringResource(R.string.settings_touch_haptics_strength),
+                                    subtitle = "${uiState.touchHapticsStrength}%",
+                                    valueLabel = { "${it.roundToInt()}%" },
+                                    value = uiState.touchHapticsStrength.toFloat(),
+                                    range = 10f..100f,
+                                    steps = 8,
+                                    onValueChange = { viewModel.setTouchHapticsStrength(it.roundToInt()) },
+                                    helpText = stringResource(R.string.settings_help_touch_haptics_strength),
+                                    onResetToDefault = { viewModel.setTouchHapticsStrength(defaults.touchHapticsStrength) }
+                                )
+                                ActionItem(
+                                    icon = Icons.Rounded.Vibration,
+                                    title = stringResource(R.string.settings_touch_haptics_test),
+                                    subtitle = stringResource(R.string.settings_touch_haptics_test_desc),
+                                    actionIcon = Icons.Rounded.PlayArrow,
+                                    actionLabel = stringResource(R.string.settings_pad_vibration_test_action),
+                                    onClick = {
+                                        viewModel.testTouchHaptics(
+                                            strengthPercent = uiState.touchHapticsStrength,
+                                            preset = uiState.touchHapticsPreset
+                                        )
+                                    },
+                                    helpText = stringResource(R.string.settings_help_touch_haptics_test)
+                                )
+                            }
+                        }
+                        if (supportsN3dsOptions) {
+                            if (gyroscope) {
+                                ChoiceSection(
+                                    title = stringResource(R.string.settings_gyro_mode),
+                                    options = gyroModeOptions(),
+                                    selectedValue = uiState.gyroMode,
+                                    onSelect = viewModel::setGyroMode,
+                                    helpText = stringResource(R.string.settings_help_gyro_mode),
+                                    onResetToDefault = { viewModel.setGyroMode(defaults.gyroMode) }
+                                )
+                                if (uiState.gyroMode != AppPreferences.GYRO_MODE_OFF &&
+                                    !AndroidGyroscopeInput.isModeAvailable(context, uiState.gyroMode)
+                                ) {
+                                    SettingsInlineNote(text = stringResource(R.string.settings_gyro_unavailable))
+                                }
+                                if (uiState.gyroMode != AppPreferences.GYRO_MODE_OFF) {
+                                    SliderItem(
+                                        icon = Icons.Rounded.ScreenRotation,
+                                        title = stringResource(R.string.settings_gyro_sensitivity),
+                                        subtitle = "${uiState.gyroSensitivity}%",
+                                        valueLabel = { "${it.roundToInt()}%" },
+                                        value = uiState.gyroSensitivity.toFloat(),
+                                        range = 25f..300f,
+                                        steps = 10,
+                                        onValueChange = { viewModel.setGyroSensitivity(it.roundToInt()) },
+                                        helpText = stringResource(R.string.settings_help_gyro_sensitivity),
+                                        onResetToDefault = { viewModel.setGyroSensitivity(defaults.gyroSensitivity) }
+                                    )
+                                    SliderItem(
+                                        icon = Icons.Rounded.Tune,
+                                        title = stringResource(R.string.settings_gyro_smoothing),
+                                        subtitle = "${uiState.gyroSmoothing}%",
+                                        valueLabel = { "${it.roundToInt()}%" },
+                                        value = uiState.gyroSmoothing.toFloat(),
+                                        range = 0f..90f,
+                                        steps = 8,
+                                        onValueChange = { viewModel.setGyroSmoothing(it.roundToInt()) },
+                                        helpText = stringResource(R.string.settings_help_gyro_smoothing),
+                                        onResetToDefault = { viewModel.setGyroSmoothing(defaults.gyroSmoothing) }
+                                    )
+                                    ToggleItem(
+                                        icon = Icons.Rounded.SwapHoriz,
+                                        title = stringResource(R.string.settings_gyro_invert_x),
+                                        subtitle = stringResource(R.string.settings_gyro_invert_x_desc),
+                                        checked = uiState.gyroInvertX,
+                                        onCheckedChange = viewModel::setGyroInvertX,
+                                        helpText = stringResource(R.string.settings_help_gyro_invert_x),
+                                        onResetToDefault = { viewModel.setGyroInvertX(defaults.gyroInvertX) }
+                                    )
+                                    if (uiState.gyroMode == AppPreferences.GYRO_MODE_AIM) {
+                                        ToggleItem(
+                                            icon = Icons.Rounded.SwapVert,
+                                            title = stringResource(R.string.settings_gyro_invert_y),
+                                            subtitle = stringResource(R.string.settings_gyro_invert_y_desc),
+                                            checked = uiState.gyroInvertY,
+                                            onCheckedChange = viewModel::setGyroInvertY,
+                                            helpText = stringResource(R.string.settings_help_gyro_invert_y),
+                                            onResetToDefault = { viewModel.setGyroInvertY(defaults.gyroInvertY) }
+                                        )
+                                    }
+                                }
+                            }
+                            if (touch) {
+                                SliderItem(
+                                    icon = Icons.Rounded.Gamepad,
+                                    title = stringResource(R.string.settings_left_stick_sensitivity),
+                                    subtitle = "${uiState.leftStickSensitivity}%",
+                                    value = uiState.leftStickSensitivity.toFloat(),
+                                    range = 50f..200f,
+                                    steps = 14,
+                                    onValueChange = { viewModel.setLeftStickSensitivity(it.toInt()) },
+                                    helpText = stringResource(R.string.settings_help_left_stick_sensitivity),
+                                    onResetToDefault = { viewModel.setLeftStickSensitivity(overlayDefaults.leftStickSensitivity) }
+                                )
+                                SliderItem(
+                                    icon = Icons.Rounded.Gamepad,
+                                    title = stringResource(R.string.settings_right_stick_sensitivity),
+                                    subtitle = "${uiState.rightStickSensitivity}%",
+                                    value = uiState.rightStickSensitivity.toFloat(),
+                                    range = 50f..200f,
+                                    steps = 14,
+                                    onValueChange = { viewModel.setRightStickSensitivity(it.toInt()) },
+                                    helpText = stringResource(R.string.settings_help_right_stick_sensitivity),
+                                    onResetToDefault = { viewModel.setRightStickSensitivity(overlayDefaults.rightStickSensitivity) }
+                                )
+                            }
                             ToggleItem(
                                 icon = Icons.Rounded.Gamepad,
                                 title = stringResource(R.string.settings_invert_left_stick),
@@ -1793,7 +1816,7 @@ private fun SettingsContent(
                         }
                     }
                     SettingsSection(title = stringResource(R.string.settings_gamepad_section)) {
-                        ChoiceSection(
+                        if (touch) ChoiceSection(
                             title = stringResource(R.string.settings_gamepad_mode),
                             options = listOf(
                                 1 to stringResource(R.string.settings_gamepad_mode_replace_touch),
@@ -1804,7 +1827,7 @@ private fun SettingsContent(
                             helpText = stringResource(R.string.settings_help_gamepad_mode),
                             onResetToDefault = { viewModel.setEnableAutoGamepad(defaults.enableAutoGamepad) }
                         )
-                        SettingsInlineNote(text = stringResource(R.string.settings_gamepad_mode_desc))
+                        if (touch) SettingsInlineNote(text = stringResource(R.string.settings_gamepad_mode_desc))
                         ToggleItem(
                             icon = Icons.Rounded.SwapHoriz,
                             title = stringResource(R.string.settings_gamepad_external_player_one),
@@ -1832,7 +1855,7 @@ private fun SettingsContent(
                             onClick = onOpenGamepadAssignment,
                             helpText = stringResource(R.string.settings_help_gamepad_assignment)
                         )
-                        ToggleItem(
+                        if (touch) ToggleItem(
                             icon = Icons.Rounded.Visibility,
                             title = stringResource(R.string.settings_gamepad_hide_overlay),
                             subtitle = stringResource(R.string.settings_gamepad_hide_overlay_desc),
@@ -3029,7 +3052,7 @@ private fun CustomizationSettingsTab(
         SettingsInlineNote(stringResource(R.string.settings_customization_drawer_required_note))
     }
 
-    SettingsSection(title = stringResource(R.string.settings_customization_touch_controls_section)) {
+    if (touchSettingsShown()) SettingsSection(title = stringResource(R.string.settings_customization_touch_controls_section)) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -3312,7 +3335,7 @@ private fun GameMenuSettingsTab(
             onSelect = viewModel::setGameMenuLayoutStyle
         )
         GameMenuMotionPicker()
-        GameMenuEdgeHandleToggle()
+        if (touchSettingsShown()) GameMenuEdgeHandleToggle()
     }
 
     SettingsSection(title = stringResource(R.string.settings_game_menu_tabs_section)) {
@@ -3740,11 +3763,27 @@ private fun DrawerItemEditorRow(
     required: Boolean,
     onVisibleChange: (Boolean) -> Unit
 ) {
+    // With a remote the whole row is the switch.
+    val rowSwitch = LocalTvUiEnvironment.current.enabled && !required
+    val shape = neonShape(18.dp)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = neonShape(18.dp),
+            .padding(horizontal = 16.dp)
+            .then(
+                if (rowSwitch) {
+                    Modifier.focusFrame(shape).toggleable(
+                        value = visible,
+                        interactionSource = null,
+                        indication = null,
+                        role = Role.Switch,
+                        onValueChange = onVisibleChange
+                    )
+                } else {
+                    Modifier
+                }
+            ),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
     ) {
         Row(
@@ -3774,7 +3813,7 @@ private fun DrawerItemEditorRow(
                         .size(20.dp)
                 )
             } else {
-                Switch(checked = visible, onCheckedChange = onVisibleChange)
+                Switch(checked = visible, onCheckedChange = onVisibleChange.takeUnless { rowSwitch })
             }
         }
     }
@@ -3870,7 +3909,7 @@ private fun GameMenuSectionRow(
     onMoveDown: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).tvReadable(neonShape(18.dp)),
         shape = neonShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
     ) {
@@ -3940,11 +3979,22 @@ private fun AboutNote(
     linkUrl: String? = null
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    // With a remote the whole card is the link.
+    val tv = LocalTvUiEnvironment.current.enabled
+    val shape = neonShape(18.dp)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ScreenHorizontalPadding, vertical = 4.dp),
-        shape = neonShape(18.dp),
+            .padding(horizontal = ScreenHorizontalPadding, vertical = 4.dp)
+            .then(
+                if (tv && linkUrl != null) {
+                    Modifier.focusFrame(shape).clickable(interactionSource = null, indication = null) { uriHandler.openUri(linkUrl) }
+                } else {
+                    Modifier.tvReadable(shape)
+                }
+            ),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f))
     ) {
@@ -3968,7 +4018,7 @@ private fun AboutNote(
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.primary,
                     textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.clickable { openUriInChrome(context, linkUrl) }
+                    modifier = if (tv) Modifier else Modifier.clickable { openUriInChrome(context, linkUrl) }
                 )
             }
         }
@@ -4396,7 +4446,8 @@ private fun CoverUrlExampleRow(
 private data class SettingsSearchEntry(
     val tab: SettingsTab,
     val title: String,
-    val summary: String
+    val summary: String,
+    @param:StringRes val titleRes: Int = 0
 )
 
 @Composable
@@ -4423,7 +4474,7 @@ private fun rememberSettingsSearchEntries(
             )
             else -> false
         }) return null
-        return SettingsSearchEntry(tab = tab, title = stringResource(titleRes), summary = tab.label())
+        return SettingsSearchEntry(tab = tab, title = stringResource(titleRes), summary = tab.label(), titleRes = titleRes)
     }
     val legacy = listOfNotNull(
         entry(SettingsTab.General, R.string.settings_language),
@@ -4751,6 +4802,7 @@ internal fun ToggleItem(
                         helpText = helpText,
                         focusRequester = helpFocusRequester,
                         returnFocusRequester = itemFocusRequester,
+                        onResetToDefault = onResetToDefault,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
@@ -4896,11 +4948,9 @@ internal fun SliderItem(
     onResetToDefault: (() -> Unit)? = null
 ) {
     var sliderValue by remember { mutableFloatStateOf(value) }
+    val sliderFocus = remember { SliderFocus() }
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
-    val tvUiEnabled = LocalTvUiEnvironment.current.enabled
-    val itemFocusRequester = remember { FocusRequester() }
-    val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
 
     LaunchedEffect(value) {
@@ -4911,15 +4961,7 @@ internal fun SliderItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = settingsRowHorizontalPadding())
-            .then(
-                if (tvUiEnabled && helpText != null) {
-                    Modifier
-                        .focusRequester(itemFocusRequester)
-                        .focusProperties { right = helpFocusRequester }
-                } else {
-                    Modifier
-                }
-            )
+            .sliderCardFocus(sliderFocus)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -4962,11 +5004,10 @@ internal fun SliderItem(
                         TitleWithHelp(
                             text = title,
                             helpText = helpText,
-                            focusRequester = helpFocusRequester,
-                            returnFocusRequester = itemFocusRequester,
+                            onResetToDefault = onResetToDefault,
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).sliderHelp(sliderFocus)
                         )
                     }
                     Text(
@@ -5128,7 +5169,7 @@ internal fun ShaderPresetSelector(
                         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
                     )
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
+                    Column(modifier = Modifier.fillMaxSize().tvDialogContent()) {
                         Row(
                             modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -5628,7 +5669,7 @@ private fun SideArtworkPicker(
     onSelect: (Int) -> Unit,
     helpText: String
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    NameAndChoices(8.dp) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -5888,23 +5929,12 @@ internal fun ChoiceSection(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
-    val tvUiEnabled = LocalTvUiEnvironment.current.enabled
-    val titleFocusRequester = remember { FocusRequester() }
-    val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    NameAndChoices(8.dp) {
         Row(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
-                .then(
-                    if (tvUiEnabled && helpText != null) {
-                        Modifier
-                            .focusRequester(titleFocusRequester)
-                            .focusProperties { right = helpFocusRequester }
-                    } else {
-                        Modifier
-                    }
-                )
+                .nameFocus(helpText)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -5922,8 +5952,7 @@ internal fun ChoiceSection(
             TitleWithHelp(
                 text = title,
                 helpText = helpText,
-                focusRequester = helpFocusRequester,
-                returnFocusRequester = titleFocusRequester,
+                onResetToDefault = onResetToDefault,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
@@ -5998,28 +6027,17 @@ internal fun CoreStringChoiceSection(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
-    val tvUiEnabled = LocalTvUiEnvironment.current.enabled
-    val titleFocusRequester = remember { FocusRequester() }
-    val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
     val horizontalPadding = settingsRowHorizontalPadding()
     // The game menu has no padding of its own around rows; its titles are smaller and stand under the section name.
     val inGameMenu = horizontalPadding == 0.dp
     val scrollBleed = LocalSettingsHorizontalScrollBleed.current
     val scrollContentPadding = horizontalPadding + scrollBleed
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    NameAndChoices(8.dp) {
         Row(
             modifier = Modifier
                 .padding(horizontal = if (inGameMenu) 4.dp else horizontalPadding)
-                .then(
-                    if (tvUiEnabled && helpText != null) {
-                        Modifier
-                            .focusRequester(titleFocusRequester)
-                            .focusProperties { right = helpFocusRequester }
-                    } else {
-                        Modifier
-                    }
-                )
+                .nameFocus(helpText)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -6037,8 +6055,7 @@ internal fun CoreStringChoiceSection(
             TitleWithHelp(
                 text = title,
                 helpText = helpText,
-                focusRequester = helpFocusRequester,
-                returnFocusRequester = titleFocusRequester,
+                onResetToDefault = onResetToDefault,
                 style = if (inGameMenu) MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                     else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                 color = if (inGameMenu) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
@@ -6085,26 +6102,15 @@ private fun BitmaskChoiceSection(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
-    val tvUiEnabled = LocalTvUiEnvironment.current.enabled
-    val titleFocusRequester = remember { FocusRequester() }
-    val helpFocusRequester = remember { FocusRequester() }
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
     val horizontalPadding = settingsRowHorizontalPadding()
     val scrollBleed = LocalSettingsHorizontalScrollBleed.current
     val scrollContentPadding = horizontalPadding + scrollBleed
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    NameAndChoices(8.dp) {
         Row(
             modifier = Modifier
                 .padding(horizontal = horizontalPadding)
-                .then(
-                    if (tvUiEnabled && helpText != null) {
-                        Modifier
-                            .focusRequester(titleFocusRequester)
-                            .focusProperties { right = helpFocusRequester }
-                    } else {
-                        Modifier
-                    }
-                )
+                .nameFocus(helpText)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -6122,8 +6128,7 @@ private fun BitmaskChoiceSection(
             TitleWithHelp(
                 text = title,
                 helpText = helpText,
-                focusRequester = helpFocusRequester,
-                returnFocusRequester = titleFocusRequester,
+                onResetToDefault = onResetToDefault,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
@@ -6868,7 +6873,8 @@ private fun ProFeatureRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .tvReadable(neonShape(18.dp)),
         shape = neonShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f))

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,6 +69,8 @@ import com.sbro.emucored.R
 import com.sbro.emucored.core.CoreRuntime
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.data.AppPreferences
+import com.sbro.emucored.data.GamePlatform
+import com.sbro.emucored.ui.settings.touchSettingsShown
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -290,6 +293,16 @@ internal fun SecondScreenPanel(
 }
 
 /**
+ * How the second screen is shown. Without [touch] nobody could pull the panel out or move the window, so there
+ * the handhelds have both screens in one picture, and the GamePad of the Wii U is a plain window in the corner.
+ */
+internal fun secondScreenModeFor(platform: GamePlatform, chosen: Int, touch: Boolean): Int = when {
+    touch || chosen == AppPreferences.SECOND_SCREEN_MODE_INTEGRATED -> chosen
+    platform == GamePlatform.WIIU -> AppPreferences.SECOND_SCREEN_MODE_FLOATING
+    else -> AppPreferences.SECOND_SCREEN_MODE_INTEGRATED
+}
+
+/**
  * Bottom screen as a free-floating window. Drag its handle to park it in any
  * corner, resize it from the corner grip, dock it back into the edge panel or
  * close it entirely.
@@ -307,6 +320,18 @@ internal fun FloatingSecondScreen(
     screenAspect: Float = 4f / 3f
 ) {
     val density = LocalDensity.current
+    if (!touchSettingsShown()) {
+        BoxWithConstraints(modifier.padding(horizontal = 48.dp, vertical = 27.dp)) {
+            SecondaryScreenSurface(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .height(maxHeight * (sizePercent / 100f))
+                    .aspectRatio(screenAspect, matchHeightConstraintsFirst = true)
+                    .clip(RoundedCornerShape(12.dp))
+            )
+        }
+        return
+    }
     BoxWithConstraints(modifier = modifier) {
         val maxWidthPx = with(density) { maxWidth.toPx() }
         val maxHeightPx = with(density) { maxHeight.toPx() }

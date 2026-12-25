@@ -71,6 +71,7 @@ open class MainActivity : ComponentActivity() {
     private var reviewRequestInFlight = false
     private var reviewRetryAfterResumeScheduled = false
     private var appliedDarkTheme = true
+    private var tvUiEnabled = false
     private var currentOrientationLock: Int = AppPreferences.ORIENTATION_LOCK_AUTO
     private val orientationOverrides = LinkedHashMap<String, Int>()
     private val pendingOrientationClears = HashMap<String, Runnable>()
@@ -228,6 +229,7 @@ open class MainActivity : ComponentActivity() {
             SideEffect {
                 appliedDarkTheme = darkTheme
                 applySystemBarTheme(darkTheme)
+                tvUiEnabled = tvUiEnvironment.enabled
             }
 
             CompositionLocalProvider(
@@ -246,6 +248,7 @@ open class MainActivity : ComponentActivity() {
                     enableCrtOverlay = !isEmulationActive
                 ) {
                     com.sbro.emucored.navigation.UniformInAppBack(this@MainActivity) {
+                        com.sbro.emucored.tv.TvSupport {
                         AppNavigation(
                             launchIntentVersion = launchIntentVersion,
                             restoredFromSavedState = restoredFromSavedState,
@@ -260,6 +263,7 @@ open class MainActivity : ComponentActivity() {
                                 recordCompletedEmulationSession(preferences, activePlayTimeMs)
                             }
                         )
+                        }
                     }
                 }
             }
@@ -433,7 +437,8 @@ open class MainActivity : ComponentActivity() {
             }
             decorView.isFocusable = false
             decorView.isFocusableInTouchMode = false
-            decorView.clearFocus()
+            // A remote has to find the focus where it was when a dialog or another app closes.
+            if (!tvUiEnabled || decorView.isFocused) decorView.clearFocus()
         }
     }
 

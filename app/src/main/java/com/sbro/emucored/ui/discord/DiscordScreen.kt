@@ -44,6 +44,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.sbro.emucored.tv.TvPageStart
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
@@ -156,7 +159,10 @@ fun DiscordScreen(onBackClick: () -> Unit) {
                                 )
                             }
                         }
-                        IconButton(onClick = { showInfo = true }) {
+                        // Without the SDK the other controls at the top are off, and a TV would start at the last one.
+                        val infoFocus = remember { FocusRequester() }
+                        if (!state.sdkAvailable) TvPageStart { infoFocus.requestFocus() }
+                        IconButton(onClick = { showInfo = true }, modifier = Modifier.focusRequester(infoFocus)) {
                             Icon(
                                 imageVector = Icons.Rounded.Info,
                                 contentDescription = stringResource(R.string.settings_help_content_description),

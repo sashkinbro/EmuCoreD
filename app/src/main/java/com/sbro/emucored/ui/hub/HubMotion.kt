@@ -1,5 +1,7 @@
 package com.sbro.emucored.ui.hub
 
+import com.sbro.emucored.ui.common.tvChosen
+import com.sbro.emucored.ui.common.tvFocusGroup
 import com.sbro.emucored.ui.common.fadingHorizontalScroll
 import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
@@ -143,7 +145,7 @@ internal fun SegmentedSwitch(
     val panelTrack = style != com.sbro.emucored.data.theme.UiStyle.STANDARD && style != com.sbro.emucored.data.theme.UiStyle.NEON
     val idleContent = if (panelTrack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onBackground
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().tvFocusGroup(),
         shape = neonShape(22.dp),
         color = if (panelTrack) MaterialTheme.colorScheme.surface else Color.Transparent,
         border = if (panelTrack) null
@@ -202,6 +204,7 @@ internal fun SegmentedSwitch(
                             .width(segmentWidth)
                             .height(segmentHeight)
                             .then(if (selected && selectedFocusRequester != null) Modifier.focusRequester(selectedFocusRequester) else Modifier)
+                            .tvChosen(selected)
                             .gamepadFocusableCard(shape = shape, interactionSource = interactionSource, addFocusTarget = false, showIdleBorder = false)
                             .clip(shape)
                             .clickable(interactionSource = interactionSource, indication = androidx.compose.material3.ripple(), role = androidx.compose.ui.semantics.Role.Tab, onClick = { onSelected(index) }),

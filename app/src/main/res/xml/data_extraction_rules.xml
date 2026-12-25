@@ -7,6 +7,8 @@
     <cloud-backup>
         <!-- A loopback proxy is device-local transient state and must never migrate. -->
         <exclude domain="sharedpref" path="retroachievements_host_override.xml" />
+        <!-- Games and other files put here by the TV file browser. -->
+        <exclude domain="external" path="tv/" />
         <!-- Rebuildable or large files. Over its 25 MB quota Android skips the whole backup, game saves
              and settings included, so states, shader caches and the 128 MB Wii SD image stay out. -->
         <exclude domain="file" path="consoles/states/" />

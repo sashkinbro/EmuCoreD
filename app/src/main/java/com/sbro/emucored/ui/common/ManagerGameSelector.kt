@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sbro.emucored.R
+import com.sbro.emucored.core.LocalTvUiEnvironment
 import com.sbro.emucored.data.GameItem
 import com.sbro.emucored.ui.theme.neon.neonShape
 
@@ -179,7 +180,7 @@ fun ManagerGameSelector(
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = stringResource(R.string.game_picker_tap_to_select),
+                        text = stringResource(if (LocalTvUiEnvironment.current.enabled) R.string.game_picker_tap_to_select_tv else R.string.game_picker_tap_to_select),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,

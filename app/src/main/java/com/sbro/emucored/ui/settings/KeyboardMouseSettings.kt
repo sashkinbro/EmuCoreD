@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.SettingsSuggest
+import com.sbro.emucored.ui.common.tvFocusGroup
 import com.sbro.emucored.ui.theme.style.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -738,7 +739,7 @@ private fun KeyboardMouseSliderItem(
     helpText: String? = null
 ) {
     var sliderValue by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.tvFocusGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

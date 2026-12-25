@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sbro.emucored.BuildConfig
 import com.sbro.emucored.core.GamepadManager
 import com.sbro.emucored.R
+import com.sbro.emucored.core.LocalTvUiEnvironment
 import com.sbro.emucored.core.UiSoundManager
 import com.sbro.emucored.data.ConsoleMemorySaveItem
 import com.sbro.emucored.data.ConsoleMemorySaveRepository
@@ -84,6 +86,8 @@ private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
 
 // boot_duration_ of the full intro in nintendo_renderer.cpp.
 private const val INTRO_DURATION_MS = 2_350L
+private const val TV_EDGE_X_DP = 20f
+private const val TV_EDGE_Y_DP = 12f
 
 private data class ShellPrefsState(
     val theme: Int,
@@ -124,6 +128,9 @@ fun NintendoShellScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
 
+    val tv = LocalTvUiEnvironment.current.enabled
+    // Until a key is pressed: a remote, unless a gamepad is connected.
+    val remoteInUse = remember { booleanArrayOf(tv && !GamepadManager.isGamepadConnected()) }
     val saveStateRepository = remember(context) { SaveStateRepository(context) }
     val customCoverRepository = remember(context) { CustomGameCoverRepository(context) }
     val prefs = remember(context) {
@@ -288,12 +295,16 @@ fun NintendoShellScreen(
                 val bars = insets.getInsets(
                     WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
                 )
+                // A TV may cut the edges of the picture off.
+                val density = resources.displayMetrics.density
+                val edgeX = if (tv) TV_EDGE_X_DP * density else 0f
+                val edgeY = if (tv) TV_EDGE_Y_DP * density else 0f
                 (view as? GLSurfaceView)?.queueEvent {
                     NintendoShellNative.nativeSetSafeInsets(
-                        bars.left.toFloat(),
-                        bars.top.toFloat(),
-                        bars.right.toFloat(),
-                        bars.bottom.toFloat()
+                        maxOf(bars.left.toFloat(), edgeX),
+                        maxOf(bars.top.toFloat(), edgeY),
+                        maxOf(bars.right.toFloat(), edgeX),
+                        maxOf(bars.bottom.toFloat(), edgeY)
                     )
                 }
                 (view as? GLSurfaceView)?.requestRender()
@@ -535,6 +546,7 @@ fun NintendoShellScreen(
     // Runs on the GL thread once the native scene exists and before its first frame. Started any
     // earlier, the intro was used up by a scene that was not there yet and cancelled a moment later.
     startShellHolder[0] = {
+        if (tv) NintendoShellNative.nativeSetTvMode(true, remoteInUse[0])
         val s = loadPrefsState()
         NintendoShellNative.nativeSetStrings(
             localizedStrings.keys.toTypedArray(),
@@ -588,7 +600,7 @@ fun NintendoShellScreen(
             val st = withContext(Dispatchers.IO) { readSystemStatus(context) }
             queueNative {
                 NintendoShellNative.nativeSetSystemStatus(
-                    batteryLevel = st.batteryLevel,
+                    batteryLevel = if (tv && !st.batteryPresent) -1 else st.batteryLevel,
                     batteryCharging = st.batteryCharging,
                     wifiConnected = st.wifiConnected,
                     bluetoothConnected = st.bluetoothConnected,
@@ -672,6 +684,12 @@ fun NintendoShellScreen(
             NintendoShellSessionMemory.hasBootedOnce = false
             currentOnExit()
         }
+        if (tv) {
+            NintendoShellHost.setRemoteListener { remote ->
+                remoteInUse[0] = remote
+                queueNative { NintendoShellNative.nativeSetTvMode(true, remote) }
+            }
+        }
         NintendoShellHost.setKeyListener { keyCode ->
             if (glView.hasWindowFocus()) {
                 queueNative { NintendoShellNative.nativeKey(keyCode) }
@@ -697,6 +715,7 @@ fun NintendoShellScreen(
             NintendoShellHost.setSettingsListener(null)
             NintendoShellHost.setExitListener(null)
             NintendoShellHost.setKeyListener(null)
+            NintendoShellHost.setRemoteListener(null)
             NintendoShellHost.setRequestRenderListener(null)
             NintendoShellAudio.pauseAudio()
             UiSoundManager.setNativeShellActive(false)
@@ -731,6 +750,19 @@ fun NintendoShellScreen(
         }
     }
 
+    // Opened with a remote nothing else may move on the screen: the surface needs one more frame to appear, and one
+    // after the page has come in, or it stays as small as it was on the way.
+    if (tv) {
+        LaunchedEffect(glView) {
+            repeat(12) {
+                withFrameNanos { }
+                glView.requestLayout()
+                glView.invalidate()
+                delay(60)
+            }
+        }
+    }
+
     BackHandler(enabled = true) {
         queueNative { NintendoShellNative.nativeKey(NintendoShellHost.KEY_BACK) }
     }
@@ -749,6 +781,7 @@ fun NintendoShellScreen(
 
 private data class AndroidSystemSnapshot(
     val batteryLevel: Int,
+    val batteryPresent: Boolean,
     val batteryCharging: Boolean,
     val wifiConnected: Boolean,
     val bluetoothConnected: Boolean,
@@ -804,6 +837,7 @@ private fun readSystemStatus(context: Context): AndroidSystemSnapshot {
 
     return AndroidSystemSnapshot(
         batteryLevel = pct,
+        batteryPresent = batIntent?.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true) ?: false,
         batteryCharging = charging,
         wifiConnected = wifi,
         bluetoothConnected = btConnected,
@@ -877,6 +911,7 @@ private fun buildLocalizedMap(context: Context): Map<String, String> = mapOf(
     "nintendoui_hint_change" to context.getString(R.string.nintendoui_hint_change),
     "nintendoui_hint_exit" to context.getString(R.string.nintendoui_hint_exit),
     "nintendoui_hint_select" to context.getString(R.string.nintendoui_hint_select),
+    "nintendoui_hint_hold_ok" to context.getString(R.string.nintendoui_hint_hold_ok),
     "nintendoui_hint_tab" to context.getString(R.string.nintendoui_hint_tab),
     "nintendoui_hub_systems_title" to context.getString(R.string.nintendoui_hub_systems_title),
     "nintendoui_info_console" to context.getString(R.string.nintendoui_info_console),

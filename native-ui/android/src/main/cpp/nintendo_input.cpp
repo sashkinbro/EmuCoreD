@@ -244,7 +244,16 @@ void NintendoRenderer::TurnSavePage(int delta) {
     HostPlaySfx(SFX_MOVE);
 }
 
+// What a held OK does: the options of a game, the deletion of a save, else the same as OK.
+int NintendoRenderer::KeyForHeldConfirm() const {
+    if (overlay_ != OVERLAY_NONE) return KEY_CONFIRM;
+    if (screen_ == SCREEN_GAMES) return KEY_OPTIONS;
+    if (screen_ == SCREEN_FILE && file_focus_pane_ == 0) return KEY_SECONDARY;
+    return KEY_CONFIRM;
+}
+
 void NintendoRenderer::OnKey(int key) {
+    if (key == KEY_HOLD_CONFIRM) key = KeyForHeldConfirm();
     static_idle_frames_ = 0;
     fling_target_ = 0;
     if (launching_ || exiting_shell_) return;
@@ -479,6 +488,34 @@ void NintendoRenderer::OnKey(int key) {
             HostPlaySfx(SFX_TAB);
             return;
         }
+        // A remote has no L and R: Up from the first row leads to the tabs.
+        if (tv_mode_ && file_focus_pane_ == 2) {
+            if (key == KEY_LEFT || key == KEY_RIGHT) {
+                const int nextTab = std::clamp(file_tab_ + (key == KEY_LEFT ? -1 : 1), 0, 2);
+                if (nextTab != file_tab_) {
+                    if (nextTab == 1) ChooseGameSavesFilter();
+                    file_tab_ = nextTab;
+                    save_page_ = 0;
+                    save_slot_index_ = 0;
+                    HostPlaySfx(SFX_TAB);
+                }
+            } else if (key == KEY_DOWN || key == KEY_CONFIRM || key == KEY_START) {
+                file_focus_pane_ = 0;
+                HostPlaySfx(SFX_MOVE);
+            }
+            return;
+        }
+        if (tv_mode_ && key == KEY_UP && file_focus_pane_ == 0) {
+            const int cols = m.portrait ? 3 : 4;
+            const bool atTop = file_tab_ == 2
+                ? (mem_row_index_ == 0 || FilteredMemoryIndices().empty())
+                : (save_page_ == 0 && save_slot_index_ < cols);
+            if (atTop) {
+                file_focus_pane_ = 2;
+                HostPlaySfx(SFX_MOVE);
+                return;
+            }
+        }
         if (file_tab_ == 2) {
             const int numFilters = std::max(1, static_cast<int>(mem_filters_.size()));
             const std::vector<int> filtered = FilteredMemoryIndices();
@@ -633,17 +670,17 @@ void NintendoRenderer::OnKey(int key) {
             return;
         }
         if (key == KEY_UP) {
-            settings_index_ = (settings_index_ - 1 + kSettingsCount) % kSettingsCount;
+            settings_index_ = (settings_index_ - 1 + SettingsShown()) % SettingsShown();
             EnsureSettingVisible(m.bodyH);
             HostPlaySfx(SFX_MOVE);
         } else if (key == KEY_DOWN) {
-            settings_index_ = (settings_index_ + 1) % kSettingsCount;
+            settings_index_ = (settings_index_ + 1) % SettingsShown();
             EnsureSettingVisible(m.bodyH);
             HostPlaySfx(SFX_MOVE);
         } else if (key == KEY_LEFT) {
-            CycleSetting(settings_index_, -1);
+            CycleSetting(SettingAt(settings_index_), -1);
         } else if (key == KEY_RIGHT || key == KEY_CONFIRM || key == KEY_START) {
-            CycleSetting(settings_index_, 1);
+            CycleSetting(SettingAt(settings_index_), 1);
         }
     }
 }
@@ -935,13 +972,13 @@ void NintendoRenderer::OnTouchUp(float normX, float normY) {
 
         case HIT_SETTING_LEFT:
             settings_index_ = hit->index;
-            CycleSetting(hit->index, -1);
+            CycleSetting(SettingAt(hit->index), -1);
             break;
 
         case HIT_SETTING_RIGHT:
         case HIT_SETTING_ROW:
             settings_index_ = hit->index;
-            CycleSetting(hit->index, 1);
+            CycleSetting(SettingAt(hit->index), 1);
             break;
 
         default:

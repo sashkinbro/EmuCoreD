@@ -6,6 +6,7 @@ import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import com.sbro.emucored.R
+import com.sbro.emucored.tv.TvFilesProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -18,6 +19,8 @@ object StorageAccess {
 
     /** A folder granted only until the next restart would vanish later, so the user hears about it now. */
     suspend fun takeGameFolderPermission(context: Context, uri: Uri) {
+        // The app's own folder, chosen in the TV interface, needs no permission.
+        if (uri.authority == TvFilesProvider.authority(context)) return
         if (takePersistableReadPermission(context, uri) || uri.scheme != "content") return
         withContext(Dispatchers.Main) {
             Toast.makeText(context, R.string.error_storage_permission_not_persisted, Toast.LENGTH_LONG).show()

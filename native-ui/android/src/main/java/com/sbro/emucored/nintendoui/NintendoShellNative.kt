@@ -129,6 +129,9 @@ object NintendoShellNative {
 
     @JvmStatic external fun nativeSetTouchMode(active: Boolean, showTutorial: Boolean)
 
+    /** On a TV: no touch rows; [remote] shows the keys of a remote. */
+    @JvmStatic external fun nativeSetTvMode(tv: Boolean, remote: Boolean)
+
     @JvmStatic external fun nativeSetLoading(gamesLoading: Boolean, savesLoading: Boolean)
 
     @JvmStatic external fun nativeShowToast(message: String)

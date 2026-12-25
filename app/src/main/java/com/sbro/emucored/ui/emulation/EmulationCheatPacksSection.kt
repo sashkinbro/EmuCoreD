@@ -1,5 +1,6 @@
 package com.sbro.emucored.ui.emulation
 
+import com.sbro.emucored.core.LocalTvUiEnvironment
 import com.sbro.emucored.ui.common.safeLaunch
 import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import android.provider.OpenableColumns
@@ -608,7 +609,7 @@ private fun CheatPackOtherVersions(
         TextButton(
             onClick = onToggle,
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
+            contentPadding = PaddingValues(horizontal = if (LocalTvUiEnvironment.current.enabled) 14.dp else 2.dp, vertical = 4.dp)
         ) {
             Text(
                 text = stringResource(R.string.content_other_game_versions_section),
