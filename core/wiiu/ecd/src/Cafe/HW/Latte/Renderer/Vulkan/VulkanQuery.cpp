@@ -142,8 +142,7 @@ void LatteQueryObjectVk::end()
 	m_hasActiveQuery = false;
 	m_finishCommandBuffer = m_rendererVk->GetCurrentCommandBufferId();
 	m_rendererVk->m_occlusionQueries.m_lastCommandBuffer = m_finishCommandBuffer;
-	m_rendererVk->RequestSubmitSoon(); // make sure the current command buffer gets submitted soon
-	m_rendererVk->RequestSubmitOnIdle();
+	m_rendererVk->EmuCoreD_RequestSubmitBetweenPasses(); // make sure the current command buffer gets submitted soon
 }
 
 LatteQueryObject* VulkanRenderer::occlusionQuery_create()

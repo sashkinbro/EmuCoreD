@@ -271,6 +271,7 @@ public:
 	void SubmitCommandBuffer(VkSemaphore signalSemaphore = VK_NULL_HANDLE, VkSemaphore waitSemaphore = VK_NULL_HANDLE);
 	void RequestSubmitSoon();
 	void RequestSubmitOnIdle();
+	void EmuCoreD_RequestSubmitBetweenPasses();
 
 	// command buffer synchronization
 	uint64 GetCurrentCommandBufferId() const;
@@ -948,6 +949,9 @@ private:
 
 	uint32 m_recordedDrawcalls{}; // number of drawcalls recorded into current command buffer
 	uint32 m_submitThreshold{}; // submit current buffer if recordedDrawcalls exceeds this number
+	bool m_emucoredSubmitBetweenPasses{}; // submit the current buffer as soon as that does not cut a render pass
+	uint32 m_emucoredIdleDrawcalls{}; // no commands since this many drawcalls
+	std::chrono::steady_clock::time_point m_emucoredIdleSince{};
 	bool m_submitOnIdle{}; // submit current buffer if Latte command processor goes into idle state (no more commands or waiting for externally signaled condition)
 
 	// drawcall handling

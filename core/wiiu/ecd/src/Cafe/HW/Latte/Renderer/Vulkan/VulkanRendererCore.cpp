@@ -1921,6 +1921,11 @@ void VulkanRenderer::draw_beginSequence()
 
 	// apply render target
 	LatteMRT::ApplyCurrentState();
+	if (m_emucoredSubmitBetweenPasses && m_state.activeRenderpassFBO != m_state.activeFBO)
+	{
+		SubmitCommandBuffer();
+		m_bufferCacheDirectBlocked = false; // no buffer of this sequence is bound yet
+	}
 
 	// viewport and scissor box
 	LatteRenderTarget_updateViewport();

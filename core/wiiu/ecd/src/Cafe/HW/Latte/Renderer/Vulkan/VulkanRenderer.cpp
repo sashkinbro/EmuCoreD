@@ -2794,6 +2794,8 @@ void VulkanRenderer::SubmitCommandBuffer(VkSemaphore signalSemaphore, VkSemaphor
 	m_recordedDrawcalls = 0;
 	m_submitThreshold = 300;
 	m_submitOnIdle = false;
+	m_emucoredSubmitBetweenPasses = false;
+	m_emucoredIdleDrawcalls = ~0u;
 }
 
 // submit within next 10 drawcalls
@@ -2806,6 +2808,20 @@ void VulkanRenderer::RequestSubmitSoon()
 void VulkanRenderer::RequestSubmitOnIdle()
 {
 	m_submitOnIdle = true;
+}
+
+// For results that the game looks at later, those of occlusion queries. Assassin's Creed IV ends dozens in a frame; a
+// submit after each cut its render passes, and a tiled GPU stores and reloads the whole picture every time.
+void VulkanRenderer::EmuCoreD_RequestSubmitBetweenPasses()
+{
+	static const bool s_enabled = PerfLog::Tunable("query_between_passes", 1) != 0;
+	if (s_enabled)
+	{
+		m_emucoredSubmitBetweenPasses = true;
+		return;
+	}
+	RequestSubmitSoon();
+	RequestSubmitOnIdle();
 }
 
 uint64 VulkanRenderer::GetCurrentCommandBufferId() const
@@ -4018,7 +4034,7 @@ void VulkanRenderer::PresentSwapchainImage(SwapchainInfoVk& chainInfo, bool isGe
 
 void VulkanRenderer::Flush(bool waitIdle)
 {
-	if (m_recordedDrawcalls > 0 || m_submitOnIdle)
+	if (m_recordedDrawcalls > 0 || m_submitOnIdle || m_emucoredSubmitBetweenPasses)
 		SubmitCommandBuffer();
 	if (waitIdle)
 	{
@@ -4055,6 +4071,19 @@ void VulkanRenderer::NotifyLatteCommandProcessorIdle()
 		UpdateSwapchainProperties(true);
 	if (g_emucoredPaused.load(std::memory_order_relaxed) && g_emucoredRedraw.exchange(false))
 		EmuCoreD_ShowLastPictures();
+	if (m_emucoredSubmitBetweenPasses && !m_submitOnIdle)
+	{
+		// between two commands the game is often late by some microseconds. When it stays away it may wait for the result
+		static const auto s_patience = std::chrono::microseconds(PerfLog::Tunable("query_patience_us", 300));
+		const auto now = std::chrono::steady_clock::now();
+		if (m_emucoredIdleDrawcalls != m_recordedDrawcalls)
+		{
+			m_emucoredIdleDrawcalls = m_recordedDrawcalls;
+			m_emucoredIdleSince = now;
+		}
+		if (!m_state.activeRenderpassFBO || now - m_emucoredIdleSince >= s_patience)
+			m_submitOnIdle = true;
+	}
 	if (m_submitOnIdle)
 		SubmitCommandBuffer();
 	// no frames are presented while the title is paused, so release the GamePad swapchain here as well. Otherwise
