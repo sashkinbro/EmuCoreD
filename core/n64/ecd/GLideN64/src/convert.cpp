@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cstring>
 #include "convert.h"
 
 const volatile unsigned char Five2Eight[32] =
@@ -120,7 +122,26 @@ void UnswapCopyWrap(const u8 *src, u32 srcIdx, u8 *dest, u32 destIdx, u32 destMa
 
 	// copy dwords
 	int numDWords = numBytes >> 2;
-	while (numDWords--) {
+	if ((destIdx & 3) == 0 && (destMask & 3) == 3) {
+		// whole words turned around, up to the place where the destination starts over
+		while (numDWords > 0) {
+			const u32 start = destIdx & destMask;
+			const u32 words = std::min<u32>(numDWords, (destMask + 1 - start) >> 2);
+			const u8 * __restrict from = src + srcIdx;
+			u8 * __restrict to = dest + start;
+			for (u32 i = 0; i < words; ++i) {
+				u32 word;
+				memcpy(&word, from + i * 4, 4);
+				word = __builtin_bswap32(word);
+				memcpy(to + i * 4, &word, 4);
+			}
+			srcIdx += words * 4;
+			destIdx += words * 4;
+			numDWords -= words;
+		}
+		numDWords = 0;
+	}
+	while (numDWords-- > 0) {
 		dest[(destIdx + 3) & destMask] = src[srcIdx++];
 		dest[(destIdx + 2) & destMask] = src[srcIdx++];
 		dest[(destIdx + 1) & destMask] = src[srcIdx++];
