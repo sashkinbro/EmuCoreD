@@ -2,16 +2,21 @@
 #include "PPCInterpreterInternal.h"
 #include "PPCInterpreterHelper.h"
 
-std::unordered_set<std::string> s_unsupportedHLECalls;
+static std::mutex s_unsupportedHLECallsMutex;
+static std::unordered_set<uint32> s_unsupportedHLECalls; // addresses of the stubs that were reported already
 
 void PPCInterpreter_handleUnsupportedHLECall(PPCInterpreter_t* hCPU)
 {
-	const char* libFuncName = (char*)memory_getPointerFromVirtualOffset(hCPU->instructionPointer + 8);
-	std::string tempString = fmt::format("Unsupported lib call: {}", libFuncName);
-	if (s_unsupportedHLECalls.find(tempString) == s_unsupportedHLECalls.end())
+	// each missing function is reported once, and always: it is the first thing to look at when a game misbehaves
+	bool isNew;
 	{
-		ecdLog_log(LogType::UnsupportedAPI, "{}", tempString);
-		s_unsupportedHLECalls.emplace(tempString);
+		std::unique_lock _l(s_unsupportedHLECallsMutex); // three guest cores get here
+		isNew = s_unsupportedHLECalls.emplace(hCPU->instructionPointer).second;
+	}
+	if (isNew)
+	{
+		const char* libFuncName = (char*)memory_getPointerFromVirtualOffset(hCPU->instructionPointer + 8);
+		ecdLog_log(LogType::Force, "Unsupported lib call: {}", libFuncName);
 	}
 	hCPU->gpr[3] = 0;
 	PPCInterpreter_nextInstruction(hCPU);
