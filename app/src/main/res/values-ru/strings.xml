@@ -888,7 +888,6 @@
     <string name="cheat_manager_enable_desc">Разрешает применять включённые коды читов при запуске игры.</string>
     <string name="cheat_manager_import_pnach">Импортировать файл читов для выбранной игры</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • Не удалось определить CRC. Доступные ревизии сопоставляются по серийному номеру и названию.</string>
     <string name="cheat_manager_import_success">Файл читов импортирован. Ниже выберите читы, которые нужно включить.</string>
     <string name="cheat_manager_import_failed">Выбранный файл не содержит поддерживаемых читов.</string>
     <string name="cheat_catalog_install_failed">Не удалось установить выбранный набор читов.</string>
@@ -3008,4 +3007,10 @@
     <string name="tv_web_no_space">На телевизоре недостаточно места</string>
     <string name="tv_web_wrong_code">Неверный код</string>
     <string name="tv_web_lost">Телевизор не отвечает. Не закрывайте на нём экран передачи.</string>
+    <string name="mii_selector_title">Кто играет?</string>
+    <string name="mii_selector_message">Игра просит Mii. Выберите одного из своих или возьмите стандартного.</string>
+    <string name="mii_selector_standard">Стандартный Mii</string>
+    <string name="texture_catalog_open_page">Открыть страницу пака</string>
+    <string name="texture_catalog_link_only">Этот пак доступен только на странице автора. Скачайте там ZIP и добавьте его кнопкой «Импорт ZIP».</string>
+    <string name="texture_catalog_pack_version">Версия %1$s</string>
 </resources>

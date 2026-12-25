@@ -869,7 +869,6 @@
     <string name="cheat_manager_enable_desc">게임 시작 시 활성화된 치트 코드를 적용합니다.</string>
     <string name="cheat_manager_import_pnach">선택한 게임의 치트 파일 가져오기</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • CRC를 찾지 못했습니다. 시리얼과 제목으로 리비전을 일치시킵니다.</string>
     <string name="cheat_manager_import_success">치트 파일을 가져왔습니다. 아래에서 활성화할 치트를 선택하세요.</string>
     <string name="cheat_manager_import_failed">선택한 파일에 지원되는 치트 코드가 없습니다.</string>
     <string name="cheat_catalog_install_failed">선택한 치트 팩을 설치할 수 없습니다.</string>
@@ -3004,4 +3003,10 @@
     <string name="tv_web_no_space">TV 공간이 부족합니다</string>
     <string name="tv_web_wrong_code">코드가 틀렸습니다</string>
     <string name="tv_web_lost">TV가 응답하지 않습니다. TV에서 전송 화면을 열어 두세요.</string>
+    <string name="mii_selector_title">누가 플레이하나요?</string>
+    <string name="mii_selector_message">게임에서 Mii를 요청합니다. 내 Mii 중 하나를 선택하거나 표준 Mii를 사용하세요.</string>
+    <string name="mii_selector_standard">표준 Mii</string>
+    <string name="texture_catalog_open_page">팩 페이지 열기</string>
+    <string name="texture_catalog_link_only">이 팩은 제작자의 페이지에서만 받을 수 있습니다. 그곳에서 ZIP을 내려받은 뒤 ZIP 가져오기로 추가하세요.</string>
+    <string name="texture_catalog_pack_version">버전 %1$s</string>
 </resources>

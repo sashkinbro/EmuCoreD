@@ -870,7 +870,6 @@
     <string name="cheat_manager_enable_desc">गेम शुरू होने पर चालू चीट कोड लागू करता है।</string>
     <string name="cheat_manager_import_pnach">चुने गए गेम के लिए चीट फ़ाइल आयात करें</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • CRC नहीं मिला। उपलब्ध संशोधन सीरियल और शीर्षक से मिलाए जाते हैं।</string>
     <string name="cheat_manager_import_success">चीट फ़ाइल आयात हुई। नीचे चालू करने वाले चीट चुनें।</string>
     <string name="cheat_manager_import_failed">चुनी गई फ़ाइल में समर्थित चीट कोड नहीं हैं।</string>
     <string name="cheat_catalog_install_failed">चुना गया चीट पैक इंस्टॉल नहीं हो सका।</string>
@@ -3005,4 +3004,10 @@
     <string name="tv_web_no_space">TV पर पर्याप्त जगह नहीं है</string>
     <string name="tv_web_wrong_code">गलत कोड</string>
     <string name="tv_web_lost">TV जवाब नहीं दे रहा। उस पर ट्रांसफ़र स्क्रीन खुली रखें।</string>
+    <string name="mii_selector_title">कौन खेल रहा है?</string>
+    <string name="mii_selector_message">गेम एक Mii माँग रहा है। अपने Mii में से एक चुनें या मानक Mii लें।</string>
+    <string name="mii_selector_standard">मानक Mii</string>
+    <string name="texture_catalog_open_page">पैक का पेज खोलें</string>
+    <string name="texture_catalog_link_only">यह पैक केवल इसके लेखक के पेज पर उपलब्ध है। वहाँ से ZIP डाउनलोड करें और ZIP आयात से जोड़ें।</string>
+    <string name="texture_catalog_pack_version">संस्करण %1$s</string>
 </resources>

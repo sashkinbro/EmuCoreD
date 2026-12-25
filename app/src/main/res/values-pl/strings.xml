@@ -889,7 +889,6 @@
     <string name="cheat_manager_enable_desc">Pozwala stosować włączone kody cheatów przy starcie gry.</string>
     <string name="cheat_manager_import_pnach">Importuj plik cheatów dla wybranej gry</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • Kod CRC jest niemożliwy do wyciągnięcia. Powiązane wersje dobierane są wedle numeru seryjnego oraz tytułu.</string>
     <string name="cheat_manager_import_success">Plik cheatów zaimportowany. Poniżej wybierz cheaty do włączenia.</string>
     <string name="cheat_manager_import_failed">Wybrany plik nie zawiera obsługiwanych kodów cheatów.</string>
     <string name="cheat_catalog_install_failed">Nie udało się zainstalować wybranej paczki cheatów.</string>
@@ -3026,4 +3025,10 @@
     <string name="tv_web_no_space">Za mało miejsca na telewizorze</string>
     <string name="tv_web_wrong_code">Zły kod</string>
     <string name="tv_web_lost">Telewizor nie odpowiada. Nie zamykaj na nim ekranu przesyłania.</string>
+    <string name="mii_selector_title">Kto gra?</string>
+    <string name="mii_selector_message">Gra prosi o Mii. Wybierz jednego ze swoich albo użyj standardowego.</string>
+    <string name="mii_selector_standard">Standardowy Mii</string>
+    <string name="texture_catalog_open_page">Otwórz stronę pakietu</string>
+    <string name="texture_catalog_link_only">Ten pakiet jest dostępny tylko na stronie autora. Pobierz tam plik ZIP i dodaj go przez import ZIP.</string>
+    <string name="texture_catalog_pack_version">Wersja %1$s</string>
 </resources>

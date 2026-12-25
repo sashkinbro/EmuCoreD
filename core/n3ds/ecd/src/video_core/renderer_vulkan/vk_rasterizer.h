@@ -80,12 +80,21 @@ private:
     void SyncUtilityTextures(const Framebuffer* framebuffer);
 
     /// Binds the PICA shadow cube required for shadow mapping
-    void BindShadowCube(const Pica::TexturingRegs::FullTextureConfig& texture,
-                        vk::DescriptorSet texture_set);
+    void BindShadowCube(const Pica::TexturingRegs::FullTextureConfig& texture);
 
     /// Binds a texture cube to texture unit 0
-    void BindTextureCube(const Pica::TexturingRegs::FullTextureConfig& texture,
-                         vk::DescriptorSet texture_set);
+    void BindTextureCube(const Pica::TexturingRegs::FullTextureConfig& texture);
+
+    /// Notes an image of the draw being prepared
+    void AddTexture(u8 binding, u8 array_index, vk::ImageView view, vk::Sampler sampler) {
+        next_textures.images[next_textures.count++] = {view, sampler, binding, array_index};
+    }
+
+    /// Binds a set with the noted images, the one of the previous draw if it holds the same ones
+    void BindTextures();
+
+    /// Binds a set with the image of the shadow map, again reusing the previous one where possible
+    void BindUtilityImage(vk::ImageView view);
 
     /// Upload the uniform blocks to the uniform buffer object
     void UploadUniforms(bool accelerate_draw);
@@ -118,6 +127,25 @@ private:
     const Instance& instance;
     Scheduler& scheduler;
     RenderManager& renderpass_cache;
+    struct TextureBinding {
+        vk::ImageView view;
+        vk::Sampler sampler;
+        u8 binding;
+        u8 array_index;
+
+        bool operator==(const TextureBinding&) const = default;
+    };
+    /// Three texture units, six faces for the first one, and the target when blending is emulated
+    struct TextureBindings {
+        std::array<TextureBinding, 10> images;
+        u32 count;
+        u64 tick; ///< A set is free for others once the GPU is done with the tick that took it
+    };
+    TextureBindings next_textures{};
+    TextureBindings bound_textures{};
+    vk::ImageView bound_utility_view{};
+    u64 bound_utility_tick{~0ull};
+
     DescriptorUpdateQueue& update_queue;
     PipelineCache pipeline_cache;
     TextureRuntime runtime;

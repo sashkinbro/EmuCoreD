@@ -872,7 +872,6 @@
     <string name="cheat_manager_enable_desc">Permet d’appliquer les codes de triche activés au lancement d’un jeu.</string>
     <string name="cheat_manager_import_pnach">Importer un fichier de triche pour le jeu sélectionné</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • CRC non détecté. Les révisions disponibles sont associées par numéro de série et titre.</string>
     <string name="cheat_manager_import_success">Fichier de triche importé. Choisissez ci-dessous les codes à activer.</string>
     <string name="cheat_manager_import_failed">Le fichier sélectionné ne contient aucun code de triche compatible.</string>
     <string name="cheat_catalog_install_failed">Impossible d’installer le pack de triche sélectionné.</string>
@@ -3007,4 +3006,10 @@
     <string name="tv_web_no_space">Pas assez d’espace sur le téléviseur</string>
     <string name="tv_web_wrong_code">Code incorrect</string>
     <string name="tv_web_lost">Le téléviseur ne répond pas. Gardez-y l’écran de transfert ouvert.</string>
+    <string name="mii_selector_title">Qui joue ?</string>
+    <string name="mii_selector_message">Le jeu demande un Mii. Choisissez l’un des vôtres ou prenez le Mii standard.</string>
+    <string name="mii_selector_standard">Mii standard</string>
+    <string name="texture_catalog_open_page">Ouvrir la page du pack</string>
+    <string name="texture_catalog_link_only">Ce pack est disponible uniquement sur la page de son auteur. Téléchargez-y le ZIP, puis ajoutez-le avec l\'import ZIP.</string>
+    <string name="texture_catalog_pack_version">Version %1$s</string>
 </resources>

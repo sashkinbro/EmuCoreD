@@ -365,7 +365,7 @@ private fun CheatPackIdentity(state: CheatPackBrowserState) {
             state.serial,
             state.crc
         )
-        state.serial.isNotEmpty() -> stringResource(R.string.cheat_manager_crc_unavailable, state.serial)
+        state.serial.isNotEmpty() -> state.serial
         state.crc.isNotEmpty() -> "CRC ${state.crc}"
         else -> null
     } ?: return
@@ -484,7 +484,8 @@ private fun CheatPackCard(
                 }
             }
             Text(
-                text = stringResource(R.string.cheat_manager_pack_meta, pack.crc, pack.blockCount),
+                text = if (pack.crc.isEmpty()) stringResource(R.string.cheat_catalog_pack_meta, pack.blockCount, pack.sourceName)
+                else stringResource(R.string.cheat_manager_pack_meta, pack.crc, pack.blockCount),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -669,7 +670,8 @@ private fun CheatPackOtherVersionCard(pack: RemoteCheatPack, onSource: () -> Uni
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(R.string.cheat_manager_pack_meta, pack.crc, pack.blockCount),
+                    text = if (pack.crc.isEmpty()) stringResource(R.string.cheat_catalog_pack_meta, pack.blockCount, pack.sourceName)
+                else stringResource(R.string.cheat_manager_pack_meta, pack.crc, pack.blockCount),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

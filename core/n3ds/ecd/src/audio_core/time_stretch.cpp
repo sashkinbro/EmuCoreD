@@ -23,6 +23,9 @@ TimeStretcher::TimeStretcher() : sound_touch(std::make_unique<soundtouch::SoundT
     sound_touch->setSampleRate(native_sample_rate);
     sound_touch->setPitch(1.0);
     sound_touch->setTempo(1.0);
+    // Once switched on, the stretcher runs at full speed too. The quick search for the best overlap
+    // looks at every few positions first.
+    sound_touch->setSetting(SETTING_USE_QUICKSEEK, 1);
 }
 
 TimeStretcher::~TimeStretcher() = default;

@@ -158,6 +158,9 @@ static void* EmitExclusiveWriteCallTrampoline(oaknut::CodeGenerator& code, const
 A32AddressSpace::A32AddressSpace(const A32::UserConfig& conf)
         : AddressSpace(conf.code_cache_size)
         , conf(conf) {
+    if (conf.HasOptimization(OptimizationFlag::FastDispatch)) {
+        EnableFastDispatch();
+    }
     EmitPrelude();
 }
 
@@ -306,7 +309,7 @@ void A32AddressSpace::EmitPrelude() {
 
     prelude_info.return_to_dispatcher = code.xptr<void*>();
     {
-        oaknut::Label l_this, l_addr;
+        oaknut::Label l_this, l_addr, l_table;
 
         code.LDAR(Wscratch0, Xhalt);
         code.CBNZ(Wscratch0, return_from_run_code);
@@ -316,6 +319,24 @@ void A32AddressSpace::EmitPrelude() {
             code.B(LE, return_from_run_code);
         }
 
+        if (!fast_dispatch_table.empty()) {
+            // The block has ended: all guest state is in memory and the caller-saved registers are free.
+            oaknut::Label miss;
+
+            static_assert(offsetof(A32JitState, regs) + 16 * sizeof(u32) == offsetof(A32JitState, upper_location_descriptor));
+            code.LDUR(X1, Xstate, offsetof(A32JitState, regs) + 15 * sizeof(u32));
+            code.EOR(Xscratch0, X1, X1, LSR, FastDispatchBits);
+            code.UBFX(Xscratch0, Xscratch0, 1, FastDispatchBits);
+            code.LDR(X2, l_table);
+            code.ADD(X2, X2, Xscratch0, LSL, 4);
+            code.LDP(X3, X4, X2);
+            code.CMP(X3, X1);
+            code.B(NE, miss);
+            code.BR(X4);
+
+            code.l(miss);
+        }
+
         code.LDR(X0, l_this);
         code.MOV(X1, Xstate);
         code.LDR(Xscratch0, l_addr);
@@ -323,7 +344,7 @@ void A32AddressSpace::EmitPrelude() {
         code.BR(X0);
 
         const auto fn = [](A32AddressSpace& self, A32JitState& context) -> CodePtr {
-            return self.GetOrEmit(context.GetLocationDescriptor());
+            return self.GetOrEmitForDispatch(context.GetLocationDescriptor());
         };
 
         code.align(8);
@@ -331,6 +352,8 @@ void A32AddressSpace::EmitPrelude() {
         code.dx(mcl::bit_cast<u64>(this));
         code.l(l_addr);
         code.dx(mcl::bit_cast<u64>(Common::FptrCast(fn)));
+        code.l(l_table);
+        code.dx(mcl::bit_cast<u64>(fast_dispatch_table.data()));
     }
 
     prelude_info.return_from_run_code = code.xptr<void*>();

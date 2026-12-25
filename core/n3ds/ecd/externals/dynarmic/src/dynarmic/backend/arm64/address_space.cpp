@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: 0BSD
  */
 
+#include <algorithm>
 #include <cstdio>
 
 #include <mcl/bit_cast.hpp>
@@ -84,6 +85,13 @@ void AddressSpace::InvalidateBasicBlocks(const tsl::robin_set<IR::LocationDescri
         RelinkForDescriptor(descriptor, nullptr);
 
         block_entries.erase(iter);
+
+        if (!fast_dispatch_table.empty()) {
+            auto& entry = fast_dispatch_table[FastDispatchIndex(descriptor.Value())];
+            if (entry.descriptor == descriptor.Value()) {
+                entry = {NoDescriptor, nullptr};
+            }
+        }
     }
 
     ProtectCodeMemory();
@@ -94,6 +102,7 @@ void AddressSpace::ClearCache() {
     reverse_block_entries.clear();
     block_infos.clear();
     block_references.clear();
+    std::fill(fast_dispatch_table.begin(), fast_dispatch_table.end(), FastDispatchEntry{NoDescriptor, nullptr});
     code.set_offset(prelude_info.end_of_prelude);
 }
 

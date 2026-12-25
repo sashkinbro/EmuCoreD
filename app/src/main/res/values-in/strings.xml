@@ -884,7 +884,6 @@
     <string name="cheat_manager_enable_desc">Menerapkan kode cheat yang diaktifkan saat game dimulai.</string>
     <string name="cheat_manager_import_pnach">Impor file cheat untuk game yang dipilih</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • CRC tidak dapat dideteksi. Revisi dicocokkan berdasarkan nomor seri dan judul.</string>
     <string name="cheat_manager_import_success">File cheat berhasil diimpor. Pilih cheat yang ingin diaktifkan di bawah.</string>
     <string name="cheat_manager_import_failed">File yang dipilih tidak berisi kode cheat yang didukung.</string>
     <string name="cheat_catalog_install_failed">Paket cheat yang dipilih tidak dapat dipasang.</string>
@@ -3019,4 +3018,10 @@
     <string name="tv_web_no_space">Ruang di TV tidak cukup</string>
     <string name="tv_web_wrong_code">Kode salah</string>
     <string name="tv_web_lost">TV tidak menjawab. Biarkan layar transfer tetap terbuka di TV.</string>
+    <string name="mii_selector_title">Siapa yang bermain?</string>
+    <string name="mii_selector_message">Game meminta Mii. Pilih salah satu milik Anda atau pakai yang standar.</string>
+    <string name="mii_selector_standard">Mii standar</string>
+    <string name="texture_catalog_open_page">Buka halaman paket</string>
+    <string name="texture_catalog_link_only">Paket ini hanya tersedia di halaman pembuatnya. Unduh ZIP di sana, lalu tambahkan dengan impor ZIP.</string>
+    <string name="texture_catalog_pack_version">Versi %1$s</string>
 </resources>

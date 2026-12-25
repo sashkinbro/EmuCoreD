@@ -163,7 +163,17 @@ Loader::ResultStatus CIAContainer::LoadHeader(std::span<const u8> header_data, s
         return Loader::ResultStatus::Error;
     }
 
-    std::memcpy(&cia_header, header_data.data(), sizeof(CIAHeader));
+    CIAHeader header;
+    std::memcpy(&header, header_data.data() + offset, sizeof(CIAHeader));
+    // Any file may land here, for example an encrypted game without its keys. The sizes below are
+    // read into memory, and random ones reach gigabytes. The largest real title metadata has 65535
+    // contents of 0x30 bytes.
+    constexpr u32 max_part_size = 4 * 1024 * 1024;
+    if (header.header_size != sizeof(CIAHeader) || header.cert_size > max_part_size ||
+        header.tik_size > max_part_size || header.tmd_size > max_part_size) {
+        return Loader::ResultStatus::ErrorInvalidFormat;
+    }
+    cia_header = header;
     has_header = true;
 
     return Loader::ResultStatus::Success;

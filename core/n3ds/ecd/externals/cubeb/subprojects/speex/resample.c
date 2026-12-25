@@ -102,6 +102,29 @@ static void speex_free (void *ptr) {free(ptr);}
 #include "resample_neon.h"
 #endif
 
+#if defined(__aarch64__) && !defined(FIXED_POINT) && !defined(OVERRIDE_INTERPOLATE_PRODUCT_SINGLE)
+/* The consoles' odd sample rates take the interpolating path for every sample. Four sums run side by
+   side here, as one alone waits for its own previous addition at every step. */
+#include <arm_neon.h>
+#define OVERRIDE_INTERPOLATE_PRODUCT_SINGLE
+static inline float interpolate_product_single(const float *a, const float *b, unsigned int len, const spx_uint32_t oversample, const float *frac)
+{
+   float32x4_t s0 = vdupq_n_f32(0), s1 = s0, s2 = s0, s3 = s0;
+   unsigned int i;
+   /* len is a multiple of 8 */
+   for (i = 0; i < len; i += 4) {
+      const float32x4_t in = vld1q_f32(a + i);
+      s0 = vfmaq_laneq_f32(s0, vld1q_f32(b), in, 0);
+      s1 = vfmaq_laneq_f32(s1, vld1q_f32(b + oversample), in, 1);
+      s2 = vfmaq_laneq_f32(s2, vld1q_f32(b + 2 * oversample), in, 2);
+      s3 = vfmaq_laneq_f32(s3, vld1q_f32(b + 3 * oversample), in, 3);
+      b += 4 * oversample;
+   }
+   s0 = vaddq_f32(vaddq_f32(s0, s1), vaddq_f32(s2, s3));
+   return vaddvq_f32(vmulq_f32(s0, vld1q_f32(frac)));
+}
+#endif
+
 /* Numer of elements to allocate on the stack */
 #ifdef VAR_ARRAYS
 #define FIXED_STACK_ALLOC 8192

@@ -239,6 +239,7 @@ internal fun TextureOnlineCatalogSection(
                                     installed = installed.containsKey(pack.id),
                                     installing = installing == pack.id,
                                     onSource = { val _ = runCatching { links.openUri(pack.sourceUrl) } },
+                                    onDownloadPage = { val _ = runCatching { links.openUri(pack.downloadUrl) } },
                                     onInstall = {
                                         if (currentTarget == null || currentGame == null) {
                                             return@TextureCatalogCard
@@ -280,6 +281,7 @@ internal fun TextureOnlineCatalogSection(
                                     installed = false,
                                     installing = false,
                                     onSource = { val _ = runCatching { links.openUri(pack.sourceUrl) } },
+                                    onDownloadPage = { val _ = runCatching { links.openUri(pack.downloadUrl) } },
                                     onInstall = {}
                                 )
                             }
@@ -305,6 +307,7 @@ private fun TextureCatalogCard(
     installed: Boolean,
     installing: Boolean,
     onSource: () -> Unit,
+    onDownloadPage: () -> Unit,
     onInstall: () -> Unit
 ) {
     Surface(
@@ -318,7 +321,8 @@ private fun TextureCatalogCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(pack.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = stringResource(
+                        text = if (pack.linkOnly) stringResource(R.string.texture_catalog_pack_version, pack.version)
+                        else stringResource(
                             R.string.texture_catalog_pack_meta,
                             pack.version,
                             formatTextureBytes(pack.sizeBytes),
@@ -358,6 +362,27 @@ private fun TextureCatalogCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (pack.linkOnly) {
+                Text(
+                    text = stringResource(R.string.texture_catalog_link_only),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    shape = neonButtonShape(),
+                    onClick = onDownloadPage,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = stringResource(R.string.texture_catalog_open_page),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                return@Column
+            }
             if (compatible) {
                 Button(
                     shape = neonButtonShape(),

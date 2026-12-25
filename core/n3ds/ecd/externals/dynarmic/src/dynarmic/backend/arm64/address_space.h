@@ -7,6 +7,7 @@
 
 #include <map>
 #include <optional>
+#include <vector>
 
 #include <mcl/stdint.hpp>
 #include <oaknut/code_block.hpp>
@@ -68,6 +69,35 @@ protected:
     void RelinkForDescriptor(IR::LocationDescriptor target_descriptor, CodePtr target_ptr);
 
     FakeCall FastmemCallback(u64 host_pc);
+
+    // Which code a location has, as a flat table that the emitted dispatcher reads itself. Without it
+    // every jump to an address known only at run time leaves the emitted code for block_entries.
+    // A frontend that wants it calls EnableFastDispatch before emitting its prelude.
+    struct FastDispatchEntry {
+        u64 descriptor;
+        CodePtr entry_point;
+    };
+    static_assert(sizeof(FastDispatchEntry) == 16);
+    static constexpr size_t FastDispatchBits = 13;
+    static constexpr u64 NoDescriptor = ~u64{0};  // A PC is even, so no location has this value.
+
+    static constexpr size_t FastDispatchIndex(u64 descriptor) {
+        return ((descriptor ^ (descriptor >> FastDispatchBits)) >> 1) & ((size_t{1} << FastDispatchBits) - 1);
+    }
+
+    void EnableFastDispatch() {
+        fast_dispatch_table.assign(size_t{1} << FastDispatchBits, FastDispatchEntry{NoDescriptor, nullptr});
+    }
+
+    CodePtr GetOrEmitForDispatch(IR::LocationDescriptor descriptor) {
+        const CodePtr entry_point = GetOrEmit(descriptor);
+        if (!fast_dispatch_table.empty()) {
+            fast_dispatch_table[FastDispatchIndex(descriptor.Value())] = {descriptor.Value(), entry_point};
+        }
+        return entry_point;
+    }
+
+    std::vector<FastDispatchEntry> fast_dispatch_table;
 
     const size_t code_cache_size;
     oaknut::CodeBlock mem;

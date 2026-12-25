@@ -921,7 +921,6 @@
     <string name="cheat_manager_enable_desc">Дозволяє застосовувати ввімкнені чіти під час запуску гри.</string>
     <string name="cheat_manager_import_pnach">Імпортувати файл чітів для вибраної гри</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • Не вдалося визначити CRC. Доступні ревізії зіставляються за серійником і назвою.</string>
     <string name="cheat_manager_import_success">Файл чітів імпортовано. Нижче виберіть чіти, які потрібно ввімкнути.</string>
     <string name="cheat_manager_import_failed">Вибраний файл не містить підтримуваних чітів.</string>
     <string name="cheat_catalog_title">Онлайн-чіти</string>
@@ -3010,4 +3009,10 @@
     <string name="tv_web_no_space">На телевізорі недостатньо місця</string>
     <string name="tv_web_wrong_code">Неправильний код</string>
     <string name="tv_web_lost">Телевізор не відповідає. Не закривайте на ньому екран передавання.</string>
+    <string name="mii_selector_title">Хто грає?</string>
+    <string name="mii_selector_message">Гра просить Mii. Виберіть одного зі своїх або візьміть стандартного.</string>
+    <string name="mii_selector_standard">Стандартний Mii</string>
+    <string name="texture_catalog_open_page">Відкрити сторінку паку</string>
+    <string name="texture_catalog_link_only">Цей пак доступний лише на сторінці автора. Завантажте там ZIP і додайте його кнопкою «Імпорт ZIP».</string>
+    <string name="texture_catalog_pack_version">Версія %1$s</string>
 </resources>

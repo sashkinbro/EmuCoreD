@@ -871,7 +871,6 @@
     <string name="cheat_manager_enable_desc">在游戏启动时应用已启用的作弊码。</string>
     <string name="cheat_manager_import_pnach">为所选游戏导入作弊文件</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • 无法检测 CRC。可用版本将按序列号和标题匹配。</string>
     <string name="cheat_manager_import_success">作弊文件已导入。请在下方选择要启用的作弊码。</string>
     <string name="cheat_manager_import_failed">所选文件中没有受支持的作弊码。</string>
     <string name="cheat_catalog_install_failed">无法安装所选的金手指包。</string>
@@ -3006,4 +3005,10 @@
     <string name="tv_web_no_space">电视空间不足</string>
     <string name="tv_web_wrong_code">验证码错误</string>
     <string name="tv_web_lost">电视没有响应。请在电视上保持传输屏幕打开。</string>
+    <string name="mii_selector_title">谁来玩？</string>
+    <string name="mii_selector_message">游戏需要一个 Mii。请选择您自己的 Mii，或使用标准 Mii。</string>
+    <string name="mii_selector_standard">标准 Mii</string>
+    <string name="texture_catalog_open_page">打开材质包页面</string>
+    <string name="texture_catalog_link_only">此材质包仅在作者的页面上提供。请在那里下载 ZIP，然后通过导入 ZIP 添加。</string>
+    <string name="texture_catalog_pack_version">版本 %1$s</string>
 </resources>

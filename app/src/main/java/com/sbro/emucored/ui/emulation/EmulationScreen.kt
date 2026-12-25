@@ -216,6 +216,7 @@ import com.sbro.emucored.core.ds.DsSession
 import com.sbro.emucored.core.GamepadManager
 import com.sbro.emucored.core.KeyboardMouseManager
 import com.sbro.emucored.core.LocalTvUiEnvironment
+import com.sbro.emucored.core.MiiSelector
 import com.sbro.emucored.core.SoftwareKeyboard
 import com.sbro.emucored.core.buildUpscaleOptions
 import com.sbro.emucored.core.upscaleKeyToMultiplier
@@ -645,6 +646,7 @@ fun EmulationScreen(
     var lastTapX by remember { mutableFloatStateOf(0f) }
     var lastTapY by remember { mutableFloatStateOf(0f) }
     val softwareKeyboardRequest by SoftwareKeyboard.request.collectAsState()
+    val miiRequest by MiiSelector.request.collectAsState()
     val connectedGamepadCount by GamepadManager.connectedGamepadCountState.collectAsState()
     val gamepadConnected = connectedGamepadCount > 0
     val keyboardMouseConnection by KeyboardMouseManager.connection.collectAsState()
@@ -1112,6 +1114,7 @@ fun EmulationScreen(
     DisposableEffect(Unit) {
         onDispose {
             SoftwareKeyboard.cancelPending()
+            MiiSelector.dismiss()
             GamepadManager.setEmulationInputEnabled(false)
             viewModel.stopEmulationIfCurrent(gamePath)
         }
@@ -2032,6 +2035,10 @@ fun EmulationScreen(
 
     softwareKeyboardRequest?.let { request ->
         SoftwareKeyboardDialog(request)
+    }
+
+    miiRequest?.let { request ->
+        MiiSelectorDialog(request)
     }
 
     if (showGamepadMappingDialog && uiState.runtimeFailure == null) {

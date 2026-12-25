@@ -38,7 +38,10 @@ data class RemoteTexturePack(
     val fileCount: Int,
     val previewUrls: List<String>,
     val parts: List<RemoteTexturePart> = emptyList()
-)
+) {
+    /** The author gives the pack only on a page of their own, [downloadUrl]: there is no archive to install from here. */
+    val linkOnly: Boolean get() = sizeBytes == 0L
+}
 
 data class RemoteCheatPack(
     val id: String,
@@ -63,7 +66,6 @@ data class RemoteCatalogResult<T>(
 
 class RemoteContentCatalogRepository(context: Context) {
     private val appContext = context.applicationContext
-    private val json = Json { ignoreUnknownKeys = true }
     private val cacheDir = File(appContext.filesDir, "remote-content").apply { mkdirs() }
     private val downloadDir = File(appContext.cacheDir, "remote-content-downloads").apply { mkdirs() }
 
@@ -200,59 +202,8 @@ class RemoteContentCatalogRepository(context: Context) {
         return RemoteCatalogResult(emptyList(), fromCache = false, error = lastError)
     }
 
-    private fun parseTextureCatalog(raw: String): List<RemoteTexturePack> {
-        val root = json.parseToJsonElement(raw).jsonObject
-        require(root.int("schemaVersion") == 1) { "Unsupported texture catalog version" }
-        return root.array("entries").mapNotNull { element ->
-            val item = element.jsonObject
-            runCatching {
-                RemoteTexturePack(
-                    id = item.requiredString("id"),
-                    name = item.requiredString("name"),
-                    gameTitle = item.requiredString("gameTitle"),
-                    serials = (item.stringList("titleIds") + item.stringList("serials"))
-                        .mapNotNull { raw ->
-                            raw.trim().uppercase(Locale.US)
-                                .takeIf { it.matches(Regex("[0-9A-F]{16}")) }
-                        }
-                        .distinct(),
-                    version = item.requiredString("version"),
-                    authors = item.stringList("authors").filter(String::isNotBlank),
-                    credits = item.string("credits"),
-                    description = item.string("description"),
-                    downloadUrl = item.requiredString("downloadUrl").requireHttps(),
-                    sourceUrl = item.requiredString("sourceUrl").requireHttps(),
-                    license = item.string("license"),
-                    sizeBytes = item.long("sizeBytes"),
-                    sha256 = item.requiredString("sha256").uppercase(Locale.US),
-                    fileCount = item.int("fileCount"),
-                    previewUrls = item.stringList("previewUrls").filter(String::isHttpsUrl),
-                    parts = item.array("parts").map { partElement ->
-                        val part = partElement.jsonObject
-                        RemoteTexturePart(
-                            downloadUrl = part.requiredString("downloadUrl").requireHttps(),
-                            sizeBytes = part.long("sizeBytes"),
-                            sha256 = part.requiredString("sha256").uppercase(Locale.US)
-                        )
-                    }
-                ).also { pack ->
-                    require(pack.serials.isNotEmpty())
-                    require(pack.authors.isNotEmpty())
-                    require(pack.sizeBytes in 1..MAX_TEXTURE_ARCHIVE_BYTES)
-                    require(pack.sha256.matches(Regex("[0-9A-F]{64}")))
-                    require(pack.fileCount > 0)
-                    require(pack.parts.isEmpty() || pack.parts.sumOf(RemoteTexturePart::sizeBytes) == pack.sizeBytes)
-                    pack.parts.forEach { part ->
-                        require(part.sizeBytes in 1..MAX_TEXTURE_PART_BYTES)
-                        require(part.sha256.matches(Regex("[0-9A-F]{64}")))
-                    }
-                }
-            }.getOrNull()
-        }.distinctBy(RemoteTexturePack::id)
-    }
-
     private fun parseCheatCatalog(raw: String): List<RemoteCheatPack> {
-        val root = json.parseToJsonElement(raw).jsonObject
+        val root = catalogJson.parseToJsonElement(raw).jsonObject
         require(root.int("schemaVersion") == 1) { "Unsupported cheat catalog version" }
         return root.array("entries").mapNotNull { element ->
             val item = element.jsonObject
@@ -435,8 +386,6 @@ class RemoteContentCatalogRepository(context: Context) {
     private companion object {
         const val MAX_CATALOG_BYTES = 8L * 1024L * 1024L
         const val MAX_CHEAT_BYTES = 2L * 1024L * 1024L
-        const val MAX_TEXTURE_ARCHIVE_BYTES = 16L * 1024L * 1024L * 1024L
-        const val MAX_TEXTURE_PART_BYTES = 2L * 1024L * 1024L * 1024L
         const val CATALOG_CACHE_TTL_MS = 6L * 60L * 60L * 1000L
 
         val RAW_CHEAT_CODE_REGEX = Regex("[0-9A-Fa-f]{8}[\\s:+-]+[0-9A-Fa-f]{1,8}")
@@ -487,4 +436,61 @@ internal fun githubFileMirrors(url: String): List<String> {
         "https://github.com/$owner/$repo/raw/$ref/$path",
         "https://cdn.jsdelivr.net/gh/$owner/$repo@$ref/$path"
     )
+}
+
+private const val MAX_TEXTURE_ARCHIVE_BYTES = 16L * 1024L * 1024L * 1024L
+private const val MAX_TEXTURE_PART_BYTES = 2L * 1024L * 1024L * 1024L
+private val catalogJson = Json { ignoreUnknownKeys = true }
+
+internal fun parseTextureCatalog(raw: String): List<RemoteTexturePack> {
+    val root = catalogJson.parseToJsonElement(raw).jsonObject
+    require(root.int("schemaVersion") == 1) { "Unsupported texture catalog version" }
+    return root.array("entries").mapNotNull { element ->
+        val item = element.jsonObject
+        val linkOnly = item.string("distribution") == "link-only"
+        runCatching {
+            RemoteTexturePack(
+                id = item.requiredString("id"),
+                name = item.requiredString("name"),
+                gameTitle = item.requiredString("gameTitle"),
+                serials = (item.stringList("titleIds") + item.stringList("serials"))
+                    .mapNotNull { raw ->
+                        raw.trim().uppercase(Locale.US)
+                            .takeIf { it.matches(Regex("[0-9A-F]{16}")) }
+                    }
+                    .distinct(),
+                version = item.requiredString("version"),
+                authors = item.stringList("authors").filter(String::isNotBlank),
+                credits = item.string("credits"),
+                description = item.string("description"),
+                downloadUrl = item.requiredString("downloadUrl").requireHttps(),
+                sourceUrl = item.requiredString("sourceUrl").requireHttps(),
+                license = item.string("license"),
+                sizeBytes = if (linkOnly) 0L else item.long("sizeBytes"),
+                sha256 = if (linkOnly) "" else item.requiredString("sha256").uppercase(Locale.US),
+                fileCount = if (linkOnly) 0 else item.int("fileCount"),
+                previewUrls = item.stringList("previewUrls").filter(String::isHttpsUrl),
+                parts = if (linkOnly) emptyList() else item.array("parts").map { partElement ->
+                    val part = partElement.jsonObject
+                    RemoteTexturePart(
+                        downloadUrl = part.requiredString("downloadUrl").requireHttps(),
+                        sizeBytes = part.long("sizeBytes"),
+                        sha256 = part.requiredString("sha256").uppercase(Locale.US)
+                    )
+                }
+            ).also { pack ->
+                require(pack.serials.isNotEmpty())
+                require(pack.authors.isNotEmpty())
+                if (linkOnly) return@also
+                require(pack.sizeBytes in 1..MAX_TEXTURE_ARCHIVE_BYTES)
+                require(pack.sha256.matches(Regex("[0-9A-F]{64}")))
+                require(pack.fileCount > 0)
+                require(pack.parts.isEmpty() || pack.parts.sumOf(RemoteTexturePart::sizeBytes) == pack.sizeBytes)
+                pack.parts.forEach { part ->
+                    require(part.sizeBytes in 1..MAX_TEXTURE_PART_BYTES)
+                    require(part.sha256.matches(Regex("[0-9A-F]{64}")))
+                }
+            }
+        }.getOrNull()
+    }.distinctBy(RemoteTexturePack::id)
 }

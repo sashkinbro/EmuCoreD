@@ -891,7 +891,6 @@
     <string name="cheat_manager_enable_desc">Umožňuje použít povolené cheaty při spuštění hry.</string>
     <string name="cheat_manager_import_pnach">Importovat soubor cheatů pro vybranou hru</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • CRC se nepodařilo detekovat. Dostupné revize jsou spárovány podle sériového čísla a názvu.</string>
     <string name="cheat_manager_import_success">Soubor cheatů byl importován. Níže vyberte, které cheaty chcete povolit.</string>
     <string name="cheat_manager_import_failed">Vybraný soubor neobsahuje podporované cheaty.</string>
     <string name="cheat_catalog_install_failed">Vybranou sadu cheatů se nepodařilo nainstalovat.</string>
@@ -3026,4 +3025,10 @@
     <string name="tv_web_no_space">V televizi není dost místa</string>
     <string name="tv_web_wrong_code">Špatný kód</string>
     <string name="tv_web_lost">Televize neodpovídá. Nechte na ní otevřenou obrazovku přenosu.</string>
+    <string name="mii_selector_title">Kdo hraje?</string>
+    <string name="mii_selector_message">Hra žádá o Mii. Vyberte jedno ze svých, nebo použijte standardní.</string>
+    <string name="mii_selector_standard">Standardní Mii</string>
+    <string name="texture_catalog_open_page">Otevřít stránku balíčku</string>
+    <string name="texture_catalog_link_only">Tento balíček je dostupný jen na stránce autora. Stáhněte si tam ZIP a přidejte ho pomocí importu ZIP.</string>
+    <string name="texture_catalog_pack_version">Verze %1$s</string>
 </resources>

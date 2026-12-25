@@ -869,7 +869,6 @@
     <string name="cheat_manager_enable_desc">ゲーム開始時に有効なチートコードを適用します。</string>
     <string name="cheat_manager_import_pnach">選択したゲームのチートファイルをインポート</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • CRC を検出できませんでした。シリアルとタイトルでリビジョンを照合します。</string>
     <string name="cheat_manager_import_success">チートファイルをインポートしました。下で有効にするチートを選択してください。</string>
     <string name="cheat_manager_import_failed">選択したファイルに対応するチートコードが含まれていません。</string>
     <string name="cheat_catalog_install_failed">選択したチートパックをインストールできませんでした。</string>
@@ -3004,4 +3003,10 @@
     <string name="tv_web_no_space">テレビの空き容量が足りません</string>
     <string name="tv_web_wrong_code">コードが違います</string>
     <string name="tv_web_lost">テレビが応答しません。テレビの転送画面を開いたままにしてください。</string>
+    <string name="mii_selector_title">プレイするのは誰ですか？</string>
+    <string name="mii_selector_message">ゲームがMiiを求めています。自分のMiiを選ぶか、標準のMiiを使ってください。</string>
+    <string name="mii_selector_standard">標準のMii</string>
+    <string name="texture_catalog_open_page">パックのページを開く</string>
+    <string name="texture_catalog_link_only">このパックは作者のページでのみ公開されています。そこでZIPをダウンロードし、ZIPのインポートで追加してください。</string>
+    <string name="texture_catalog_pack_version">バージョン %1$s</string>
 </resources>

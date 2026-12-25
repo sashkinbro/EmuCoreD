@@ -494,7 +494,9 @@ internal fun CheatManagerContent(
                     fullBleedPadding = ScreenHorizontalPadding
                 )
             }
-            if (selectedGame != null) {
+            val knownSerial = (identity?.serial ?: selectedGame?.serial)?.takeIf(String::isNotBlank)
+            // Cartridges of the older consoles carry no ID: nothing to show then
+            if (selectedGame != null && (resolvingIdentity || knownSerial != null || identity?.crc != null)) {
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -502,7 +504,7 @@ internal fun CheatManagerContent(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ) {
-                        val serial = identity?.serial ?: selectedGame.serial
+                        val serial = knownSerial
                         val crc = identity?.crc
                         Row(
                             modifier = Modifier
@@ -522,10 +524,8 @@ internal fun CheatManagerContent(
                                         serial.orEmpty(),
                                         crc
                                     )
-                                    else -> stringResource(
-                                        R.string.cheat_manager_crc_unavailable,
-                                        serial.orEmpty()
-                                    )
+                                    // Most consoles tell their games apart by the ID alone.
+                                    else -> serial ?: stringResource(R.string.content_serial_unknown)
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface

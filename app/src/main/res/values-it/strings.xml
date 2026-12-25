@@ -870,7 +870,6 @@
     <string name="cheat_manager_enable_desc">Applica i codici trucco attivati all’avvio di un gioco.</string>
     <string name="cheat_manager_import_pnach">Importa file trucchi per il gioco selezionato</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • CRC non rilevato. Le revisioni disponibili vengono associate tramite numero di serie e titolo.</string>
     <string name="cheat_manager_import_success">File trucchi importato. Scegli qui sotto i trucchi da attivare.</string>
     <string name="cheat_manager_import_failed">Il file selezionato non contiene trucchi supportati.</string>
     <string name="cheat_catalog_install_failed">Impossibile installare il pacchetto di trucchi selezionato.</string>
@@ -3005,4 +3004,10 @@
     <string name="tv_web_no_space">Spazio insufficiente sul televisore</string>
     <string name="tv_web_wrong_code">Codice errato</string>
     <string name="tv_web_lost">Il televisore non risponde. Tieni aperta la schermata di trasferimento.</string>
+    <string name="mii_selector_title">Chi gioca?</string>
+    <string name="mii_selector_message">Il gioco chiede un Mii. Scegline uno dei tuoi o usa quello standard.</string>
+    <string name="mii_selector_standard">Mii standard</string>
+    <string name="texture_catalog_open_page">Apri la pagina del pacchetto</string>
+    <string name="texture_catalog_link_only">Questo pacchetto è disponibile solo sulla pagina dell\'autore. Scarica lì lo ZIP e aggiungilo con l\'importazione ZIP.</string>
+    <string name="texture_catalog_pack_version">Versione %1$s</string>
 </resources>

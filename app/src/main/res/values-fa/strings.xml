@@ -885,7 +885,6 @@
     <string name="cheat_manager_enable_desc">کدهای تقلب فعال را هنگام شروع بازی اعمال می‌کند.</string>
     <string name="cheat_manager_import_pnach">وارد کردن فایل تقلب برای بازی انتخاب‌شده</string>
     <string name="cheat_manager_detected_identity">%1$s • CRC %2$s</string>
-    <string name="cheat_manager_crc_unavailable">%1$s • CRC شناسایی نشد. نسخه‌ها با شماره سریال و عنوان تطبیق داده می‌شوند.</string>
     <string name="cheat_manager_import_success">فایل تقلب وارد شد. تقلب‌های دلخواه را در پایین فعال کنید.</string>
     <string name="cheat_manager_import_failed">فایل انتخاب‌شده کد تقلب پشتیبانی‌شده ندارد.</string>
     <string name="cheat_catalog_install_failed">نصب بستهٔ تقلب انتخاب‌شده ممکن نشد.</string>
@@ -3020,4 +3019,10 @@
     <string name="tv_web_no_space">فضای کافی روی تلویزیون نیست</string>
     <string name="tv_web_wrong_code">کد نادرست است</string>
     <string name="tv_web_lost">تلویزیون پاسخ نمی‌دهد. صفحه انتقال را روی آن باز نگه دارید.</string>
+    <string name="mii_selector_title">چه کسی بازی می‌کند؟</string>
+    <string name="mii_selector_message">بازی یک Mii می‌خواهد. یکی از Miiهای خودتان را انتخاب کنید یا از Mii استاندارد استفاده کنید.</string>
+    <string name="mii_selector_standard">Mii استاندارد</string>
+    <string name="texture_catalog_open_page">باز کردن صفحهٔ بسته</string>
+    <string name="texture_catalog_link_only">این بسته فقط در صفحهٔ سازنده‌اش موجود است. فایل ZIP را از آنجا دانلود کنید و با وارد کردن ZIP اضافه کنید.</string>
+    <string name="texture_catalog_pack_version">نسخهٔ %1$s</string>
 </resources>

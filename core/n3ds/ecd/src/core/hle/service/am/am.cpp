@@ -755,7 +755,12 @@ ResultVal<std::size_t> CIAFile::Write(u64 offset, std::size_t length, bool flush
 
         // We have enough data to load a CIA header and parse it.
         if (data.size() >= FileSys::CIA_HEADER_SIZE) {
-            container.LoadHeader(data);
+            if (container.LoadHeader(data) != Loader::ResultStatus::Success) {
+                LOG_ERROR(Service_AM, "The file is not a CIA");
+                // TODO: Correct result code.
+                return Result{ErrCodes::InvalidCIAHeader, ErrorModule::AM,
+                              ErrorSummary::InvalidArgument, ErrorLevel::Permanent};
+            }
             container.Print();
             install_state = CIAInstallState::HeaderLoaded;
         }
