@@ -4222,7 +4222,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         _uiState.update { latest -> latest.copy(
             isActionInProgress = true,
-            actionLabel = "loading",
+            actionLabel = "loading_auto",
             statusMessage = "status_loading_state"
         ) }
         val success = lifecycleMutex.withLock {
