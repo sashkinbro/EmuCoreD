@@ -178,7 +178,7 @@ public:
 	void CompilerThreadFunc()
 	{
 		SetThreadName("vkShaderComp");
-		LowerCurrentThreadPriority(PerfLog::Tunable("compile_nice", 0));
+		LowerCurrentThreadPriority(PerfLog::Tunable("compile_nice", 8));
 		while (m_threadsActive.load(std::memory_order::relaxed))
 		{
 			s_compilationQueueCount.decrementWithWait();

@@ -1211,7 +1211,7 @@ static ConcurrentQueue<PipelineCompiler*> s_pipelineCompileRequests;
 static void compilePipeline_thread(sint32 threadIndex)
 {
 	SetThreadName("compilePl");
-	LowerCurrentThreadPriority(PerfLog::Tunable("compile_nice", 0));
+	LowerCurrentThreadPriority(PerfLog::Tunable("compile_nice", 8));
 	while (!s_compileThreadsShutdownSignal)
 	{
 		PipelineCompiler* request = s_pipelineCompileRequests.pop();
