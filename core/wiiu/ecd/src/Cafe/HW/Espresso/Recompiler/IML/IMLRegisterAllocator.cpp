@@ -32,6 +32,8 @@ struct IMLRARegAbstractLiveness // preliminary liveness info. One entry per regi
 	IMLRegFormat regBaseFormat;
 };
 
+using IMLRAAbstractRangeMap = std::unordered_map<IMLRegID, IMLRARegAbstractLiveness, std::hash<IMLRegID>, std::equal_to<IMLRegID>, IMLRAPoolAllocator<std::pair<const IMLRegID, IMLRARegAbstractLiveness>>>;
+
 struct IMLRegisterAllocatorContext
 {
 	IMLRegisterAllocatorParameters* raParam;
@@ -39,10 +41,15 @@ struct IMLRegisterAllocatorContext
 
 	std::unordered_map<IMLRegID, IMLRegFormat> regIdToBaseFormat;
 	// first pass
-	std::vector<std::unordered_map<IMLRegID, IMLRARegAbstractLiveness>> perSegmentAbstractRanges;
+	std::vector<IMLRAAbstractRangeMap> perSegmentAbstractRanges;
+	// what the maps say, kept in step with them once the segments are scanned. The range search asks mostly for registers
+	// without a range or for ranges that are already connected, one bit answers both
+	IMLRASegmentRegisterBits abstractRangeBits; // has a range
+	IMLRASegmentRegisterBits abstractRangeFromStart; // usageStart is RA_INTER_RANGE_START, and all previous segments reach their end
+	IMLRASegmentRegisterBits abstractRangeToEnd; // usageEnd is RA_INTER_RANGE_END
 
 	// helper methods
-	inline std::unordered_map<IMLRegID, IMLRARegAbstractLiveness>& GetSegmentAbstractRangeMap(IMLSegment* imlSegment)
+	inline IMLRAAbstractRangeMap& GetSegmentAbstractRangeMap(IMLSegment* imlSegment)
 	{
 		return perSegmentAbstractRanges[imlSegment->momentaryIndex];
 	}
@@ -462,7 +469,7 @@ void _sortSegmentAllSubrangesLinkedList(IMLSegment* imlSegment)
 #endif
 }
 
-std::unordered_map<IMLRegID, raLivenessRange*>& IMLRA_GetSubrangeMap(IMLSegment* imlSegment)
+IMLRASubrangeMap& IMLRA_GetSubrangeMap(IMLSegment* imlSegment)
 {
 	return imlSegment->raInfo.linkedList_perVirtualRegister;
 }
@@ -1296,6 +1303,8 @@ void IMLRA_ReshapeForRegisterAllocation(ppcImlGenContext_t* ppcImlGenContext)
 
 IMLRARegAbstractLiveness* _GetAbstractRange(IMLRegisterAllocatorContext& ctx, IMLSegment* imlSegment, IMLRegID regId)
 {
+	if (!ctx.abstractRangeBits.Has(imlSegment->momentaryIndex, regId))
+		return nullptr;
 	auto& segMap = ctx.GetSegmentAbstractRangeMap(imlSegment);
 	auto it = segMap.find(regId);
 	return it != segMap.end() ? &it->second : nullptr;
@@ -1339,6 +1348,18 @@ void IMLRA_CalculateLivenessRanges(IMLRegisterAllocatorContext& ctx)
 		ecd_assert_debug(segIt->momentaryIndex == dbgIndex);
 		IMLRA_CalculateSegmentMinMaxAbstractRanges(ctx, segIt);
 		dbgIndex++;
+	}
+	// from here on ranges only get longer or reach into more segments, there are no new registers
+	size_t registerCount = 0;
+	for (auto& it : ctx.regIdToBaseFormat)
+		registerCount = std::max<size_t>(registerCount, (size_t)it.first + 1);
+	ctx.abstractRangeBits.Init(ctx.perSegmentAbstractRanges.size(), registerCount);
+	ctx.abstractRangeFromStart.Init(ctx.perSegmentAbstractRanges.size(), registerCount);
+	ctx.abstractRangeToEnd.Init(ctx.perSegmentAbstractRanges.size(), registerCount);
+	for (size_t s = 0; s < ctx.perSegmentAbstractRanges.size(); s++)
+	{
+		for (auto& it : ctx.perSegmentAbstractRanges[s])
+			ctx.abstractRangeBits.Set(s, it.first);
 	}
 }
 
@@ -1421,7 +1442,7 @@ void IMLRA_UpdateOrAddSubrangeLocation(raLivenessRange* subrange, raInstructionE
 // take abstract range data and create LivenessRanges
 void IMLRA_ConvertAbstractToLivenessRanges(IMLRegisterAllocatorContext& ctx, IMLSegment* imlSegment)
 {
-	const std::unordered_map<IMLRegID, raLivenessRange*>& regToSubrange = IMLRA_GetSubrangeMap(imlSegment);
+	const IMLRASubrangeMap& regToSubrange = IMLRA_GetSubrangeMap(imlSegment);
 
 	auto AddOrUpdateFixedRegRequirement = [&](IMLRegID regId, sint32 instructionIndex, bool isInput, const IMLPhysRegisterSet& physRegSet) {
 		raLivenessRange* subrange = regToSubrange.find(regId)->second;
@@ -1479,8 +1500,12 @@ void IMLRA_ConvertAbstractToLivenessRanges(IMLRegisterAllocatorContext& ctx, IML
 	}
 }
 
-void IMLRA_extendAbstractRangeToEndOfSegment(IMLRegisterAllocatorContext& ctx, IMLSegment* imlSegment, IMLRegID regId)
+// both return true if they changed something
+bool IMLRA_extendAbstractRangeToEndOfSegment(IMLRegisterAllocatorContext& ctx, IMLSegment* imlSegment, IMLRegID regId)
 {
+	if (ctx.abstractRangeToEnd.Has(imlSegment->momentaryIndex, regId))
+		return false;
+	ctx.abstractRangeToEnd.Set(imlSegment->momentaryIndex, regId);
 	auto& segDistMap = ctx.GetSegmentAbstractRangeMap(imlSegment);
 	auto it = segDistMap.find(regId);
 	if (it == segDistMap.end())
@@ -1491,20 +1516,26 @@ void IMLRA_extendAbstractRangeToEndOfSegment(IMLRegisterAllocatorContext& ctx, I
 		else
 			startIndex = RA_INTER_RANGE_END;
 		segDistMap.try_emplace((IMLRegID)regId, IMLRegFormat::INVALID_FORMAT, startIndex, RA_INTER_RANGE_END);
+		ctx.abstractRangeBits.Set(imlSegment->momentaryIndex, regId);
 	}
 	else
 	{
 		it->second.usageEnd = RA_INTER_RANGE_END;
 	}
+	return true;
 }
 
-void IMLRA_extendAbstractRangeToBeginningOfSegment(IMLRegisterAllocatorContext& ctx, IMLSegment* imlSegment, IMLRegID regId)
+bool IMLRA_extendAbstractRangeToBeginningOfSegment(IMLRegisterAllocatorContext& ctx, IMLSegment* imlSegment, IMLRegID regId)
 {
+	if (ctx.abstractRangeFromStart.Has(imlSegment->momentaryIndex, regId))
+		return false;
+	ctx.abstractRangeFromStart.Set(imlSegment->momentaryIndex, regId);
 	auto& segDistMap = ctx.GetSegmentAbstractRangeMap(imlSegment);
 	auto it = segDistMap.find(regId);
 	if (it == segDistMap.end())
 	{
 		segDistMap.try_emplace((IMLRegID)regId, IMLRegFormat::INVALID_FORMAT, RA_INTER_RANGE_START, RA_INTER_RANGE_START);
+		ctx.abstractRangeBits.Set(imlSegment->momentaryIndex, regId);
 	}
 	else
 	{
@@ -1515,27 +1546,66 @@ void IMLRA_extendAbstractRangeToBeginningOfSegment(IMLRegisterAllocatorContext& 
 	{
 		IMLRA_extendAbstractRangeToEndOfSegment(ctx, it, regId);
 	}
+	return true;
 }
 
-void IMLRA_connectAbstractRanges(IMLRegisterAllocatorContext& ctx, IMLRegID regId, IMLSegment** route, sint32 routeDepth)
+bool IMLRA_connectAbstractRanges(IMLRegisterAllocatorContext& ctx, IMLRegID regId, IMLSegment** route, sint32 routeDepth)
 {
 #ifdef ECD_DEBUG_ASSERT
 	if (routeDepth < 2)
 		assert_dbg();
 #endif
 	// extend starting range to end of segment
-	IMLRA_extendAbstractRangeToEndOfSegment(ctx, route[0], regId);
+	bool changed = IMLRA_extendAbstractRangeToEndOfSegment(ctx, route[0], regId);
 	// extend all the connecting segments in both directions
 	for (sint32 i = 1; i < (routeDepth - 1); i++)
 	{
-		IMLRA_extendAbstractRangeToEndOfSegment(ctx, route[i], regId);
-		IMLRA_extendAbstractRangeToBeginningOfSegment(ctx, route[i], regId);
+		changed |= IMLRA_extendAbstractRangeToEndOfSegment(ctx, route[i], regId);
+		changed |= IMLRA_extendAbstractRangeToBeginningOfSegment(ctx, route[i], regId);
 	}
 	// extend the final segment towards the beginning
-	IMLRA_extendAbstractRangeToBeginningOfSegment(ctx, route[routeDepth - 1], regId);
+	changed |= IMLRA_extendAbstractRangeToBeginningOfSegment(ctx, route[routeDepth - 1], regId);
+	return changed;
 }
 
-void _IMLRA_checkAndTryExtendRange(IMLRegisterAllocatorContext& ctx, IMLSegment* currentSegment, IMLRegID regID, sint32 distanceLeft, IMLSegment** route, sint32 routeDepth)
+// Segments from which one search has found no range. Without it the search walks every path through the branches, their
+// number doubles with each one, and some functions of Assassin's Creed IV took seconds. A new range can turn a dead end
+// into a hit, so a connect that changes something forgets all of them and the result stays that of the full walk.
+struct IMLRAExtendDeadEnds
+{
+	struct Entry
+	{
+		uint32 stamp{};
+		sint32 distanceLeft{};
+		sint32 routeDepth{};
+	};
+	std::vector<Entry> entries;
+	uint32 stamp{};
+
+	void Reset(size_t segmentCount)
+	{
+		if (entries.size() < segmentCount)
+			entries.resize(segmentCount);
+		if (++stamp == 0)
+		{
+			std::fill(entries.begin(), entries.end(), Entry{});
+			stamp = 1;
+		}
+	}
+
+	bool Contains(uint32 segmentIndex, sint32 distanceLeft, sint32 routeDepth) const
+	{
+		const Entry& e = entries[segmentIndex];
+		return e.stamp == stamp && distanceLeft <= e.distanceLeft && routeDepth >= e.routeDepth;
+	}
+
+	void Add(uint32 segmentIndex, sint32 distanceLeft, sint32 routeDepth)
+	{
+		entries[segmentIndex] = {stamp, distanceLeft, routeDepth};
+	}
+};
+
+void _IMLRA_checkAndTryExtendRange(IMLRegisterAllocatorContext& ctx, IMLRAExtendDeadEnds& deadEnds, IMLSegment* currentSegment, IMLRegID regID, sint32 distanceLeft, IMLSegment** route, sint32 routeDepth)
 {
 	if (routeDepth >= 64)
 	{
@@ -1544,19 +1614,32 @@ void _IMLRA_checkAndTryExtendRange(IMLRegisterAllocatorContext& ctx, IMLSegment*
 	}
 	route[routeDepth] = currentSegment;
 
+	if (ctx.abstractRangeFromStart.Has(currentSegment->momentaryIndex, regID))
+	{
+		if (IMLRA_connectAbstractRanges(ctx, regID, route, routeDepth + 1))
+			deadEnds.Reset(0);
+		return;
+	}
+
 	IMLRARegAbstractLiveness* range = _GetAbstractRange(ctx, currentSegment, regID);
 
 	if (!range)
 	{
+		const sint32 arrivalDistance = distanceLeft;
+		if (deadEnds.Contains(currentSegment->momentaryIndex, arrivalDistance, routeDepth))
+			return;
+		const uint32 arrivalStamp = deadEnds.stamp;
 		// measure distance over entire segment
 		distanceLeft -= (sint32)currentSegment->imlList.size();
 		if (distanceLeft > 0)
 		{
 			if (currentSegment->nextSegmentBranchNotTaken)
-				_IMLRA_checkAndTryExtendRange(ctx, currentSegment->nextSegmentBranchNotTaken, regID, distanceLeft, route, routeDepth + 1);
+				_IMLRA_checkAndTryExtendRange(ctx, deadEnds, currentSegment->nextSegmentBranchNotTaken, regID, distanceLeft, route, routeDepth + 1);
 			if (currentSegment->nextSegmentBranchTaken)
-				_IMLRA_checkAndTryExtendRange(ctx, currentSegment->nextSegmentBranchTaken, regID, distanceLeft, route, routeDepth + 1);
+				_IMLRA_checkAndTryExtendRange(ctx, deadEnds, currentSegment->nextSegmentBranchTaken, regID, distanceLeft, route, routeDepth + 1);
 		}
+		if (deadEnds.stamp == arrivalStamp)
+			deadEnds.Add(currentSegment->momentaryIndex, arrivalDistance, routeDepth);
 		return;
 	}
 	else
@@ -1570,7 +1653,8 @@ void _IMLRA_checkAndTryExtendRange(IMLRegisterAllocatorContext& ctx, IMLSegment*
 		else if (range->usageStart != RA_INTER_RANGE_START && range->usageStart > distanceLeft)
 			return; // out of range
 		// found close range -> connect ranges
-		IMLRA_connectAbstractRanges(ctx, regID, route, routeDepth + 1);
+		if (IMLRA_connectAbstractRanges(ctx, regID, route, routeDepth + 1))
+			deadEnds.Reset(0);
 	}
 }
 
@@ -1591,12 +1675,14 @@ void PPCRecRA_checkAndTryExtendRange(IMLRegisterAllocatorContext& ctx, IMLSegmen
 	if (remainingScanDist <= 0)
 		return; // can't reach end
 
+	static IMLRAExtendDeadEnds deadEnds; // one thread recompiles
+	deadEnds.Reset(ctx.deprGenContext->segmentList2.size());
 	IMLSegment* route[64];
 	route[0] = currentSegment;
 	if (currentSegment->nextSegmentBranchNotTaken)
-		_IMLRA_checkAndTryExtendRange(ctx, currentSegment->nextSegmentBranchNotTaken, regID, remainingScanDist, route, 1);
+		_IMLRA_checkAndTryExtendRange(ctx, deadEnds, currentSegment->nextSegmentBranchNotTaken, regID, remainingScanDist, route, 1);
 	if (currentSegment->nextSegmentBranchTaken)
-		_IMLRA_checkAndTryExtendRange(ctx, currentSegment->nextSegmentBranchTaken, regID, remainingScanDist, route, 1);
+		_IMLRA_checkAndTryExtendRange(ctx, deadEnds, currentSegment->nextSegmentBranchTaken, regID, remainingScanDist, route, 1);
 }
 
 void PPCRecRA_mergeCloseRangesForSegmentV2(IMLRegisterAllocatorContext& ctx, IMLSegment* imlSegment)

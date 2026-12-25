@@ -266,28 +266,18 @@ class IMLOptimizerRegIOAnalysis
 	// constructor with segment pointer list as span
 	IMLOptimizerRegIOAnalysis(std::span<IMLSegment*> segmentList, uint32 maxRegId) : m_segmentList(segmentList), m_maxRegId(maxRegId)
 	{
-		m_segRegisterInOutList.resize(segmentList.size());
+		m_regWritten.Init(segmentList.size(), (size_t)maxRegId + 1);
+		m_regNeeded.Init(segmentList.size(), (size_t)maxRegId + 1);
 	}
 
-	struct IMLSegmentRegisterInOut
-	{
-		// todo - since our register ID range is usually pretty small (<64) we could use integer bitmasks to accelerate this? There is a helper class used in RA code already
-		std::unordered_set<IMLRegID> regWritten; // registers which are modified in this segment
-		std::unordered_set<IMLRegID> regImported; // registers which are read in this segment before they are written (importing value from previous segments)
-		std::unordered_set<IMLRegID> regForward; // registers which are not read or written in this segment, but are imported into a later segment (propagated info)
-	};
-
-	// calculate which registers are imported (read-before-written) and forwarded (read-before-written by a later segment) per segment
+	// calculate which registers are imported (read-before-written) per segment
 	// then in a second step propagate the dependencies across linked segments
 	void ComputeDepedencies()
 	{
-		std::vector<IMLSegmentRegisterInOut>& segRegisterInOutList = m_segRegisterInOutList;
-		IMLSegmentRegisterInOut* segIO = segRegisterInOutList.data();
 		uint32 index = 0;
 		for(auto& seg : m_segmentList)
 		{
 			seg->momentaryIndex = index;
-			index++;
 			for(auto& instr : seg->imlList)
 			{
 				IMLUsedRegisters registerUsage;
@@ -295,17 +285,14 @@ class IMLOptimizerRegIOAnalysis
 				// registers are considered imported if they are read before being written in this seg
 				registerUsage.ForEachReadGPR([&](IMLReg gprReg) {
 					IMLRegID gprId = gprReg.GetRegID();
-					if (!segIO->regWritten.contains(gprId))
-					{
-						segIO->regImported.insert(gprId);
-					}
+					if (!m_regWritten.Has(index, gprId))
+						m_regNeeded.Set(index, gprId);
 				});
 				registerUsage.ForEachWrittenGPR([&](IMLReg gprReg) {
-					IMLRegID gprId = gprReg.GetRegID();
-					segIO->regWritten.insert(gprId);
+					m_regWritten.Set(index, gprReg.GetRegID());
 				});
 			}
-			segIO++;
+			index++;
 		}
 		// for every exit segment, import all registers
 		for(auto& seg : m_segmentList)
@@ -314,136 +301,82 @@ class IMLOptimizerRegIOAnalysis
 				continue;
 			if(seg->deadCodeEliminationHintSeg)
 				continue;
-			IMLSegmentRegisterInOut& segIO = segRegisterInOutList[seg->momentaryIndex];
 			for(uint32 i=0; i<=m_maxRegId; i++)
-			{
-				segIO.regImported.insert((IMLRegID)i);
-			}
+				m_regNeeded.Set(seg->momentaryIndex, i);
 		}
-		// broadcast dependencies across segment chains
-		std::unordered_set<uint32> segIdsWhichNeedUpdate;
-		for (uint32 i = 0; i < m_segmentList.size(); i++)
+		// broadcast dependencies across segment chains. Backwards, because that is the way they travel
+		std::vector<uint8> needsUpdate(m_segmentList.size(), 1);
+		bool anyUpdate = true;
+		while(anyUpdate)
 		{
-			segIdsWhichNeedUpdate.insert(i);
-		}
-		while(!segIdsWhichNeedUpdate.empty())
-		{
-			auto firstIt = segIdsWhichNeedUpdate.begin();
-			uint32 segId = *firstIt;
-			segIdsWhichNeedUpdate.erase(firstIt);
-			// forward regImported and regForward to earlier segments into their regForward, unless the register is written
-			auto& curSeg = m_segmentList[segId];
-			IMLSegmentRegisterInOut& curSegIO = segRegisterInOutList[segId];
-			for(auto& prevSeg : curSeg->list_prevSegments)
+			anyUpdate = false;
+			for(size_t segId = m_segmentList.size(); segId-- > 0;)
 			{
-				IMLSegmentRegisterInOut& prevSegIO = segRegisterInOutList[prevSeg->momentaryIndex];
-				bool prevSegChanged = false;
-				for(auto& regId : curSegIO.regImported)
-				{
-					if (!prevSegIO.regWritten.contains(regId))
-						prevSegChanged |= prevSegIO.regForward.insert(regId).second;
-				}
-				for(auto& regId : curSegIO.regForward)
-				{
-					if (!prevSegIO.regWritten.contains(regId))
-						prevSegChanged |= prevSegIO.regForward.insert(regId).second;
-				}
-				if(prevSegChanged)
-					segIdsWhichNeedUpdate.insert(prevSeg->momentaryIndex);
-			}
-			// same for hint links
-			for(auto& prevSeg : curSeg->list_deadCodeHintBy)
-			{
-				IMLSegmentRegisterInOut& prevSegIO = segRegisterInOutList[prevSeg->momentaryIndex];
-				bool prevSegChanged = false;
-				for(auto& regId : curSegIO.regImported)
-				{
-					if (!prevSegIO.regWritten.contains(regId))
-						prevSegChanged |= prevSegIO.regForward.insert(regId).second;
-				}
-				for(auto& regId : curSegIO.regForward)
-				{
-					if (!prevSegIO.regWritten.contains(regId))
-						prevSegChanged |= prevSegIO.regForward.insert(regId).second;
-				}
-				if(prevSegChanged)
-					segIdsWhichNeedUpdate.insert(prevSeg->momentaryIndex);
+				if (!needsUpdate[segId])
+					continue;
+				needsUpdate[segId] = 0;
+				// forward the needed registers to earlier segments, unless the register is written there
+				auto forwardTo = [&](IMLSegment* prevSeg) {
+					const uint64* cur = m_regNeeded.Row(segId);
+					uint64* prev = m_regNeeded.Row(prevSeg->momentaryIndex);
+					const uint64* prevWritten = m_regWritten.Row(prevSeg->momentaryIndex);
+					uint64 added = 0;
+					for(size_t w = 0; w < m_regNeeded.WordCount(); w++)
+					{
+						const uint64 add = cur[w] & ~prevWritten[w] & ~prev[w];
+						prev[w] |= add;
+						added |= add;
+					}
+					if(added)
+					{
+						needsUpdate[prevSeg->momentaryIndex] = 1;
+						anyUpdate = true;
+					}
+				};
+				for(auto& prevSeg : m_segmentList[segId]->list_prevSegments)
+					forwardTo(prevSeg);
+				// same for hint links
+				for(auto& prevSeg : m_segmentList[segId]->list_deadCodeHintBy)
+					forwardTo(prevSeg);
 			}
 		}
 	}
 
-	std::unordered_set<IMLRegID> GetRegistersNeededAtEndOfSegment(IMLSegment& seg)
+	// regsNeeded has one row
+	void GetRegistersNeededAtEndOfSegment(IMLSegment& seg, IMLRASegmentRegisterBits& regsNeeded)
 	{
-		std::unordered_set<IMLRegID> regsNeeded;
+		regsNeeded.Init(1, (size_t)m_maxRegId + 1);
+		auto addNeededBy = [&](const IMLSegment* nextSeg) {
+			const uint64* next = m_regNeeded.Row(nextSeg->momentaryIndex);
+			for(size_t w = 0; w < regsNeeded.WordCount(); w++)
+				regsNeeded.Row(0)[w] |= next[w];
+		};
 		if(seg.nextSegmentIsUncertain)
 		{
 			if(seg.deadCodeEliminationHintSeg)
 			{
-				auto& nextSegIO = m_segRegisterInOutList[seg.deadCodeEliminationHintSeg->momentaryIndex];
-				regsNeeded.insert(nextSegIO.regImported.begin(), nextSegIO.regImported.end());
-				regsNeeded.insert(nextSegIO.regForward.begin(), nextSegIO.regForward.end());
+				addNeededBy(seg.deadCodeEliminationHintSeg);
 			}
 			else
 			{
 				// add all regs
 				for(uint32 i = 0; i <= m_maxRegId; i++)
-					regsNeeded.insert(i);
+					regsNeeded.Set(0, i);
 			}
-			return regsNeeded;
+			return;
 		}
 		if(seg.nextSegmentBranchTaken)
-		{
-			auto& nextSegIO = m_segRegisterInOutList[seg.nextSegmentBranchTaken->momentaryIndex];
-			regsNeeded.insert(nextSegIO.regImported.begin(), nextSegIO.regImported.end());
-			regsNeeded.insert(nextSegIO.regForward.begin(), nextSegIO.regForward.end());
-		}
+			addNeededBy(seg.nextSegmentBranchTaken);
 		if(seg.nextSegmentBranchNotTaken)
-		{
-			auto& nextSegIO = m_segRegisterInOutList[seg.nextSegmentBranchNotTaken->momentaryIndex];
-			regsNeeded.insert(nextSegIO.regImported.begin(), nextSegIO.regImported.end());
-			regsNeeded.insert(nextSegIO.regForward.begin(), nextSegIO.regForward.end());
-		}
-		return regsNeeded;
-	}
-
-	bool IsRegisterNeededAtEndOfSegment(IMLSegment& seg, IMLRegID regId)
-	{
-		if(seg.nextSegmentIsUncertain)
-		{
-			if(!seg.deadCodeEliminationHintSeg)
-				return true;
-			auto& nextSegIO = m_segRegisterInOutList[seg.deadCodeEliminationHintSeg->momentaryIndex];
-			if(nextSegIO.regImported.contains(regId))
-				return true;
-			if(nextSegIO.regForward.contains(regId))
-				return true;
-			return false;
-		}
-		if(seg.nextSegmentBranchTaken)
-		{
-			auto& nextSegIO = m_segRegisterInOutList[seg.nextSegmentBranchTaken->momentaryIndex];
-			if(nextSegIO.regImported.contains(regId))
-				return true;
-			if(nextSegIO.regForward.contains(regId))
-				return true;
-		}
-		if(seg.nextSegmentBranchNotTaken)
-		{
-			auto& nextSegIO = m_segRegisterInOutList[seg.nextSegmentBranchNotTaken->momentaryIndex];
-			if(nextSegIO.regImported.contains(regId))
-				return true;
-			if(nextSegIO.regForward.contains(regId))
-				return true;
-		}
-		return false;
+			addNeededBy(seg.nextSegmentBranchNotTaken);
 	}
 
   private:
 	std::span<IMLSegment*> m_segmentList;
 	uint32 m_maxRegId;
 
-	std::vector<IMLSegmentRegisterInOut> m_segRegisterInOutList;
-
+	IMLRASegmentRegisterBits m_regWritten; // registers which are modified in the segment
+	IMLRASegmentRegisterBits m_regNeeded; // registers whose value at the start of the segment is read in it or in a later one
 };
 
 // scan backwards starting from index and return the index of the first found instruction which writes to the given register (by id)
@@ -569,7 +502,8 @@ void IMLOptimizer_RemoveDeadCodeFromSegment(IMLOptimizerRegIOAnalysis& regIoAnal
 	// - Maintain a list of registers which are read at a later point (initially this is the list from the first step)
 	// - If an instruction only modifies registers which are not in the read list and has no side effects, then it is dead code and can be replaced with a no-op
 
-	std::unordered_set<IMLRegID> regsNeeded = regIoAnalysis.GetRegistersNeededAtEndOfSegment(seg);
+	static IMLRASegmentRegisterBits regsNeeded; // one thread recompiles, this keeps the memory
+	regIoAnalysis.GetRegistersNeededAtEndOfSegment(seg, regsNeeded);
 
 	// start with suffix instruction
 	if(seg.HasSuffixInstruction())
@@ -578,10 +512,10 @@ void IMLOptimizer_RemoveDeadCodeFromSegment(IMLOptimizerRegIOAnalysis& regIoAnal
 		IMLUsedRegisters registersUsed;
 		imlInstruction.CheckRegisterUsage(&registersUsed);
 		registersUsed.ForEachWrittenGPR([&](IMLReg reg) {
-			regsNeeded.erase(reg.GetRegID());
+			regsNeeded.Clear(0, reg.GetRegID());
 		});
 		registersUsed.ForEachReadGPR([&](IMLReg reg) {
-			regsNeeded.insert(reg.GetRegID());
+			regsNeeded.Set(0, reg.GetRegID());
 		});
 	}
 	// iterate instructions backwards
@@ -596,15 +530,15 @@ void IMLOptimizer_RemoveDeadCodeFromSegment(IMLOptimizerRegIOAnalysis& regIoAnal
 		// check if this instruction only writes registers which will never be read
 		bool onlyWritesRedundantRegisters = true;
 		registersUsed.ForEachWrittenGPR([&](IMLReg reg) {
-			if (regsNeeded.contains(reg.GetRegID()))
+			if (regsNeeded.Has(0, reg.GetRegID()))
 				onlyWritesRedundantRegisters = false;
 		});
 		// check if any of the written registers are read after this point
 		registersUsed.ForEachWrittenGPR([&](IMLReg reg) {
-			regsNeeded.erase(reg.GetRegID());
+			regsNeeded.Clear(0, reg.GetRegID());
 		});
 		registersUsed.ForEachReadGPR([&](IMLReg reg) {
-			regsNeeded.insert(reg.GetRegID());
+			regsNeeded.Set(0, reg.GetRegID());
 		});
 		if(!imlInstruction.HasSideEffects() && onlyWritesRedundantRegisters)
 		{

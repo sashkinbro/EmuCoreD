@@ -1,5 +1,6 @@
 #pragma once
 #include "IMLInstruction.h"
+#include "IMLRegisterAllocatorContainers.h"
 
 #include <boost/container/small_vector.hpp>
 
@@ -120,6 +121,8 @@ struct IMLSegmentInterval
 	}
 };
 
+using IMLRASubrangeMap = std::unordered_map<IMLRegID, struct raLivenessRange*, std::hash<IMLRegID>, std::equal_to<IMLRegID>, IMLRAPoolAllocator<std::pair<const IMLRegID, struct raLivenessRange*>>>;
+
 struct PPCSegmentRegisterAllocatorInfo_t
 {
 	// used during loop detection
@@ -127,7 +130,7 @@ struct PPCSegmentRegisterAllocatorInfo_t
 	sint32 lastIterationIndex{};
 	// linked lists
 	struct raLivenessRange* linkedList_allSubranges{};
-	std::unordered_map<IMLRegID, struct raLivenessRange*> linkedList_perVirtualRegister;
+	IMLRASubrangeMap linkedList_perVirtualRegister;
 };
 
 struct IMLSegment
