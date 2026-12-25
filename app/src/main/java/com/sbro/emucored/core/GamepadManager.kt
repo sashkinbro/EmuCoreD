@@ -161,6 +161,7 @@ object GamepadManager {
     const val ACTION_HOTKEY_FAST_FORWARD_RELEASE = "hotkey_fast_forward_release"
     const val ACTION_PAUSE = "pause"
     const val ACTION_OPEN_MENU = "open_menu"
+    const val ACTION_OPEN_GUIDE = "open_guide"
     private val FINGERPRINT_UINPUT_DEVICE_TOKENS = setOf(
         "uinput-fpc",
         "uinput-goodix",
@@ -381,6 +382,7 @@ object GamepadManager {
         *com.sbro.emucored.data.PadKeys.WII_MOVES.map { MappableButtonAction(it, com.sbro.emucored.data.PadKeys.wiiMove(it), emptyList()) }.toTypedArray(),
         MappableButtonAction(ACTION_QUICK_SAVE, null, emptyList()),
         MappableButtonAction(ACTION_QUICK_LOAD, null, emptyList()),
+        MappableButtonAction(ACTION_OPEN_GUIDE, null, emptyList()),
         MappableButtonAction(ACTION_TOGGLE_SECOND_SCREEN, null, emptyList()),
         MappableButtonAction(ACTION_SWAP_SCREENS, null, emptyList()),
         MappableButtonAction(ACTION_FAST_FORWARD, PadKey.FastForward, listOf(KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_10)),
@@ -417,7 +419,7 @@ object GamepadManager {
 
     private val actionsById = mappableActions.associateBy { it.id }
     private val shortcutActionIds =
-        setOf(ACTION_QUICK_SAVE, ACTION_QUICK_LOAD, ACTION_TOGGLE_SECOND_SCREEN, ACTION_SWAP_SCREENS)
+        setOf(ACTION_QUICK_SAVE, ACTION_QUICK_LOAD, ACTION_TOGGLE_SECOND_SCREEN, ACTION_SWAP_SCREENS, ACTION_OPEN_GUIDE)
     private val _gamepadShortcutActions = MutableSharedFlow<GamepadShortcutAction>(extraBufferCapacity = 8)
     val gamepadShortcutActions: SharedFlow<GamepadShortcutAction> = _gamepadShortcutActions
     private val _connectedGamepadCountState = MutableStateFlow(0)

@@ -645,6 +645,7 @@ private fun hotkeyActionLabel(action: String): String = when (action) {
     AppPreferences.HOTKEY_QUICK_LOAD -> stringResource(R.string.save_manager_load_action)
     AppPreferences.HOTKEY_FAST_FORWARD -> stringResource(R.string.emulation_transport_fast_forward)
     AppPreferences.HOTKEY_PAUSE -> stringResource(R.string.emulation_pause)
+    AppPreferences.HOTKEY_OPEN_GUIDE -> stringResource(R.string.guide_open)
     else -> stringResource(R.string.emulation_sidebar_title)
 }
 

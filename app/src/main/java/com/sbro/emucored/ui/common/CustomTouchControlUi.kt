@@ -72,6 +72,7 @@ fun actionLabel(actionId: String): String = stringResource(when (actionId) {
     "fast_forward" -> R.string.emulation_fast_forward
     "rewind" -> R.string.emulation_rewind
     "walk" -> R.string.controls_action_walk
+    "open_guide" -> R.string.guide_open
     "swap_screen" -> R.string.settings_gamepad_action_swap_screen
     else -> R.string.settings_gamepad_section
 })

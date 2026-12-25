@@ -26,6 +26,7 @@ fun gamepadActionLabelRes(actionId: String): Int = when (actionId) {
     "start" -> R.string.settings_gamepad_action_start
     "left_input_toggle" -> R.string.settings_gamepad_action_left_input_toggle
     GamepadManager.ACTION_QUICK_SAVE -> R.string.emulation_quick_save
+    GamepadManager.ACTION_OPEN_GUIDE -> R.string.guide_open
     GamepadManager.ACTION_QUICK_LOAD -> R.string.save_manager_load_action
     GamepadManager.ACTION_TOGGLE_SECOND_SCREEN -> R.string.emulation_second_screen
     GamepadManager.ACTION_SWAP_SCREENS -> R.string.settings_second_screen_swap_now

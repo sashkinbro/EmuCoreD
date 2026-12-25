@@ -10,7 +10,9 @@ enum class QuickDockActionId(val key: String, val enabledByDefault: Boolean) {
     CONTROLS("controls", false),
     MENU("menu", true),
     /** Swaps the screens: the game to the second display and back, or the DS/3DS screens; shown only with a second display. */
-    SWAP_SCREENS("swap_screens", false);
+    SWAP_SCREENS("swap_screens", false),
+    /** The walkthroughs of the game, read over it. */
+    GUIDE("guide", false);
 
     companion object {
         fun fromKey(key: String): QuickDockActionId? = entries.firstOrNull { it.key == key }

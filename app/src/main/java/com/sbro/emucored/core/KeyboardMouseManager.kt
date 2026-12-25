@@ -90,7 +90,8 @@ object KeyboardMouseManager {
         GamepadManager.ACTION_QUICK_SAVE,
         GamepadManager.ACTION_QUICK_LOAD,
         GamepadManager.ACTION_TOGGLE_SECOND_SCREEN,
-        GamepadManager.ACTION_SWAP_SCREENS
+        GamepadManager.ACTION_SWAP_SCREENS,
+        GamepadManager.ACTION_OPEN_GUIDE
     )
 
     private val SYSTEM_KEY_CODES = setOf(
