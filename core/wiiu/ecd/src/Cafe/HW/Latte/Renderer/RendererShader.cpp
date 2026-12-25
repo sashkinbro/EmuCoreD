@@ -25,6 +25,7 @@ uint32 RendererShader::GeneratePrecompiledCacheId()
 	// diagnostics that change the generated GLSL (LatteDecompilerEmitGLSL.cpp _emitPixelColorSanitizeDiag)
 	v += (uint32)PerfLog::Tunable("ps_sanitize", 0) * 7919;
 	v += (uint32)PerfLog::Tunable("nan_bits", 0) * 15485863;
+	v += (uint32)(PerfLog::Tunable("structured_flow", 1) == 0) * 49979687;
 	v += (uint32)(g_renderer && g_renderer->UseNanClamp()) * 32452843;
 	v += (uint32)PerfLog::Tunable("ps_sanitize_lo", 0) * 104729 + (uint32)PerfLog::Tunable("ps_sanitize_hi", 0xFFFF) * 1299709;
 
@@ -36,7 +37,7 @@ uint32 RendererShader::GeneratePrecompiledCacheId()
 void RendererShader::GenerateShaderPrecompiledCacheFilename(RendererShader::ShaderType type, uint64 baseHash, uint64 auxHash, uint64& h1, uint64& h2)
 {
 	h1 = baseHash;
-	h2 = auxHash ^ 0x474C534C5635ull; // changes with the code the shader translator emits, so that older entries are not reused
+	h2 = auxHash ^ 0x474C534C5636ull; // changes with the code the shader translator emits, so that older entries are not reused
 
 	if (type == RendererShader::ShaderType::kVertex)
 		h2 += 0xA16374cull;

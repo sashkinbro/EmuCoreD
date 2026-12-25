@@ -1709,7 +1709,11 @@ void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 		_emitOperandInputCode(shaderContext, aluInstruction, 1, isIntPred?LATTE_DECOMPILER_DTYPE_SIGNED_INT:LATTE_DECOMPILER_DTYPE_FLOAT);
 		src->add(");" _CRLF);
 		// handle result of predicate instruction based on current ALU clause type
-		if( cfInstruction->type == GPU7_CF_INST_ALU_PUSH_BEFORE )
+		if( cfInstruction->type == GPU7_CF_INST_ALU_PUSH_BEFORE && shaderContext->analyzer.structuredFlow )
+		{
+			// the branch itself is written after the clause
+		}
+		else if( cfInstruction->type == GPU7_CF_INST_ALU_PUSH_BEFORE )
 		{
 			src->addFmt("{} = predResult;" _CRLF, _getActiveMaskVarName(shaderContext, cfInstruction->activeStackDepth));
 			src->addFmt("{} = predResult == true && {} == true;" _CRLF, _getActiveMaskCVarName(shaderContext, cfInstruction->activeStackDepth + 1), _getActiveMaskCVarName(shaderContext, cfInstruction->activeStackDepth));
@@ -3749,9 +3753,92 @@ void _emitCFCall(LatteDecompilerShaderContext* shaderContext, LatteDecompilerCFI
 	shaderContext->subroutineInfo = nullptr;
 }
 
+static bool _isPredicateInstruction(const LatteDecompilerALUInstruction& aluInstruction)
+{
+	if (aluInstruction.isOP3)
+		return false;
+	switch (aluInstruction.opcode)
+	{
+	case ALU_OP2_INST_PRED_SETE:
+	case ALU_OP2_INST_PRED_SETGT:
+	case ALU_OP2_INST_PRED_SETGE:
+	case ALU_OP2_INST_PRED_SETNE:
+	case ALU_OP2_INST_PRED_SETE_INT:
+	case ALU_OP2_INST_PRED_SETGT_INT:
+	case ALU_OP2_INST_PRED_SETGE_INT:
+	case ALU_OP2_INST_PRED_SETNE_INT:
+		return true;
+	default:
+		return false;
+	}
+}
+
+// ALU clauses, branches and loops of a shader whose flow nests cleanly (see LatteDecompiler_isFlowStructured): the scopes of
+// the shader source replace the execution mask. Returns false for everything that does not depend on the mask
+static bool LatteDecompiler_emitStructuredFlow(LatteDecompilerShaderContext* shaderContext, LatteDecompilerCFInstruction* cfInstruction)
+{
+	StringBuf* src = shaderContext->shaderSource;
+	switch (cfInstruction->type)
+	{
+	case GPU7_CF_INST_ALU:
+	case GPU7_CF_INST_ALU_POP_AFTER:
+	case GPU7_CF_INST_ALU_POP2_AFTER:
+	case GPU7_CF_INST_ALU_ELSE_AFTER:
+		_emitALUClauseCode(shaderContext, cfInstruction);
+		if (cfInstruction->type == GPU7_CF_INST_ALU_ELSE_AFTER)
+			src->add("} else {" _CRLF);
+		else if (cfInstruction->type != GPU7_CF_INST_ALU)
+			src->add(cfInstruction->type == GPU7_CF_INST_ALU_POP_AFTER ? "}" _CRLF : "}" _CRLF "}" _CRLF);
+		return true;
+	case GPU7_CF_INST_ALU_PUSH_BEFORE:
+	{
+		const auto& alu = cfInstruction->instructionsALU;
+		_emitALUClauseCode(shaderContext, cfInstruction);
+		src->add(std::any_of(alu.begin(), alu.end(), _isPredicateInstruction) ? "if( predResult ) {" _CRLF : "if( true ) {" _CRLF);
+		return true;
+	}
+	case GPU7_CF_INST_ALU_BREAK:
+		src->add("{" _CRLF "bool aluBreak = false;" _CRLF);
+		_emitALUClauseCode(shaderContext, cfInstruction);
+		src->add("if (aluBreak) break;" _CRLF "}" _CRLF);
+		return true;
+	case GPU7_CF_INST_TEX:
+		_emitTEXClauseCode(shaderContext, cfInstruction);
+		return true;
+	case GPU7_CF_INST_ELSE:
+		src->add("} else {" _CRLF);
+		return true;
+	case GPU7_CF_INST_POP:
+		for (uint32 i = 0; i < cfInstruction->popCount; i++)
+			src->add("}" _CRLF);
+		return true;
+	case GPU7_CF_INST_LOOP_START_DX10:
+	case GPU7_CF_INST_LOOP_START_NO_AL:
+		// the hardware runs the loop for the trip count of its loop constant
+		src->add("{" _CRLF);
+		src->addFmt("int loopCounter{} = 0;" _CRLF, (sint32)cfInstruction->cfAddr);
+		if (g_renderer->GetType() == RendererAPI::Vulkan)
+			src->addFmt("while( loopCounter{} < uf_loopCount[{}].{} )" _CRLF, (sint32)cfInstruction->cfAddr, cfInstruction->loopConstIndex / 4, "xyzw"[cfInstruction->loopConstIndex & 3]);
+		else
+			src->addFmt("while( loopCounter{} < 500 )" _CRLF, (sint32)cfInstruction->cfAddr);
+		src->addFmt("{{" _CRLF "loopCounter{}++;" _CRLF, (sint32)cfInstruction->cfAddr);
+		return true;
+	case GPU7_CF_INST_LOOP_END:
+		src->add("}" _CRLF "}" _CRLF);
+		return true;
+	case GPU7_CF_INST_LOOP_BREAK:
+		src->add("break;" _CRLF);
+		return true;
+	default:
+		return false;
+	}
+}
+
 void LatteDecompiler_emitClauseCode(LatteDecompilerShaderContext* shaderContext, LatteDecompilerCFInstruction* cfInstruction, bool isSubroutine)
 {
 	StringBuf* src = shaderContext->shaderSource;
+	if (shaderContext->analyzer.structuredFlow && LatteDecompiler_emitStructuredFlow(shaderContext, cfInstruction))
+		return;
 
 	if( cfInstruction->type == GPU7_CF_INST_ALU || cfInstruction->type == GPU7_CF_INST_ALU_PUSH_BEFORE || cfInstruction->type == GPU7_CF_INST_ALU_POP_AFTER || cfInstruction->type == GPU7_CF_INST_ALU_POP2_AFTER || cfInstruction->type == GPU7_CF_INST_ALU_BREAK || cfInstruction->type == GPU7_CF_INST_ALU_ELSE_AFTER )
 	{
@@ -3898,7 +3985,8 @@ void LatteDecompiler_emitClauseCode(LatteDecompilerShaderContext* shaderContext,
 	}
 	else if( cfInstruction->type == GPU7_CF_INST_EMIT_VERTEX )
 	{
-		if( shaderContext->analyzer.modifiesPixelActiveState )
+		const bool usesMask = shaderContext->analyzer.modifiesPixelActiveState && !shaderContext->analyzer.structuredFlow;
+		if( usesMask )
 			src->addFmt("if( {} == true ) {{" _CRLF, _getActiveMaskCVarName(shaderContext, cfInstruction->activeStackDepth + 1));
 		// write point size
 		if (shaderContext->analyzer.outputPointSize && shaderContext->analyzer.writesPointSize == false)
@@ -3917,7 +4005,7 @@ void LatteDecompiler_emitClauseCode(LatteDecompilerShaderContext* shaderContext,
 			}
 		}
 
-		if( shaderContext->analyzer.modifiesPixelActiveState )
+		if( usesMask )
 			src->add("}" _CRLF);
 	}
 	else if (cfInstruction->type == GPU7_CF_INST_CALL)
@@ -4202,7 +4290,7 @@ void LatteDecompiler_emitGLSLShader(LatteDecompilerShaderContext* shaderContext,
 	src->add("int tempResulti;" _CRLF);
 	src->add("ivec4 ARi = ivec4(0);" _CRLF);
 	src->add("bool predResult = true;" _CRLF);
-	if(shaderContext->analyzer.modifiesPixelActiveState )
+	if(shaderContext->analyzer.modifiesPixelActiveState && !shaderContext->analyzer.structuredFlow )
 	{
 		src->addFmt("bool activeMaskStack[{}];" _CRLF, shaderContext->analyzer.activeStackMaxDepth+1);
 		src->addFmt("bool activeMaskStackC[{}];" _CRLF, shaderContext->analyzer.activeStackMaxDepth+2);

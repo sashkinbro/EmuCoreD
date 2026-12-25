@@ -10,6 +10,7 @@
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Common/MemPtr.h"
 #include "HW/Latte/ISA/LatteReg.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 
 // Defined in LatteTextureLegacy.cpp
 Latte::E_GX2SURFFMT LatteTexture_ReconstructGX2Format(const Latte::LATTE_SQ_TEX_RESOURCE_WORD1_N& texUnitWord1, const Latte::LATTE_SQ_TEX_RESOURCE_WORD4_N& texUnitWord4);
@@ -204,6 +205,92 @@ bool _isIntegerInstruction(const LatteDecompilerALUInstruction& aluInstruction)
 		}
 	}
 	return false;
+}
+
+/*
+ * True if every PUSH, ELSE, POP and loop nests like the braces of a high level language. Such a shader is written with real
+ * if/else/while. The general translation keeps the execution mask in variables, which hides the flow from the host compiler:
+ * code gets slower, and the Adreno 750 compiler even loses register writes there (Ninja Gaiden 3 builds its colour table with a
+ * chain of six branches and got a pink sky)
+ */
+static bool LatteDecompiler_isFlowStructured(LatteDecompilerShaderContext* shaderContext)
+{
+	static const bool s_enabled = PerfLog::Tunable("structured_flow", 1) != 0; // perf/tuning.txt
+	if (!s_enabled || !shaderContext->list_subroutines.empty())
+		return false;
+	enum class Scope : uint8 { If, Else, Loop };
+	std::vector<Scope> scopes;
+	auto pop = [&](uint32 count)
+	{
+		for (; count != 0; count--)
+		{
+			if (scopes.empty() || scopes.back() == Scope::Loop)
+				return false;
+			scopes.pop_back();
+		}
+		return true;
+	};
+	auto toElse = [&]()
+	{
+		if (scopes.empty() || scopes.back() != Scope::If)
+			return false;
+		scopes.back() = Scope::Else;
+		return true;
+	};
+	auto inLoop = [&]() { return std::find(scopes.begin(), scopes.end(), Scope::Loop) != scopes.end(); };
+	for (const auto& cfInstruction : shaderContext->cfInstructions)
+	{
+		switch (cfInstruction.type)
+		{
+		case GPU7_CF_INST_ALU:
+		case GPU7_CF_INST_TEX:
+		case GPU7_CF_INST_EMIT_VERTEX:
+			break;
+		case GPU7_CF_INST_ALU_PUSH_BEFORE:
+			scopes.push_back(Scope::If);
+			break;
+		case GPU7_CF_INST_ALU_POP_AFTER:
+			if (!pop(1))
+				return false;
+			break;
+		case GPU7_CF_INST_ALU_POP2_AFTER:
+			if (!pop(2))
+				return false;
+			break;
+		case GPU7_CF_INST_POP:
+			if (!pop(cfInstruction.popCount))
+				return false;
+			break;
+		case GPU7_CF_INST_ELSE:
+			if (!toElse())
+				return false;
+			break;
+		case GPU7_CF_INST_ALU_ELSE_AFTER:
+			if (cfInstruction.popCount != 0 || !toElse())
+				return false;
+			break;
+		case GPU7_CF_INST_LOOP_START_DX10:
+		case GPU7_CF_INST_LOOP_START_NO_AL:
+			scopes.push_back(Scope::Loop);
+			break;
+		case GPU7_CF_INST_LOOP_END:
+			if (cfInstruction.popCount != 0 || scopes.empty() || scopes.back() != Scope::Loop)
+				return false;
+			scopes.pop_back();
+			break;
+		case GPU7_CF_INST_LOOP_BREAK:
+		case GPU7_CF_INST_ALU_BREAK:
+			if (cfInstruction.popCount != 0 || !inLoop())
+				return false;
+			break;
+		default:
+			// exports and memory writes ignore the mask in the general translation, so they must not end up in a branch
+			if (!scopes.empty())
+				return false;
+			break;
+		}
+	}
+	return scopes.empty();
 }
 
 /*
@@ -1031,6 +1118,7 @@ void LatteDecompiler_analyze(LatteDecompilerShaderContext* shaderContext, LatteD
 			break;
 		}
 	}
+	shaderContext->analyzer.structuredFlow = LatteDecompiler_isFlowStructured(shaderContext);
 	// analyze CF stack
 	sint32 cfCurrentStackDepth = 0;
 	sint32 cfCurrentMaxStackDepth = 0;

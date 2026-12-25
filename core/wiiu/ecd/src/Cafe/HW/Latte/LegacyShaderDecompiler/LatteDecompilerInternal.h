@@ -248,6 +248,7 @@ struct LatteDecompilerShaderContext
 		bool modifiesPixelActiveState; // set if the active mask is changed anywhere in the shader (If false, we can skip active mask checks)
 		bool usesIntegerValues; // set if the shader uses any kind of integer instruction or integer-based GPR/AR access
 		sint32 activeStackMaxDepth; // maximum depth of pixel state stack
+		bool structuredFlow{}; // PUSH/ELSE/POP and loops nest cleanly, so they become real if/else/while instead of active mask variables
 		// analyzer stage (vs)
 		bool writesPointSize{};
 		// streamout (vs and gs)
