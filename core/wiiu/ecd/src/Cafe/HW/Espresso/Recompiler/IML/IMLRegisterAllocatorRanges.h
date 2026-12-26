@@ -299,6 +299,43 @@ struct raFixedRegRequirement
 	IMLPhysRegisterSet allowedReg;
 };
 
+// The segments in which a range still waits for a register, in the order in which they are looked at
+class IMLRAOpenSegments
+{
+public:
+	void Init(size_t segmentCount)
+	{
+		m_bits.assign((segmentCount + 63) / 64, 0);
+		m_first = 0;
+	}
+
+	void Add(uint32 order)
+	{
+		m_bits[order / 64] |= uint64(1) << (order % 64);
+		m_first = std::min<size_t>(m_first, order / 64);
+	}
+
+	void Remove(uint32 order)
+	{
+		m_bits[order / 64] &= ~(uint64(1) << (order % 64));
+	}
+
+	// -1 if there is none
+	sint64 First()
+	{
+		for (; m_first < m_bits.size(); m_first++)
+		{
+			if (m_bits[m_first])
+				return (sint64)(m_first * 64 + std::countr_zero(m_bits[m_first]));
+		}
+		return -1;
+	}
+
+private:
+	std::vector<uint64> m_bits;
+	size_t m_first = 0; // no bit before this word
+};
+
 struct raLivenessRange
 {
 	IMLSegment* imlSegment;
@@ -339,7 +376,7 @@ struct raLivenessRange
 	IMLName GetName() const;
 	void SetPhysicalRegister(IMLPhysReg physicalRegister);
 	void SetPhysicalRegisterForCluster(IMLPhysReg physicalRegister);
-	void UnsetPhysicalRegister() { physicalRegister = -1; }
+	void UnsetPhysicalRegister();
 
   private:
 	void GetAllowedRegistersExRecursive(raLivenessRange* range, uint32 iterationIndex, IMLPhysRegisterSet& allowedRegs);

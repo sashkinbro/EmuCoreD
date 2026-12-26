@@ -261,7 +261,7 @@ DownloadManager::ETicketInfo::ETicketInfo(SOURCE source, uint64 ticketId, uint32
 void DownloadManager::ETicketInfo::GetTitleKey(NCrypto::AesKey& key)
 {
 	NCrypto::ETicketParser eTicketParser;
-	ecd_assert_debug(eTicketParser.parse(eTicket.data(), eTicket.size()));
+	eTicketParser.parse(eTicket.data(), eTicket.size());
 	eTicketParser.GetTitleKey(key);
 }
 

@@ -120,6 +120,15 @@ struct IMLRegisterAllocatorParameters
 
 	IMLPhysRegisterSet perTypePhysPool[stdx::to_underlying(IMLRegFormat::TYPE_COUNT)];
 	std::unordered_map<IMLRegID, IMLName> regIdToName;
+
+	// registers which always stay in one physical register and take no part in the allocation
+	std::vector<std::pair<IMLRegID, IMLPhysReg>> homes;
+	std::vector<bool> hasHome; // by register id
+	bool HasHome(IMLRegID regId) const
+	{
+		return (size_t)regId < hasHome.size() && hasHome[regId];
+	}
 };
 
-void IMLRegisterAllocator_AllocateRegisters(ppcImlGenContext_t* ppcImlGenContext, IMLRegisterAllocatorParameters& raParam);
+// false: no registers found, the code is not usable
+bool IMLRegisterAllocator_AllocateRegisters(ppcImlGenContext_t* ppcImlGenContext, IMLRegisterAllocatorParameters& raParam);

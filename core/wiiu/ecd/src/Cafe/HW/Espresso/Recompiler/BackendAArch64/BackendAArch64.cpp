@@ -76,12 +76,52 @@ bool PPCRecompilerAArch64_cyclesInRegister()
 	return s_enabled;
 }
 
+// from the most used on
+struct GuestHome
+{
+	IMLName name;
+	uint32 offset; // in PPCInterpreter_t
+	uint32 host;
+};
+
+static const std::vector<GuestHome>& guestHomes()
+{
+	static const std::vector<GuestHome> s_homes = [] {
+		constexpr uint32 HOSTS[] = {19, 20, 21, 22, 23, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8};
+		constexpr sint32 LINK = -1;
+		constexpr sint32 GUESTS[std::size(HOSTS)] = {1, 3, 31, LINK, 4, 30, 0, 5, 12, 11, 6, 29, 28, 7, 10};
+		const size_t count = std::clamp<size_t>((size_t)PerfLog::Tunable("jit_homes", 12), 0, std::size(HOSTS));
+		std::vector<GuestHome> homes;
+		for (size_t i = 0; i < count; i++)
+		{
+			if (GUESTS[i] == LINK)
+				homes.push_back({PPCREC_NAME_SPR0 + SPR_LR, (uint32)offsetof(PPCInterpreter_t, spr.LR), HOSTS[i]});
+			else
+				homes.push_back({PPCREC_NAME_R0 + (uint32)GUESTS[i], (uint32)(offsetof(PPCInterpreter_t, gpr) + sizeof(uint32) * GUESTS[i]), HOSTS[i]});
+		}
+		std::sort(homes.begin(), homes.end(), [](const GuestHome& a, const GuestHome& b) { return a.offset < b.offset; });
+		return homes;
+	}();
+	return s_homes;
+}
+
+sint32 PPCRecompilerAArch64_homeOf(IMLName name)
+{
+	for (const GuestHome& home : guestHomes())
+	{
+		if (home.name == name)
+			return (sint32)home.host;
+	}
+	return -1;
+}
+
 // Guest calls are host calls: the host's branch predictor then knows where the matching return goes, because the code
 // behind the host call is the jump table's entry for the guest's return address. x30 therefore changes while recompiled
 // code runs, and the way back to C++ is kept in the frame that enterRecompilerCode makes.
 constexpr uint32 FRAME_SAVED_REGS = 160; // x19 .. x30 + v8.d[0] .. v15.d[0]
 constexpr uint32 FRAME_EXIT = FRAME_SAVED_REGS;
-constexpr uint32 FRAME_SIZE = FRAME_SAVED_REGS + 16;
+constexpr uint32 FRAME_GPRS = FRAME_EXIT + 16; // x0 .. x17 during the call of a C++ function, see call_imm
+constexpr uint32 FRAME_SIZE = FRAME_GPRS + 18 * 8;
 static bool returnPairs()
 {
 	static const bool s_enabled = PerfLog::Tunable("jit_return_pairs", 1) != 0;
@@ -220,6 +260,8 @@ using JumpInfo = std::variant<
 
 template<std::derived_from<RReg> T>
 T gpReg(const IMLReg& imlReg);
+template<std::derived_from<VRegSc> T>
+T fpReg(const IMLReg& imlReg);
 
 struct AArch64GenContext_t : CodeGenerator
 {
@@ -248,7 +290,11 @@ struct AArch64GenContext_t : CodeGenerator
 	bool fpr_store(IMLInstruction* imlInstruction);
 	void fpr_r_r(IMLInstruction* imlInstruction);
 	void fpr_r_r_r(IMLInstruction* imlInstruction);
+	template<typename T>
+	void fpr_r_r_r_sized(IMLInstruction* imlInstruction);
 	void fpr_r_r_r_r(IMLInstruction* imlInstruction);
+	template<typename T>
+	void fpr_r_r_r_r_sized(IMLInstruction* imlInstruction);
 	void fpr_r(IMLInstruction* imlInstruction);
 	void fpr_compare(IMLInstruction* imlInstruction);
 	void cjump(IMLInstruction* imlInstruction, IMLSegment* imlSegment);
@@ -284,6 +330,7 @@ struct AArch64GenContext_t : CodeGenerator
 	{
 		size_t end = SIZE_MAX;
 		uint32 a, b;
+		bool areSingles;
 	} m_lastFprCmp;
 
 	// bool registers produced by cset from the current NZCV (one PPC compare sets up to 3 of them
@@ -566,6 +613,144 @@ struct AArch64GenContext_t : CodeGenerator
 		access(AdrExt(MEM_BASE_REG, guestAddress(base, offset, index, indexed), ExtMod::UXTW));
 	}
 
+	// regR = the bits of regA, then a run of condition bits. In the state every bit is a byte of its own, 0 or 1. The
+	// multiplication brings eight (or four) of them side by side to the top of the register.
+	void appendCRBits(const WReg& regR, const WReg* regA, uint32 firstAndCount)
+	{
+		const uint32 first = firstAndCount & 0xff, end = first + (firstAndCount >> 8);
+		static_assert(offsetof(PPCInterpreter_t, cr) % 8 == 0);
+		mov(TEMP_GPR1.XReg, 0x8040201008040201ull);
+		const XReg result = XReg(regR.getIdx());
+		bool hasBits = regA != nullptr;
+		XReg soFar = regA ? XReg(regA->getIdx()) : result;
+		for (uint32 pos = first; pos < end;)
+		{
+			const uint32 count = pos % 8 == 0 && end - pos >= 8 ? 8 : 4;
+			if (count == 8)
+				ldr(TEMP_GPR2.XReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, cr) + pos));
+			else
+				ldr(TEMP_GPR2.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, cr) + pos));
+			mul(TEMP_GPR2.XReg, TEMP_GPR2.XReg, TEMP_GPR1.XReg);
+			if (hasBits)
+				extr(result, soFar, TEMP_GPR2.XReg, 64 - count);
+			else
+				lsr(result, TEMP_GPR2.XReg, 64 - count);
+			hasBits = true;
+			soFar = result;
+			pos += count;
+		}
+	}
+
+	// the segment whose code comes behind the current one
+	const IMLSegment* m_followingSegment = nullptr;
+	void jumpToSegment(IMLSegment* target)
+	{
+		if (target != m_followingSegment)
+			prepareJump(UnconditionalJumpInfo{.target = target});
+	}
+
+	// two neighbouring words of the guest memory with one access, see IMLOptimizer_PairGuestAccesses
+	bool guestPair(const IMLInstruction& first, const IMLInstruction& second)
+	{
+		if (!IMLOptimizer_CanPairGuestAccesses(first, second))
+			return false;
+		const bool inOrder = first.op_storeLoad.immS32 < second.op_storeLoad.immS32;
+		const auto& low = inOrder ? first.op_storeLoad : second.op_storeLoad;
+		const auto& high = inOrder ? second.op_storeLoad : first.op_storeLoad;
+		const WReg base = gpReg<WReg>(low.registerMem);
+		if (m_sharedBase != base.getIdx())
+		{
+			add(TEMP_GPR1.XReg, MEM_BASE_REG, base, ExtMod::UXTW);
+			m_sharedBase = base.getIdx();
+			m_sharedBaseSince = getSize();
+		}
+		const bool swap = low.flags2.swapEndian;
+		const AdrImm adr(TEMP_GPR1.XReg, low.immS32);
+		if (first.type == IMLType::LOAD)
+		{
+			const WReg lowReg = gpReg<WReg>(low.registerData), highReg = gpReg<WReg>(high.registerData);
+			ldp(lowReg, highReg, adr);
+			if (swap)
+			{
+				rev(lowReg, lowReg);
+				rev(highReg, highReg);
+			}
+		}
+		else if (first.type == IMLType::STORE)
+		{
+			const WReg lowReg = gpReg<WReg>(low.registerData), highReg = gpReg<WReg>(high.registerData);
+			if (swap)
+			{
+				// the upper half of a register is always zero
+				orr(TEMP_GPR2.XReg, XReg(highReg.getIdx()), XReg(lowReg.getIdx()), ShMod::LSL, 32);
+				rev(TEMP_GPR2.XReg, TEMP_GPR2.XReg);
+				stur(TEMP_GPR2.XReg, adr);
+			}
+			else
+				stp(lowReg, highReg, adr);
+		}
+		else
+		{
+			const uint32 lowIndex = fpReg<SReg>(low.registerData).getIdx(), highIndex = fpReg<SReg>(high.registerData).getIdx(), temp = TEMP_FPR.SReg.getIdx();
+			const bool isLoad = first.type == IMLType::FPR_LOAD;
+			const bool isDouble = low.mode == (isLoad ? (uint8)PPCREC_FPR_LD_MODE_DOUBLE : (uint8)PPCREC_FPR_ST_MODE_DOUBLE);
+			if (isLoad && isDouble)
+			{
+				ldp(DReg(lowIndex), DReg(highIndex), adr);
+				rev64(VReg8B(lowIndex), VReg8B(lowIndex));
+				rev64(VReg8B(highIndex), VReg8B(highIndex));
+			}
+			else if (isLoad)
+			{
+				ldp(SReg(lowIndex), SReg(highIndex), adr);
+				if (swap)
+				{
+					rev32(VReg8B(lowIndex), VReg8B(lowIndex));
+					rev32(VReg8B(highIndex), VReg8B(highIndex));
+				}
+			}
+			else if (isDouble)
+			{
+				zip1(VReg2D(temp), VReg2D(lowIndex), VReg2D(highIndex));
+				rev64(VReg16B(temp), VReg16B(temp));
+				stur(QReg(temp), adr);
+			}
+			else if (swap)
+			{
+				zip1(VReg2S(temp), VReg2S(lowIndex), VReg2S(highIndex));
+				rev32(VReg8B(temp), VReg8B(temp));
+				stur(DReg(temp), adr);
+			}
+			else
+				stp(SReg(lowIndex), SReg(highIndex), adr);
+		}
+		return true;
+	}
+
+	// between the homes of the guest registers and PPCInterpreter_t
+	void moveHomes(bool toMemory)
+	{
+		const std::vector<GuestHome>& homes = guestHomes();
+		for (size_t i = 0; i < homes.size(); i++)
+		{
+			const WReg reg(homes[i].host);
+			if (i + 1 < homes.size() && homes[i + 1].offset == homes[i].offset + 4 && homes[i].offset <= 252)
+			{
+				const WReg next(homes[i + 1].host);
+				const AdrImm adr(HCPU_REG, homes[i].offset);
+				if (toMemory)
+					stp(reg, next, adr);
+				else
+					ldp(reg, next, adr);
+				i++;
+			}
+			else if (toMemory)
+				str(reg, AdrUimm(HCPU_REG, homes[i].offset));
+			else
+				ldr(reg, AdrUimm(HCPU_REG, homes[i].offset));
+		}
+	}
+
 	// Whether the branch at the end of the segment can use the flags of this compare, with nothing in between that needs
 	// its result or changes the flags. Then the result need not exist in a register.
 	bool isResultInFlagsEnough(const IMLInstruction& compare, IMLReg result) const
@@ -778,10 +963,16 @@ struct AArch64GenContext_t : CodeGenerator
 template<std::derived_from<VRegSc> T>
 T fpReg(const IMLReg& imlReg)
 {
-	ecd_assert_debug(imlReg.GetRegFormat() == IMLRegFormat::F64);
+	ecd_assert_debug(imlReg.GetBaseFormat() == IMLRegFormat::F64);
 	auto regId = imlReg.GetRegID();
 	ecd_assert_debug(regId >= IMLArchAArch64::PHYSREG_FPR_BASE && regId < IMLArchAArch64::PHYSREG_FPR_BASE + IMLArchAArch64::PHYSREG_FPR_COUNT);
 	return T(regId - IMLArchAArch64::PHYSREG_FPR_BASE);
+}
+
+// see IMLSinglePrecision.cpp
+static bool isSingle(const IMLReg& imlReg)
+{
+	return imlReg.GetRegFormat() == IMLRegFormat::F32;
 }
 
 template<std::derived_from<RReg> T>
@@ -868,6 +1059,7 @@ static_assert(isAdrImmRangeValidGPR(offsetof(PPCInterpreter_t, cr), PPCREC_NAME_
 static_assert(isAdrImmValidGPR(offsetof(PPCInterpreter_t, reservedMemAddr)));
 static_assert(isAdrImmValidGPR(offsetof(PPCInterpreter_t, reservedMemValue)));
 static_assert(isAdrImmRangeValidFpr(offsetof(PPCInterpreter_t, fpr), sizeof(FPR_t) * 63, 64));
+static_assert(isAdrImmRangeValidFpr(offsetof(PPCInterpreter_t, recompilerSingles), sizeof(float) * 71, 32));
 static_assert(isAdrImmRangeValidFpr(offsetof(PPCInterpreter_t, temporaryFPR), sizeof(FPR_t) * 7, 128));
 
 void AArch64GenContext_t::r_name(IMLInstruction* imlInstruction)
@@ -945,6 +1137,10 @@ void AArch64GenContext_t::r_name(IMLInstruction* imlInstruction)
 		else if (name >= PPCREC_NAME_TEMPORARY_FPR0 && name < (PPCREC_NAME_TEMPORARY_FPR0 + 8))
 		{
 			ldr(fpReg<QReg>(imlRegR), AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, temporaryFPR) + sizeof(FPR_t) * (name - PPCREC_NAME_TEMPORARY_FPR0)));
+		}
+		else if (name >= PPCREC_NAME_FPR_SINGLE && name < PPCREC_NAME_FPR_SINGLE + 72)
+		{
+			ldr(fpReg<SReg>(imlRegR), AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, recompilerSingles) + sizeof(float) * (name - PPCREC_NAME_FPR_SINGLE)));
 		}
 		else
 		{
@@ -1029,6 +1225,10 @@ void AArch64GenContext_t::name_r(IMLInstruction* imlInstruction)
 		else if (name >= PPCREC_NAME_TEMPORARY_FPR0 && name < (PPCREC_NAME_TEMPORARY_FPR0 + 8))
 		{
 			str(fpReg<QReg>(imlRegR), AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, temporaryFPR) + sizeof(FPR_t) * (name - PPCREC_NAME_TEMPORARY_FPR0)));
+		}
+		else if (name >= PPCREC_NAME_FPR_SINGLE && name < PPCREC_NAME_FPR_SINGLE + 72)
+		{
+			str(fpReg<SReg>(imlRegR), AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, recompilerSingles) + sizeof(float) * (name - PPCREC_NAME_FPR_SINGLE)));
 		}
 		else
 		{
@@ -1148,6 +1348,10 @@ bool AArch64GenContext_t::r_s32(IMLInstruction* imlInstruction)
 	if (imlInstruction->operation == IMLOperation::OP_ASSIGN)
 	{
 		mov(reg, imm32);
+	}
+	else if (imlInstruction->operation == IMLOperation::OP_READ_CR_BITS)
+	{
+		appendCRBits(reg, nullptr, (uint32)imm32);
 	}
 	else if (imlInstruction->operation == IMLOperation::OP_LEFT_ROTATE)
 	{
@@ -1286,6 +1490,10 @@ bool AArch64GenContext_t::r_r_s32(IMLInstruction* imlInstruction, const IMLInstr
 	{
 		ubfiz(regR, regA, (uint32)immS32 & 0x1f, ((uint32)immS32 >> 8) & 0x3f);
 	}
+	else if (imlInstruction->operation == IMLOperation::OP_APPEND_CR_BITS)
+	{
+		appendCRBits(regR, &regA, (uint32)immS32);
+	}
 	else
 	{
 		ecdLog_log(LogType::Recompiler, "PPCRecompilerAArch64Gen_imlInstruction_r_r_s32(): Unsupported operation {:x}", static_cast<uint32>(imlInstruction->operation));
@@ -1383,6 +1591,10 @@ bool AArch64GenContext_t::r_r_r(IMLInstruction* imlInstruction, const IMLInstruc
 	if (imlInstruction->operation == IMLOperation::OP_ADD)
 	{
 		add(regResult, regOperand1, regOperand2);
+	}
+	else if (imlInstruction->operation == IMLOperation::OP_APPEND_BIT)
+	{
+		orr(regResult, regOperand2, regOperand1, ShMod::LSL, 1);
 	}
 	else if (imlInstruction->operation == IMLOperation::OP_SUB)
 	{
@@ -1656,7 +1868,7 @@ void AArch64GenContext_t::cjump(IMLInstruction* imlInstruction, IMLSegment* imlS
 
 void AArch64GenContext_t::jump(IMLSegment* imlSegment)
 {
-	prepareJump(UnconditionalJumpInfo{.target = imlSegment->nextSegmentBranchTaken});
+	jumpToSegment(imlSegment->nextSegmentBranchTaken);
 }
 
 void AArch64GenContext_t::conditionalJumpCycleCheck(IMLSegment* imlSegment)
@@ -1695,7 +1907,7 @@ void AArch64GenContext_t::callThrough(const XReg& target, uint32 guestReturnAddr
 	}
 	blr(target);
 	m_returnOffsets.emplace(guestReturnAddress, (uint32)getSize());
-	prepareJump(UnconditionalJumpInfo{.target = next->second});
+	jumpToSegment(next->second);
 }
 
 // perf/tuning.txt jit_direct_links=0: every call goes through the jump table
@@ -1732,7 +1944,7 @@ void AArch64GenContext_t::jumpToFunction(uint32 target, uint32 guestReturnAddres
 	{
 		bl(stub);
 		m_returnOffsets.emplace(guestReturnAddress, (uint32)getSize());
-		prepareJump(UnconditionalJumpInfo{.target = next->second});
+		jumpToSegment(next->second);
 	}
 	else
 		b(stub);
@@ -1791,8 +2003,13 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 		uint32 newLR = imlInstruction->op_macro.param + 4;
 
 		poisonDeadRegisters(true);
-		mov(TEMP_GPR1.WReg, newLR);
-		str(TEMP_GPR1.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, spr.LR)));
+		if (const sint32 home = PPCRecompilerAArch64_homeOf(PPCREC_NAME_SPR0 + SPR_LR); home >= 0)
+			mov(WReg(home), newLR);
+		else
+		{
+			mov(TEMP_GPR1.WReg, newLR);
+			str(TEMP_GPR1.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, spr.LR)));
+		}
 
 		jumpToFunction(imlInstruction->op_macro.param2, newLR);
 		return true;
@@ -1861,6 +2078,7 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 		if (PPCRecompilerAArch64_cyclesInRegister())
 			str(CYCLES_REG.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, remainingCycles)));
 
+		moveHomes(true);
 		mov(x0, HCPU_REG);
 		const HLECALL hleCall = funcId == 0xFFD0 ? PPCRecompiler_unknownHLE : PPCInterpreter_getHLECall(funcId);
 		ecd_assert(hleCall != nullptr);
@@ -1887,6 +2105,8 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 			blr(TEMP_GPR1.XReg);
 			mov(HCPU_REG, x0);
 		}
+
+		moveHomes(false);
 
 		// check if cycles where decreased beyond zero, if yes -> leave recompiler
 		if (PPCRecompilerAArch64_cyclesInRegister())
@@ -2129,7 +2349,8 @@ bool AArch64GenContext_t::fpr_load(IMLInstruction* imlInstruction)
 	if (mode == PPCREC_FPR_LD_MODE_SINGLE)
 	{
 		accessGuest(*imlInstruction, [&](const auto& adr) { ldr(dataSReg, adr); });
-		rev32(dataBytes, dataBytes);
+		if (imlInstruction->op_storeLoad.flags2.swapEndian)
+			rev32(dataBytes, dataBytes);
 		if (!imlInstruction->op_storeLoad.flags2.notExpanded)
 			fcvt(dataDReg, dataSReg);
 	}
@@ -2163,8 +2384,13 @@ bool AArch64GenContext_t::fpr_store(IMLInstruction* imlInstruction)
 		if (imlInstruction->op_storeLoad.flags2.notExpanded)
 		{
 			// value is already in single format
-			rev32(swappedBytes, dataBytes);
-			storeSwappedSingle();
+			if (imlInstruction->op_storeLoad.flags2.swapEndian)
+			{
+				rev32(swappedBytes, dataBytes);
+				storeSwappedSingle();
+			}
+			else
+				accessGuest(*imlInstruction, [&](const auto& adr) { str(dataSReg, adr); });
 		}
 		else if (mode == PPCREC_FPR_ST_MODE_SINGLE_FTZ)
 		{
@@ -2231,17 +2457,27 @@ void AArch64GenContext_t::fpr_r_r(IMLInstruction* imlInstruction)
 
 	if (imlInstruction->operation == IMLOperation::OP_FPR_FLOAT_TO_INT)
 	{
-		fcvtzs(gpReg<WReg>(imlRegR), fpReg<DReg>(imlRegA));
+		if (isSingle(imlRegA))
+			fcvtzs(gpReg<WReg>(imlRegR), fpReg<SReg>(imlRegA));
+		else
+			fcvtzs(gpReg<WReg>(imlRegR), fpReg<DReg>(imlRegA));
 		return;
 	}
 	else if (imlInstruction->operation == IMLOperation::OP_FPR_INT_TO_FLOAT)
 	{
-		scvtf(fpReg<DReg>(imlRegR), gpReg<WReg>(imlRegA));
+		if (isSingle(imlRegR))
+			scvtf(fpReg<SReg>(imlRegR), gpReg<WReg>(imlRegA));
+		else
+			scvtf(fpReg<DReg>(imlRegR), gpReg<WReg>(imlRegA));
 		return;
 	}
 	else if (imlInstruction->operation == IMLOperation::OP_FPR_BITCAST_INT_TO_FLOAT)
 	{
-		ecd_assert_debug(imlRegR.GetRegFormat() == IMLRegFormat::F64); // assuming target is always F64 for now
+		if (isSingle(imlRegR))
+		{
+			fmov(fpReg<SReg>(imlRegR), gpReg<WReg>(imlRegA));
+			return;
+		}
 		// exact operation depends on size of types. Floats are automatically promoted to double if the target is F64
 		DReg regFprDReg = fpReg<DReg>(imlRegR);
 		SReg regFprSReg = fpReg<SReg>(imlRegR);
@@ -2264,6 +2500,43 @@ void AArch64GenContext_t::fpr_r_r(IMLInstruction* imlInstruction)
 
 	DReg regR = fpReg<DReg>(imlRegR);
 	DReg regA = fpReg<DReg>(imlRegA);
+
+	if (imlInstruction->operation == IMLOperation::OP_FPR_EXPAND_F32_TO_F64)
+	{
+		fcvt(regR, fpReg<SReg>(imlRegA));
+		return;
+	}
+	if (isSingle(imlRegR))
+	{
+		const SReg singleR = fpReg<SReg>(imlRegR), singleA = fpReg<SReg>(imlRegA);
+		switch (imlInstruction->operation)
+		{
+		case IMLOperation::OP_FPR_ROUND_TO_SINGLE_PRECISION_BOTTOM:
+			fcvt(singleR, regA);
+			break;
+		case IMLOperation::OP_ENDIAN_SWAP:
+			rev32(VReg8B(singleR.getIdx()), VReg8B(singleA.getIdx()));
+			break;
+		case IMLOperation::OP_FPR_ASSIGN:
+			if (singleR.getIdx() != singleA.getIdx())
+				fmov(singleR, singleA);
+			break;
+		case IMLOperation::OP_FPR_NEGATE:
+			fneg(singleR, singleA);
+			break;
+		case IMLOperation::OP_FPR_ABS:
+			fabs(singleR, singleA);
+			break;
+		case IMLOperation::OP_FPR_NEGATIVE_ABS:
+			fabs(singleR, singleA);
+			fneg(singleR, singleR);
+			break;
+		default:
+			ecd_assert_suspicious();
+			break;
+		}
+		return;
+	}
 
 	if (imlInstruction->operation == IMLOperation::OP_FPR_ASSIGN)
 	{
@@ -2330,9 +2603,18 @@ void AArch64GenContext_t::fpr_r_r(IMLInstruction* imlInstruction)
 
 void AArch64GenContext_t::fpr_r_r_r(IMLInstruction* imlInstruction)
 {
-	DReg regR = fpReg<DReg>(imlInstruction->op_fpr_r_r_r.regR);
-	DReg regA = fpReg<DReg>(imlInstruction->op_fpr_r_r_r.regA);
-	DReg regB = fpReg<DReg>(imlInstruction->op_fpr_r_r_r.regB);
+	if (isSingle(imlInstruction->op_fpr_r_r_r.regR))
+		fpr_r_r_r_sized<SReg>(imlInstruction);
+	else
+		fpr_r_r_r_sized<DReg>(imlInstruction);
+}
+
+template<typename T>
+void AArch64GenContext_t::fpr_r_r_r_sized(IMLInstruction* imlInstruction)
+{
+	T regR = fpReg<T>(imlInstruction->op_fpr_r_r_r.regR);
+	T regA = fpReg<T>(imlInstruction->op_fpr_r_r_r.regA);
+	T regB = fpReg<T>(imlInstruction->op_fpr_r_r_r.regB);
 
 	if (imlInstruction->operation == IMLOperation::OP_FPR_MULTIPLY)
 	{
@@ -2361,14 +2643,27 @@ void AArch64GenContext_t::fpr_r_r_r(IMLInstruction* imlInstruction)
  */
 void AArch64GenContext_t::fpr_r_r_r_r(IMLInstruction* imlInstruction)
 {
-	DReg regR = fpReg<DReg>(imlInstruction->op_fpr_r_r_r_r.regR);
-	DReg regA = fpReg<DReg>(imlInstruction->op_fpr_r_r_r_r.regA);
-	DReg regB = fpReg<DReg>(imlInstruction->op_fpr_r_r_r_r.regB);
-	DReg regC = fpReg<DReg>(imlInstruction->op_fpr_r_r_r_r.regC);
+	if (isSingle(imlInstruction->op_fpr_r_r_r_r.regR))
+		fpr_r_r_r_r_sized<SReg>(imlInstruction);
+	else
+		fpr_r_r_r_r_sized<DReg>(imlInstruction);
+}
+
+template<typename T>
+void AArch64GenContext_t::fpr_r_r_r_r_sized(IMLInstruction* imlInstruction)
+{
+	T regR = fpReg<T>(imlInstruction->op_fpr_r_r_r_r.regR);
+	T regA = fpReg<T>(imlInstruction->op_fpr_r_r_r_r.regA);
+	T regB = fpReg<T>(imlInstruction->op_fpr_r_r_r_r.regB);
+	T regC = fpReg<T>(imlInstruction->op_fpr_r_r_r_r.regC);
 
 	if (imlInstruction->operation == IMLOperation::OP_FPR_SELECT)
 	{
-		fcmp(regA, 0.0);
+		// the condition can have another size than the values
+		if (isSingle(imlInstruction->op_fpr_r_r_r_r.regA))
+			fcmp(fpReg<SReg>(imlInstruction->op_fpr_r_r_r_r.regA), 0.0);
+		else
+			fcmp(fpReg<DReg>(imlInstruction->op_fpr_r_r_r_r.regA), 0.0);
 		fcsel(regR, regC, regB, Cond::GE);
 	}
 	else if (imlInstruction->operation == IMLOperation::OP_FPR_FMADD)
@@ -2407,7 +2702,10 @@ void AArch64GenContext_t::fpr_r(IMLInstruction* imlInstruction)
 	}
 	else if (imlInstruction->operation == IMLOperation::OP_FPR_LOAD_ONE)
 	{
-		fmov(regRDReg, 1.0);
+		if (isSingle(imlInstruction->op_fpr_r.regR))
+			fmov(regRSReg, 1.0);
+		else
+			fmov(regRDReg, 1.0);
 	}
 	else if (imlInstruction->operation == IMLOperation::OP_FPR_ABS)
 	{
@@ -2463,8 +2761,11 @@ void AArch64GenContext_t::fpr_compare(IMLInstruction* imlInstruction)
 	DReg regA = fpReg<DReg>(imlInstruction->op_fpr_compare.regA);
 	DReg regB = fpReg<DReg>(imlInstruction->op_fpr_compare.regB);
 	auto cond = ImlFPCondToArm64Cond(imlInstruction->op_fpr_compare.cond);
-	bool flagsReused = s_fprCmpReuse && m_lastFprCmp.end == getSize() && m_lastFprCmp.a == regA.getIdx() && m_lastFprCmp.b == regB.getIdx();
-	if (!flagsReused)
+	const bool areSingles = isSingle(imlInstruction->op_fpr_compare.regA);
+	bool flagsReused = s_fprCmpReuse && m_lastFprCmp.end == getSize() && m_lastFprCmp.a == regA.getIdx() && m_lastFprCmp.b == regB.getIdx() && m_lastFprCmp.areSingles == areSingles;
+	if (!flagsReused && areSingles)
+		fcmp(fpReg<SReg>(imlInstruction->op_fpr_compare.regA), fpReg<SReg>(imlInstruction->op_fpr_compare.regB));
+	else if (!flagsReused)
 		fcmp(regA, regB);
 	if (s_fprCmpReuse)
 		flagsBoolSet(regR.getIdx(), cond, flagsReused);
@@ -2472,7 +2773,7 @@ void AArch64GenContext_t::fpr_compare(IMLInstruction* imlInstruction)
 		cset(regR, cond);
 	if (s_fprCmpReuse)
 	{
-		m_lastFprCmp = {getSize(), regA.getIdx(), regB.getIdx()};
+		m_lastFprCmp = {getSize(), regA.getIdx(), regB.getIdx(), areSingles};
 	}
 	else
 	{
@@ -2484,8 +2785,19 @@ void AArch64GenContext_t::fpr_compare(IMLInstruction* imlInstruction)
 
 void AArch64GenContext_t::call_imm(IMLInstruction* imlInstruction)
 {
+	const IMLReg result = imlInstruction->op_call_imm.regReturn;
+	const bool isResultInX0 = result.IsValid() && result.GetBaseFormat() == IMLRegFormat::I64;
+	for (uint32 i = 0; i < 18; i += 2)
+		stp(XReg(i), XReg(i + 1), AdrImm(sp, FRAME_GPRS + i * 8));
 	mov(TEMP_GPR1.XReg, imlInstruction->op_call_imm.callAddress);
 	blr(TEMP_GPR1.XReg);
+	if (isResultInX0)
+	{
+		mov(w0, w0); // the upper half may be anything
+		ldr(x1, AdrUimm(sp, FRAME_GPRS + 8));
+	}
+	for (uint32 i = isResultInX0 ? 2 : 0; i < 18; i += 2)
+		ldp(XReg(i), XReg(i + 1), AdrImm(sp, FRAME_GPRS + i * 8));
 }
 
 static bool PPCRecompiler_generateAArch64CodeWithJumpSlots(struct PPCRecFunction_t* PPCRecFunction, struct ppcImlGenContext_t* ppcImlGenContext, size_t jumpSlots, bool& jumpsOutOfReach);
@@ -2527,6 +2839,7 @@ static bool PPCRecompiler_generateAArch64CodeWithJumpSlots(struct PPCRecFunction
 	AArch64Allocator allocator;
 	AArch64GenContext_t aarch64GenContext{&allocator};
 	aarch64GenContext.m_jumpSlots = jumpSlots;
+	static const bool s_guestPairs = PerfLog::Tunable("jit_guest_pairs", 1) != 0;
 	jumpsOutOfReach = false;
 
 	for (IMLSegment* segIt : ppcImlGenContext->segmentList2)
@@ -2535,10 +2848,18 @@ static bool PPCRecompiler_generateAArch64CodeWithJumpSlots(struct PPCRecFunction
 
 	// generate iml instruction code
 	bool codeGenerationFailed = false;
-	for (IMLSegment* segIt : ppcImlGenContext->segmentList2)
+	const auto& segments = ppcImlGenContext->segmentList2;
+	for (size_t segmentIndex = 0; segmentIndex < segments.size(); segmentIndex++)
 	{
 		if (codeGenerationFailed)
 			break;
+		IMLSegment* const segIt = segments[segmentIndex];
+		aarch64GenContext.m_followingSegment = nullptr;
+		for (size_t next = segmentIndex + 1; next < segments.size() && !aarch64GenContext.m_followingSegment; next++)
+		{
+			if (!segments[next]->imlList.empty())
+				aarch64GenContext.m_followingSegment = segments[next];
+		}
 		aarch64GenContext.flushColdCodeIfFar();
 		segIt->x64Offset = aarch64GenContext.getSize();
 
@@ -2561,6 +2882,11 @@ static bool PPCRecompiler_generateAArch64CodeWithJumpSlots(struct PPCRecFunction
 			previousCodeStart = aarch64GenContext.getSize();
 			if ((imlInstruction->type == IMLType::R_NAME || imlInstruction->type == IMLType::NAME_R) && i + 1 < segIt->imlList.size() &&
 				aarch64GenContext.statePair(*imlInstruction, imlInstruction[1]))
+			{
+				i++;
+				aarch64GenContext.flagsBoolTrackBefore(imlInstruction + 1);
+			}
+			else if (s_guestPairs && i + 1 < segIt->imlList.size() && aarch64GenContext.guestPair(*imlInstruction, imlInstruction[1]))
 			{
 				i++;
 				aarch64GenContext.flagsBoolTrackBefore(imlInstruction + 1);
@@ -2782,6 +3108,8 @@ void AArch64GenContext_t::enterRecompilerCode()
 	if (PPCRecompilerAArch64_cyclesInRegister())
 		ldr(CYCLES_REG.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, remainingCycles)));
 
+	moveHomes(false);
+
 	// branch to recFunc
 	br(x0); // call argument 1
 
@@ -2803,6 +3131,7 @@ void AArch64GenContext_t::enterRecompilerCode()
 
 void AArch64GenContext_t::leaveRecompilerCode()
 {
+	moveHomes(true);
 	str(LR.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, instructionPointer)));
 	if (PPCRecompilerAArch64_cyclesInRegister())
 		str(CYCLES_REG.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, remainingCycles)));

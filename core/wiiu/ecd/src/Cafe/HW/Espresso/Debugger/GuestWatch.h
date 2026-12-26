@@ -7,6 +7,8 @@
 // one does (free list heads handed out twice). watch_jit=1 also catches recompiled code (page protection).
 struct PPCInterpreter_t;
 
+#if EMUCORED_DIAGNOSTICS
+
 namespace GuestWatch
 {
 	extern uint32 g_lo;
@@ -31,3 +33,13 @@ namespace GuestWatch
 			RecordHLE(addr, size, value, kind);
 	}
 }
+#else
+namespace GuestWatch
+{
+	inline void Init() {}
+	inline void DumpToCrashLog() {}
+	inline bool HandleFault(void*, void*) { return false; }
+	inline void OnWrite(PPCInterpreter_t*, uint32, uint32, uint32, char) {}
+	inline void OnWriteHLE(uint32, uint32, uint32, char) {}
+}
+#endif

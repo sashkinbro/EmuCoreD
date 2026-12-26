@@ -76,6 +76,8 @@ add_library(EcdCafe
   HW/Espresso/Recompiler/IML/IMLDebug.cpp
   HW/Espresso/Recompiler/IML/IMLAnalyzer.cpp
   HW/Espresso/Recompiler/IML/IMLOptimizer.cpp
+  HW/Espresso/Recompiler/IML/IMLRegisterReuse.cpp
+  HW/Espresso/Recompiler/IML/IMLSinglePrecision.cpp
   HW/Espresso/Recompiler/IML/IMLRegisterAllocator.cpp
   HW/Espresso/Recompiler/IML/IMLRegisterAllocator.h
   HW/Espresso/Recompiler/IML/IMLRegisterAllocatorRanges.cpp

@@ -481,8 +481,16 @@ namespace GX2
 			sizeInU32s &= ~3;
 		}
 		GX2ReserveCmdSpace(2 + sizeInU32s);
-		gx2WriteGather_submit(pm4HeaderType3(IT_SET_ALU_CONST, 1 + sizeInU32s), offsetRegBase + aluRegisterOffset);
-		gx2WriteGather_submitU32AsLEArray((uint32*)dataWords, sizeInU32s);
+		auto& commandBuffer = s_perCoreCBState[PPCInterpreter_getCurrentCoreIndex()];
+		uint32be* out = commandBuffer.currentWritePtr;
+		if (!out)
+			return;
+		out[0] = pm4HeaderType3(IT_SET_ALU_CONST, 1 + sizeInU32s);
+		out[1] = offsetRegBase + aluRegisterOffset;
+		out += 2;
+		for (uint32 i = 0; i < sizeInU32s; i += 4) // mostly one to four of them
+			memcpy(out + i, dataWords + i, 16);
+		commandBuffer.currentWritePtr = out + sizeInU32s;
 	}
 
 	void GX2SetVertexUniformReg(uint32 offset, uint32 sizeInU32s, uint32be* values)

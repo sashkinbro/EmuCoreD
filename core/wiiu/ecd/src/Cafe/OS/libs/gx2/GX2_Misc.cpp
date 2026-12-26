@@ -37,10 +37,12 @@ extern uint64 lastSwapTime;
 
 void gx2Export_GX2GetSwapStatus(PPCInterpreter_t* hCPU)
 {
+	const uint32 news = coreinit::EmuCoreD_CoreNews(hCPU);
 	memory_writeU32(hCPU->gpr[3], _swapEndianU32(LatteGPUState.sharedArea->flipRequestCountBE));
 	memory_writeU32(hCPU->gpr[4], _swapEndianU32(LatteGPUState.sharedArea->flipExecuteCountBE));
 	memory_writeU64(hCPU->gpr[5], lastSwapTime);
 	memory_writeU64(hCPU->gpr[6], lastSwapTime);
+	coreinit::EmuCoreD_LookedAtFlips(hCPU, news);
 
 	osLib_returnFromFunction(hCPU, 0);
 }

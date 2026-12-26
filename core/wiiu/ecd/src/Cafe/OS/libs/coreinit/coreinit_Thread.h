@@ -224,9 +224,9 @@ namespace coreinit
 			return head.IsNull();
 		}
 
+		// only the thread that owns the queue changes it, with or without the scheduler lock
 		void addMutex(OSMutex* mutex)
 		{
-			ecd_assert_debug(__OSHasSchedulerLock());
 			// insert at end
 			if (tail.IsNull())
 			{
@@ -246,7 +246,6 @@ namespace coreinit
 
 		void removeMutex(OSMutex* mutex)
 		{
-			ecd_assert_debug(__OSHasSchedulerLock());
 			ecd_assert_debug(!head.IsNull() && !tail.IsNull());
 			if (mutex->prev)
 				mutex->prev->next = mutex->next;
@@ -560,6 +559,11 @@ namespace coreinit
 	void OSTestThreadCancelInternal();
 
 	void OSYieldThread();
+
+	// resting in loops that wait for a flip, see GX2GetSwapStatus
+	uint32 EmuCoreD_CoreNews(PPCInterpreter_t* hCPU);
+	void EmuCoreD_LookedAtFlips(PPCInterpreter_t* hCPU, uint32 news);
+	void EmuCoreD_NoteFlip();
 	void OSSleepTicks(uint64 ticks);
 
 	bool OSIsThreadTerminated(OSThread_t* thread);
@@ -595,6 +599,7 @@ namespace coreinit
 	bool OSTryLockMutex(OSMutex* mutex);
 	void OSUnlockMutex(OSMutex* mutex);
 	void OSUnlockMutexInternal(OSMutex* mutex);
+	void EmuCoreD_ForgetMutexWaiters(); // all threads that waited for a mutex call OSLockMutex again
 
 	// OSCond
 	void OSInitCond(OSCond* cond);

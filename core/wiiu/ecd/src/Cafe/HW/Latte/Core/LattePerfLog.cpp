@@ -25,6 +25,8 @@
 #include <unistd.h>
 #include <sys/system_properties.h>
 
+#if EMUCORED_DIAGNOSTICS
+
 void PPCRecompilerAArch64Gen_reportInterfaceFunctionsToPerfLog(); // BackendAArch64.cpp
 
 std::string LatteCP_DescribeWait(); // LatteCommandProcessor.cpp
@@ -1274,3 +1276,111 @@ namespace PerfLog
 		s_jitFail.flush();
 	}
 }
+
+#else // EMUCORED_DIAGNOSTICS
+
+#ifdef ECD_PGO_GENERATE
+extern "C" int __llvm_profile_write_file(void);
+extern "C" void __llvm_profile_set_filename(const char*);
+#endif
+
+namespace PerfLog
+{
+	static uint64 s_gpuLastEndNs = 0; // only touched by the render thread
+
+#ifdef ECD_PGO_GENERATE
+	// instrumented build (ECD_PGO=generate): the counters go to <user data>/pgo/ecd-<pid>.profraw every 30 s and at
+	// the end of a game, since Android usually kills the emulation process without running its exit handlers
+	static void PgoWriteProfile()
+	{
+		static std::mutex s_pgoMutex;
+		std::scoped_lock lock(s_pgoMutex);
+		__llvm_profile_write_file();
+	}
+
+	static void PgoStart()
+	{
+		static std::once_flag s_once;
+		std::call_once(s_once, []() {
+			const fs::path dir = ActiveSettings::GetUserDataPath("pgo");
+			std::error_code ec;
+			fs::create_directories(dir, ec);
+			static const std::string s_file = _pathToUtf8(dir / "ecd-%p.profraw");
+			__llvm_profile_set_filename(s_file.c_str());
+			std::thread([]() {
+				while (true)
+				{
+					std::this_thread::sleep_for(std::chrono::seconds(30));
+					PgoWriteProfile();
+				}
+			}).detach();
+			ecdLog_log(LogType::Force, "PGO: instrumented build, profile written to {}", s_file);
+		});
+	}
+#endif
+
+	void SessionStart()
+	{
+#ifdef ECD_PGO_GENERATE
+		PgoStart();
+#endif
+	}
+
+	void SessionEnd()
+	{
+#ifdef ECD_PGO_GENERATE
+		PgoWriteProfile();
+#endif
+		PerfHint::Reset();
+	}
+
+	// GPU load for the performance HUD: command buffer timestamps also run without the full log while the HUD asks
+	static std::atomic<bool> s_gpuLoadWanted{false};
+	static std::atomic<uint64> s_gpuLoadBusyNs{0};
+	static std::atomic<bool> s_gpuLoadSampled{false};
+
+	void SetGpuLoadWanted(bool wanted)
+	{
+		s_gpuLoadWanted.store(wanted, std::memory_order_relaxed);
+	}
+
+	bool GpuLoadWanted()
+	{
+		return s_gpuLoadWanted.load(std::memory_order_relaxed);
+	}
+
+	int GpuLoadPercent()
+	{
+		static std::chrono::steady_clock::time_point s_last{};
+		const auto now = std::chrono::steady_clock::now();
+		const uint64 busyNs = s_gpuLoadBusyNs.exchange(0, std::memory_order_relaxed);
+		const auto last = s_last;
+		s_last = now;
+		if (!s_gpuLoadSampled.load(std::memory_order_relaxed) || last.time_since_epoch().count() == 0)
+			return -1;
+		const double wallNs = (double)std::chrono::duration_cast<std::chrono::nanoseconds>(now - last).count();
+		if (wallNs <= 0.0)
+			return -1;
+		return (int)std::clamp(busyNs * 100.0 / wallNs + 0.5, 0.0, 100.0);
+	}
+
+	void GpuWork(uint64 startNs, uint64 endNs)
+	{
+		if (!GpuLoadWanted())
+			return;
+		constexpr uint64 kSecondNs = 1000000000ull;
+		if (endNs - startNs > kSecondNs)
+			return; // not a real command buffer duration (bad timestamp)
+		if (s_gpuLastEndNs > endNs + kSecondNs)
+			s_gpuLastEndNs = 0; // the GPU clock went backwards (or an earlier timestamp was bogus)
+		const uint64 from = std::max(startNs, s_gpuLastEndNs);
+		if (endNs > from)
+		{
+			s_gpuLoadBusyNs.fetch_add(endNs - from, std::memory_order_relaxed);
+			s_gpuLoadSampled.store(true, std::memory_order_relaxed);
+		}
+		s_gpuLastEndNs = std::max(s_gpuLastEndNs, endNs);
+	}
+}
+
+#endif

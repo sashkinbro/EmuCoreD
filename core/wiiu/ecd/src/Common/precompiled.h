@@ -1,5 +1,10 @@
 #pragma once
 
+// measuring, tuning files and debug checks: development builds only (the build files set it)
+#ifndef EMUCORED_DIAGNOSTICS
+#define EMUCORED_DIAGNOSTICS 1
+#endif
+
 #include <stdlib.h> // for size_t
 
 #include "version.h"
@@ -450,11 +455,8 @@ inline void ecd_assert(bool _condition)
 }
 
 #ifndef ECD_DEBUG_ASSERT
-//#define ecd_assert_debug(__cond) -> Forcing __cond not to be evaluated currently has unexpected side-effects
-
-inline void ecd_assert_debug(bool _condition)
-{
-}
+// compiled, so that it stays correct, but never evaluated
+#define ecd_assert_debug(...) ((void)(true || (__VA_ARGS__)))
 
 inline void ecd_assert_unimplemented()
 {

@@ -490,6 +490,7 @@ namespace erreula
 					aDown |= controller->is_a_down();
 					bDown |= controller->is_b_down();
 				}
+#if EMUCORED_DIAGNOSTICS
 				// presses from a perf scene script reach the GamePad without a controller
 				const auto& script = PerfLog::InputScript();
 				if (!script.empty())
@@ -502,6 +503,7 @@ namespace erreula
 						bDown |= press.button == "B";
 					}
 				}
+#endif
 				if (g_errEula.errEulaInstance->GetState() == ErrEulaState::Visible)
 				{
 					if (aDown && !s_prevA)

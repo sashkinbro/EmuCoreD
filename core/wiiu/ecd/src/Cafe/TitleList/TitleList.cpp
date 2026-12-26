@@ -491,7 +491,7 @@ void CafeTitleList::ScanMLCPath(const fs::path& path)
 
 void CafeTitleList::AddDiscoveredTitle(TitleInfo* titleInfo)
 {
-	ecd_assert_debug(titleInfo->ParseXmlInfo());
+	titleInfo->ParseXmlInfo();
 	std::unique_lock _lock(sTLMutex);
 	// remove from pending list
 	auto pendingIt = std::find_if(sTLListPending.begin(), sTLListPending.end(), [titleInfo](const TitleInfo* it) { return it->IsEqualByLocation(*titleInfo); });

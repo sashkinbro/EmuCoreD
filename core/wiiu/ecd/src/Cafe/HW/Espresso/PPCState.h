@@ -48,12 +48,12 @@ struct PPCInterpreter_t
 	uint32 gpr[32];
 	FPR_t fpr[32];
 	uint32 fpscr;
-	uint8 cr[32]; // 0 -> bit not set, 1 -> bit set (upper 7 bits of each byte must always be zero) (cr0 starts at index 0, cr1 at index 4 ..)
+	// thread remaining cycles
+	sint32 remainingCycles; // if this value goes below zero, the next thread is scheduled
+	alignas(8) uint8 cr[32]; // 0 -> bit not set, 1 -> bit set (upper 7 bits of each byte must always be zero) (cr0 starts at index 0, cr1 at index 4 ..)
 	uint8 xer_ca;  // carry from xer
 	uint8 xer_so;
 	uint8 xer_ov;
-	// thread remaining cycles
-	sint32 remainingCycles; // if this value goes below zero, the next thread is scheduled
 	sint32 skippedCycles; // number of skipped cycles
 	struct
 	{
@@ -108,6 +108,7 @@ struct PPCInterpreter_t
 
 	// extra variables for recompiler
 
+	float recompilerSingles[72]; // float registers which the recompiler holds as singles, while there is no free register
 	sint32 systemStack; // what system functions have taken of the guest stack at the moment
 	uint32 callbackDepth; // guest functions called from inside system functions; such a thread cannot be saved
 };

@@ -568,6 +568,14 @@ namespace oracle
 				while (n--)
 				{
 					const Op& op = *usable[rng.below((uint32)usable.size())];
+					if ((kinds & (kFloat | kPaired)) && rng.below(24) == 0)
+					{
+						// a call of a C++ function in the middle. What it returns is only an estimate, so that is overwritten
+						const uint32 result = rng.below(32) << 21, operand = rng.below(32) << 11;
+						const bool isRoot = rng.chance(50);
+						p.raw((isRoot ? 63u : 59u) << 26 | result | operand | (isRoot ? 26 : 24) << 1, isRoot ? "frsqrte" : "fres");
+						p.raw(4u << 26 | result | operand | 72 << 1, "ps_mr");
+					}
 					if (!s_anyDouble && !strncmp(op.name, "lfd", 3))
 						continue; // would bring in numbers wider than a single
 					if (!s_estimates && (!strcmp(op.name, "fres") || !strcmp(op.name, "frsqrte") || !strcmp(op.name, "ps_res") || !strcmp(op.name, "ps_rsqrte")))

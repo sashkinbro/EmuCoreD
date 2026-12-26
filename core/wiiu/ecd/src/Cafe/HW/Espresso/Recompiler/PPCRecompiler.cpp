@@ -374,12 +374,31 @@ PPCRecFunction_t* PPCRecompiler_recompileFunction(PPCFunctionBoundaryTracker::PP
 	return ppcRecFunc;
 }
 
-void PPCRecompiler_NativeRegisterAllocatorPass(ppcImlGenContext_t& ppcImlGenContext)
+// homes: the host registers that hold a guest register at all times
+static bool PPCRecompiler_NativeRegisterAllocatorPass(ppcImlGenContext_t& ppcImlGenContext, uint32& homes)
 {
 	IMLRegisterAllocatorParameters raParam;
 
 	for (auto& it : ppcImlGenContext.mappedRegs)
 		raParam.regIdToName.try_emplace(it.second.GetRegID(), it.first);
+
+	raParam.hasHome.assign((size_t)ppcImlGenContext.GetMaxRegId() + 1, false);
+	homes = 0;
+	for (auto& it : ppcImlGenContext.mappedRegs)
+	{
+		if (const sint32 home = PPCRecompilerAArch64_homeOf(it.first); home >= 0)
+		{
+			raParam.homes.emplace_back(it.second.GetRegID(), IMLArchAArch64::PHYSREG_GPR_BASE + home);
+			raParam.hasHome[it.second.GetRegID()] = true;
+		}
+	}
+	for (IMLName name = PPCREC_NAME_R0; name < PPCREC_NAME_R0 + 32; name++)
+	{
+		if (const sint32 home = PPCRecompilerAArch64_homeOf(name); home >= 0)
+			homes |= 1u << home;
+	}
+	if (const sint32 home = PPCRecompilerAArch64_homeOf(PPCREC_NAME_SPR0 + SPR_LR); home >= 0)
+		homes |= 1u << home;
 
 	auto& gprPhysPool = raParam.GetPhysRegPool(IMLRegFormat::I64);
 	for (auto i = IMLArchAArch64::PHYSREG_GPR_BASE; i < IMLArchAArch64::PHYSREG_GPR_BASE + IMLArchAArch64::PHYSREG_GPR_COUNT; i++)
@@ -388,6 +407,8 @@ void PPCRecompiler_NativeRegisterAllocatorPass(ppcImlGenContext_t& ppcImlGenCont
 			continue; // Skip reserved platform register
 		if (i == IMLArchAArch64::PHYSREG_GPR_CYCLES && PPCRecompilerAArch64_cyclesInRegister())
 			continue; // holds remainingCycles
+		if (homes >> (i - IMLArchAArch64::PHYSREG_GPR_BASE) & 1)
+			continue;
 		gprPhysPool.SetAvailable(i);
 	}
 
@@ -395,7 +416,7 @@ void PPCRecompiler_NativeRegisterAllocatorPass(ppcImlGenContext_t& ppcImlGenCont
 	for (auto i = IMLArchAArch64::PHYSREG_FPR_BASE; i < IMLArchAArch64::PHYSREG_FPR_BASE + IMLArchAArch64::PHYSREG_FPR_COUNT; i++)
 		fprPhysPool.SetAvailable(i);
 
-	IMLRegisterAllocator_AllocateRegisters(&ppcImlGenContext, raParam);
+	return IMLRegisterAllocator_AllocateRegisters(&ppcImlGenContext, raParam);
 }
 
 bool PPCRecompiler_ApplyIMLPasses(ppcImlGenContext_t& ppcImlGenContext)
@@ -404,18 +425,43 @@ bool PPCRecompiler_ApplyIMLPasses(ppcImlGenContext_t& ppcImlGenContext)
 	// this simplifies logic during register allocation
 	PPCRecompilerIML_isolateEnterableSegments(&ppcImlGenContext);
 
+	IMLOptimizer_ExpandCRReads(ppcImlGenContext);
+
 	// merge certain float load+store patterns
-	IMLOptimizer_OptimizeDirectFloatCopies(&ppcImlGenContext);
+	if (!IMLSingles_IsOn())
+		IMLOptimizer_OptimizeDirectFloatCopies(&ppcImlGenContext);
 	// delay byte swapping for certain load+store patterns
 	IMLOptimizer_OptimizeDirectIntegerCopies(&ppcImlGenContext);
 
+	if (IMLSingles_IsOn())
+	{
+		IMLOptimizer_KeepSingles(ppcImlGenContext); // leaves copies which nobody reads to the next pass
+		static const bool s_copies = PerfLog::Tunable("jit_raw_copies", 1) != 0;
+		if (s_copies)
+			IMLOptimizer_CopySinglesAsTheyAre(ppcImlGenContext);
+	}
 	IMLOptimizer_StandardOptimizationPass(ppcImlGenContext);
 
-	IMLOptimizer_OptimizeSinglePrecisionStores(ppcImlGenContext);
+	if (!IMLSingles_IsOn())
+		IMLOptimizer_OptimizeSinglePrecisionStores(ppcImlGenContext);
 
 	IMLOptimizer_MarkBranchCompares(ppcImlGenContext);
 
-	PPCRecompiler_NativeRegisterAllocatorPass(ppcImlGenContext);
+	uint32 homes;
+	if (!PPCRecompiler_NativeRegisterAllocatorPass(ppcImlGenContext, homes))
+		return false;
+
+	static const bool s_reuse = PerfLog::Tunable("jit_reuse", 1) != 0;
+	if (s_reuse)
+		IMLOptimizer_ReuseRegisters(ppcImlGenContext, homes);
+
+	static const bool s_joinCycles = PerfLog::Tunable("jit_join_cycles", 1) != 0;
+	if (s_joinCycles)
+		IMLOptimizer_JoinCycleCounts(ppcImlGenContext);
+
+	static const bool s_guestPairs = PerfLog::Tunable("jit_guest_pairs", 1) != 0;
+	if (s_guestPairs)
+		IMLOptimizer_PairGuestAccesses(ppcImlGenContext);
 
 	static const bool s_pairs = PerfLog::Tunable("jit_pairs", 1) != 0;
 	if (s_pairs)

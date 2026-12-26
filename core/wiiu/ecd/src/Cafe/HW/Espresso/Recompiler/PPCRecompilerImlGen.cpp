@@ -486,7 +486,9 @@ bool PPCRecompilerImlGen_MFTB(ppcImlGenContext_t* ppcImlGenContext, uint32 opcod
 	if( spr == SPR_TBL || spr == SPR_TBU )
 	{
 		IMLReg resultReg = _GetRegGPR(ppcImlGenContext, rD);
-		ppcImlGenContext->emitInst().make_call_imm(spr == SPR_TBL ? (uintptr_t)PPCRecompiler_GetTBL : (uintptr_t)PPCRecompiler_GetTBU, IMLREG_INVALID, IMLREG_INVALID, IMLREG_INVALID, resultReg);
+		IMLReg regTime = _GetRegTemporary(ppcImlGenContext, 0);
+		ppcImlGenContext->emitInst().make_call_imm(spr == SPR_TBL ? (uintptr_t)PPCRecompiler_GetTBL : (uintptr_t)PPCRecompiler_GetTBU, IMLREG_INVALID, IMLREG_INVALID, IMLREG_INVALID, regTime); // a call returns in a register of its own
+		ppcImlGenContext->emitInst().make_r_r(IMLOperation::OP_ASSIGN, resultReg, regTime);
 		return true;
 	}
 	return false;
@@ -513,14 +515,7 @@ bool PPCRecompilerImlGen_MFCR(ppcImlGenContext_t* ppcImlGenContext, uint32 opcod
 	sint32 rD, rA, rB;
 	PPC_OPC_TEMPL_X(opcode, rD, rA, rB);
 	IMLReg regD = _GetRegGPR(ppcImlGenContext, rD);
-	ppcImlGenContext->emitInst().make_r_s32(IMLOperation::OP_ASSIGN, regD, 0);
-	for (sint32 i = 0; i < 32; i++)
-	{
-		IMLReg regCrBit = _GetRegCR(ppcImlGenContext, i);
-		ecd_assert_debug(regCrBit.GetRegFormat() == IMLRegFormat::I32); // addition is only allowed between same-format regs
-		ppcImlGenContext->emitInst().make_r_r_s32(IMLOperation::OP_LEFT_SHIFT, regD, regD, 1);
-		ppcImlGenContext->emitInst().make_r_r_r(IMLOperation::OP_ADD, regD, regD, regCrBit);
-	}
+	ppcImlGenContext->emitInst().make_r_s32(IMLOperation::OP_READ_CR, regD, 0);
 	return true;
 }
 

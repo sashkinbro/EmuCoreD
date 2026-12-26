@@ -25,6 +25,13 @@ void raLivenessRange::SetPhysicalRegister(IMLPhysReg physicalRegister)
 	this->physicalRegister = physicalRegister;
 }
 
+void raLivenessRange::UnsetPhysicalRegister()
+{
+	physicalRegister = -1;
+	if (imlSegment->raInfo.openSegments)
+		imlSegment->raInfo.openSegments->Add(imlSegment->raInfo.assignOrder);
+}
+
 void raLivenessRange::SetPhysicalRegisterForCluster(IMLPhysReg physicalRegister)
 {
 	auto clusterRanges = GetAllSubrangesInCluster();
@@ -219,6 +226,8 @@ raLivenessRange* IMLRA_CreateRange(ppcImlGenContext_t* ppcImlGenContext, IMLSegm
 	range->virtualRegister = virtualRegister;
 	range->name = name;
 	range->physicalRegister = -1;
+	if (imlSegment->raInfo.openSegments)
+		imlSegment->raInfo.openSegments->Add(imlSegment->raInfo.assignOrder);
 	// default values
 	range->hasStore = false;
 	range->hasStoreDelayed = false;
@@ -575,15 +584,14 @@ sint32 IMLRA_CalculateAdditionalCostOfRangeExplode(raLivenessRange* subrange)
 		sint32 segmentLoadStoreCost = IMLRA_GetSegmentReadWriteCost(subrange->imlSegment);
 		bool hasAdditionalLoad = subrange->interval.ExtendsPreviousSegment();
 		bool hasAdditionalStore = subrange->interval.ExtendsIntoNextSegment();
-		if(hasAdditionalLoad && subrange->list_accessLocations.front().IsWrite()) // if written before read then a load isn't necessary
+		if(hasAdditionalLoad && subrange->list_accessLocations.front().IsRead()) // if written before read then a load isn't necessary
 		{
-			ecd_assert_debug(!subrange->list_accessLocations.front().IsRead());
 			cost += segmentLoadStoreCost;
 		}
 		if(hasAdditionalStore)
 		{
 			bool hasWrite = std::find_if(subrange->list_accessLocations.begin(), subrange->list_accessLocations.end(), [](const raAccessLocation& loc) { return loc.IsWrite(); }) != subrange->list_accessLocations.end();
-			if(!hasWrite) // ranges which don't modify their value do not need to be stored
+			if(hasWrite) // ranges which don't modify their value do not need to be stored
 				cost += segmentLoadStoreCost;
 		}
 	}

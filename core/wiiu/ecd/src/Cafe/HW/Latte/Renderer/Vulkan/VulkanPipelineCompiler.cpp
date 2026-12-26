@@ -448,7 +448,7 @@ void PipelineCompiler::InitVertexInputState(const LatteContextRegister& latteReg
 		uint32 bufferBaseRegisterIndex = mmSQ_VTX_ATTRIBUTE_BLOCK_START + bufferIndex * 7;
 		uint32 bufferStride = (latteRegister.GetRawView()[bufferBaseRegisterIndex + 2] >> 11) & 0xFFFF;
 
-		if (bufferStride % 4 != 0)
+		if (PerfLog::kEnabled && bufferStride % 4 != 0)
 		{
 			// diagnostics: vertex strides that are not a multiple of 4 (MoltenVK can't take them; are Android drivers fine?)
 			std::string formats;
@@ -702,7 +702,7 @@ void PipelineCompiler::InitBlendState(const LatteContextRegister& latteRegister,
 		usesBlendConstants |= ConsumesBlendConstants(entry.dstAlphaBlendFactor);
 
 		// diagnostics: passes that fill only the alpha of a target, which no picture shows directly
-		if (entry.colorWriteMask == 0x8 && pipelineInfo->pixelShader)
+		if (PerfLog::kEnabled && entry.colorWriteMask == 0x8 && pipelineInfo->pixelShader)
 			PerfLog::Event(fmt::format("alpha_only_{:016x}", pipelineInfo->pixelShader->baseHash),
 				fmt::format("target {} format {} blend {} op {} src {} dst {}", i, (uint32)renderPassObj->GetColorFormat(i),
 					entry.blendEnable, (uint32)entry.alphaBlendOp, (uint32)entry.srcAlphaBlendFactor, (uint32)entry.dstAlphaBlendFactor));
@@ -713,7 +713,7 @@ void PipelineCompiler::InitBlendState(const LatteContextRegister& latteRegister,
 
 	const auto logicOp = colorControlReg.get_ROP();
 	const bool driverHasLogicOp = VulkanRenderer::GetInstance()->m_featureControl.deviceFeatures.logic_op;
-	if (logicOp != Latte::LATTE_CB_COLOR_CONTROL::E_LOGICOP::COPY)
+	if (PerfLog::kEnabled && logicOp != Latte::LATTE_CB_COLOR_CONTROL::E_LOGICOP::COPY)
 	{
 		// diagnostics: which raster ops a game uses, and whether the driver can do them (most Android drivers can't)
 		PerfLog::Event(fmt::format("logic_op_{:02x}", (uint32)logicOp),
@@ -1139,7 +1139,8 @@ bool PipelineCompiler::Compile(bool forceCompile, bool isRenderThread, bool show
 		ecdLog_log(LogType::Force, "Failed to create graphics pipeline. Error {} | vs {:016x} gs {:016x} ps {:016x} rectGS {} discard {} stages {} robust {}", (sint32)result,
 			m_vkVertexShader ? m_vkVertexShader->GetBaseHash() : 0, m_vkGeometryShader ? m_vkGeometryShader->GetBaseHash() : 0, m_vkPixelShader ? m_vkPixelShader->GetBaseHash() : 0,
 			m_rectEmulationGS != nullptr, rasterizer.rasterizerDiscardEnable, pipelineInfo.stageCount, m_requestRobustBufferAccess);
-		PerfLog::Event(fmt::format("pipeline_failed {:016x}_{:016x}", m_vkVertexShader ? m_vkVertexShader->GetBaseHash() : 0, m_vkPixelShader ? m_vkPixelShader->GetBaseHash() : 0),
+		if constexpr (PerfLog::kEnabled)
+			PerfLog::Event(fmt::format("pipeline_failed {:016x}_{:016x}", m_vkVertexShader ? m_vkVertexShader->GetBaseHash() : 0, m_vkPixelShader ? m_vkPixelShader->GetBaseHash() : 0),
 			fmt::format("vkCreateGraphicsPipelines error {} (vs {:016x} gs {:016x} ps {:016x}): those draws are skipped", (sint32)result,
 				m_vkVertexShader ? m_vkVertexShader->GetBaseHash() : 0, m_vkGeometryShader ? m_vkGeometryShader->GetBaseHash() : 0, m_vkPixelShader ? m_vkPixelShader->GetBaseHash() : 0));
 		ecd_assert_debug(false);

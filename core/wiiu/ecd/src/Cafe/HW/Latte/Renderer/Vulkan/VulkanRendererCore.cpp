@@ -335,7 +335,8 @@ PipelineInfo* VulkanRenderer::draw_createGraphicsPipeline(uint32 indexCount)
 		if (const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - compileStart).count(); ms >= 20)
 		{
 			const auto extend = cachedFboVk->GetExtend();
-			PerfLog::Event(fmt::format("sync_pipeline {:016x}", pipelineHash),
+			if constexpr (PerfLog::kEnabled)
+				PerfLog::Event(fmt::format("sync_pipeline {:016x}", pipelineHash),
 				fmt::format("{} ms for a draw of {} indices into {}x{}{}, blend {:x}, cleared {} frames in a row", ms, indexCount, extend.width, extend.height,
 					cachedFboVk->hasDepthBuffer() ? " with depth" : "", LatteGPUState.contextNew.CB_COLOR_CONTROL.get_BLEND_MASK(),
 					cachedFboVk->colorBuffer[0].texture ? cachedFboVk->colorBuffer[0].texture->baseTexture->clearedFramesInRow : 0));
@@ -1692,7 +1693,8 @@ static bool SelfDepCopyTooFrequent(uint64 shaderHash)
 	if (++e.count > s_maxPerFrame)
 	{
 		e.frequent = true;
-		PerfLog::Event(fmt::format("selfdep_feedback {:016x}", shaderHash),
+		if constexpr (PerfLog::kEnabled)
+			PerfLog::Event(fmt::format("selfdep_feedback {:016x}", shaderHash),
 			fmt::format("pixel shader samples its own attachment in more than {} draws per frame: no copy (feedback loop or pass split)", s_maxPerFrame));
 		return true;
 	}
@@ -1747,7 +1749,8 @@ bool VulkanRenderer::draw_selfDependencyCopy(CachedFBOVk* fboVk, uint8 sampledCo
 			tex->m_selfDepCopy->isHostOnlyCopy = true;
 			tex->m_selfDepCopy->AllocateOnHost();
 			tex->m_selfDepCopy->isDataDefined = true;
-			PerfLog::Event(fmt::format("selfdep_copy {:016x}", pixelShader->baseHash),
+			if constexpr (PerfLog::kEnabled)
+				PerfLog::Event(fmt::format("selfdep_copy {:016x}", pixelShader->baseHash),
 				fmt::format("draw samples the attachment it renders to (texture {:08x} {}x{} GX2 {:04x}), sampling a copy", tex->physAddress, tex->width, tex->height, (uint32)tex->format));
 		}
 		LatteTextureVk* copy = tex->m_selfDepCopy;
@@ -1965,7 +1968,7 @@ void VulkanRenderer::draw_beginSequence()
 
 	// apply render target
 	LatteMRT::ApplyCurrentState();
-	if (m_emucoredSubmitBetweenPasses && m_state.activeRenderpassFBO != m_state.activeFBO)
+	if (m_state.activeRenderpassFBO != m_state.activeFBO && (m_emucoredSubmitBetweenPasses || EmuCoreD_GpuIsHungry()))
 	{
 		SubmitCommandBuffer();
 		m_bufferCacheDirectBlocked = false; // no buffer of this sequence is bound yet
@@ -2130,7 +2133,8 @@ static bool FrameMapBegin()
 		if (!s_fmText.empty())
 		{
 			FrameMapFlushRun();
-			PerfLog::SessionFile(fmt::format("framemap_f{:06}.txt", s_fmFrame), s_fmText);
+			if constexpr (PerfLog::kEnabled)
+				PerfLog::SessionFile(fmt::format("framemap_f{:06}.txt", s_fmFrame), s_fmText);
 			s_fmText.clear();
 		}
 		s_fmFrame = f;

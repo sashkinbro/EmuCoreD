@@ -118,6 +118,7 @@ void LatteTiming_signalVsync()
 
 			}
 		}
+		coreinit::EmuCoreD_NoteFlip();
 		GX2::__GX2NotifyEvent(GX2::GX2CallbackEventType::FLIP);
 		s_vsyncIntervalCounter = 0;
 	}

@@ -12,6 +12,12 @@ void PPCRecompilerAArch64Gen_generateRecompilerInterfaceFunctions();
 // runs; that register is then not handed to the register allocator. perf/tuning.txt jit_cycles_reg=0 turns it off.
 bool PPCRecompilerAArch64_cyclesInRegister();
 
+// The most used guest registers live in the same host register all the time while recompiled code runs, through branches,
+// calls and returns. They are stored and loaded only around the C++ code: when entering and leaving recompiled code and at
+// system functions. The register allocator does not see them. Returns the host register, or -1 if the guest register has no
+// such home. perf/tuning.txt jit_homes=<count>, 0 turns it off.
+sint32 PPCRecompilerAArch64_homeOf(IMLName name);
+
 // true when both registers can be loaded or stored by one instruction, in either order
 bool PPCRecompilerAArch64_canPair(IMLName a, IMLName b);
 

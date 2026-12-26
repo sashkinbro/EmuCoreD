@@ -6,6 +6,7 @@ namespace coreinit { uint64 EmuCoreD_ShortestWaitNs(); }
 #include "Cafe/OS/libs/coreinit/coreinit_Alarm.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Time.h"
 #include "util/helpers/fspinlock.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "bridge/GuestThreads.h"
 
 namespace coreinit
@@ -233,16 +234,113 @@ namespace coreinit
 		OSInitMutexEx(mutex, nullptr);
 	}
 
+	// Nobody else wants most mutexes at that moment (Assassin's Creed III takes and returns 450000 per second), so they are
+	// taken and returned without the scheduler lock:
+	// - the owner field goes from null to a thread by compare-and-swap only, whether the scheduler lock is held or not
+	// - lockCount and the list of mutexes of a thread are changed by the owner only
+	// - a thread that has to wait first counts itself here and then looks at the owner once more; the owner first clears
+	//   the field and then looks at the count. So one of them always sees the other, and no wake-up is lost. The waiting
+	//   thread holds the scheduler lock from the count until it is in the queue of the mutex.
+	// Several mutexes can share a count. That only costs the shortcut.
+	static std::atomic<uint32> s_mutexWaiters[1024];
+
+	static std::atomic<uint32>& MutexWaiters(OSMutex* mutex)
+	{
+		const uint32 address = memory_getVirtualOffsetFromPointer(mutex);
+		return s_mutexWaiters[(address >> 2 ^ address >> 12) % std::size(s_mutexWaiters)];
+	}
+
+	static std::atomic<uint32be>& MutexOwner(OSMutex* mutex)
+	{
+		static_assert(sizeof(mutex->owner) == sizeof(std::atomic<uint32be>));
+		return *reinterpret_cast<std::atomic<uint32be>*>(&mutex->owner);
+	}
+
+	// atomic operations need an aligned address. Mutexes elsewhere (nn_act has one) always take the scheduler lock
+	static bool IsAligned(const OSMutex* mutex)
+	{
+		return ((uintptr_t)&mutex->owner & 3) == 0;
+	}
+
+	static bool MutexIsFree(OSMutex* mutex)
+	{
+		return IsAligned(mutex) ? MutexOwner(mutex).load() == uint32be(0) : mutex->owner == nullptr;
+	}
+
+	static bool TakeFreeMutex(OSMutex* mutex, OSThread_t* thread)
+	{
+		if (IsAligned(mutex))
+			return mutex->owner.atomic_compare_exchange(nullptr, thread);
+		if (mutex->owner != nullptr)
+			return false;
+		mutex->owner = thread;
+		return true;
+	}
+
+	void EmuCoreD_ForgetMutexWaiters()
+	{
+		for (auto& count : s_mutexWaiters)
+			count.store(0);
+	}
+
+	static bool MutexShortcuts()
+	{
+		static const bool s_on = PerfLog::Tunable("quick_mutex", 1) != 0;
+		return s_on;
+	}
+
+	static bool QuickLockMutex(OSMutex* mutex, OSThread_t* thread)
+	{
+		if (!MutexShortcuts() || !IsAligned(mutex) || thread->requestFlags != OSThread_t::REQUEST_FLAG_NONE)
+			return false;
+		if (mutex->owner == thread)
+		{
+			mutex->lockCount = mutex->lockCount + 1;
+			return true;
+		}
+		if (!mutex->owner.atomic_compare_exchange(nullptr, thread))
+			return false;
+		mutex->lockCount = 1;
+		thread->mutexQueue.addMutex(mutex);
+		return true;
+	}
+
+	static bool QuickUnlockMutex(OSMutex* mutex, OSThread_t* thread)
+	{
+		if (!MutexShortcuts() || !IsAligned(mutex) || mutex->owner != thread)
+			return false;
+		const sint32 count = mutex->lockCount;
+		if (count > 1)
+		{
+			mutex->lockCount = count - 1;
+			return true;
+		}
+		std::atomic<uint32>& waiters = MutexWaiters(mutex);
+		// a waiting thread may have lent its priority
+		if (count != 1 || waiters.load() != 0 || thread->context.boostCount != 0 || thread->effectivePriority != thread->basePriority)
+			return false;
+		mutex->lockCount = 0;
+		thread->mutexQueue.removeMutex(mutex);
+		MutexOwner(mutex).store(uint32be(0));
+		if (waiters.load() != 0) [[unlikely]]
+		{
+			__OSLockScheduler();
+			__OSUpdateThreadEffectivePriority(thread);
+			if (mutex->magic == (uint32)'mUtX' && !mutex->threadQueue.isEmpty())
+				mutex->threadQueue.wakeupSingleThreadWaitQueue(true, true);
+			__OSUnlockScheduler();
+		}
+		return true;
+	}
+
 	void OSLockMutexInternal(OSMutex* mutex)
 	{
 		OSThread_t* currentThread = OSGetCurrentThread();
 		int_fast32_t failedAttempts = 0;
 		while (true)
 		{
-			if (mutex->owner == nullptr)
+			if (TakeFreeMutex(mutex, currentThread))
 			{
-				// acquire lock
-				mutex->owner = currentThread;
 				ecd_assert_debug(mutex->lockCount == 0);
 				mutex->lockCount = 1;
 				// ecd_assert_debug(mutex->next == nullptr && mutex->prev == nullptr); -> not zero initialized
@@ -258,10 +356,18 @@ namespace coreinit
 			{
 				if (failedAttempts >= 0x800)
 					ecdLog_log(LogType::Force, "Detected long-term contested OSLockMutex");
+				std::atomic<uint32>& waiters = MutexWaiters(mutex);
+				waiters.fetch_add(1);
+				if (MutexIsFree(mutex))
+				{
+					waiters.fetch_sub(1);
+					continue;
+				}
 				currentThread->waitingForMutex = mutex;
 				__OSMutexLendPriority(mutex, currentThread);
 				mutex->threadQueue.queueAndWait(currentThread);
 				currentThread->waitingForMutex = nullptr;
+				waiters.fetch_sub(1);
 				failedAttempts++;
 			}
 		}
@@ -269,6 +375,8 @@ namespace coreinit
 
 	void OSLockMutex(OSMutex* mutex)
 	{
+		if (QuickLockMutex(mutex, OSGetCurrentThread()))
+			return;
 		__OSLockScheduler();
 		OSTestThreadCancelInternal();
 		OSLockMutexInternal(mutex);
@@ -278,12 +386,12 @@ namespace coreinit
 	bool OSTryLockMutex(OSMutex* mutex)
 	{
 		OSThread_t* currentThread = OSGetCurrentThread();
+		if (QuickLockMutex(mutex, currentThread))
+			return true;
 		__OSLockScheduler();
 		OSTestThreadCancelInternal();
-		if (mutex->owner == nullptr)
+		if (TakeFreeMutex(mutex, currentThread))
 		{
-			// acquire lock
-			mutex->owner = currentThread;
 			ecd_assert_debug(mutex->lockCount == 0);
 			mutex->lockCount = 1;
 			// ecd_assert_debug(mutex->next == nullptr && mutex->prev == nullptr); -> not zero initialized
@@ -331,6 +439,8 @@ namespace coreinit
 
 	void OSUnlockMutex(OSMutex* mutex)
 	{
+		if (QuickUnlockMutex(mutex, OSGetCurrentThread()))
+			return;
 		__OSLockScheduler();
 		OSUnlockMutexInternal(mutex);
 		__OSUnlockScheduler();

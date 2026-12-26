@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Runs right after project() of ecd/CMakeLists.txt.
 option(EMUCORED_DIAGNOSTICS "Enable development diagnostics" OFF)
+add_compile_definitions(EMUCORED_DIAGNOSTICS=$<BOOL:${EMUCORED_DIAGNOSTICS}>)
 foreach(feature ENABLE_LIBUSB USE_SANITIZERS BUILD_TESTS BUILD_TOOLS)
     set(${feature} OFF CACHE BOOL "EmuCoreD embedded runtime" FORCE)
 endforeach()

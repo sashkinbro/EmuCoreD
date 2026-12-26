@@ -846,10 +846,10 @@ void h264Parse(h264ParserState_t* h264ParserState, h264ParserOutput_t* output, u
 			// SEI
 			break;
 		case 7:
-			ecd_assert_debug(parseNAL_seq_parameter_set_rbsp(h264ParserState, output, rbspStream));
+			parseNAL_seq_parameter_set_rbsp(h264ParserState, output, rbspStream);
 			break;
 		case 8:
-			ecd_assert_debug(parseNAL_pic_parameter_set_rbsp(h264ParserState, output, rbspStream));
+			parseNAL_pic_parameter_set_rbsp(h264ParserState, output, rbspStream);
 			break;
 		case 9:
 			// access unit delimiter
@@ -940,10 +940,10 @@ sint32 h264GetUnitLength(h264ParserState_t* h264ParserState, uint8* data, uint32
 			// SEI
 			break;
 		case 7:
-			ecd_assert_debug(parseNAL_seq_parameter_set_rbsp(h264ParserState, nullptr, rbspStream));
+			parseNAL_seq_parameter_set_rbsp(h264ParserState, nullptr, rbspStream);
 			break;
 		case 8:
-			ecd_assert_debug(parseNAL_pic_parameter_set_rbsp(h264ParserState, nullptr, rbspStream));
+			parseNAL_pic_parameter_set_rbsp(h264ParserState, nullptr, rbspStream);
 			break;
 		case 9:
 			// access unit delimiter

@@ -74,6 +74,14 @@ const char* IMLDebug_GetOpcodeName(const IMLInstruction* iml)
 		return "UBFX";
 	else if (op == IMLOperation::OP_UBFIZ)
 		return "UBFIZ";
+	else if (op == IMLOperation::OP_READ_CR)
+		return "READCR";
+	else if (op == IMLOperation::OP_READ_CR_BITS)
+		return "CRBITS";
+	else if (op == IMLOperation::OP_APPEND_CR_BITS)
+		return "APPCRBITS";
+	else if (op == IMLOperation::OP_APPEND_BIT)
+		return "APPBIT";
 	else if (op == IMLOperation::OP_ANDC)
 		return "ANDC";
 	else if (op == IMLOperation::OP_ORC)

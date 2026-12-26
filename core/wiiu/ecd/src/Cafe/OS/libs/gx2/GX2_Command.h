@@ -4,7 +4,7 @@
 
 namespace GX2
 {
-	struct GX2PerCoreCBState
+	struct alignas(128) GX2PerCoreCBState // every core writes its own all the time, they must not share a cache line
 	{
 		uint32be* bufferPtr;
 		uint32 bufferSizeInU32s;

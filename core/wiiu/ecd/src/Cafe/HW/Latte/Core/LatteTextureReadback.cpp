@@ -135,10 +135,10 @@ void LatteTextureReadback_Initate(LatteTextureView* textureView)
 	sTextureScheduledReadbacks.emplace_back(queueEntry);
 }
 
-// ECD diagnostics (debug session, always on): name the first readback of each texture, and report float data with NaN or
+// ECD diagnostics (builds with EMUCORED_DIAGNOSTICS): name the first readback of each texture, and report float data with NaN or
 // Inf, which the game's CPU code then turns into its own state (an exposure computed from a luminance readback that turns NaN
 // keeps the whole frame white or black). Readbacks are rare, so scanning them costs nothing
-static void LatteTextureReadback_CheckData(LatteTextureReadbackInfo* info, const uint8* data)
+[[maybe_unused]] static void LatteTextureReadback_CheckData(LatteTextureReadbackInfo* info, const uint8* data)
 {
 	const auto& tex = info->hostTextureCopy;
 	const uint32 fmt = (uint32)tex.format;
@@ -266,7 +266,8 @@ void LatteTextureReadback_UpdateFinishedTransfers(bool forceFinish)
 		}
 #endif
 		uint8* pixelData = readbackInfo->GetData();
-		LatteTextureReadback_CheckData(readbackInfo, pixelData);
+		if constexpr (PerfLog::kEnabled)
+			LatteTextureReadback_CheckData(readbackInfo, pixelData);
 		// diagnostics: perf/tuning.txt readback_fill_r8=<byte> overwrites every R8 readback (GPU occlusion results in Splinter Cell Blacklist) with that byte
 		static const sint64 s_fillR8 = PerfLog::Tunable("readback_fill_r8", -1);
 		if (s_fillR8 >= 0 && readbackInfo->hostTextureCopy.format == Latte::E_GX2SURFFMT::R8_UNORM)

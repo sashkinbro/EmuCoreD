@@ -7,11 +7,29 @@
 // return true if an instruction has side effects on top of just reading and writing registers
 bool IMLInstruction::HasSideEffects() const
 {
-	bool hasSideEffects = true;
-	if(type == IMLType::R_R || type == IMLType::R_R_S32 || type == IMLType::COMPARE || type == IMLType::COMPARE_S32)
-		hasSideEffects = false;
-	// todo - add more cases
-	return hasSideEffects;
+	switch (type)
+	{
+	case IMLType::R_R:
+	case IMLType::R_R_R:
+	case IMLType::R_R_R_CARRY:
+	case IMLType::R_S32:
+	case IMLType::R_R_S32:
+	case IMLType::R_R_S32_CARRY:
+	case IMLType::COMPARE:
+	case IMLType::COMPARE_S32:
+	case IMLType::LOAD:
+	case IMLType::LOAD_INDEXED:
+	case IMLType::FPR_LOAD:
+	case IMLType::FPR_LOAD_INDEXED:
+	case IMLType::FPR_R:
+	case IMLType::FPR_R_R:
+	case IMLType::FPR_R_R_R:
+	case IMLType::FPR_R_R_R_R:
+	case IMLType::FPR_COMPARE:
+		return false;
+	default:
+		return true;
+	}
 }
 
 void IMLInstruction::CheckRegisterUsage(IMLUsedRegisters* registersUsed) const
@@ -263,6 +281,7 @@ void IMLInstruction::CheckRegisterUsage(IMLUsedRegisters* registersUsed) const
 		// fpr operation
 		if (
 			operation == IMLOperation::OP_FPR_ASSIGN ||
+			operation == IMLOperation::OP_ENDIAN_SWAP ||
 			operation == IMLOperation::OP_FPR_EXPAND_F32_TO_F64 ||
 			operation == IMLOperation::OP_FPR_FCTIWZ ||
 			operation == IMLOperation::OP_FPR_RECIP ||

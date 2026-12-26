@@ -100,7 +100,11 @@ std::shared_ptr<swkbd::swkbdCallbacks> s_swkbdCallbacks;
 // with "x" plus Return on the script's PLUS presses, and the host keyboard (Android text dialog) is not shown
 static bool PerfScriptActive()
 {
+#if EMUCORED_DIAGNOSTICS
 	return !PerfLog::InputScript().empty();
+#else
+	return false;
+#endif
 }
 
 
@@ -441,8 +445,10 @@ void SwkbdCalc(void* controllerInfo)
 		return;
 	static bool s_prevPlus = true;
 	bool plus = false;
+#if EMUCORED_DIAGNOSTICS
 	for (const auto& press : PerfLog::InputScript())
 		plus |= press.button == "PLUS" && PerfLog::PressHeld(press);
+#endif
 	if (plus && !s_prevPlus)
 	{
 		if (swkbdInternalState->formStringLength == 0)

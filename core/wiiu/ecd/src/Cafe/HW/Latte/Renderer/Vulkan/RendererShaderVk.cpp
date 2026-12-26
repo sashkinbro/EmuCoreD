@@ -291,8 +291,10 @@ void RendererShaderVk::ReportCompileFailure(const char* stage, const char* infoL
 {
 	std::string firstLine(infoLog ? infoLog : "");
 	firstLine = firstLine.substr(0, firstLine.find('\n'));
-	PerfLog::Event(fmt::format("shader_failed {:016x}_{:016x}", m_baseHash, m_auxHash), fmt::format("{}: {}", stage, firstLine));
-	PerfLog::SessionFile(fmt::format("shader_failed_{:016x}_{:016x}.glsl", m_baseHash, m_auxHash), m_glslCode);
+	if constexpr (PerfLog::kEnabled)
+		PerfLog::Event(fmt::format("shader_failed {:016x}_{:016x}", m_baseHash, m_auxHash), fmt::format("{}: {}", stage, firstLine));
+	if constexpr (PerfLog::kEnabled)
+		PerfLog::SessionFile(fmt::format("shader_failed_{:016x}_{:016x}.glsl", m_baseHash, m_auxHash), m_glslCode);
 }
 
 // The files are named by the hash of the game's shader. This tells what the generator made of it at the time.

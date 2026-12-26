@@ -140,8 +140,9 @@ static void GetInstructionFixedRegisters(IMLInstruction* instruction, IMLFixedRe
 		const IMLPhysReg intParamToPhysReg[3] = {IMLArchAArch64::PHYSREG_GPR_BASE + 0, IMLArchAArch64::PHYSREG_GPR_BASE + 1, IMLArchAArch64::PHYSREG_GPR_BASE + 2};
 		const IMLPhysReg floatParamToPhysReg[3] = {IMLArchAArch64::PHYSREG_FPR_BASE + 0, IMLArchAArch64::PHYSREG_FPR_BASE + 1, IMLArchAArch64::PHYSREG_FPR_BASE + 2};
 		IMLPhysRegisterSet volatileRegs;
-		for (int i = 0; i <= 17; i++) // x0 to x17 are volatile
-			volatileRegs.SetAvailable(IMLArchAArch64::PHYSREG_GPR_BASE + i);
+		// the backend keeps the general purpose registers, only the one with the result must be free
+		if (instruction->op_call_imm.regReturn.IsValid() && instruction->op_call_imm.regReturn.GetBaseFormat() == IMLRegFormat::I64)
+			volatileRegs.SetAvailable(IMLArchAArch64::PHYSREG_GPR_BASE + 0);
 		// v0-v7 & v16-v31 are volatile. For v8-v15 only the high 64 bits are volatile.
 		for (int i = 0; i <= 7; i++)
 			volatileRegs.SetAvailable(IMLArchAArch64::PHYSREG_FPR_BASE + i);
@@ -828,7 +829,8 @@ class RASpillStrategy_AvailableRegisterHole : public RASpillStrategy
 						distance = distUntilFixedReg;
 
 					IMLRA_MakeSafeSplitDistance(imlSegment, currentRangeStart, distance);
-					if (distance < 2)
+					// a value that is written by the instruction right before the registers are taken away needs only this edge
+					if (distance < (currentRangeStart.IsOnOutputEdge() ? 1 : 2))
 						continue;
 					// calculate additional cost due to split
 					ecd_assert_debug(distance < requiredSize2); // should always be true otherwise previous step would have selected this register?
@@ -947,6 +949,86 @@ class RASpillStrategy_ExplodeRange : public RASpillStrategy
 		sint32 distance; // size of hole
 		// note: If we explode a range, we still have to check the size of the hole that becomes available, if too small then we need to add cost of splitting local subrange
 	} explodeRange;
+};
+
+// A register which only passes through this segment, or is not used in it for a while, gives its place to the current range
+// and is loaded again behind it. The other segments keep it. Only ExplodeRange would be left otherwise, which takes the
+// register from the whole function.
+class RASpillStrategy_CutPassingRange : public RASpillStrategy
+{
+  public:
+	void Reset()
+	{
+		ResetCost();
+		m_range = nullptr;
+		m_distance = -1;
+	}
+
+	void Evaluate(IMLSegment* imlSegment, raLivenessRange* currentRange, const IMLRALivenessTimeline& timeline, const IMLPhysRegisterSet& allowedRegs)
+	{
+		const raInstructionEdge start = currentRange->interval.start;
+		if (!start.IsInstructionIndex())
+			return;
+		raInstructionEdge segmentEnd;
+		if (imlSegment->HasSuffixInstruction())
+			segmentEnd.Set(imlSegment->GetSuffixInstructionIndex(), true);
+		else
+			segmentEnd.Set(imlSegment->imlList.size(), true);
+		if (segmentEnd <= start)
+			return;
+		const sint32 distanceToEnd = segmentEnd.GetRaw() - start.GetRaw();
+		const sint32 requiredSize = currentRange->interval.GetPreciseDistance();
+		const sint32 accessCost = IMLRA_GetSegmentReadWriteCost(imlSegment);
+		for (raLivenessRange* candidate : timeline.activeRanges)
+		{
+			if (candidate == currentRange || !candidate->interval.ExtendsIntoNextSegment() || candidate->interval.start >= start)
+				continue;
+			if (candidate->GetPhysicalRegister() < 0 || !allowedRegs.IsAvailable(candidate->GetPhysicalRegister()) || !candidate->list_fixedRegRequirements.empty())
+				continue;
+			sint32 distance = std::min(IMLRA_CountDistanceUntilNextUse(candidate, start), distanceToEnd);
+			IMLRA_MakeSafeSplitDistance(imlSegment, start, distance);
+			if (distance < 2)
+				continue;
+			sint32 cost = 0;
+			const auto isAfterHole = [&](const raAccessLocation& access) { return access.pos >= start; };
+			const auto next = std::find_if(candidate->list_accessLocations.begin(), candidate->list_accessLocations.end(), isAfterHole);
+			if (next == candidate->list_accessLocations.end() || next->IsRead())
+				cost += accessCost;
+			for (raLivenessRange* range : candidate->GetAllSubrangesInCluster())
+			{
+				const auto isWrite = [](const raAccessLocation& access) { return access.IsWrite(); };
+				if (std::any_of(range->list_accessLocations.begin(), range->list_accessLocations.end(), isWrite))
+				{
+					cost += accessCost; // may have to be stored
+					break;
+				}
+			}
+			if (distance < requiredSize)
+				cost += IMLRA_CalculateAdditionalCostAfterSplit(currentRange, start + distance) + (requiredSize - distance) / 10;
+			if (cost < strategyCost)
+			{
+				strategyCost = cost;
+				m_distance = distance;
+				m_range = candidate;
+			}
+		}
+	}
+
+	void Apply(ppcImlGenContext_t* ctx, IMLSegment* imlSegment, raLivenessRange* currentRange) override
+	{
+		const raInstructionEdge start = currentRange->interval.start;
+		const sint32 requiredSize = currentRange->interval.GetPreciseDistance();
+		IMLRA_SplitRange(nullptr, m_range, start, true);
+		if (requiredSize > m_distance)
+		{
+			if (raLivenessRange* tailRange = IMLRA_SplitRange(nullptr, currentRange, start + m_distance, true))
+				tailRange->UnsetPhysicalRegister();
+		}
+	}
+
+  private:
+	raLivenessRange* m_range;
+	sint32 m_distance; // size of the hole
 };
 
 class RASpillStrategy_ExplodeRangeInter : public RASpillStrategy
@@ -1068,6 +1150,32 @@ void IMLRA_FilterReservedFixedRegisterRequirementsForCluster(IMLRegisterAllocato
 	IMLRA_FilterReservedFixedRegisterRequirementsForSegment(ctx, currentRange, candidatePhysRegSet);
 }
 
+// The strategies only look at ranges that are active when the current one starts. The condition of a branch is a range of
+// one instruction, and the registers for the next segments are loaded at the very same place: when those take all of the
+// registers, one of them has to go
+static raLivenessRange* IMLRA_FindCheapestUnusedOverlap(IMLSegment* imlSegment, raLivenessRange* currentRange, const IMLPhysRegisterSet& allowedRegs)
+{
+	raLivenessRange* cheapest = nullptr;
+	sint32 cheapestCost = INT_MAX;
+	for (raLivenessRange* range = imlSegment->raInfo.linkedList_allSubranges; range; range = range->link_allSegmentRanges.next)
+	{
+		if (range == currentRange || !range->HasPhysicalRegister() || !allowedRegs.IsAvailable(range->GetPhysicalRegister()) || !range->list_fixedRegRequirements.empty())
+			continue;
+		if (!range->interval.ExtendsIntoNextSegment() || !range->interval.IsOverlapping(currentRange->interval))
+			continue;
+		const auto isInTheWay = [&](const raAccessLocation& access) { return currentRange->interval.ContainsEdge(access.pos); };
+		if (std::any_of(range->list_accessLocations.begin(), range->list_accessLocations.end(), isInTheWay))
+			continue;
+		const sint32 cost = IMLRA_CalculateAdditionalCostOfRangeExplode(range);
+		if (cost < cheapestCost)
+		{
+			cheapestCost = cost;
+			cheapest = range;
+		}
+	}
+	return cheapest;
+}
+
 bool IMLRA_AssignSegmentRegisters(IMLRegisterAllocatorContext& ctx, ppcImlGenContext_t* ppcImlGenContext, IMLSegment* imlSegment)
 {
 	// sort subranges ascending by start index
@@ -1083,6 +1191,7 @@ bool IMLRA_AssignSegmentRegisters(IMLRegisterAllocatorContext& ctx, ppcImlGenCon
 		RASpillStrategy_LocalRangeHoleCutting localRangeHoleCutting;
 		RASpillStrategy_AvailableRegisterHole availableRegisterHole;
 		RASpillStrategy_ExplodeRange explodeRange;
+		RASpillStrategy_CutPassingRange cutPassingRange;
 		// for ranges that connect to follow up segments:
 		RASpillStrategy_ExplodeRangeInter explodeRangeInter;
 	} strategy;
@@ -1178,6 +1287,12 @@ bool IMLRA_AssignSegmentRegisters(IMLRegisterAllocatorContext& ctx, ppcImlGenCon
 			// evaluate strategy: Explode inter-segment ranges
 			strategy.explodeRange.Evaluate(imlSegment, subrangeItr, livenessTimeline, allowedRegs);
 			SelectStrategyIfBetter(strategy.explodeRange);
+			// evaluate strategy: Cut a hole into an inter-segment range
+			static const bool s_cut = PerfLog::Tunable("jit_ra_cut", 1) != 0;
+			strategy.cutPassingRange.Reset();
+			if (s_cut)
+				strategy.cutPassingRange.Evaluate(imlSegment, subrangeItr, livenessTimeline, allowedRegs);
+			SelectStrategyIfBetter(strategy.cutPassingRange);
 		}
 		else // if subrangeItr->interval2.ExtendsIntoNextSegment()
 		{
@@ -1190,10 +1305,13 @@ bool IMLRA_AssignSegmentRegisters(IMLRegisterAllocatorContext& ctx, ppcImlGenCon
 		{
 			selectedStrategy->Apply(ppcImlGenContext, imlSegment, subrangeItr);
 		}
+		else if (raLivenessRange* passingRange = IMLRA_FindCheapestUnusedOverlap(imlSegment, subrangeItr, allowedRegs))
+		{
+			IMLRA_ExplodeRangeCluster(ppcImlGenContext, passingRange);
+		}
 		else
 		{
 			// none of the evulated strategies can be applied, this should only happen if the segment extends into the next segment(s) for which we have no good strategy
-			ecd_assert_debug(subrangeItr->interval.ExtendsPreviousSegment());
 			// alternative strategy if we have no other choice: explode current range
 			IMLRA_ExplodeRangeCluster(ppcImlGenContext, subrangeItr);
 		}
@@ -1202,7 +1320,7 @@ bool IMLRA_AssignSegmentRegisters(IMLRegisterAllocatorContext& ctx, ppcImlGenCon
 	return true;
 }
 
-void IMLRA_AssignRegisters(IMLRegisterAllocatorContext& ctx, ppcImlGenContext_t* ppcImlGenContext)
+bool IMLRA_AssignRegisters(IMLRegisterAllocatorContext& ctx, ppcImlGenContext_t* ppcImlGenContext)
 {
 	// start with frequently executed segments first
 	sint32 maxLoopDepth = 0;
@@ -1230,25 +1348,44 @@ void IMLRA_AssignRegisters(IMLRegisterAllocatorContext& ctx, ppcImlGenContext_t*
 	}
 #endif
 
-	while (true)
+	std::vector<IMLSegment*> order;
+	order.reserve(ppcImlGenContext->segmentList2.size());
+	for (sint32 d = maxLoopDepth; d >= 0; d--)
 	{
-		bool done = false;
-		for (sint32 d = maxLoopDepth; d >= 0; d--)
+		for (IMLSegment* segIt : ppcImlGenContext->segmentList2)
 		{
-			for (IMLSegment* segIt : ppcImlGenContext->segmentList2)
-			{
-				if (segIt->loopDepth != d)
-					continue;
-				done = IMLRA_AssignSegmentRegisters(ctx, ppcImlGenContext, segIt);
-				if (done == false)
-					break;
-			}
-			if (done == false)
-				break;
+			if (segIt->loopDepth == d)
+				order.push_back(segIt);
 		}
-		if (done)
-			break;
 	}
+	// Splitting a range leaves new ones without a register, also in segments that were done before. Those come first again
+	IMLRAOpenSegments open;
+	open.Init(order.size());
+	for (size_t i = 0; i < order.size(); i++)
+	{
+		order[i]->raInfo.openSegments = &open;
+		order[i]->raInfo.assignOrder = (uint32)i;
+		open.Add((uint32)i);
+	}
+	// every round either finishes a segment or splits a range
+	size_t rounds = 0, maxRounds = 100000;
+	for (IMLSegment* segIt : order)
+		maxRounds += 64 * (1 + segIt->imlList.size());
+	bool isDone = true;
+	for (sint64 i = open.First(); i >= 0; i = open.First())
+	{
+		if (++rounds > maxRounds)
+		{
+			ecdLog_log(LogType::Force, "Recompiler: no end to the register allocation of a function with {} segments, it stays interpreted", order.size());
+			isDone = false;
+			break;
+		}
+		if (IMLRA_AssignSegmentRegisters(ctx, ppcImlGenContext, order[i]))
+			open.Remove((uint32)i);
+	}
+	for (IMLSegment* segIt : order)
+		segIt->raInfo.openSegments = nullptr;
+	return isDone;
 }
 
 void IMLRA_ReshapeForRegisterAllocation(ppcImlGenContext_t* ppcImlGenContext)
@@ -1321,6 +1458,8 @@ void IMLRA_CalculateSegmentMinMaxAbstractRanges(IMLRegisterAllocatorContext& ctx
 		imlSegment->imlList[instructionIndex].CheckRegisterUsage(&gprTracking);
 		gprTracking.ForEachAccessedGPR([&](IMLReg gprReg, bool isWritten) {
 			IMLRegID gprId = gprReg.GetRegID();
+			if (ctx.raParam->HasHome(gprId))
+				return;
 			auto it = segDistMap.find(gprId);
 			if (it == segDistMap.end())
 			{
@@ -1474,12 +1613,16 @@ void IMLRA_ConvertAbstractToLivenessRanges(IMLRegisterAllocatorContext& ctx, IML
 		raInstructionEdge pos((sint32)index, true);
 		gprTracking.ForEachReadGPR([&](IMLReg gprReg) {
 			IMLRegID gprId = gprReg.GetRegID();
+			if (ctx.raParam->HasHome(gprId))
+				return;
 			raLivenessRange* subrange = regToSubrange.find(gprId)->second;
 			IMLRA_UpdateOrAddSubrangeLocation(subrange, pos);
 		});
 		pos = {(sint32)index, false};
 		gprTracking.ForEachWrittenGPR([&](IMLReg gprReg) {
 			IMLRegID gprId = gprReg.GetRegID();
+			if (ctx.raParam->HasHome(gprId))
+				return;
 			raLivenessRange* subrange = regToSubrange.find(gprId)->second;
 			IMLRA_UpdateOrAddSubrangeLocation(subrange, pos);
 		});
@@ -1977,6 +2120,8 @@ inline IMLReg _MakeNativeReg(IMLRegFormat baseFormat, IMLRegID regId)
 void IMLRA_RewriteRegisters(IMLRegisterAllocatorContext& ctx, IMLSegment* imlSegment)
 {
 	std::unordered_map<IMLRegID, IMLRegID> virtId2PhysReg;
+	for (const auto& [regId, physReg] : ctx.raParam->homes)
+		virtId2PhysReg.emplace(regId, physReg);
 	boost::container::small_vector<raLivenessRange*, 64> activeRanges;
 	raLivenessRange* currentRange = imlSegment->raInfo.linkedList_allSubranges;
 	raInstructionEdge currentEdge;
@@ -2240,7 +2385,7 @@ static void DbgVerifyAllRanges(IMLRegisterAllocatorContext& ctx)
 #endif
 }
 
-void IMLRegisterAllocator_AllocateRegisters(ppcImlGenContext_t* ppcImlGenContext, IMLRegisterAllocatorParameters& raParam)
+bool IMLRegisterAllocator_AllocateRegisters(ppcImlGenContext_t* ppcImlGenContext, IMLRegisterAllocatorParameters& raParam)
 {
 	IMLRegisterAllocatorContext ctx;
 	ctx.raParam = &raParam;
@@ -2251,10 +2396,15 @@ void IMLRegisterAllocator_AllocateRegisters(ppcImlGenContext_t* ppcImlGenContext
 	ctx.perSegmentAbstractRanges.resize(ppcImlGenContext->segmentList2.size());
 	IMLRA_CalculateLivenessRanges(ctx);
 	IMLRA_ProcessFlowAndCalculateLivenessRanges(ctx);
-	IMLRA_AssignRegisters(ctx, ppcImlGenContext);
+	if (!IMLRA_AssignRegisters(ctx, ppcImlGenContext))
+	{
+		IMLRA_DeleteAllRanges(ppcImlGenContext);
+		return false;
+	}
 	DbgVerifyAllRanges(ctx);
 	IMLRA_AnalyzeRangeDataFlow(ppcImlGenContext);
 	IMLRA_GenerateMoveInstructions(ctx);
 
 	IMLRA_DeleteAllRanges(ppcImlGenContext);
+	return true;
 }

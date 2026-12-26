@@ -1,4 +1,6 @@
 #include "Cafe/HW/Espresso/Debugger/GuestWatch.h"
+
+#if EMUCORED_DIAGNOSTICS
 #include "Cafe/HW/Espresso/PPCState.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
@@ -290,3 +292,4 @@ namespace GuestWatch
 		}
 	}
 }
+#endif

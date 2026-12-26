@@ -345,6 +345,8 @@ namespace GX2
 
 	void GX2Command_NoteUserTimeStamp(MPTR addr, uint64 value, uint32 type)
 	{
+		if constexpr (!PerfLog::kEnabled)
+			return;
 		const uint32 core = coreinit::OSGetCoreId();
 		while (s_userTsLock.test_and_set(std::memory_order_acquire)) {}
 		s_userTsCalls++;
@@ -399,6 +401,8 @@ namespace GX2
 
 	static void GX2Command_NoteDisplayListEvent(char kind, MPTR addr, uint32 size)
 	{
+		if constexpr (!PerfLog::kEnabled)
+			return;
 		const uint32 core = coreinit::OSGetCoreId();
 		while (s_userTsLock.test_and_set(std::memory_order_acquire)) {}
 		s_userTsCalls++;
@@ -488,7 +492,7 @@ namespace GX2
 		// diagnostics: a display list begun while another one is being recorded on the same core replaces it, and its end
 		// does not return to the outer one (job schedulers run nested jobs while they wait)
 		static std::atomic<bool> s_nestedReported{false};
-		if (s_perCoreCBState[coreIndex].isDisplayList && !s_nestedReported.exchange(true))
+		if (PerfLog::kEnabled && s_perCoreCBState[coreIndex].isDisplayList && !s_nestedReported.exchange(true))
 			PerfLog::Event("gx2_dl_nested", fmt::format("display list begun on core {} while another is recorded ({}): the outer one loses its commands", coreIndex, _CurrentThreadName()));
 		if (coreIndex == sGX2MainCoreIndex)
 		{
@@ -588,7 +592,7 @@ namespace GX2
 		if (!s_perCoreCBState[coreIndex].isDisplayList)
 		{
 			static std::atomic<bool> s_coreCommandsReported{false};
-			if (coreIndex != sGX2MainCoreIndex && s_perCoreCBState[coreIndex].currentWritePtr != s_perCoreCBState[coreIndex].bufferPtr &&
+			if (PerfLog::kEnabled && coreIndex != sGX2MainCoreIndex && s_perCoreCBState[coreIndex].currentWritePtr != s_perCoreCBState[coreIndex].bufferPtr &&
 				!s_coreCommandsReported.exchange(true))
 				PerfLog::Event("gx2_core_commands", fmt::format("GX2 commands written outside a display list on core {} ({}), submitted by GX2DirectCallDisplayList", coreIndex, _CurrentThreadName()));
 			// make sure any preceeding commands are submitted first

@@ -23,6 +23,7 @@ extern uint32 g_emucoredFirstDrawVertices;
 #include "Cafe/CafeSystem.h"
 
 #include <boost/container/small_vector.hpp>
+#include <sys/auxv.h>
 
 void LatteCP_DebugPrintCmdBuffer(uint32be* bufferPtr, uint32 size);
 
@@ -575,6 +576,27 @@ static bool LatteCP_waitConditionMet(uint32 compareOp, uint32 fenceMemValue, uin
 	}
 }
 
+// Stops this CPU until somebody writes to the cache line of <ptr>, or until the timer's event stream comes by (about every
+// 100 us). Returns at once when the value is no longer <seen>. A write by the game is noticed as fast as by looking all
+// the time, which kept the fastest CPU at full power: 0.8 of each second in Darksiders II
+template<typename T>
+static void LatteCP_restUntilWritten(const T* ptr, T seen)
+{
+	static_assert(sizeof(T) == 4 || sizeof(T) == 8);
+	// without the event stream WFE could stop for much longer
+	static const bool s_enabled = PerfLog::Tunable("cp_rest", 1) != 0 && (getauxval(AT_HWCAP) & (1ul << 2 /* HWCAP_EVTSTRM */)) != 0;
+	if (!s_enabled)
+		return;
+	T value;
+	if constexpr (sizeof(T) == 4)
+		__asm__ volatile("ldaxr %w0, [%1]" : "=r"(value) : "r"(ptr) : "memory");
+	else
+		__asm__ volatile("ldaxr %x0, [%1]" : "=r"(value) : "r"(ptr) : "memory");
+	if (value == seen)
+		__asm__ volatile("wfe" ::: "memory");
+	__asm__ volatile("clrex" ::: "memory");
+}
+
 // the last WAIT_REG_MEM on memory, while no packet after it has run yet
 static struct
 {
@@ -596,16 +618,24 @@ static void LatteCP_waitForMemory(uint32 physAddr, uint32 fenceValue, uint32 fen
 	performanceMonitor.gpuTime_fenceTime.beginMeasuring();
 	const auto fenceWaitStart = std::chrono::steady_clock::now();
 	g_renderer->NotifyLatteCommandProcessorIdle();
-	while (!LatteCP_waitConditionMet(compareOp, _swapEndianU32(*(volatile uint32*)fencePtr) & fenceMask, fenceValue))
+	while (true)
 	{
+		const uint32 seen = *(volatile uint32*)fencePtr;
+		if (LatteCP_waitConditionMet(compareOp, _swapEndianU32(seen) & fenceMask, fenceValue))
+			break;
 		// check if any GPU events happened
 		LatteTiming_HandleTimedVsync();
 		LatteAsyncCommands_checkAndExecute();
-		// perf/tuning.txt cp_fence_sleep_us=N: after a short spin, sleep N us per round so the CPU thread that
-		// writes the fence can have the core (default 0: spin)
-		static const sint64 s_fenceSleepUs = PerfLog::Tunable("cp_fence_sleep_us", 0);
-		if (s_fenceSleepUs > 0 && std::chrono::steady_clock::now() - fenceWaitStart > std::chrono::microseconds(50))
-			std::this_thread::sleep_for(std::chrono::microseconds(s_fenceSleepUs));
+		// The CPU is given back when the wait is a long one; waking up from that takes some 0.1 ms. perf/tuning.txt
+		// cp_sleep_after_us=0: never
+		static const sint64 s_sleepAfterUs = PerfLog::Tunable("cp_sleep_after_us", 1000);
+		if (s_sleepAfterUs > 0 && std::chrono::steady_clock::now() - fenceWaitStart > std::chrono::microseconds(s_sleepAfterUs))
+		{
+			g_renderer->NotifyLatteCommandProcessorIdle(); // it may have held something back for a short wait
+			std::this_thread::sleep_for(std::chrono::microseconds(50));
+		}
+		else
+			LatteCP_restUntilWritten(fencePtr, seen);
 	}
 	std::atomic_thread_fence(std::memory_order_acquire); // what the CPU wrote before the fence value is visible
 	if (GX2::GX2Command_CpEvents()) [[unlikely]]
@@ -776,6 +806,7 @@ LatteCMDPtr LatteCP_itMemSemaphore(LatteCMDPtr cmd, uint32 nWords)
 				loopCount++;
 				if (loopCount > 2000)
 					std::this_thread::yield();
+				LatteCP_restUntilWritten((const uint64*)semaphoreData, (uint64)0);
 				continue;
 			}
 			if (semaphoreData->compare_exchange_strong(oldVal, oldVal - 1))

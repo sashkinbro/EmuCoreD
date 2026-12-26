@@ -2018,7 +2018,8 @@ void VulkanRenderer::UnrecoverableError(const char* errMsg) const
 {
 	ecdLog_log(LogType::Force, "Unrecoverable error in Vulkan renderer");
 	ecdLog_log(LogType::Force, "Msg: {}", errMsg);
-	PerfLog::Event("vulkan_fatal", errMsg);
+	if constexpr (PerfLog::kEnabled)
+		PerfLog::Event("vulkan_fatal", errMsg);
 	throw std::runtime_error(errMsg);
 }
 
@@ -2793,9 +2794,25 @@ void VulkanRenderer::SubmitCommandBuffer(VkSemaphore signalSemaphore, VkSemaphor
 
 	m_recordedDrawcalls = 0;
 	m_submitThreshold = 300;
+	m_emucoredNextHungryCheck = 0;
 	m_submitOnIdle = false;
 	m_emucoredSubmitBetweenPasses = false;
 	m_emucoredIdleDrawcalls = ~0u;
+}
+
+// Between two render passes: when the GPU has finished all it was given, it gets what is recorded now instead of standing
+// still until the command buffer is full. A title that waits for a result of its frame (Watch Dogs reads its list of
+// visible objects back) then waits less, as less is left in front of it
+bool VulkanRenderer::EmuCoreD_GpuIsHungry()
+{
+	static const uint32 s_least = (uint32)PerfLog::Tunable("feed_draws", 60); // a submit has its price too
+	if (s_least == 0 || m_recordedDrawcalls < s_least || m_recordedDrawcalls < m_emucoredNextHungryCheck)
+		return false;
+	m_emucoredNextHungryCheck = m_recordedDrawcalls + 20;
+	if (m_commandBufferSyncIndex == m_commandBufferIndex)
+		return true;
+	const auto last = (m_commandBufferIndex + m_commandBuffers.size() - 1) % m_commandBuffers.size();
+	return m_useCompletionMarker ? CommandBufferMarkerReached(last) : vkGetFenceStatus(m_logicalDevice, m_cmdBufferFences[last]) == VK_SUCCESS;
 }
 
 // submit within next 10 drawcalls
@@ -3951,9 +3968,9 @@ void VulkanRenderer::PresentSwapchainImage(SwapchainInfoVk& chainInfo, bool isGe
 	{
 		{
 			PerfLog::GpuWaitScope waitScope(PerfLog::GpuWaitReason::Present);
-			WaitCommandBufferFinished(m_commandBufferIDOfPrevFrame);
+			WaitCommandBufferFinished(chainInfo.m_commandBufferIDOfPrevFrame);
 		}
-		m_commandBufferIDOfPrevFrame = currentFrameCmdBufferID;
+		chainInfo.m_commandBufferIDOfPrevFrame = currentFrameCmdBufferID;
 	}
 
 	auto presentStart = std::chrono::steady_clock::now();
@@ -5229,7 +5246,8 @@ bool VulkanRenderer::texture_copyImageBytes(LatteTexture* src, sint32 srcMip, si
 	if (!s_logged)
 	{
 		s_logged = true;
-		PerfLog::Event("linear_reinterpret", fmt::format("{:08x} GX2 {:04x} {}x{} -> GX2 {:04x} {}x{}: {} bytes x {} rows", src->physAddress, (uint32)src->format, src->width, src->height, (uint32)dst->format, dst->width, dst->height, rowBytes, rows));
+		if constexpr (PerfLog::kEnabled)
+			PerfLog::Event("linear_reinterpret", fmt::format("{:08x} GX2 {:04x} {}x{} -> GX2 {:04x} {}x{}: {} bytes x {} rows", src->physAddress, (uint32)src->format, src->width, src->height, (uint32)dst->format, dst->width, dst->height, rowBytes, rows));
 	}
 
 	draw_endRenderPass(PerfLog::RenderPassEnd::Copy);

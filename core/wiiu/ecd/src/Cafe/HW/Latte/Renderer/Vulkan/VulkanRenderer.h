@@ -269,6 +269,7 @@ public:
 	void ProcessFinishedCommandBuffers();
 	void WaitForNextFinishedCommandBuffer();
 	void SubmitCommandBuffer(VkSemaphore signalSemaphore = VK_NULL_HANDLE, VkSemaphore waitSemaphore = VK_NULL_HANDLE);
+	bool EmuCoreD_GpuIsHungry(); // nothing left to do for the GPU while there is work in the current command buffer
 	void RequestSubmitSoon();
 	void RequestSubmitOnIdle();
 	void EmuCoreD_RequestSubmitBetweenPasses();
@@ -894,7 +895,6 @@ private:
 
 	size_t m_commandBufferIndex = 0; // current buffer being filled
 	size_t m_commandBufferSyncIndex = 0; // latest buffer that finished execution (updated on submit)
-	size_t m_commandBufferIDOfPrevFrame = 0;
 	std::array<size_t, kCommandBufferPoolSize> m_cmdBufferUniformRingbufIndices {}; // read index in the uniform ringbuffer after the command buffer finishes
 	std::array<VkFence, kCommandBufferPoolSize> m_cmdBufferFences;
 	std::array<VkCommandBuffer, kCommandBufferPoolSize> m_commandBuffers;
@@ -950,6 +950,7 @@ private:
 
 	uint32 m_recordedDrawcalls{}; // number of drawcalls recorded into current command buffer
 	uint32 m_submitThreshold{}; // submit current buffer if recordedDrawcalls exceeds this number
+	uint32 m_emucoredNextHungryCheck{}; // draws in the current buffer after which EmuCoreD_GpuIsHungry looks again
 	bool m_emucoredSubmitBetweenPasses{}; // submit the current buffer as soon as that does not cut a render pass
 	uint32 m_emucoredIdleDrawcalls{}; // no commands since this many drawcalls
 	std::chrono::steady_clock::time_point m_emucoredIdleSince{};

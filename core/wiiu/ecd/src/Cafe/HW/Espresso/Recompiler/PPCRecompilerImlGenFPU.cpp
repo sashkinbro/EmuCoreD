@@ -891,6 +891,11 @@ void PPCRecompilerIMLGen_GetPSQScale(ppcImlGenContext_t* ppcImlGenContext, IMLRe
 
 void PPCRecompilerImlGen_EmitPSQLoadCase(ppcImlGenContext_t* ppcImlGenContext, sint32 gqrIndex, Espresso::PSQ_LOAD_TYPE loadType, bool readPS1, IMLReg gprA, sint32 imm, IMLReg fprDPS0, IMLReg fprDPS1)
 {
+	// these values fit into a single: a small integer times a power of two
+	const auto tellIsSingle = [&](IMLReg reg) {
+		if (IMLSingles_IsOn())
+			PPRecompilerImmGen_roundToSinglePrecision(ppcImlGenContext, reg);
+	};
 	if (loadType == Espresso::PSQ_LOAD_TYPE::TYPE_F32)
 	{
 		ppcImlGenContext->emitInst().make_fpr_r_memory(fprDPS0, gprA, imm, PPCREC_FPR_LD_MODE_SINGLE, true);
@@ -910,14 +915,18 @@ void PPCRecompilerImlGen_EmitPSQLoadCase(ppcImlGenContext_t* ppcImlGenContext, s
 		IMLReg gprTmp = PPCRecompilerImlGen_loadRegister(ppcImlGenContext, PPCREC_NAME_TEMPORARY + 0);
 		ppcImlGenContext->emitInst().make_r_memory(gprTmp, gprA, imm, 16, isSigned, true);
 		ppcImlGenContext->emitInst().make_fpr_r_r(IMLOperation::OP_FPR_INT_TO_FLOAT, fprDPS0, gprTmp);
+		tellIsSingle(fprDPS0);
 
 		ppcImlGenContext->emitInst().make_fpr_r_r_r(IMLOperation::OP_FPR_MULTIPLY, fprDPS0, fprDPS0, fprScaleReg);
+		tellIsSingle(fprDPS0);
 
 		if(readPS1)
 		{
 			ppcImlGenContext->emitInst().make_r_memory(gprTmp, gprA, imm + 2, 16, isSigned, true);
 			ppcImlGenContext->emitInst().make_fpr_r_r(IMLOperation::OP_FPR_INT_TO_FLOAT, fprDPS1, gprTmp);
+			tellIsSingle(fprDPS1);
 			ppcImlGenContext->emitInst().make_fpr_r_r_r(IMLOperation::OP_FPR_MULTIPLY, fprDPS1, fprDPS1, fprScaleReg);
+			tellIsSingle(fprDPS1);
 		}
 	}
 	else if (loadType == Espresso::PSQ_LOAD_TYPE::TYPE_U8 || loadType == Espresso::PSQ_LOAD_TYPE::TYPE_S8)
@@ -931,12 +940,16 @@ void PPCRecompilerImlGen_EmitPSQLoadCase(ppcImlGenContext_t* ppcImlGenContext, s
 		IMLReg gprTmp = PPCRecompilerImlGen_loadRegister(ppcImlGenContext, PPCREC_NAME_TEMPORARY + 0);
 		ppcImlGenContext->emitInst().make_r_memory(gprTmp, gprA, imm, 8, isSigned, true);
 		ppcImlGenContext->emitInst().make_fpr_r_r(IMLOperation::OP_FPR_INT_TO_FLOAT, fprDPS0, gprTmp);
+		tellIsSingle(fprDPS0);
 		ppcImlGenContext->emitInst().make_fpr_r_r_r(IMLOperation::OP_FPR_MULTIPLY, fprDPS0, fprDPS0, fprScaleReg);
+		tellIsSingle(fprDPS0);
 		if(readPS1)
 		{
 			ppcImlGenContext->emitInst().make_r_memory(gprTmp, gprA, imm + 1, 8, isSigned, true);
 			ppcImlGenContext->emitInst().make_fpr_r_r(IMLOperation::OP_FPR_INT_TO_FLOAT, fprDPS1, gprTmp);
+			tellIsSingle(fprDPS1);
 			ppcImlGenContext->emitInst().make_fpr_r_r_r(IMLOperation::OP_FPR_MULTIPLY, fprDPS1, fprDPS1, fprScaleReg);
+			tellIsSingle(fprDPS1);
 		}
 	}
 }

@@ -683,6 +683,222 @@ void IMLOptimizer_MarkBranchCompares(ppcImlGenContext_t& ppcImlGenContext)
 	}
 }
 
+// mfcr. Most games only want one bit of it, and most of the other bits are never touched by the function: those are read
+// from the state eight at a time.
+void IMLOptimizer_ExpandCRReads(ppcImlGenContext_t& ppcImlGenContext)
+{
+	const auto isCRRead = [](const IMLInstruction& inst) { return inst.type == IMLType::R_S32 && inst.operation == IMLOperation::OP_READ_CR; };
+	bool hasAny = false;
+	for (IMLSegment* seg : ppcImlGenContext.segmentList2)
+		hasAny |= std::any_of(seg->imlList.begin(), seg->imlList.end(), isCRRead);
+	if (!hasAny)
+		return;
+	const auto crReg = [&](uint32 bit) { return PPCRecompilerImlGen_LookupReg(&ppcImlGenContext, PPCREC_NAME_CR + bit, IMLRegFormat::I32); };
+	std::array<IMLRegID, 32> crRegIds;
+	for (uint32 bit = 0; bit < 32; bit++)
+		crRegIds[bit] = crReg(bit).GetRegID();
+	const auto crBitOf = [&](IMLRegID id) -> sint32 {
+		const auto it = std::find(crRegIds.begin(), crRegIds.end(), id);
+		return it == crRegIds.end() ? -1 : (sint32)(it - crRegIds.begin());
+	};
+	const auto bitsWrittenBy = [&](const IMLInstruction& inst) {
+		uint32 bits = 0;
+		IMLUsedRegisters used;
+		inst.CheckRegisterUsage(&used);
+		used.ForEachWrittenGPR([&](IMLReg reg) {
+			if (const sint32 bit = crBitOf(reg.GetRegID()); bit >= 0)
+				bits |= 1u << bit;
+		});
+		return bits;
+	};
+	// a bit no instruction of the function writes is always up to date in the state
+	uint32 written = 0;
+	for (IMLSegment* seg : ppcImlGenContext.segmentList2)
+		for (const IMLInstruction& inst : seg->imlList)
+			written |= bitsWrittenBy(inst);
+
+	for (IMLSegment* seg : ppcImlGenContext.segmentList2)
+	{
+		for (size_t i = 0; i < seg->imlList.size(); i++)
+		{
+			if (!isCRRead(seg->imlList[i]))
+				continue;
+			const IMLReg regD = seg->imlList[i].op_r_immS32.regR;
+			// a single bit taken out of it comes straight from that bit. If nothing else reads the register, it is not read at all
+			uint32 changed = 0;
+			for (size_t j = i + 1; j < seg->imlList.size(); j++)
+			{
+				IMLInstruction& inst = seg->imlList[j];
+				if (inst.type == IMLType::R_R_S32 && inst.operation == IMLOperation::OP_UBFX && inst.op_r_r_s32.regA == regD && ((uint32)inst.op_r_r_s32.immS32 >> 8) == 1)
+				{
+					const uint32 bit = 31 - ((uint32)inst.op_r_r_s32.immS32 & 0x1f);
+					if (!(changed & (1u << bit)))
+						inst.make_r_r(IMLOperation::OP_ASSIGN, inst.op_r_r_s32.regR, crReg(bit));
+				}
+				changed |= bitsWrittenBy(inst);
+				IMLUsedRegisters used;
+				inst.CheckRegisterUsage(&used);
+				bool isOverwritten = false;
+				used.ForEachWrittenGPR([&](IMLReg reg) { isOverwritten |= reg.GetRegID() == regD.GetRegID(); });
+				if (isOverwritten)
+					break;
+			}
+			std::vector<IMLInstruction> code;
+			for (uint32 bit = 0; bit < 32;)
+			{
+				IMLInstruction& inst = code.emplace_back();
+				uint32 end = bit;
+				while (bit % 4 == 0 && end < 32 && !(written & (0xfu << end)))
+					end += 4;
+				if (end != bit)
+				{
+					const sint32 run = (sint32)(bit | (end - bit) << 8);
+					if (bit == 0)
+						inst.make_r_s32(IMLOperation::OP_READ_CR_BITS, regD, run);
+					else
+						inst.make_r_r_s32(IMLOperation::OP_APPEND_CR_BITS, regD, regD, run);
+					bit = end;
+					continue;
+				}
+				if (bit == 0)
+					inst.make_r_r(IMLOperation::OP_ASSIGN, regD, crReg(bit));
+				else
+					inst.make_r_r_r(IMLOperation::OP_APPEND_BIT, regD, regD, crReg(bit));
+				bit++;
+			}
+			seg->imlList.erase(seg->imlList.begin() + i);
+			seg->imlList.insert(seg->imlList.begin() + i, code.begin(), code.end());
+			i += code.size() - 1;
+		}
+	}
+}
+
+// Every block of the guest code counts its own cycles. Blocks are short, so a block that is only reached from one other
+// block leaves its count to that one, if it is certain to run or only a few instructions long. The game cannot tell a few
+// cycles more or less: a system function takes a flat 500 of them.
+void IMLOptimizer_JoinCycleCounts(ppcImlGenContext_t& ppcImlGenContext)
+{
+	constexpr uint32 FEW_CYCLES = 8;
+	const auto countOf = [](IMLSegment* seg) -> IMLInstruction* {
+		// at the head of the segment, only registers are loaded before it
+		for (IMLInstruction& inst : seg->imlList)
+		{
+			if (inst.type == IMLType::MACRO && inst.operation == IMLOperation::MACRO_COUNT_CYCLES)
+				return &inst;
+			if (inst.type != IMLType::R_NAME && inst.type != IMLType::NAME_R && inst.type != IMLType::NO_OP)
+				break;
+		}
+		return nullptr;
+	};
+	auto& segments = ppcImlGenContext.segmentList2;
+	ppcImlGenContext.UpdateSegmentIndices();
+	for (size_t i = segments.size(); i-- > 0;)
+	{
+		IMLSegment* seg = segments[i];
+		IMLInstruction* count = countOf(seg);
+		if (!count)
+			continue;
+		bool isCertain = true;
+		IMLSegment* before = seg;
+		IMLInstruction* earlierCount = nullptr;
+		while (!earlierCount && !before->isEnterable && before->list_prevSegments.size() == 1)
+		{
+			const IMLSegment* const next = before;
+			before = before->list_prevSegments[0];
+			if (before->momentaryIndex >= next->momentaryIndex || before->nextSegmentIsUncertain)
+				break;
+			isCertain = isCertain && (!before->nextSegmentBranchTaken || !before->nextSegmentBranchNotTaken);
+			earlierCount = countOf(before);
+		}
+		if (!earlierCount || (!isCertain && count->op_macro.param > FEW_CYCLES))
+			continue;
+		earlierCount->op_macro.param += count->op_macro.param;
+		count->make_no_op();
+	}
+}
+
+// Neighbouring words of the guest memory, read or written with the same register. The backend does both with one
+// instruction, see AArch64GenContext_t::guestPair
+bool IMLOptimizer_CanPairGuestAccesses(const IMLInstruction& a, const IMLInstruction& b)
+{
+	if (a.type != b.type)
+		return false;
+	const auto& x = a.op_storeLoad;
+	const auto& y = b.op_storeLoad;
+	sint32 size = 4;
+	const bool isLoad = a.type == IMLType::LOAD || a.type == IMLType::FPR_LOAD;
+	if (a.type == IMLType::LOAD || a.type == IMLType::STORE)
+	{
+		if (x.copyWidth != 32 || y.copyWidth != 32)
+			return false;
+	}
+	else if (a.type == IMLType::FPR_LOAD || a.type == IMLType::FPR_STORE)
+	{
+		if (x.mode != y.mode && (!x.flags2.notExpanded || !y.flags2.notExpanded))
+			return false;
+		if (x.mode == (isLoad ? (uint8)PPCREC_FPR_LD_MODE_DOUBLE : (uint8)PPCREC_FPR_ST_MODE_DOUBLE))
+			size = 8;
+		else if (!x.flags2.notExpanded || !y.flags2.notExpanded)
+			return false;
+	}
+	else
+		return false;
+	if (x.registerMem != y.registerMem || x.flags2.swapEndian != y.flags2.swapEndian)
+		return false;
+	if (isLoad && (x.registerData == y.registerData || x.registerData == x.registerMem))
+		return false;
+	const sint32 low = std::min(x.immS32, y.immS32);
+	return std::max(x.immS32, y.immS32) - low == size && low >= -256 && low < 256 - size && low % size == 0;
+}
+
+void IMLOptimizer_PairGuestAccesses(ppcImlGenContext_t& ppcImlGenContext)
+{
+	constexpr size_t MAX_DISTANCE = 12;
+	const auto isLoad = [](const IMLInstruction& inst) {
+		return inst.type == IMLType::LOAD || inst.type == IMLType::LOAD_INDEXED || inst.type == IMLType::FPR_LOAD || inst.type == IMLType::FPR_LOAD_INDEXED;
+	};
+	const auto isStore = [](const IMLInstruction& inst) {
+		return inst.type == IMLType::STORE || inst.type == IMLType::STORE_INDEXED || inst.type == IMLType::FPR_STORE || inst.type == IMLType::FPR_STORE_INDEXED;
+	};
+	const auto isBarrier = [](const IMLInstruction& inst) {
+		return inst.type == IMLType::CALL_IMM || inst.type == IMLType::ATOMIC_CMP_STORE || inst.IsSuffixInstruction() || (inst.type == IMLType::MACRO && inst.operation != IMLOperation::MACRO_COUNT_CYCLES);
+	};
+	for (IMLSegment* seg : ppcImlGenContext.segmentList2)
+	{
+		auto& list = seg->imlList;
+		for (size_t i = 0; i + 1 < list.size(); i++)
+		{
+			const IMLType type = list[i].type;
+			const bool isLoadPair = type == IMLType::LOAD || type == IMLType::FPR_LOAD;
+			if (!isLoadPair && type != IMLType::STORE && type != IMLType::FPR_STORE)
+				continue;
+			uint64 touched = 0, written = 0; // by the instructions in between, one bit for each physical register
+			for (size_t j = i + 1; j < list.size() && j <= i + MAX_DISTANCE; j++)
+			{
+				const IMLInstruction inst = list[j];
+				if (isBarrier(inst))
+					break;
+				if (IMLOptimizer_CanPairGuestAccesses(list[i], inst))
+				{
+					const uint64 base = uint64(1) << inst.op_storeLoad.registerMem.GetRegID(), data = uint64(1) << inst.op_storeLoad.registerData.GetRegID();
+					if ((written & base) == 0 && ((isLoadPair ? touched : written) & data) == 0)
+					{
+						std::rotate(list.begin() + i + 1, list.begin() + j, list.begin() + j + 1);
+						i++; // the pair is complete
+						break;
+					}
+				}
+				if (isStore(inst) || (!isLoadPair && isLoad(inst)))
+					break; // may be the same memory
+				IMLUsedRegisters used;
+				inst.CheckRegisterUsage(&used);
+				used.ForEachAccessedGPR([&](IMLReg reg, bool) { touched |= uint64(1) << reg.GetRegID(); });
+				used.ForEachWrittenGPR([&](IMLReg reg) { written |= uint64(1) << reg.GetRegID(); });
+			}
+		}
+	}
+}
+
 // Moves loads and stores of the guest state next to the one of the neighbouring register where nothing stands in the way,
 // so that the backend can do both with one instruction.
 void IMLOptimizer_PairStateAccesses(ppcImlGenContext_t& ppcImlGenContext)

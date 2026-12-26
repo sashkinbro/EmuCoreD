@@ -66,6 +66,14 @@
 -keep,includedescriptorclasses class com.sbro.emucored.core.CiaInstallWorker { *; }
 -keepclasseswithmembernames,includedescriptorclasses class com.sbro.emucored.core.NetPlayManager { *; }
 
+# --- JNI: Wii U core ----------------------------------------------------------
+# libemucored_wiiu.so exports Java_com_sbro_emucored_core_wiiu_WiiUNative_* and
+# looks up onEvent, openDocument, listDocuments and documentKind by name
+# (core/wiiu/bridge/WiiUEvents.cpp, WiiUFiles.cpp). They are called from native
+# threads only, so R8 sees no use of them. The core runs in a process of its own.
+-keep,includedescriptorclasses class com.sbro.emucored.core.wiiu.WiiUNative { *; }
+-keep,includedescriptorclasses class com.sbro.emucored.core.wiiu.WiiUService { *; }
+
 # --- RetroAchievements ------------------------------------------------------
 # achievements_bridge.cpp resolves the HTTP bridge object, its static request
 # method and the response fields by name from the native HTTP worker thread.

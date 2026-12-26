@@ -128,6 +128,11 @@ enum class IMLOperation : uint8
 	OP_RIGHT_SHIFT_S,	// right shift operator (signed)
 	OP_UBFX,			// unsigned bitfield extract (immS32 = lsb | (width << 8))
 	OP_UBFIZ,			// unsigned bitfield insert in zero (immS32 = lsb | (width << 8))
+	// condition register as a whole
+	OP_READ_CR,			// the whole register, IMLOptimizer_ExpandCRReads turns it into the ones below
+	OP_READ_CR_BITS,	// a run of its bits as they are in the state (immS32 = first | (count << 8), both multiples of 4)
+	OP_APPEND_CR_BITS,	// the same behind the bits of regA: (regA << count) | bits
+	OP_APPEND_BIT,		// (regA << 1) | regB
 	// ppc
 	OP_SLW,				// SLW (shift based on register by up to 63 bits)
 	OP_SRW,				// SRW (shift based on register by up to 63 bits)
@@ -278,6 +283,7 @@ enum // IMLName
 	PPCREC_NAME_SPR0 = 3000,
 	PPCREC_NAME_FPR_HALF = 4800, // Counts PS0 and PS1 separately. E.g. fp3.ps1 is at offset 3 * 2 + 1
 	PPCREC_NAME_TEMPORARY_FPR0 = 5000, // 0 to 7
+	PPCREC_NAME_FPR_SINGLE = 5100, // the same halves of the float registers and the temporaries as singles, see IMLSinglePrecision.cpp
 	PPCREC_NAME_XER_CA = 6000, // carry bit from XER
 	PPCREC_NAME_XER_OV = 6001, // overflow bit from XER
 	PPCREC_NAME_XER_SO = 6002, // summary overflow bit from XER

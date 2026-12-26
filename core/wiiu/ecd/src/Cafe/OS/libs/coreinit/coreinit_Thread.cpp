@@ -70,7 +70,8 @@ namespace coreinit
 
 	CafeStaticVar<OSThreadQueue, 3> g_coreRunQueue{coreinit::g_coreinitStaticData};
 	CounterSemaphore g_coreRunQueueThreadCount[3];
-	alignas(256) static struct { std::atomic<uint32> count = 0; uint8 alone[252]; } s_emucoredMainCoreNews; // changes when the main core gets a thread or an earlier alarm
+	struct alignas(256) EmuCoreDNews { std::atomic<uint32> count = 0; };
+	static EmuCoreDNews s_emucoredNews[Espresso::CORE_COUNT]; // changes when the core gets a thread, the main core also for an earlier alarm
 
 	bool g_isMulticoreMode;
 
@@ -838,8 +839,7 @@ namespace coreinit
 				g_coreRunQueue.GetPtr()[i].addThread(thread, thread->linkRun + i);
 			thread->currentRunQueue[i] = (g_coreRunQueue.GetPtr() + i);
 			g_coreRunQueueThreadCount[i].increment();
-			if (i == 1)
-				s_emucoredMainCoreNews.count.fetch_add(1);
+			s_emucoredNews[i].count.fetch_add(1);
 		}
 	}
 
@@ -1461,7 +1461,7 @@ namespace coreinit
 
 	void __OSWakeIdleMainCore()
 	{
-		s_emucoredMainCoreNews.count.fetch_add(1);
+		s_emucoredNews[1].count.fetch_add(1);
 		static const bool kEnabled = PerfLog::Tunable("idle_alarm_wake", 1) != 0;
 		if (kEnabled && s_mainCoreIdleSleeping.load(std::memory_order_acquire))
 			g_coreRunQueueThreadCount[1].wakeWaiters();
@@ -1536,9 +1536,10 @@ namespace coreinit
 		}
 	};
 
-	// Rests until something changed after <seen> was read, or for about 100 us.
-	static void EmuCoreD_Rest(uint32 seen)
+	// Rests until something changed for the core after <seen> was read, or for about 100 us.
+	static void EmuCoreD_Rest(uint32 core, uint32 seen)
 	{
+		const std::atomic<uint32>& news = s_emucoredNews[core].count;
 		// without the timer's event stream WFE could stop for much longer
 		static const bool s_enabled = PerfLog::Tunable("idle_rest", 1) != 0 && (getauxval(AT_HWCAP) & (1ul << 2 /* HWCAP_EVTSTRM */)) != 0;
 		if (!s_enabled)
@@ -1554,7 +1555,7 @@ namespace coreinit
 			const uint64 wait = (alarm - now) * clock / timerClock;
 			do
 			{
-				if (s_emucoredMainCoreNews.count.load(std::memory_order_acquire) != seen)
+				if (news.load(std::memory_order_acquire) != seen)
 					return;
 				__asm__ volatile("isb; mrs %0, cntvct_el0" : "=r"(time) :: "memory");
 			} while (time - start < wait);
@@ -1563,7 +1564,7 @@ namespace coreinit
 		do
 		{
 			uint32 count;
-			__asm__ volatile("ldaxr %w0, [%1]" : "=r"(count) : "r"(&s_emucoredMainCoreNews.count) : "memory");
+			__asm__ volatile("ldaxr %w0, [%1]" : "=r"(count) : "r"(&news) : "memory");
 			if (count != seen)
 			{
 				__asm__ volatile("clrex" ::: "memory");
@@ -1571,6 +1572,84 @@ namespace coreinit
 			}
 			__asm__ volatile("wfe; mrs %0, cntvct_el0" : "=r"(time) :: "memory"); // also ends for events that mean nothing here
 		} while (time - start < clock / 10000);
+	}
+
+	// a place in the game which looks at something again and again
+	struct alignas(64) EmuCoreDLoop
+	{
+		uint32 caller, stack;
+		uint64 since, last;
+	};
+
+	// Rests when the loop has been going for a while (100 us) without the core having anything else to do.
+	// <news>: s_emucoredNews of the core, read before the game got its answer
+	static bool EmuCoreD_RestInLoop(EmuCoreDLoop& loop, PPCInterpreter_t* hCPU, uint32 core, uint32 news)
+	{
+		static const uint64 s_restAfterUs = PerfLog::Tunable("yield_rest_us", 100); // 0 turns it off
+		if (s_restAfterUs == 0)
+			return false;
+		uint64 now, clock;
+		__asm__ volatile("mrs %0, cntvct_el0; mrs %1, cntfrq_el0" : "=r"(now), "=r"(clock));
+		const bool goesOn = loop.caller == hCPU->spr.LR && loop.stack == hCPU->gpr[1] && now - loop.last <= clock / 200000;
+		loop.last = now;
+		if (!goesOn)
+		{
+			loop.caller = hCPU->spr.LR;
+			loop.stack = hCPU->gpr[1];
+			loop.since = now;
+			return false;
+		}
+		if (now - loop.since < clock / 1000000 * s_restAfterUs)
+			return false;
+		EmuCoreD_Rest(core, news);
+		__asm__ volatile("mrs %0, cntvct_el0" : "=r"(loop.last));
+		return true;
+	}
+
+	uint32 EmuCoreD_CoreNews(PPCInterpreter_t* hCPU)
+	{
+		return s_emucoredNews[hCPU->spr.UPIR].count.load(std::memory_order_acquire);
+	}
+
+	// after the flip counters changed
+	void EmuCoreD_NoteFlip()
+	{
+		for (EmuCoreDNews& news : s_emucoredNews)
+			news.count.fetch_add(1);
+	}
+
+	// GX2GetSwapStatus: Darksiders II asks 12 million times per second until its picture is on the screen
+	void EmuCoreD_LookedAtFlips(PPCInterpreter_t* hCPU, uint32 news)
+	{
+		static EmuCoreDLoop s_loops[Espresso::CORE_COUNT];
+		const uint32 core = hCPU->spr.UPIR;
+		if (!g_isMulticoreMode || !g_coreRunQueueThreadCount[core].isZero())
+			return;
+		if (EmuCoreD_RestInLoop(s_loops[core], hCPU, core, news))
+			hCPU->remainingCycles = std::min<sint32>(hCPU->remainingCycles, 0); // the time is used up: let the scheduler look around
+	}
+
+	// OSYieldThread called by the game. Threads wait for each other in loops that only yield and look at a variable
+	// (Ninja Gaiden 3 keeps a whole core busy with it). When nobody else is there to run, the core need not go through
+	// the scheduler for that; and after 100 us of it the loop rests between the looks until something happens.
+	static void EmuCoreD_GuestYield()
+	{
+		static EmuCoreDLoop s_loops[Espresso::CORE_COUNT];
+		static const bool s_quick = PerfLog::Tunable("quick_yield", 1) != 0;
+
+		PPCInterpreter_t* hCPU = PPCInterpreter_getCurrentInstance();
+		const uint32 core = hCPU->spr.UPIR;
+		const uint32 news = s_emucoredNews[core].count.load();
+		const OSThread_t* thread = OSGetCurrentThread();
+		// the main core also has to look after alarms and the like, which the scheduler does
+		if (s_quick && g_isMulticoreMode && core != 1 && g_coreRunQueueThreadCount[core].isZero() && sSchedulerActive.load(std::memory_order_relaxed) &&
+			!s_holdThreads.load() && thread->suspendCounter == 0 && thread->requestFlags == OSThread_t::REQUEST_FLAG_NONE)
+			hCPU->remainingCycles = std::max<sint32>(hCPU->remainingCycles, ppcThreadQuantum);
+		else
+			OSYieldThread();
+		if (!g_isMulticoreMode || hCPU != PPCInterpreter_getCurrentInstance() || hCPU->spr.UPIR != core) // the thread may go on on another core
+			return;
+		EmuCoreD_RestInLoop(s_loops[core], hCPU, core, news);
 	}
 
 	uint64 EmuCoreD_ShortestWaitNs()
@@ -1595,7 +1674,7 @@ namespace coreinit
 			// every core, not only those that wait below: in a paused game no thread runs that would notice the end
 			if (!sSchedulerActive.load(std::memory_order::relaxed)) [[unlikely]]
 				Fiber::Switch(*__OSSchedulerFiber()); // switch back to original thread to exit
-			const uint32 news = s_emucoredMainCoreNews.count.load();
+			const uint32 news = s_emucoredNews[1].count.load();
 			if (!g_coreRunQueueThreadCount[coreIndex].isZero()) // avoid hammering the lock on the main core if there is no runable thread
 			{
 				__OSLockScheduler();
@@ -1634,7 +1713,7 @@ namespace coreinit
 						s_mainCoreIdleSleeping.store(false, std::memory_order_relaxed);
 					}
 					else
-						EmuCoreD_Rest(news);
+						EmuCoreD_Rest(1, news);
 				}
 			}
 			else
@@ -1843,7 +1922,7 @@ namespace coreinit
 		std::unique_lock _lock(sSchedulerStateMtx);
 		sSchedulerActive.store(false);
 		for (size_t i = 0; i < Espresso::CORE_COUNT; i++)
-			s_emucoredMainCoreNews.count.fetch_add(1), g_coreRunQueueThreadCount[i].increment(); // make sure to wake up cores if they are paused and waiting for runnable threads
+			s_emucoredNews[i].count.fetch_add(1), g_coreRunQueueThreadCount[i].increment(); // make sure to wake up cores if they are paused and waiting for runnable threads
 		// wait for threads to stop execution
 		for (auto& threadItr : sSchedulerThreads)
 			threadItr.join();
@@ -2028,8 +2107,7 @@ namespace coreinit
 		__OSLockScheduler();
 		s_holdThreads.store(hold);
 		for (size_t i = 0; i < Espresso::CORE_COUNT; i++)
-			g_coreRunQueueThreadCount[i].wakeWaiters();
-		s_emucoredMainCoreNews.count.fetch_add(1);
+			s_emucoredNews[i].count.fetch_add(1), g_coreRunQueueThreadCount[i].wakeWaiters();
 		__OSUnlockScheduler();
 	}
 
@@ -2103,6 +2181,7 @@ namespace coreinit
 			for (auto& [thread, host] : s_threadToFiber)
 				delete host;
 			s_threadToFiber.clear();
+			EmuCoreD_ForgetMutexWaiters();
 			srwlock_activeThreadList.LockWrite();
 			activeThreadCount = count;
 			srwlock_activeThreadList.UnlockWrite();
@@ -2223,7 +2302,7 @@ namespace coreinit
 		cafeExportRegister("coreinit", OSSleepThread, LogType::CoreinitThread);
 		cafeExportRegister("coreinit", OSWakeupThread, LogType::CoreinitThread);
 
-		cafeExportRegister("coreinit", OSYieldThread, LogType::CoreinitThread);
+		cafeExportRegisterFunc(EmuCoreD_GuestYield, "coreinit", "OSYieldThread", LogType::CoreinitThread);
 		cafeExportRegister("coreinit", OSSleepTicks, LogType::CoreinitThread);
 
 		cafeExportRegister("coreinit", OSSetThreadDeallocator, LogType::CoreinitThread);

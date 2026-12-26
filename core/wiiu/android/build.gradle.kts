@@ -32,7 +32,10 @@ android {
     buildTypes {
         debug { externalNativeBuild { cmake { arguments += "-DEMUCORED_DIAGNOSTICS=ON" } } }
         // The core's own build turns link-time optimization on for Release.
-        release { externalNativeBuild { cmake { arguments += "-DEMUCORED_DIAGNOSTICS=OFF" } } }
+        // -PwiiuDiagnostics=true: a release build that can be measured and tuned (perf/tuning.txt, perf/ session folders).
+        release { externalNativeBuild { cmake {
+            arguments += "-DEMUCORED_DIAGNOSTICS=${if (providers.gradleProperty("wiiuDiagnostics").orNull == "true") "ON" else "OFF"}"
+        } } }
     }
     buildFeatures { aidl = true }
     externalNativeBuild { cmake { path = file("../ecd/CMakeLists.txt"); version = "3.30.5" } }

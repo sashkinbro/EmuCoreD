@@ -170,7 +170,7 @@ void cafeExportCallWrapper(PPCInterpreter_t* hCPU)
 {
 	auto tup = cafeExportBuildArgTuple(hCPU, fn);
 	bool shouldLog = false;
-	if (ecdLog_isLoggingEnabled(TLogType))
+	if (EMUCORED_DIAGNOSTICS && ecdLog_isLoggingEnabled(TLogType))
 	{
 		const auto format_tup = cafeExportBuildFormatTuple(hCPU, fn);
 		if(ecdLog_advancedPPCLoggingEnabled())

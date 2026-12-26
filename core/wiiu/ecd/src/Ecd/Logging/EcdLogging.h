@@ -93,25 +93,12 @@ bool ecdLog_log(LogType type, fmt::format_string<TArgs...> formatStr, TArgs&&...
 
 #define ecdLog_logOnce(...) { static bool _not_first_call = false; if (!_not_first_call) { _not_first_call = true; ecdLog_log(__VA_ARGS__); } }
 
-// same as ecdLog_log, but only outputs in debug mode
-template<typename ... TArgs>
-bool ecdLog_logDebug(LogType type, fmt::format_string<TArgs...> format, TArgs&&... args)
-{
+// same as ecdLog_log, but only outputs in debug mode; otherwise not even the arguments are evaluated
 #ifdef ECD_DEBUG_ASSERT
-	return ecdLog_log(type, format, std::forward<TArgs>(args)...);
+#define ecdLog_logDebug(...) ecdLog_log(__VA_ARGS__)
 #else
-	return false;
+#define ecdLog_logDebug(...) (true ? false : ecdLog_log(__VA_ARGS__))
 #endif
-}
-
-inline bool ecdLog_logDebug(LogType type, std::string_view message)
-{
-#ifdef ECD_DEBUG_ASSERT
-	return ecdLog_log(type, message);
-#else
-	return false;
-#endif
-}
 
 #define ecdLog_logDebugOnce(...) { static bool _not_first_call = false; if (!_not_first_call) { _not_first_call = true; ecdLog_logDebug(__VA_ARGS__); } }
 

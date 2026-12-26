@@ -130,6 +130,8 @@ struct PPCSegmentRegisterAllocatorInfo_t
 	sint32 lastIterationIndex{};
 	// linked lists
 	struct raLivenessRange* linkedList_allSubranges{};
+	class IMLRAOpenSegments* openSegments{}; // while registers are assigned
+	uint32 assignOrder{};
 	IMLRASubrangeMap linkedList_perVirtualRegister;
 };
 

@@ -15,11 +15,13 @@
 //   events.txt   problems found while playing, each kind once with the time it first happened and the count at
 //                the end (failed pipelines and shaders, freezes, workarounds that kicked in): for bug reports
 // Files are flushed every second, so a killed app keeps everything up to the last second.
-// Always on for every game session ("light": nothing that costs measurable time). The "PerformanceLog" setting
+// Only in builds with EMUCORED_DIAGNOSTICS, there on for every game session ("light": nothing that costs measurable time). The "PerformanceLog" setting
 // turns on the full log: GPU timestamps, the recompiler map (jitmap.txt) and buffer upload diagnostics.
 // Only the newest sessions are kept (perf/ holds at most kMaxSessions session folders).
 namespace PerfLog
 {
+#if EMUCORED_DIAGNOSTICS
+	inline constexpr bool kEnabled = true;
 	void SessionStart();
 	void SessionEnd();
 	bool IsActive();
@@ -149,6 +151,69 @@ namespace PerfLog
 	// current time for the presses of a segment (same scale as startS), or a negative value while its sync is pending
 	double ScriptSeconds(int segment);
 	double SessionSeconds();
+#else
+	// A release without diagnostics: no counters, no session folders, no perf/tuning.txt. The experiment knobs are constants,
+	// so the compiler drops every branch that is off
+	inline constexpr bool kEnabled = false;
+	enum class RenderPassEnd : uint8 { Other, Fbo, BufferUpload, BufferCopy, TextureUpload, Clear, Copy, Readback, Query, Submit, SelfDependency, Count };
+	enum class GuestWait { Timestamp, Flip, Vsync, CpFence, Count };
+	enum class GpuWaitReason : uint8 { Other, Present, Readback, Query, Flush, CommandBufferPool, UniformRing, LinearCopy, Count };
+	inline constexpr sint64 Tunable(std::string_view, sint64 defaultValue) { return defaultValue; }
+	inline constexpr bool IsActive() { return false; }
+	inline constexpr bool IsFull() { return false; }
+	inline constexpr double SessionSeconds() { return 0.0; }
+	void SessionStart();
+	void SessionEnd();
+	void SetGpuLoadWanted(bool wanted); // the load of the GPU for the statistics on the screen
+	bool GpuLoadWanted();
+	int GpuLoadPercent();
+	void GpuWork(uint64 startNs, uint64 endNs);
+	struct GpuWaitScope
+	{
+		explicit GpuWaitScope(GpuWaitReason) {}
+		~GpuWaitScope() {}
+	};
+	struct RenderStage
+	{
+		explicit RenderStage(const char*, uint64 = 0) {}
+		~RenderStage() {}
+	};
+	inline std::string DescribeRenderStage() { return {}; }
+	inline void Event(std::string_view, std::string_view) {}
+	inline void SessionFile(std::string_view, std::string_view) {}
+	inline void FramePresented() {}
+	inline void ShaderCompiled(uint64, bool, bool) {}
+	inline void PipelineCompiled(uint64, bool, bool) {}
+	inline void SetGpuInfo(std::string_view, std::string_view) {}
+	inline void RenderPassBegin() {}
+	inline void RenderPassEnded(RenderPassEnd) {}
+	inline void RenderPassRestarted(RenderPassEnd) {}
+	inline void PipelineBarrier() {}
+	inline void SelfDependencyKept() {}
+	inline void SelfDependencyAspects(bool, bool) {}
+	inline void SelfDependencyReason(int) {}
+	inline void ImageCopyViaBuffer() {}
+	inline void TextureUploadInPrologue() {}
+	inline void DrawDone() {}
+	inline void GuestWaited(GuestWait, uint64) {}
+	inline void DepthAttachmentUse(bool, bool) {}
+	inline void DepthStoreSkipped(bool) {}
+	inline void BufferCacheRename(uint32) {}
+	inline void BufferCacheRenameSkipped(int) {}
+	inline void BufferUploadFallback(int) {}
+	inline void SelfDependencyOtherSubresource() {}
+	inline void GpuWait(uint64) {}
+	inline void MarkRenderThread() {}
+	inline void TextureReadbackScheduled() {}
+	inline void TextureDecoded(uint64, uint64, uint64, bool) {}
+	inline void TextureUploadRecorded(uint64) {}
+	inline void BufferUploadDirect() {}
+	inline void StreamoutCopiesDeferred(uint32) {}
+	inline void DrawCall() {}
+	inline void JitFunction(uint32, uint32, const void*, uint32) {}
+	inline void JitFailure(uint32, uint32, const char*) {}
+	inline void JitGlue(const void*, uint32, const char*) {}
+#endif
 }
 
 // measures the scope it lives in

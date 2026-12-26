@@ -109,6 +109,7 @@ void VPADController::VPADRead(VPADStatus_t& status, const BtnRepeat& repeat)
 	else if (rotation.y >= kAxisThreshold || (HAS_FLAG(last_hold, VPAD_STICK_R_UP) && rotation.y >= kHoldAxisThreshold))
 		status.hold |= VPAD_STICK_R_UP;
 
+#if EMUCORED_DIAGNOSTICS
 	// ECD: benchmark input script (only while the performance log runs)
 	if (const auto& script = PerfLog::InputScript(); !script.empty())
 	{
@@ -205,6 +206,7 @@ void VPADController::VPADRead(VPADStatus_t& status, const BtnRepeat& repeat)
 		if (changed)
 			PerfLog::SessionFile("input_rec.txt", s_recText);
 	}
+#endif
 
 	// button repeat
 	const auto now = std::chrono::high_resolution_clock::now();
@@ -328,6 +330,7 @@ void VPADController::update_touch(VPADStatus_t& status)
 		);*/
 	}
 
+#if EMUCORED_DIAGNOSTICS
 	// ECD: benchmark input script touches (TOUCH, DRAG)
 	if (float sx, sy; PerfLog::ScriptedTouch(sx, sy))
 	{
@@ -337,6 +340,7 @@ void VPADController::update_touch(VPADStatus_t& status)
 		status.tpData.y = (uint16)(4095.0f - sy * 3694.0f - 254.0f);
 		m_last_touch_position = glm::ivec2{status.tpData.x, status.tpData.y};
 	}
+#endif
 
 	status.tpProcessed1 = status.tpData;
 	status.tpProcessed2 = status.tpData;

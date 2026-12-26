@@ -78,6 +78,7 @@ struct SwapchainInfoVk
 	VkExtent2D m_actualExtent{};
 	uint32 swapchainImageIndex = (uint32)-1;
 	uint64 m_presentId = 1;
+	uint64 m_commandBufferIDOfPrevFrame = 0; // each window has its own: with a common one the GamePad window waits for the TV picture of the same frame, and the GPU has nothing to do until the next frame is recorded
 	uint64 m_queueDepth = 0; // number of frames with pending presentation requests
 	uint64 m_maxQueued = 0; // the maximum number of frames with presentation requests.
 
