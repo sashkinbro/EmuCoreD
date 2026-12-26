@@ -5,15 +5,15 @@
 #include <stdint.h>
 
 /* Flag for a single, >= 1 byte native-endian variable */
-#define MDFNSTATE_RLSB            0x80000000
+#define ECDSTATE_RLSB            0x80000000
 /* 32-bit native-endian elements */
-#define MDFNSTATE_RLSB32          0x40000000
+#define ECDSTATE_RLSB32          0x40000000
 /* 16-bit native-endian elements */
-#define MDFNSTATE_RLSB16          0x20000000
+#define ECDSTATE_RLSB16          0x20000000
 /* 64-bit native-endian elements */
-#define MDFNSTATE_RLSB64          0x10000000
+#define ECDSTATE_RLSB64          0x10000000
 
-#define MDFNSTATE_BOOL		  0x08000000
+#define ECDSTATE_BOOL		  0x08000000
 
 typedef struct
 {
@@ -31,7 +31,7 @@ typedef struct
 {
    void *v;		/* Pointer to the variable/array */
    uint32_t size;		/* Length, in bytes, of the data to be saved EXCEPT:
-                      *  In the case of MDFNSTATE_BOOL, it is the
+                      *  In the case of ECDSTATE_BOOL, it is the
                       *  number of bool elements to save(bool is not always 1-byte).
                       *  If 0, the subchunk isn't saved.
                       */
@@ -51,10 +51,10 @@ struct SSDescriptor
 extern "C" {
 #endif
 
-int MDFNSS_SaveSM(void *st, int a, int b, const void *c, const void *d, const void *e);
-int MDFNSS_LoadSM(void *st, int a, int b);
+int EcdState_Save(void *st, int a, int b, const void *c, const void *d, const void *e);
+int EcdState_Load(void *st, int a, int b);
 
-int MDFNSS_StateAction(void *st, int load, int data_only, SFORMAT *sf, const char *name, bool optional);
+int EcdState_Action(void *st, int load, int data_only, SFORMAT *sf, const char *name, bool optional);
 
 #ifdef __cplusplus
 }

@@ -165,5 +165,5 @@ int TIMER_StateAction(StateMem *sm, int load, int data_only)
       SFEND
    };
 
-   return MDFNSS_StateAction(sm, load, data_only, StateRegs, "TIMER", false);
+   return EcdState_Action(sm, load, data_only, StateRegs, "TIMER", false);
 }

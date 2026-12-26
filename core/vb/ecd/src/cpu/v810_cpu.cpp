@@ -867,7 +867,7 @@ int V810::stateAction(StateMem *sm, int load, int data_only)
       SFEND
    };
 
-   ret = MDFNSS_StateAction(sm, load, data_only, StateRegs, "V810", false);
+   ret = EcdState_Action(sm, load, data_only, StateRegs, "V810", false);
 
    if(load)
    {

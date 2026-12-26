@@ -16,9 +16,9 @@ typedef uint64_t uint64;
 
 #define INLINE inline
 #define NO_INLINE __attribute__((noinline))
-#define MDFN_UNLIKELY(n) __builtin_expect((n) != 0, 0)
-#define MDFN_LIKELY(n) __builtin_expect((n) != 0, 1)
-#define MDFN_ALIGN(n) __attribute__((aligned(n)))
+#define ECD_UNLIKELY(n) __builtin_expect((n) != 0, 0)
+#define ECD_LIKELY(n) __builtin_expect((n) != 0, 1)
+#define ECD_ALIGN(n) __attribute__((aligned(n)))
 
 typedef int32 v810_timestamp_t;
 

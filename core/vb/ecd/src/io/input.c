@@ -184,7 +184,7 @@ int VBINPUT_StateAction(StateMem *sm, int load, int data_only)
       SFEND
    };
 
-   if(!MDFNSS_StateAction(sm, load, data_only, StateRegs, "INPUT", false))
+   if(!EcdState_Action(sm, load, data_only, StateRegs, "INPUT", false))
       return 0;
 
    if(load)

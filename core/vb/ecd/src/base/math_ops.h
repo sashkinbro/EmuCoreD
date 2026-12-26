@@ -1,5 +1,5 @@
-#ifndef __MDFN_MATH_OPS_H
-#define __MDFN_MATH_OPS_H
+#ifndef ECD_VB_MATH_OPS_H
+#define ECD_VB_MATH_OPS_H
 
 /* Some compilers' optimizers and some platforms might fubar the generated code from these macros, */
 /* so some tests are run in...tests.cpp */

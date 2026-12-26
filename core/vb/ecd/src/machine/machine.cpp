@@ -387,7 +387,7 @@ extern "C" int StateAction(StateMem *sm, int load, int data_only)
       SFEND
    };
 
-   ret &= MDFNSS_StateAction(sm, load, data_only, StateRegs, "MAIN", false);
+   ret &= EcdState_Action(sm, load, data_only, StateRegs, "MAIN", false);
    ret &= Processor->stateAction(sm, load, data_only);
    ret &= VSU_StateAction(sm, load, data_only);
    ret &= TIMER_StateAction(sm, load, data_only);
@@ -524,7 +524,7 @@ namespace vb
       {
          StateMem count = {};
          count.fixed    = 1;
-         if(MDFNSS_SaveSM(&count, 0, 0, NULL, NULL, NULL))
+         if(EcdState_Save(&count, 0, 0, NULL, NULL, NULL))
             KnownStateSize = count.len;
       }
       return KnownStateSize;
@@ -540,7 +540,7 @@ namespace vb
       st.data     = out.data();
       st.malloced = (uint32)size;
       st.fixed    = 1;
-      return MDFNSS_SaveSM(&st, 0, 0, NULL, NULL, NULL) && st.len == size;
+      return EcdState_Save(&st, 0, 0, NULL, NULL, NULL) && st.len == size;
    }
 
    static bool Ahead;
@@ -579,7 +579,7 @@ namespace vb
       StateMem st = {};
       st.data     = const_cast<uint8_t *>(data);
       st.len      = (uint32)size;
-      if(!MDFNSS_LoadSM(&st, 0, 0))
+      if(!EcdState_Load(&st, 0, 0))
          return false;
 
       for(unsigned b = 0; tags && b < 4; b++)

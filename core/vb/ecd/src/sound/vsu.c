@@ -132,7 +132,7 @@ void VSU_Power(void)
 
 void VSU_Write(int32 timestamp, uint32 A, uint8 V)
 {
-   if(MDFN_UNLIKELY(A & 0x3))
+   if(ECD_UNLIKELY(A & 0x3))
       return;
 
    A &= 0x7FF;
@@ -510,7 +510,7 @@ int VSU_StateAction(StateMem *sm, int load, int data_only)
       SFEND
    };
 
-   if(!MDFNSS_StateAction(sm, load, data_only, StateRegs, "VSU", false))
+   if(!EcdState_Action(sm, load, data_only, StateRegs, "VSU", false))
       return 0;
 
    if(load)

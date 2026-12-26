@@ -7,7 +7,7 @@
 
 // "Auto" colors: what a game shows in color without anyone painting it.
 //
-// Coloring by shade alone (Red Viper's per-shade palettes, or a gradient by
+// Coloring by shade alone (a palette of four, or a gradient by
 // brightness) can only ever show 4 colors at once - the Virtual Boy only
 // outputs 4 shades. The tile tracker knows more about every pixel: which
 // layer (world) drew it - and the game's draw order says how far back that

@@ -12,8 +12,7 @@ struct ShadeRgb
     float r, g, b;
 };
 
-// Red Viper-style per-shade colorization ("multicolour" mode in Red Viper,
-// github.com/skyfloogle/red-viper): instead of tinting the finished image by
+// Per-shade colorization (the "multicolour" mode): instead of tinting the finished image by
 // brightness, every pixel is colored by WHICH of the VB's 4 shades the game
 // drew it with, so a game's dark/light/lightest layers each keep their own
 // hue regardless of the brightness the game happens to use.
@@ -25,8 +24,8 @@ struct ShadeRgb
 //     color = lerp(palette[0], palette[shade], fade)
 //
 // so the 4 palette colors are exactly what's on screen at full brightness,
-// in every game, and stay in proportion through fades. (Red Viper instead
-// dims each shade by its own brightness register, which needs per-shade
+// in every game, and stay in proportion through fades. (Others
+// dim each shade by its own brightness register, which needs per-shade
 // scale factors tuned to a game's brightness settings.) One exception: a
 // shade a game has switched fully off (brightness 0 - sometimes used to hide
 // a layer) shows as background.

@@ -31,7 +31,7 @@
 /* Forward declaration */
 extern int StateAction(StateMem *sm, int load, int data_only);
 
-static INLINE void MDFN_en32lsb(uint8_t *buf, uint32_t morp)
+static INLINE void EcdState_Put32(uint8_t *buf, uint32_t morp)
 {
    buf[0]=morp;
    buf[1]=morp>>8;
@@ -39,7 +39,7 @@ static INLINE void MDFN_en32lsb(uint8_t *buf, uint32_t morp)
    buf[3]=morp>>24;
 }
 
-static INLINE uint32_t MDFN_de32lsb(const uint8_t *morp)
+static INLINE uint32_t EcdState_Get32(const uint8_t *morp)
 {
    return (uint32_t)morp[0] | ((uint32_t)morp[1] << 8) |
           ((uint32_t)morp[2] << 16) | ((uint32_t)morp[3] << 24);
@@ -154,7 +154,7 @@ static bool SubWrite(StateMem *st, SFORMAT *sf)
 
       /* Special case for the evil bool type, to convert bool to 1-byte elements. */
       /* Don't do it if we're only saving the raw data. */
-      if(sf->flags & MDFNSTATE_BOOL)
+      if(sf->flags & ECDSTATE_BOOL)
       {
          int32_t bool_monster;
          for(bool_monster = 0; bool_monster < bytesize; bool_monster++)
@@ -270,7 +270,7 @@ static int ReadStateChunk(StateMem *st, SFORMAT *sf, int size)
          {
             smem_read(st, (uint8_t *)tmp->v, expected_size);
 
-            if(tmp->flags & MDFNSTATE_BOOL)
+            if(tmp->flags & ECDSTATE_BOOL)
             {
                int32_t bool_monster;
                /* Converting downwards is necessary
@@ -291,7 +291,7 @@ static int ReadStateChunk(StateMem *st, SFORMAT *sf, int size)
    return 1;
 }
 
-static int MDFNSS_StateAction_internal(StateMem *st,
+static int EcdState_Sections(StateMem *st,
       int load, int data_only,
       struct SSDescriptor *section)
 {
@@ -340,7 +340,7 @@ static int MDFNSS_StateAction_internal(StateMem *st,
    return 1;
 }
 
-int MDFNSS_StateAction(void *st_p, int load, int data_only, SFORMAT *sf, const char *name, bool optional)
+int EcdState_Action(void *st_p, int load, int data_only, SFORMAT *sf, const char *name, bool optional)
 {
    struct SSDescriptor love;
    StateMem *st  = (StateMem*)st_p;
@@ -349,23 +349,23 @@ int MDFNSS_StateAction(void *st_p, int load, int data_only, SFORMAT *sf, const c
    love.name     = name;
    love.optional = optional;
 
-   return MDFNSS_StateAction_internal(st, load, 0, &love);
+   return EcdState_Sections(st, load, 0, &love);
 }
 
-int MDFNSS_SaveSM(void *st_p, int a, int b, const void*c, const void*d, const void*e)
+int EcdState_Save(void *st_p, int a, int b, const void*c, const void*d, const void*e)
 {
    uint32_t sizy;
    uint8_t header[32];
    StateMem *st = (StateMem*)st_p;
-   static const char *header_magic = "MDFNSVST";
+   static const char *state_magic = "ECDVBST1";
    int neowidth = 0, neoheight = 0;
 
    memset(header, 0, sizeof(header));
-   memcpy(header, header_magic, 8);
+   memcpy(header, state_magic, 8);
 
-   MDFN_en32lsb(header + 16, STATE_VERSION);
-   MDFN_en32lsb(header + 24, neowidth);
-   MDFN_en32lsb(header + 28, neoheight);
+   EcdState_Put32(header + 16, STATE_VERSION);
+   EcdState_Put32(header + 24, neowidth);
+   EcdState_Put32(header + 28, neoheight);
    smem_write(st, header, 32);
 
    if(!StateAction(st, 0, 0))
@@ -378,7 +378,7 @@ int MDFNSS_SaveSM(void *st_p, int a, int b, const void*c, const void*d, const vo
    return 1;
 }
 
-int MDFNSS_LoadSM(void *st_p, int a, int b)
+int EcdState_Load(void *st_p, int a, int b)
 {
    uint8_t header[32];
    uint32_t stateversion;
@@ -386,10 +386,10 @@ int MDFNSS_LoadSM(void *st_p, int a, int b)
 
    smem_read(st, header, 32);
 
-   if(memcmp(header, "MEDNAFENSVESTATE", 16) && memcmp(header, "MDFNSVST", 8))
+   if(memcmp(header, "ECDVBST1", 8))
       return 0;
 
-   stateversion = MDFN_de32lsb(header + 16);
+   stateversion = EcdState_Get32(header + 16);
 
    return StateAction(st, stateversion, 0);
 }
