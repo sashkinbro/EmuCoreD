@@ -6,11 +6,10 @@
 #include <fmt/chrono.h>
 #include <fmt/format.h>
 
-#include "AudioCommon/CubebStream.h"
+#include "AudioCommon/AndroidSoundStream.h"
 #include "AudioCommon/Mixer.h"
 #include "AudioCommon/NullSoundStream.h"
 #include "AudioCommon/OpenALStream.h"
-#include "AudioCommon/OpenSLESStream.h"
 #include "AudioCommon/WASAPIStream.h"
 #include "Common/FileUtil.h"
 #include "Common/Logging/Log.h"
@@ -26,14 +25,12 @@ constexpr int AUDIO_VOLUME_MAX = 100;
 
 static std::unique_ptr<SoundStream> CreateSoundStreamForBackend(std::string_view backend)
 {
-  if (IsCubebBackend(backend) && CubebStream::IsValid())
-    return std::make_unique<CubebStream>();
+  if (backend == BACKEND_AAUDIO || backend == BACKEND_OPENSLES)
+    return std::make_unique<AndroidSoundStream>(backend == BACKEND_OPENSLES);
   else if (backend == BACKEND_OPENAL && OpenALStream::IsValid())
     return std::make_unique<OpenALStream>();
   else if (backend == BACKEND_NULLSOUND)
     return std::make_unique<NullSound>();
-  else if (backend == BACKEND_OPENSLES && OpenSLESStream::IsValid())
-    return std::make_unique<OpenSLESStream>();
   else if (backend == BACKEND_WASAPI && WASAPIStream::IsValid())
     return std::make_unique<WASAPIStream>();
   return {};
@@ -88,13 +85,7 @@ void ShutdownSoundStream(Core::System& system)
 
 std::string GetDefaultSoundBackend()
 {
-#if defined(ANDROID)
-  return BACKEND_OPENSLES;
-#else
-  if (CubebStream::IsValid())
-    return BACKEND_CUBEB;
-#endif
-  return BACKEND_NULLSOUND;
+  return BACKEND_AAUDIO;
 }
 
 DPL2Quality GetDefaultDPL2Quality()
@@ -107,23 +98,14 @@ std::vector<std::string> GetSoundBackends()
   std::vector<std::string> backends;
 
   backends.emplace_back(BACKEND_NULLSOUND);
-  if (CubebStream::IsValid())
-    backends.emplace_back(BACKEND_CUBEB);
+  backends.emplace_back(BACKEND_AAUDIO);
   if (OpenALStream::IsValid())
     backends.emplace_back(BACKEND_OPENAL);
-  if (OpenSLESStream::IsValid())
-    backends.emplace_back(BACKEND_OPENSLES);
+  backends.emplace_back(BACKEND_OPENSLES);
   if (WASAPIStream::IsValid())
     backends.emplace_back(BACKEND_WASAPI);
 
   return backends;
-}
-
-bool IsCubebBackend(std::string_view backend)
-{
-  // Cubeb may have its own backend specified after a slash.
-  // e.g. "Cubeb/wasapi"
-  return backend.substr(0, backend.find('/')) == BACKEND_CUBEB;
 }
 
 bool SupportsDPL2Decoder(std::string_view backend)
@@ -132,8 +114,6 @@ bool SupportsDPL2Decoder(std::string_view backend)
   if (backend == BACKEND_OPENAL)
     return true;
 #endif
-  if (AudioCommon::IsCubebBackend(backend))
-    return true;
   return false;
 }
 
@@ -147,8 +127,8 @@ bool SupportsVolumeChanges(std::string_view backend)
   // FIXME: this one should ask the backend whether it supports it.
   //       but getting the backend from string etc. is probably
   //       too much just to enable/disable a stupid slider...
-  return AudioCommon::IsCubebBackend(backend) || backend == BACKEND_OPENAL ||
-         backend == BACKEND_WASAPI;
+  return backend == BACKEND_AAUDIO || backend == BACKEND_OPENSLES ||
+         backend == BACKEND_OPENAL || backend == BACKEND_WASAPI;
 }
 
 void UpdateSoundStream(Core::System& system)

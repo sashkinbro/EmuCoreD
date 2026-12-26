@@ -2,7 +2,6 @@
 #pragma once
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
-#include <aaudio/AAudio.h>
 #include <algorithm>
 #include <android/native_window_jni.h>
 #include <atomic>
@@ -10,7 +9,6 @@
 #include <condition_variable>
 #include <cstdlib>
 #include <cstring>
-#include <dlfcn.h>
 #include <fstream>
 #include <jni.h>
 #include <map>
@@ -20,6 +18,7 @@
 #include <thread>
 #include <unistd.h>
 #include <vector>
+#include "android_sound.h"
 #include "audio_reserve.h"
 #include "display_geometry.h"
 #include "frame_rate_hint.h"
@@ -79,7 +78,7 @@ private:
 struct AndroidOutput {
   using Clock = std::chrono::steady_clock;
   static constexpr auto retryDelay = std::chrono::seconds(1);
-  Clock::time_point nextAudioAttempt{}, nextGraphicsAttempt{}, lastPresent{};
+  Clock::time_point nextGraphicsAttempt{}, lastPresent{};
   double guestRate = 0, speed = 1; // frames per second of the console, and fast forward
   double pace = 1;                 // how much faster it runs to follow the display
   bool paused = false;
@@ -108,7 +107,6 @@ struct AndroidOutput {
     return true;
   }
   ANativeWindow *window = nullptr;
-  AAudioStream *audio = nullptr;
   EGLDisplay display = EGL_NO_DISPLAY;
   EGLSurface surface = EGL_NO_SURFACE;
   EGLContext context = EGL_NO_CONTEXT;
@@ -148,12 +146,10 @@ struct AndroidOutput {
   std::atomic<uint32_t> audioRanDry{0};
   bool audioDry = true; // the callback's own: a gap is counted when it begins
   emucored::AudioReserve audioReserve;
-  emucored::BurstBuffer audioBuffer;
   Clock::time_point lastAudioWrite{};
-  static aaudio_data_callback_result_t
-  audioCallback(AAudioStream *, void *user, void *buffer, int32_t count) {
+  bool audioRuns = false; // the system asked for sound when the last frame came
+  static void audioCallback(void *user, int16_t *out, int32_t count) {
     auto *s = (AndroidOutput *)user;
-    auto *out = (int16_t *)buffer;
     const int channels = std::clamp(s->audioChannels, 1, 2);
     const uint32_t gen = s->audioFlushGen.load(std::memory_order_acquire);
     uint32_t r = s->audioRead.load(std::memory_order_relaxed);
@@ -187,14 +183,13 @@ struct AndroidOutput {
       }
     }
     s->audioRead.store(r + n, std::memory_order_release);
-    return AAUDIO_CALLBACK_RESULT_CONTINUE;
   }
+  std::optional<emucored::SoundStream> sound; // it reads the queue above
 
   ~AndroidOutput() {
     SaveWriter::get().drain();
+    sound.reset();
     detach();
-    if (audio)
-      AAudioStream_close(audio);
   }
   void resetGraphics() {
     if (displayInitialized) {
@@ -277,18 +272,9 @@ struct AndroidOutput {
     hasPrevSample = false;
     prevSample[0] = 0;
     prevSample[1] = 0;
-    if (audio) {
-      const aaudio_stream_state_t state = AAudioStream_getState(audio);
-      if (state == AAUDIO_STREAM_STATE_PAUSED || state == AAUDIO_STREAM_STATE_STOPPED) {
-        AAudioStream_requestFlush(audio);
-      }
-    }
   }
   bool initAudio(int rate, int channels = 2) {
-    if (audio) {
-      AAudioStream_close(audio);
-      audio = nullptr;
-    }
+    sound.reset();
     audioChannels = std::clamp(channels, 1, 2);
     audioRate = rate > 0 ? rate : 48000;
     if (inputSampleRate <= 0)
@@ -304,58 +290,29 @@ struct AndroidOutput {
     hasPrevSample = false;
     prevSample[0] = 0;
     prevSample[1] = 0;
-    AAudioStreamBuilder *b = nullptr;
-    if (AAudio_createStreamBuilder(&b) != AAUDIO_OK)
-      return false;
-    AAudioStreamBuilder_setDirection(b, AAUDIO_DIRECTION_OUTPUT);
-    AAudioStreamBuilder_setFormat(b, AAUDIO_FORMAT_PCM_I16);
-    AAudioStreamBuilder_setSampleRate(b, audioRate);
-    AAudioStreamBuilder_setChannelCount(b, audioChannels);
-    if (auto *setUsage = reinterpret_cast<void (*)(AAudioStreamBuilder *, int32_t)>(
-            dlsym(RTLD_DEFAULT, "AAudioStreamBuilder_setUsage"))) {
-      setUsage(b, 14 /* AAUDIO_USAGE_GAME */);
-    }
-    AAudioStreamBuilder_setPerformanceMode(b,
-                                           AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
-    AAudioStreamBuilder_setDataCallback(b, audioCallback, this);
-    auto r = AAudioStreamBuilder_openStream(b, &audio);
-    AAudioStreamBuilder_delete(b);
-    if (r != AAUDIO_OK || !audio) {
-      audio = nullptr;
-      return false;
-    }
-    const int32_t actualRate = AAudioStream_getSampleRate(audio);
-    if (actualRate > 0)
-      audioRate = actualRate;
-    const int32_t burst = AAudioStream_getFramesPerBurst(audio);
-    const int32_t cap = AAudioStream_getBufferCapacityInFrames(audio);
-    if (burst > 0 && cap > 0) {
-      const int32_t limit = std::min(cap, std::max(burst * 4, audioRate / 30));
-      AAudioStream_setBufferSizeInFrames(audio,
-          audioBuffer.open(burst, limit, AAudioStream_getXRunCount(audio)));
-    }
     audioDry = true;
     audioReserve.restart(audioRanDry.load(std::memory_order_relaxed));
     const uint32_t prefill = std::min<uint32_t>(audioRate / 50, audioCapacity / 4);
     for (uint32_t i = 0; i < prefill * audioChannels; i++)
       audioQueue[i] = 0;
     audioWritten.store(prefill, std::memory_order_release);
-    if (AAudioStream_requestStart(audio) != AAUDIO_OK) {
-      AAudioStream_close(audio);
-      audio = nullptr;
-      return false;
-    }
+    audioRuns = false;
+    sound.emplace(emucored::openAndroidSound, emucored::SoundFormat{.rate = audioRate, .channels = audioChannels}, audioCallback, this);
+    sound->play(!paused);
     return true;
   }
   void audioWrite(const int16_t *data, int frames) {
     if (!data || frames <= 0)
       return;
-    if (!audio || AAudioStream_getState(audio) == AAUDIO_STREAM_STATE_DISCONNECTED) {
-      // Opening a stream is a call to the audio server; do not repeat it on every frame.
-      const auto now = Clock::now();
-      if (now < nextAudioAttempt) return;
-      nextAudioAttempt = now + retryDelay;
-      if (!initAudio(audioRate, audioChannels)) return;
+    const bool runs = sound && sound->way() != emucored::SoundWay::None;
+    if (!runs) {
+      audioRuns = false; // what is kept until the system asks would only be late
+      return;
+    }
+    if (!audioRuns) {
+      audioRuns = true;
+      audioReserve.restart(audioRanDry.load(std::memory_order_acquire));
+      fillAudio(audioWritten.load(std::memory_order_relaxed), static_cast<uint32_t>(audioRate * audioReserve.targetMs() / 1000));
     }
     if (muted)
       return;
@@ -363,12 +320,9 @@ struct AndroidOutput {
     const auto now = Clock::now();
     const double sinceLastWrite = std::chrono::duration<double, std::milli>(now - lastAudioWrite).count();
     lastAudioWrite = now;
-    if (const int32_t size = audioBuffer.grow(AAudioStream_getXRunCount(audio)))
-      AAudioStream_setBufferSizeInFrames(audio, size);
     if (audioReserve.refill(audioRanDry.load(std::memory_order_acquire), sinceLastWrite))
       w = fillAudio(w, static_cast<uint32_t>(audioRate * audioReserve.targetMs() / 1000));
-    const uint32_t r = audioRead.load(std::memory_order_acquire);
-    const uint32_t queued = w - r;
+    const uint32_t queued = queuedAudio(w);
     const int channels = std::clamp(audioChannels, 1, 2);
     const int inRate = inputSampleRate > 0 ? inputSampleRate : audioRate;
     const int outRate = audioRate > 0 ? audioRate : 48000;
@@ -420,9 +374,13 @@ struct AndroidOutput {
     if (outCount > 0)
       audioWritten.store(w + outCount, std::memory_order_release);
   }
+  /** What the system has still to play, without what a flush threw away and its thread has not seen yet. */
+  uint32_t queuedAudio(uint32_t written) const {
+    return std::min(written - audioRead.load(std::memory_order_acquire), written - audioDiscardUntil.load(std::memory_order_acquire));
+  }
   /** Silence up to the given fill. Only for the writer's side. */
   uint32_t fillAudio(uint32_t written, uint32_t fill) {
-    const uint32_t queued = written - audioRead.load(std::memory_order_acquire);
+    const uint32_t queued = queuedAudio(written);
     const uint32_t missing = queued < fill ? std::min(fill, audioCapacity / 4) - queued : 0;
     for (uint32_t i = 0; i < missing; i++)
       for (int c = 0; c < audioChannels; c++)
@@ -432,26 +390,10 @@ struct AndroidOutput {
   }
   void pause(bool p) {
     paused = p;
-    if (!audio) return;
-    const aaudio_stream_state_t state = AAudioStream_getState(audio);
-    if (p) {
-      if (state == AAUDIO_STREAM_STATE_STARTED || state == AAUDIO_STREAM_STATE_STARTING) {
-        if (AAudioStream_requestPause(audio) == AAUDIO_OK) {
-          aaudio_stream_state_t nextState = state;
-          AAudioStream_waitForStateChange(audio, state, &nextState, 50000000LL);
-        }
-      }
-      flushAudio();
-    } else {
-      if (state != AAUDIO_STREAM_STATE_STARTED && state != AAUDIO_STREAM_STATE_STARTING &&
-          state != AAUDIO_STREAM_STATE_DISCONNECTED && state != AAUDIO_STREAM_STATE_CLOSED) {
-        // The queue was flushed on pause: start with the same short silence as a new stream,
-        // or the first frames run dry and crackle.
-        fillAudio(audioWritten.load(std::memory_order_relaxed),
-                  static_cast<uint32_t>(audioRate * audioReserve.targetMs() / 1000));
-        AAudioStream_requestStart(audio);
-      }
-    }
+    if (!sound) return;
+    sound->play(!p);
+    audioRuns = false; // the queue is empty after it: begin with silence again, or the first frames crackle
+    if (p) flushAudio();
   }
   GLuint shader(GLenum type, const char *source) {
     GLuint s = glCreateShader(type);

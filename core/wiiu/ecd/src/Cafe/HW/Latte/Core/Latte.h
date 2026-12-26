@@ -1,5 +1,6 @@
 #pragma once
 #include "Cafe/HW/Latte/Core/LatteConst.h"
+#include "Cafe/HW/Latte/Core/LatteGuestWrites.h"
 #include "Cafe/HW/Latte/ISA/LatteReg.h"
 #include "util/VirtualHeap/VirtualHeap.h"
 
@@ -177,13 +178,31 @@ sint32 LatteStreamout_GetRingBufferSize();
 void LatteStreamout_PrepareDrawcall(uint32 count, uint32 instanceCount);
 void LatteStreamout_FinishDrawcall(bool useDirectMemoryMode);
 void LatteStreamout_EnableReadback(); // the title reads streamout results on the CPU (set by game patches)
-extern bool g_streamoutReadbackPending;
-void LatteStreamout_FlushReadbacksSlow();
-// before the GPU signals the CPU (memory writes, timestamps, semaphores) the streamout results it produced must be in guest memory
-inline void LatteStreamout_FlushReadbacks()
+
+// Guest memory as the command processor writes it. While streamout results that the CPU reads are on their way, these
+// writes wait behind them (LatteGuestWrites.h). Only the GPU thread calls this
+extern bool g_guestWritesWaiting;
+void LatteGuestWrites_Write(LatteGuestWrites::Kind kind, MPTR physAddress, uint32 size, uint64 bytes);
+void LatteGuestWrites_DrainSlow();
+void LatteGuestWrites_PollSlow(bool idle);
+bool LatteGuestWrites_Touches(MPTR physAddress, uint32 size);
+// all of them are in memory when it returns: before everything else that the CPU can notice, and before the wait for it
+inline void LatteGuestWrites_Drain()
 {
-	if (g_streamoutReadbackPending) [[unlikely]]
-		LatteStreamout_FlushReadbacksSlow();
+	if (g_guestWritesWaiting) [[unlikely]]
+		LatteGuestWrites_DrainSlow();
+}
+// before the command processor itself reads memory that a packet may have written
+inline void LatteGuestWrites_DrainFor(MPTR physAddress, uint32 size)
+{
+	if (g_guestWritesWaiting && LatteGuestWrites_Touches(physAddress, size)) [[unlikely]]
+		LatteGuestWrites_DrainSlow();
+}
+// writes what may be written by now
+inline void LatteGuestWrites_Poll(bool idle = false)
+{
+	if (g_guestWritesWaiting) [[unlikely]]
+		LatteGuestWrites_PollSlow(idle);
 }
 
 // timing

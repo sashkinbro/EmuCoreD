@@ -75,13 +75,6 @@ enum GraphicAPI
 
 constexpr GraphicAPI kDefaultGraphicsAPI = kVulkan;
 
-enum AudioChannels
-{
-	kMono = 0,
-	kStereo,
-	kSurround,
-};
-
 enum UpscalingFilter
 {
 	kLinearFilter,
@@ -474,11 +467,8 @@ struct EcdConfig
 	ConfigValue<sint32> fullscreen_scaling{kKeepAspectRatio};
 
 	// audio
-	sint32 audio_api = 0;
 	sint32 audio_delay = 2;
-	AudioChannels tv_channels = kStereo, pad_channels = kStereo, input_channels = kMono;
-	sint32 tv_volume = 50, pad_volume = 0, input_volume = 50, portal_volume = 50;
-	std::wstring tv_device{ L"default" }, pad_device, input_device, portal_device;
+	sint32 tv_volume = 50, pad_volume = 0;
 
 	// account
 	struct
@@ -518,19 +508,6 @@ struct EcdConfig
 		ConfigValue<bool> emulate_infinity_base{false};
 		ConfigValue<bool> emulate_dimensions_toypad{false};
 	}emulated_usb_devices{};
-
-	static int AudioChannelsToNChannels(AudioChannels kStereo)
-	{
-		switch (kStereo)
-		{
-		case 0:
-			return 1; // will mix mono sound on both output channels
-		case 2:
-			return 6;
-		default: // stereo
-			return 2;
-		}
-	}
 
   private:
 	GameEntry* GetGameEntryByTitleId(uint64 titleId);

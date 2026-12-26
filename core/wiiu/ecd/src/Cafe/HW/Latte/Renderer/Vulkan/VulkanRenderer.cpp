@@ -1487,6 +1487,8 @@ VkDeviceCreateInfo VulkanRenderer::CreateDeviceCreateInfo(const std::vector<VkDe
 		used_extensions.emplace_back(VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME);
 	if (m_featureControl.deviceExtensions.synchronization2)
 		used_extensions.emplace_back(VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME);
+	if (m_featureControl.deviceExtensions.image_format_list)
+		used_extensions.emplace_back(VK_KHR_IMAGE_FORMAT_LIST_EXTENSION_NAME);
 	if (m_featureControl.deviceExtensions.dynamic_rendering)
 		used_extensions.emplace_back(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
 	if (m_featureControl.deviceExtensions.shader_float_controls)
@@ -1617,6 +1619,7 @@ bool VulkanRenderer::CheckDeviceExtensionSupport(const VkPhysicalDevice device, 
 	info.deviceExtensions.cubic_filter = isExtensionAvailable(VK_EXT_FILTER_CUBIC_EXTENSION_NAME);
 	info.deviceExtensions.custom_border_color = isExtensionAvailable(VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME);
 	info.deviceExtensions.driver_properties = isExtensionAvailable(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME);
+	info.deviceExtensions.image_format_list = isExtensionAvailable(VK_KHR_IMAGE_FORMAT_LIST_EXTENSION_NAME);
 	info.deviceExtensions.external_memory_host = isExtensionAvailable(VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME);
 	info.deviceExtensions.synchronization2 = isExtensionAvailable(VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME);
 	info.deviceExtensions.shader_float_controls = isExtensionAvailable(VK_KHR_SHADER_FLOAT_CONTROLS_EXTENSION_NAME);
@@ -3139,6 +3142,8 @@ bool VulkanRenderer::texture_isViewFormatCompatible(LatteTexture* baseTexture, L
 		return ETCCompatibilityClass(viewFormatInfo.vkImageFormat) == etcClass;
 	}
 	if (texture_canReinterpretFormat())
+		return true;
+	if (static_cast<LatteTextureVk*>(baseTexture)->m_hasSrgbViews && LatteTexture_IsSrgbPair(baseTexture->format, viewFormat))
 		return true;
 	// only images created with VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT accept views of another format
 	if (static_cast<LatteTextureVk*>(baseTexture)->m_isMutableFormat)
@@ -5638,11 +5643,11 @@ void VulkanRenderer::streamout_rendererFinishDrawcall()
 	m_streamoutState.buffer[3].enabled = false;
 }
 
-// Records a copy of the streamout output into host visible memory. streamout_flushReadbacks() writes it to guest memory
-// before the next GPU packet the CPU can observe (memory write, timestamp, semaphore), so games that run GPGPU jobs with
-// transform feedback and read the result on the CPU (Watch Dogs) see the data the GPU produced instead of stale memory.
+// Records a copy of the streamout output into host visible memory, so games that run GPGPU jobs with transform feedback
+// and read the result on the CPU (Watch Dogs) see the data the GPU produced instead of stale memory. When it is written
+// to guest memory: LatteGuestWrites.h.
 // Called inside draw_execute, so it never submits: when the buffer is full the readback is skipped.
-bool VulkanRenderer::streamout_queueReadback(uint32 ringBufferOffset, MPTR physAddress, uint32 size)
+bool VulkanRenderer::streamout_queueReadback(uint32 ringBufferOffset, uint32 size, uint32& offset, uint64& commandBuffer)
 {
 	if (size == 0 || m_xfbReadbackFailed)
 		return false;
@@ -5686,35 +5691,44 @@ bool VulkanRenderer::streamout_queueReadback(uint32 ringBufferOffset, MPTR physA
 	vkCmdCopyBuffer(m_state.currentCommandBuffer, m_xfbRingBuffer, m_xfbReadbackBuffer, 1, &bufferCopy);
 	barrier_bufferRange<TRANSFER_WRITE, HOST_READ>(m_xfbReadbackBuffer, dstOffset, size);
 
-	m_xfbReadbacks.push_back({ dstOffset, physAddress, size });
-	m_xfbReadbackCmdBufferId = GetCurrentCommandBufferId();
+	offset = dstOffset;
+	commandBuffer = m_xfbReadbackCmdBufferId = GetCurrentCommandBufferId();
 	return true;
 }
 
-void VulkanRenderer::streamout_flushReadbacks()
+bool VulkanRenderer::streamout_isReadbackDone(uint64 commandBuffer, bool wait)
 {
-	if (m_xfbReadbacks.empty())
-		return;
+	if (HasCommandBufferFinished(commandBuffer))
+		return true;
+	if (wait)
 	{
 		PerfLog::GpuWaitScope waitScope(PerfLog::GpuWaitReason::Readback);
-		WaitCommandBufferFinished(m_xfbReadbackCmdBufferId);
+		WaitCommandBufferFinished(commandBuffer);
+		return true;
 	}
+	ProcessFinishedCommandBuffers();
+	return HasCommandBufferFinished(commandBuffer);
+}
+
+void VulkanRenderer::streamout_submitReadbacks()
+{
+	if (streamout_hasUnsentReadbacks())
+		SubmitCommandBuffer();
+}
+
+void VulkanRenderer::streamout_takeReadback(uint32 offset, MPTR physAddress, uint32 size)
+{
 	if (!m_xfbReadbackCoherent)
 	{
 		VkMappedMemoryRange range{ VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE };
 		range.memory = m_xfbReadbackMemory;
-		range.offset = 0;
-		range.size = VK_WHOLE_SIZE;
+		range.offset = offset; // offsets are multiples of 256, as much as an atom has at most
+		range.size = (size + 255) & ~255u;
 		vkInvalidateMappedMemoryRanges(m_logicalDevice, 1, &range);
 	}
 	// the data is already in guest byte order (it mirrors the buffer cache)
-	for (const XfbReadback& r : m_xfbReadbacks)
-	{
-		LatteTC_ReportOverwrite("streamout", r.physAddress, r.size);
-		memcpy(memory_getPointerFromPhysicalOffset(r.physAddress), m_xfbReadbackPtr + r.bufferOffset, r.size);
-	}
-	m_xfbReadbacks.clear();
-	m_xfbReadbackWriteIndex = 0;
+	LatteTC_ReportOverwrite("streamout", physAddress, size);
+	memcpy(memory_getPointerFromPhysicalOffset(physAddress), m_xfbReadbackPtr + offset, size);
 }
 
 void VulkanRenderer::buffer_bindVertexBuffers(std::span<BindBufferParam> bindings)

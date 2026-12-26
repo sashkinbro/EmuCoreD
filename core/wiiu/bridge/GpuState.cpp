@@ -413,7 +413,7 @@ void EmuCoreD_GpuState(StateStream& stream)
 {
 	stream.Section("gpu");
 	LatteTextureReadback_UpdateFinishedTransfers(true); // the game's memory gets what is on its way
-	LatteStreamout_FlushReadbacks();
+	LatteGuestWrites_Drain();
 	LatteBufferCache_processDCFlushQueue();
 
 	stream.Value(LatteGPUState.contextRegister);

@@ -189,7 +189,7 @@ internal val dsyDspThread = PreviewDrawer { c, w, h, t, on, _, _ ->
 
 // ---- Audio backend ---------------------------------------------------------------------------------
 
-/** cubeb hands the sound to AAudio; OpenSL ES is the older Android audio path, one step. */
+/** The way of the sound through Android: AAudio, or the older OpenSL ES. */
 internal val dsyAudioBackend = PreviewDrawer { c, w, h, t, opensl, _, _ ->
     val u = h / 100f
     EmuKit.backdrop(c, w, h)
@@ -208,12 +208,7 @@ internal val dsyAudioBackend = PreviewDrawer { c, w, h, t, opensl, _, _ ->
         rrStroke(c, cx - bw, y - u * 9f, cx + bw, y + u * 9f, u * 3f, alpha(color, 0.85f), u * 0.6f)
         label(c, token, cx, y, u * 6.5f, color)
     }
-    if (opensl) {
-        box(w * 0.5f, "OpenSL ES", AMBER)
-    } else {
-        box(w * 0.36f, "cubeb", TEAL)
-        box(w * 0.64f, "AAudio", TEAL)
-    }
+    box(w * 0.5f, if (opensl) "OpenSL ES" else "AAudio", if (opensl) AMBER else TEAL)
     EmuKit.chip(c, srcX, y, u * 15f, AMBER, "DSP", u)
     Dsk.speaker(c, spX, y, u * 14f, t, 0.8f)
     Dsk.wave(c, w * 0.08f, w * 0.92f, u * 74f, u * 10f, t, alpha(if (opensl) AMBER else TEAL, 0.9f), u * 0.8f)

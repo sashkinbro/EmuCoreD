@@ -118,6 +118,7 @@ public:
 
 	// GPU state
 	static LatteTextureView* GetColorAttachmentTexture(uint32 index, bool createNew, bool checkForTextureChanges);
+	static LatteTextureView* GetDepthAttachmentTexture(MPTR address, uint32 width, uint32 height, uint32 pitch, uint32 slice, Latte::E_GX2SURFFMT format, Latte::E_HWTILEMODE tileMode, uint32 swizzle, uint32 usedWidth, uint32 usedHeight);
 	static uint8 GetActiveColorBufferMask(const LatteDecompilerShader* pixelShader, const struct LatteContextRegister& lcr);
 	static bool GetActiveDepthBufferMask(const struct LatteContextRegister& lcr);
 	static Latte::E_GX2SURFFMT GetColorBufferFormat(const uint32 index, const LatteContextRegister& lcr);

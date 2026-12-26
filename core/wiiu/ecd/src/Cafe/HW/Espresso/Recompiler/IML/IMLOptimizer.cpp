@@ -725,6 +725,10 @@ void IMLOptimizer_ExpandCRReads(ppcImlGenContext_t& ppcImlGenContext)
 				continue;
 			const IMLReg regD = seg->imlList[i].op_r_immS32.regR;
 			// a single bit taken out of it comes straight from that bit. If nothing else reads the register, it is not read at all
+			// If the bit has changed since, as after a compare that the game's compiler moved up, a copy of it is made here
+			const IMLReg regCopy = PPCRecompilerImlGen_LookupReg(&ppcImlGenContext, PPCREC_NAME_TEMPORARY + 3, IMLRegFormat::I32);
+			sint32 copiedBit = -1;
+			bool isCopyFree = true;
 			uint32 changed = 0;
 			for (size_t j = i + 1; j < seg->imlList.size(); j++)
 			{
@@ -734,16 +738,24 @@ void IMLOptimizer_ExpandCRReads(ppcImlGenContext_t& ppcImlGenContext)
 					const uint32 bit = 31 - ((uint32)inst.op_r_r_s32.immS32 & 0x1f);
 					if (!(changed & (1u << bit)))
 						inst.make_r_r(IMLOperation::OP_ASSIGN, inst.op_r_r_s32.regR, crReg(bit));
+					else if (isCopyFree && (copiedBit < 0 || copiedBit == (sint32)bit))
+					{
+						copiedBit = (sint32)bit;
+						inst.make_r_r(IMLOperation::OP_ASSIGN, inst.op_r_r_s32.regR, regCopy);
+					}
 				}
 				changed |= bitsWrittenBy(inst);
 				IMLUsedRegisters used;
 				inst.CheckRegisterUsage(&used);
+				used.ForEachWrittenGPR([&](IMLReg reg) { isCopyFree &= reg.GetRegID() != regCopy.GetRegID(); });
 				bool isOverwritten = false;
 				used.ForEachWrittenGPR([&](IMLReg reg) { isOverwritten |= reg.GetRegID() == regD.GetRegID(); });
 				if (isOverwritten)
 					break;
 			}
 			std::vector<IMLInstruction> code;
+			if (copiedBit >= 0)
+				code.emplace_back().make_r_r(IMLOperation::OP_ASSIGN, regCopy, crReg((uint32)copiedBit));
 			for (uint32 bit = 0; bit < 32;)
 			{
 				IMLInstruction& inst = code.emplace_back();

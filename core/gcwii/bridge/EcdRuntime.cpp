@@ -397,7 +397,7 @@ const std::vector<OptionBinding>& OptionBindings() {
       BoolOption("dsp_jit", Config::MAIN_DSP_JIT, true),
       BoolOption("dsp_thread", Config::MAIN_DSP_THREAD, true),
       BindOption<std::string>("audio_backend", Config::MAIN_AUDIO_BACKEND,
-          {{"cubeb", BACKEND_CUBEB}, {"opensles", BACKEND_OPENSLES}}, true),
+          {{"aaudio", BACKEND_AAUDIO}, {"opensles", BACKEND_OPENSLES}}, true),
       BoolOption("audio_enabled", Config::MAIN_AUDIO_MUTED, false, true),
       IntOption("volume", Config::MAIN_AUDIO_VOLUME, 0, 100),
       IntOption("audio_buffer_size", Config::MAIN_AUDIO_BUFFER_SIZE, 20, 200, 10),
@@ -689,7 +689,7 @@ void HostRun(std::string path, std::string user, std::string sys, bool wii, bool
   Config::SetBase(Config::MAIN_ANALYTICS_ENABLED, false);
   Config::SetBase(Config::MAIN_ENABLE_CHEATS, false);
   Config::SetBase(Config::MAIN_GFX_BACKEND, std::string("Vulkan"));
-  Config::SetBase(Config::MAIN_AUDIO_BACKEND, std::string(BACKEND_CUBEB));
+  Config::SetBase(Config::MAIN_AUDIO_BACKEND, std::string(BACKEND_AAUDIO));
   Config::SetBase(Config::MAIN_CPU_CORE, PowerPC::CPUCore::JITARM64);
   Config::SetBase(Config::MAIN_DSP_HLE, true);
   Config::SetBase(Config::MAIN_SKIP_IPL, true);

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <aaudio/AAudio.h>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -12,6 +11,7 @@
 #include <thread>
 #include <vector>
 #include "ds_frame_trace.h"
+#include "sound_stream.h"
 
 struct ANativeWindow;
 
@@ -66,10 +66,9 @@ public:
     void SetUserDirectory(const std::string& path);
 
 private:
-    static aaudio_data_callback_result_t AudioCallback(AAudioStream* stream, void* user, void* buffer, int32_t count);
+    static void AudioCallback(void* user, int16_t* out, int32_t count);
     void Run();
     void StartAudio();
-    bool OpenAudioStreamLocked();
     void FlushAudioRing();
     void StopAudio();
     void DrainAudio();
@@ -98,7 +97,6 @@ private:
     size_t vulkan_frame_cursor_ = 0;
     uint64_t vulkan_frame_id_ = 0;
     std::vector<uint32_t> vulkan_readback_;
-    AAudioStream* audio_stream_ = nullptr;
     std::vector<int16_t> audio_buffer_;
     static constexpr uint32_t kAudioCapacity = 16384;
     int16_t audio_ring_[kAudioCapacity * 2]{};
@@ -110,8 +108,6 @@ private:
     uint32_t audio_flush_seen_ = 0;
     /// Audio callback only: silent until the ring holds a cushion, after a start or a flush.
     bool audio_priming_ = true;
-    /// Emulation thread only: no earlier attempt to open a lost audio device again.
-    std::chrono::steady_clock::time_point audio_retry_at_{};
     std::atomic<float> audio_volume_{1.0f};
     std::atomic<float> speed_{1.0f};
     /// Emulation thread only: how fast the game really runs while it is sped up, for the sound.
@@ -124,7 +120,8 @@ private:
     std::mutex lifecycle_mutex_;
     std::mutex surface_mutex_;
     std::mutex vulkan_present_mutex_;
-    std::mutex audio_mutex_;
+    std::mutex audio_mutex_; // of the pointer: the menu pauses while a game may be stopping
+    std::unique_ptr<emucored::SoundStream> sound_; // reads the ring above
     std::mutex input_mutex_;
     ANativeWindow* window_ = nullptr;
     ANativeWindow* secondary_window_ = nullptr;

@@ -70,30 +70,6 @@ public:
   bool GetOverflowBit() { return m_overflow_bit_set.exchange(false, std::memory_order_relaxed); }
 
 private:
-#ifdef HAVE_CUBEB
-  std::string GetInputDeviceId() const override
-  {
-    return Config::Get(Config::MAIN_GC_MIC_MICROPHONE[m_index]);
-  }
-
-  std::string GetCubebStreamName() const override
-  {
-    return fmt::format("ECD Emulated GameCube Microphone {}", m_index);
-  }
-
-  s16 GetVolumeModifier() const override
-  {
-    return Config::Get(Config::MAIN_GC_MIC_VOLUME_MODIFIER[m_index]);
-  }
-
-  bool AreSamplesByteSwapped() const override { return true; }
-
-  void OnOverflow() override
-  {
-    m_samples_avail = 0;
-    m_overflow_bit_set.store(true, std::memory_order_relaxed);
-  }
-#endif
 
   bool IsMicrophoneMuted() const override
   {

@@ -1,6 +1,6 @@
 #include "Cafe/OS/libs/snd_core/ax.h"
 #include "Cafe/OS/libs/snd_core/ax_internal.h"
-#include "audio/IAudioAPI.h"
+#include "audio/AudioOutput.h"
 #include "config/EcdConfig.h"
 #include "Common/CafeStaticVar.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
@@ -28,23 +28,7 @@ namespace snd_core
 
 	bool AVMGetTVAudioMode(uint32be* tvAudioMode)
 	{
-		// 0 -> mono
-		// 1,2 -> stereo
-		// 3 -> surround
-		// 4 -> unknown mode
-		switch (GetConfig().tv_channels)
-		{
-		case kMono:
-			*tvAudioMode = 0;
-			break;
-		case kSurround:
-			*tvAudioMode = 3;
-			break;
-		default:
-			*tvAudioMode = 2;
-			break;
-		}
-
+		*tvAudioMode = 2; // 0 mono, 1 and 2 stereo, 3 surround
 		return true;
 	}
 
@@ -439,29 +423,17 @@ namespace snd_core
 		numQueuedFramesSndGeneric = 0;
 
 		std::unique_lock lock(g_audioMutex);
+		const auto& config = GetConfig();
 		if (!g_tvAudio)
 		{
-			try
-			{
-				g_tvAudio = IAudioAPI::CreateDeviceFromConfig(IAudioAPI::AudioType::TV, 48000, snd_core::AX_SAMPLES_PER_3MS_48KHZ * AX_FRAMES_PER_GROUP, 16);
-			}
-			catch (std::runtime_error& ex)
-			{
-				ecdLog_log(LogType::Force, "can't initialize tv audio: {}", ex.what());
-			}
+			g_tvAudio = std::make_unique<AudioOutput>("TV", snd_core::AX_SAMPLES_PER_3MS_48KHZ * AX_FRAMES_PER_GROUP);
+			g_tvAudio->SetVolume(config.tv_volume);
 		}
-
-		g_padVolume = GetConfig().pad_volume;
+		g_padVolume = config.pad_volume;
 		if (!g_padAudio)
 		{
-			try
-			{
-				g_padAudio = IAudioAPI::CreateDeviceFromConfig(IAudioAPI::AudioType::Gamepad, 48000, snd_core::AX_SAMPLES_PER_3MS_48KHZ * AX_FRAMES_PER_GROUP, 16);
-			}
-			catch (std::runtime_error& ex)
-			{
-				ecdLog_log(LogType::Force, "can't initialize pad audio: {}", ex.what());
-			}
+			g_padAudio = std::make_unique<AudioOutput>("GamePad", snd_core::AX_SAMPLES_PER_3MS_48KHZ * AX_FRAMES_PER_GROUP);
+			g_padAudio->SetVolume(config.pad_volume);
 		}
 	}
 
@@ -479,11 +451,6 @@ namespace snd_core
 		{
 			g_padAudio->Stop();
 			g_padAudio.reset();
-		}
-		if (g_portalAudio)
-		{
-			g_portalAudio->Stop();
-			g_portalAudio.reset();
 		}
 	}
 
@@ -504,14 +471,6 @@ namespace snd_core
 				g_padAudio->Play();
 			else
 				g_padAudio->Stop();
-		}
-
-		if (g_portalAudio)
-		{
-			if (isPlaying)
-				g_portalAudio->Play();
-			else
-				g_portalAudio->Stop();
 		}
 	}
 
@@ -537,7 +496,7 @@ namespace snd_core
 	// called periodically to check for AX updates
 	void AXOut_update()
 	{
-		constexpr static auto kTimeout = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::milliseconds(((IAudioAPI::kBlockCount * 3) / 4) * (AX_FRAMES_PER_GROUP * 3)));
+		constexpr static auto kTimeout = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::milliseconds(((AudioOutput::kBlockCount * 3) / 4) * (AX_FRAMES_PER_GROUP * 3)));
 		constexpr static auto kWaitDuration = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::milliseconds(3));
 		constexpr static auto kWaitDurationFast = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::microseconds(2900));
 		constexpr static auto kWaitDurationMinimum = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::microseconds(1700));

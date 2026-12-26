@@ -653,7 +653,7 @@ bool _IsVkIntegerFormat(VkFormat fmt)
 }
 
 
-void PipelineCompiler::InitBlendState(const LatteContextRegister& latteRegister, PipelineInfo* pipelineInfo, bool& usesBlendConstants, VKRObjectRenderPass* renderPassObj)
+void PipelineCompiler::InitBlendState(const LatteContextRegister& latteRegister, PipelineInfo* pipelineInfo, bool& usesBlendConstants, VKRObjectRenderPass* renderPassObj, LatteExtraTargets extraTargets)
 {
 	const Latte::LATTE_CB_COLOR_CONTROL& colorControlReg = latteRegister.CB_COLOR_CONTROL;
 	uint32 blendEnableMask = colorControlReg.get_BLEND_MASK();
@@ -679,7 +679,7 @@ void PipelineCompiler::InitBlendState(const LatteContextRegister& latteRegister,
 		
 		const auto& blendControlReg = latteRegister.CB_BLENDN_CONTROL[i];
 
-		entry.colorWriteMask = (renderTargetMask >> (i * 4)) & 0xF;
+		entry.colorWriteMask = (extraTargets.color & (1u << i)) ? 0 : (renderTargetMask >> (i * 4)) & 0xF;
 		entry.colorBlendOp = GetVkBlendOp(blendControlReg.get_COLOR_COMB_FCN());
 		entry.srcColorBlendFactor = GetVkBlendFactor(blendControlReg.get_COLOR_SRCBLEND());
 		entry.dstColorBlendFactor = GetVkBlendFactor(blendControlReg.get_COLOR_DSTBLEND());
@@ -911,7 +911,7 @@ void PipelineCompiler::InitDynamicState(PipelineInfo* pipelineInfo, bool usesBle
 	dynamicState.pDynamicStates = dynamicStates.data();
 }
 
-bool PipelineCompiler::InitFromCurrentGPUState(PipelineInfo* pipelineInfo, const LatteContextRegister& latteRegister, VKRObjectRenderPass* renderPassObj, bool requireRobustBufferAccess)
+bool PipelineCompiler::InitFromCurrentGPUState(PipelineInfo* pipelineInfo, const LatteContextRegister& latteRegister, VKRObjectRenderPass* renderPassObj, bool requireRobustBufferAccess, LatteExtraTargets extraTargets)
 {
 	VulkanRenderer* vkRenderer = VulkanRenderer::GetInstance();
 
@@ -945,7 +945,7 @@ bool PipelineCompiler::InitFromCurrentGPUState(PipelineInfo* pipelineInfo, const
 	bool usesDepthBias = false;
 	InitRasterizerState(latteRegister, vkRenderer, isPrimitiveRect, usesDepthBias);
 	bool usesBlendConstants = false;
-	InitBlendState(latteRegister, pipelineInfo, usesBlendConstants, renderPassObj);
+	InitBlendState(latteRegister, pipelineInfo, usesBlendConstants, renderPassObj, extraTargets);
 	InitDescriptorSetLayouts(vkRenderer, pipelineInfo, pipelineInfo->vertexShader, pipelineInfo->pixelShader, pipelineInfo->geometryShader);
 
 	// ##########################################################################################################################################
@@ -1169,12 +1169,12 @@ bool PipelineCompiler::Compile(bool forceCompile, bool isRenderThread, bool show
 	return true;
 }
 
-void PipelineCompiler::TrackAsCached(uint64 baseHash, uint64 pipelineStateHash)
+void PipelineCompiler::TrackAsCached(uint64 baseHash, uint64 pipelineStateHash, LatteExtraTargets extraTargets)
 {
 	auto& pipelineCache = VulkanPipelineStableCache::GetInstance();
 	if (pipelineCache.HasPipelineCached(baseHash, pipelineStateHash))
 		return;
-	pipelineCache.AddCurrentStateToCache(baseHash, pipelineStateHash);
+	pipelineCache.AddCurrentStateToCache(baseHash, pipelineStateHash, extraTargets, m_renderPassObj);
 }
 
 // calculate whether the pipeline requires robust buffer access

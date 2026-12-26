@@ -12,12 +12,6 @@
 
 #include "Common/CommonTypes.h"
 
-#ifdef HAVE_CUBEB
-#include "AudioCommon/CubebUtils.h"
-
-struct cubeb;
-struct cubeb_stream;
-#endif
 
 namespace AudioCommon
 {
@@ -54,15 +48,6 @@ protected:
   u32 m_samples_avail = 0;
 
 private:
-#ifdef HAVE_CUBEB
-  static long CubebDataCallback(cubeb_stream* stream, void* user_data, const void* input_buffer,
-                                void* output_buffer, long nframes);
-  virtual std::string GetInputDeviceId() const = 0;
-  virtual std::string GetCubebStreamName() const = 0;
-  virtual s16 GetVolumeModifier() const = 0;
-  virtual bool AreSamplesByteSwapped() const = 0;
-  virtual void OnOverflow();
-#endif
 
   long DataCallback(const SampleType* input_buffer, long nframes);
   virtual bool IsMicrophoneMuted() const = 0;
@@ -121,10 +106,5 @@ private:
 
   const MicrophoneState& m_sampler;
 
-#ifdef HAVE_CUBEB
-  std::shared_ptr<cubeb> m_cubeb_ctx = nullptr;
-  cubeb_stream* m_cubeb_stream = nullptr;
-  CubebUtils::CoInitSyncWorker m_worker;
-#endif
 };
 }  // namespace AudioCommon

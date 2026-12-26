@@ -47,7 +47,8 @@ int main(int argc, char **argv) {
     CHECK(output.initAudio(48000, 2));
     std::vector<int16_t> pcm(2048, 100);
     output.audioWrite(pcm.data(), 1024);
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    // the stream opens on a thread of its own
+    for (int i = 0; i < 40 && !output.audioRead.load(); i++) std::this_thread::sleep_for(std::chrono::milliseconds(100));
     CHECK(output.audioRead.load() > 0);
     output.pause(true);
     output.pause(false);

@@ -37,10 +37,10 @@ private:
 // The buffer of the system, in the same way: two bursts at first, one more after each gap it reports.
 class BurstBuffer {
 public:
-    int32_t open(int32_t burst, int32_t limit, int32_t gaps) {
+    int32_t open(int32_t burst, int32_t limit, int32_t gaps, int32_t first = 0) {
         burst_ = std::max(1, burst);
         limit_ = std::max(limit, 2 * burst_);
-        size_ = 2 * burst_;
+        size_ = std::max(2 * burst_, first);
         gaps_ = gaps;
         return size_;
     }

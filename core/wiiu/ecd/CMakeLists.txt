@@ -62,8 +62,6 @@ if (ENABLE_LIBUSB)
 	add_compile_definitions(HAS_LIBUSB)
 endif()
 
-option(ENABLE_CUBEB "Enabled cubeb backend" ON)
-
 find_package(Threads REQUIRED)
 find_package(CURL REQUIRED)
 find_package(pugixml REQUIRED)
@@ -86,21 +84,6 @@ endif()
 # Vulkan is the only renderer; its functions are loaded at runtime
 include_directories("dependencies/Vulkan-Headers/include")
 add_compile_definitions(VK_NO_PROTOTYPES)
-
-if (ENABLE_CUBEB)
-	if (NOT ENABLE_VCPKG)
-	    find_package(cubeb)
-	endif()
-	if (NOT cubeb_FOUND)
-		option(BUILD_TESTS "" OFF)
-		option(BUILD_TOOLS "" OFF)
-		option(BUNDLE_SPEEX "" OFF)
-		set(USE_WINMM OFF CACHE BOOL "")
-		add_subdirectory("dependencies/cubeb" EXCLUDE_FROM_ALL SYSTEM)
-		add_library(cubeb::cubeb ALIAS cubeb)
-	endif()
-	add_compile_definitions("HAS_CUBEB=1")
-endif()
 
 add_subdirectory("dependencies/ih264d" EXCLUDE_FROM_ALL)
 

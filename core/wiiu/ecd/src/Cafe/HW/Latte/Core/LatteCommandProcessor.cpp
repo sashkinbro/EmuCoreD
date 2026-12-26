@@ -65,6 +65,7 @@ public:
 		m_drawcallContext.gsUniformBufferDirtyMask = 0;
 		m_drawcallContext.aluConstVSDirty = false;
 		m_drawcallContext.aluConstPSDirty = false;
+		LatteGuestWrites_Poll();
 		g_renderer->draw_beginSequence();
 	}
 
@@ -105,7 +106,7 @@ public:
 		// diagnostics: perf/tuning.txt streamout_sync=1 copies streamout results to guest memory right after each draw sequence
 		static const bool s_streamoutSync = PerfLog::Tunable("streamout_sync", 0) != 0;
 		if (s_streamoutSync)
-			LatteStreamout_FlushReadbacks();
+			LatteGuestWrites_Drain();
 	}
 
 	void MarkVertexBufferDirty(uint32 index)
@@ -246,8 +247,12 @@ uint32 LatteCP_readU32Deprc()
 		// still no command data available, do some other tasks
 		LatteTiming_HandleTimedVsync();
 		LatteAsyncCommands_checkAndExecute();
+		LatteGuestWrites_Poll(true);
 		if (g_emucoredQuickSaveWaits.load(std::memory_order_relaxed)) [[unlikely]]
+		{
+			LatteGuestWrites_Drain();
 			EmuCoreD_QuickSaveStep();
+		}
 		// ECD: occlusion query results reach the guest as soon as the GPU is done with them, not only on the next
 		// (virtual) vsync. A title that waits on GX2QueryGetOcclusionResult after each query otherwise loses up to a
 		// vsync per query: Splinter Cell Blacklist runs 3 per frame and was locked at 20 fps. perf/tuning.txt idle_query_poll=0 turns this off
@@ -257,7 +262,7 @@ uint32 LatteCP_readU32Deprc()
 		if (kSpinRoundsBeforeSleep == 0 || ++idleRounds < kSpinRoundsBeforeSleep)
 			std::this_thread::yield();
 		else
-			TCL::TCLGPUWaitForWork(wakeToken, LatteTiming_GetMicrosecondsUntilNextVSync(kMaxSleepUs));
+			TCL::TCLGPUWaitForWork(wakeToken, LatteTiming_GetMicrosecondsUntilNextVSync(g_guestWritesWaiting ? 50 : kMaxSleepUs));
 		performanceMonitor.gpuTime_idleTime.endMeasuring();
 	}
 	UNREACHABLE;
@@ -382,9 +387,7 @@ LatteCMDPtr LatteCP_itStreamoutBufferUpdate(LatteCMDPtr cmd, uint32 nWords)
 	if (storeOffset || mode == 3) // mode 3 without the store bit is not emitted by GX2, it was treated as a store before
 	{
 		// store current offset to memory
-		LatteStreamout_FlushReadbacks();
-		MPTR virtualAddress = memory_physicalToVirtual(physicalAddressWrite);
-		memory_writeU32(virtualAddress + 0x00, bufferOffsetReg << 2);
+		LatteGuestWrites_Write(LatteGuestWrites::Kind::Bytes, physicalAddressWrite, 4, _swapEndianU32(bufferOffsetReg << 2));
 		LatteCP_logGpuWrite("StrmoutUpdate", physicalAddressWrite, 4, bufferOffsetReg << 2);
 	}
 	if (mode == 0)
@@ -395,6 +398,7 @@ LatteCMDPtr LatteCP_itStreamoutBufferUpdate(LatteCMDPtr cmd, uint32 nWords)
 	else if (mode == 2)
 	{
 		// continue where a saved context left off
+		LatteGuestWrites_DrainFor(physicalAddressRead, 4);
 		MPTR virtualAddress = memory_physicalToVirtual(physicalAddressRead);
 		bufferOffsetReg = memory_readU32(virtualAddress) >> 2;
 		ecdLog_logOnce(LogType::Force, "Latte: streamout offset restored from memory (first: buffer {} offset {})", soIndex, bufferOffsetReg);
@@ -675,7 +679,7 @@ LatteCMDPtr LatteCP_itWaitRegMem(LatteCMDPtr cmd, uint32 nWords)
 	uint32 word3 = LatteReadCMD();
 	uint32 word4 = LatteReadCMD();
 	uint32 word5 = LatteReadCMD();
-	LatteStreamout_FlushReadbacks(); // the CPU may be waiting for streamout results before it writes the value
+	LatteGuestWrites_Drain(); // the CPU may be waiting for streamout results before it writes the value, and titles infer from the timestamps around a wait where the GPU stands
 
 	uint32 compareOp = (word0) & 7;
 	uint32 physAddr = word1 & ~3;
@@ -712,8 +716,6 @@ LatteCMDPtr LatteCP_itMemWrite(LatteCMDPtr cmd, uint32 nWords)
 		ecdLog_log(LogType::Force, "GPU: Invalid itMemWrite to null pointer");
 		return cmd;
 	}
-	LatteStreamout_FlushReadbacks();
-	uint32be* memPtr = (uint32be*)memory_getPointerFromPhysicalOffset(valuePhysAddr);
 	LatteCP_recheckLastWait(valuePhysAddr == GX2::GX2Command_ReadPointerPhysAddress()); // right before the write, see LatteCP_recheckLastWait
 	LatteCP_logGpuWrite("MemWrite", valuePhysAddr, word1 == 0x40000 ? 4 : 8, ((uint64)word3 << 32) | word2);
 	if (GX2::GX2Command_CpEvents()) [[unlikely]]
@@ -722,21 +724,18 @@ LatteCMDPtr LatteCP_itMemWrite(LatteCMDPtr cmd, uint32 nWords)
 	if (word1 == 0x40000)
 	{
 		// write U32
-		stdx::atomic_ref<uint32be> atomicRef(*memPtr);
-		atomicRef.store(word2);
+		LatteGuestWrites_Write(LatteGuestWrites::Kind::Bytes, valuePhysAddr, 4, _swapEndianU32(word2));
 	}
 	else if (word1 == 0x00000)
 	{
 		// write U64
 		// note: The U32s are swapped here, but needs verification. Also, it seems like the two U32 halves are written independently and the U64 as a whole is not atomic -> investiagte
-		stdx::atomic_ref<uint64be> atomicRef(*(uint64be*)memPtr);
-		atomicRef.store(((uint64le)word2 << 32) | word3);
+		LatteGuestWrites_Write(LatteGuestWrites::Kind::Bytes, valuePhysAddr, 8, _swapEndianU64(((uint64)word2 << 32) | word3));
 	}
 	else if (word1 == 0x20000)
 	{
 		// write U64 (little endian)
-		stdx::atomic_ref<uint64le> atomicRef(*(uint64le*)memPtr);
-		atomicRef.store(((uint64le)word3 << 32) | word2);
+		LatteGuestWrites_Write(LatteGuestWrites::Kind::Bytes, valuePhysAddr, 8, ((uint64)word3 << 32) | word2);
 	}
 	else
 		ecd_assert_unimplemented();
@@ -753,14 +752,11 @@ LatteCMDPtr LatteCP_itEventWriteEOP(LatteCMDPtr cmd, uint32 nWords)
 	uint32 word4 = LatteReadCMD(); // value high bits
 
 	ecd_assert_debug(word2 == 0x40000000 || word2 == 0x42000000);
-	LatteStreamout_FlushReadbacks();
-
 	LatteCP_recheckLastWait(true); // GX2 only emits this as the TCL retire marker
 	if (word0 == 0x504 && (word2&0x40000000)) // todo - figure out the flags
 	{
-		stdx::atomic_ref<uint64be> atomicRef(*(uint64be*)memory_getPointerFromPhysicalOffset(word1));
-		uint64 val = ((uint64)word4 << 32) | word3;
-		atomicRef.store(val);
+		const uint64 val = ((uint64)word4 << 32) | word3;
+		LatteGuestWrites_Write(LatteGuestWrites::Kind::RetireMarker, word1, 8, _swapEndianU64(val)); // tells TCL about it, too
 		LatteCP_logGpuWrite("EOP", word1, 8, val);
 	}
 	else
@@ -771,7 +767,6 @@ LatteCMDPtr LatteCP_itEventWriteEOP(LatteCMDPtr cmd, uint32 nWords)
 	{
 		// todo - timestamp interrupt
 	}
-	TCL::TCLGPUNotifyNewRetirementTimestamp();
 	return cmd;
 }
 
@@ -782,7 +777,7 @@ LatteCMDPtr LatteCP_itMemSemaphore(LatteCMDPtr cmd, uint32 nWords)
 	uint32 semaphoreControl = LatteReadCMD();
 	uint8 SEM_SIGNAL = (semaphoreControl >> 29) & 7;
 
-	LatteStreamout_FlushReadbacks();
+	LatteGuestWrites_Drain();
 	std::atomic<uint64le>* semaphoreData = _rawPtrToAtomic((uint64le*)memory_getPointerFromPhysicalOffset(semaphorePhysicalAddress));
 	static_assert(sizeof(std::atomic<uint64le>) == sizeof(uint64le));
 
@@ -842,6 +837,7 @@ LatteCMDPtr LatteCP_itLoadReg(LatteCMDPtr cmd, uint32 nWords, uint32 regBase)
 	uint32 waitForIdle = LatteReadCMD();
 	uint32 loadEntries = (nWords - 2) / 2;
 	uint32 regShadowMemAddr = physAddressRegArea;
+	LatteGuestWrites_Drain();
 	for (uint32 i = 0; i < loadEntries; i++)
 	{
 		uint32 regOffset = LatteReadCMD();
@@ -898,6 +894,7 @@ LatteCMDPtr LatteCP_itDrawIndex2(LatteCMDPtr cmd, uint32 nWords, DrawPassContext
 	uint32 ukn3 = LatteReadCMD();
 
 	LatteGPUState.currentDrawCallTick = LatteGPU_GetTick();
+	LatteGuestWrites_DrainFor(physIndices, count * 4);
 	drawPassCtx.executeDraw(count, false, physIndices);
 	return cmd;
 }
@@ -975,7 +972,7 @@ LatteCMDPtr LatteCP_itHLESampleTimer(LatteCMDPtr cmd, uint32 nWords)
 {
 	ecd_assert_debug(nWords == 1);
 	MPTR timerMPTR = (MPTR)LatteReadCMD();
-	memory_writeU64(timerMPTR, coreinit::OSGetSystemTime());
+	LatteGuestWrites_Write(LatteGuestWrites::Kind::Time, memory_virtualToPhysical(timerMPTR), 8, 0);
 	return cmd;
 }
 
@@ -1018,7 +1015,7 @@ LatteCMDPtr LatteCP_itHLEBottomOfPipeCB(LatteCMDPtr cmd, uint32 nWords)
 	uint32 timestampHigh = (uint32)LatteReadCMD();
 	uint32 timestampLow = (uint32)LatteReadCMD();
 	uint64 timestamp = ((uint64)timestampHigh << 32ULL) | (uint64)timestampLow;
-	LatteStreamout_FlushReadbacks();
+	LatteGuestWrites_Drain();
 	// write timestamp
 	*(uint32*)memory_getPointerFromPhysicalOffset(timestampMPTR) = _swapEndianU32((uint32)(timestamp >> 32));
 	*(uint32*)memory_getPointerFromPhysicalOffset(timestampMPTR + 4) = _swapEndianU32((uint32)timestamp);
@@ -1110,6 +1107,7 @@ LatteCMDPtr LatteCP_itHLERequestSwapBuffers(LatteCMDPtr cmd, uint32 nWords)
 	catchOpenGLError();
 	ecd_assert_debug(nWords == 1);
 	MPTR reserved1 = LatteReadCMD();
+	LatteGuestWrites_Drain();
 	// request flip counter increase (will be increased on next flip)
 	LatteGPUState.flipRequestCount.fetch_add(1);
 	return cmd;
@@ -1120,6 +1118,7 @@ LatteCMDPtr LatteCP_itHLESwapScanBuffer(LatteCMDPtr cmd, uint32 nWords)
 	catchOpenGLError();
 	ecd_assert_debug(nWords == 1);
 	MPTR reserved1 = LatteReadCMD(); // reserved
+	LatteGuestWrites_Drain();
 	LatteRenderTarget_itHLESwapScanBuffer();
 	return cmd;
 }
@@ -1598,7 +1597,7 @@ drawPassCtx.beginDrawPass();
 				{
 					LatteTextureReadback_UpdateFinishedTransfers(true);
 					LatteQuery_UpdateFinishedQueriesForceFinishAll();
-					LatteStreamout_FlushReadbacks();
+					LatteGuestWrites_Drain();
 					break;
 				}
 				default:
@@ -1914,7 +1913,7 @@ drawPassCtx.beginDrawPass();
 				//LatteCP_skipWords<LatteCP_readU32Deprc>(nWords);
 				LatteTextureReadback_UpdateFinishedTransfers(true);
 				LatteQuery_UpdateFinishedQueriesForceFinishAll();
-				LatteStreamout_FlushReadbacks();
+				LatteGuestWrites_Drain();
 				break;
 			}
 			default:

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// wiiu_oracle <all|ops|random|links|atomics|bench|cheats|copies|textures|threads|gpu|shaderops|shaders> [only=<name>] [count=<n>] [seed=<n>] [examples=<n>] [nan=exact] [doubles=any] [estimates=any] [so=any]
+// wiiu_oracle <all|ops|random|links|atomics|bench|cheats|copies|textures|targets|writes|threads|gpu|shaderops|shaders> [only=<name>] [count=<n>] [seed=<n>] [examples=<n>] [nan=exact] [doubles=any] [estimates=any] [so=any]
 // The core's switches are read from perf/tuning.txt in the current folder.
 #include "Oracle.h"
 
@@ -48,7 +48,7 @@ int main(int argc, char** argv)
 	std::set<fs::path> failed;
 	ActiveSettings::SetPaths(false, here / "oracle", here, here, here, here, failed);
 	const bool gpu = settings.suite == "gpu" || settings.suite == "shaderops" || settings.suite == "shaders";
-	const int result = settings.suite == "copies" ? oracle::RunCopies(settings) : settings.suite == "textures" ? oracle::RunTextures(settings) : settings.suite == "threads" ? oracle::RunThreads(settings) : settings.suite == "cheats" ? oracle::RunCheats(settings) : gpu ? oracle::RunGpu(settings) : oracle::RunCpu(settings);
+	const int result = settings.suite == "copies" ? oracle::RunCopies(settings) : settings.suite == "textures" ? oracle::RunTextures(settings) : settings.suite == "targets" ? oracle::RunTargets(settings) : settings.suite == "writes" ? oracle::RunWrites(settings) : settings.suite == "threads" ? oracle::RunThreads(settings) : settings.suite == "cheats" ? oracle::RunCheats(settings) : gpu ? oracle::RunGpu(settings) : oracle::RunCpu(settings);
 	fflush(stdout);
 	_exit(result); // the core's threads are not worth waiting for
 }

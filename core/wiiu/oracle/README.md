@@ -5,13 +5,15 @@
 | Suite | What it does |
 |---|---|
 | `ops` | Runs every guest instruction, alone and six in a row, with random operands |
-| `random` | Runs whole random functions: branches, loops, calls, short time slices |
+| `random` | Runs whole random functions: branches, loops, calls, short time slices. `only=flags`: flags that are taken out of `mfcr` after later compares |
 | `links` | Runs functions that call each other while they are being replaced |
 | `atomics` | Three guest cores work on one free list with `lwarx` and `stwcx.`: no entry may be lost or handed out twice |
 | `all` | `ops` and `random` |
 | `cheats` | Puts every pack in the folder `cheats` into each version of the game it names and takes it out again. A patch that uses `import.` needs a running game and is not applied here |
 | `copies` | Copies between surfaces of random size, format and tile mode, compared with the address computation of every pixel, and how long both take. First levels of textures that a game opens for the processor (`GX2AllocateTilingApertureEx`), there and back |
-| `textures` | The texture cache under a game that streams: textures are written, copied level by level, moved with all or only the smaller levels, freed, and their memory is used again. Each one that is drawn must be what a plain model of the memory holds. `only=plain` or `mixed` for formats that are not packed. `copy_in_memory=0` brings the old fault back |
+| `textures` | The texture cache under a game that streams: textures are written, copied level by level, moved with all or only the smaller levels, freed, and their memory is used again. Each one that is drawn must be what a plain model of the memory holds. `only=plain` or `mixed` for formats that are not packed. `copy_in_memory=0` brings the old fault back. `only=pictures`: pictures are drawn, cleared and sampled, with the target in whole tiles or in its real size and with or without the sRGB curve, and so are shadows; it also counts the copies in between |
+| `targets` | Which draws may stay in the open render pass although they use only some of its targets: every picture must be what it is with a pass of its own for each draw |
+| `writes` | Writes of the command processor that wait behind a streamout result the GPU still has to deliver: whatever the moment, the CPU sees the memory of a console whose GPU is a little behind, never a mix |
 | `threads` | Guest threads under the real scheduler: six of them want one mutex (`mutex`), three pass a turn around with a condition (`condition`), one that waits in circles has to let an equal one run soon (`waiting`), one that works must not be interrupted by an equal one (`working`, `counting`) |
 | `shaderops` | Runs every shader instruction on the device's GPU with awkward and random operands |
 | `shaders` | Runs whole random pixel shaders there: `only=float`, `mixed`, `branches` or `indexed` |

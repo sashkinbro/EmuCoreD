@@ -60,7 +60,7 @@ static uint64 draw_streamoutOnlyPipelineHash(uint64 stateHash, const LatteFetchS
 	return stateHash;
 }
 
-uint64 VulkanRenderer::draw_calculateGraphicsPipelineHash(const LatteFetchShader* fetchShader, const LatteDecompilerShader* vertexShader, const LatteDecompilerShader* geometryShader, const LatteDecompilerShader* pixelShader, const VKRObjectRenderPass* renderPassObj, const LatteContextRegister& lcr)
+uint64 VulkanRenderer::draw_calculateGraphicsPipelineHash(const LatteFetchShader* fetchShader, const LatteDecompilerShader* vertexShader, const LatteDecompilerShader* geometryShader, const LatteDecompilerShader* pixelShader, const VKRObjectRenderPass* renderPassObj, const LatteContextRegister& lcr, LatteExtraTargets extraTargets)
 {
 	// note: vertexShader references a fetchShader (vertexShader->fetchShader) but it's not necessarily the one that is currently active
 	// this is because we try to separate dynamic state (mainly attribute offsets) from the actual attribute data layout and mapping (types and slots)
@@ -123,6 +123,8 @@ uint64 VulkanRenderer::draw_calculateGraphicsPipelineHash(const LatteFetchShader
 	}
 
 	stateHash += renderPassObj->m_hashForPipeline;
+	if (extraTargets.Any())
+		stateHash += (uint64)extraTargets.Bits() * 0x9E3779B97F4A7C15ull;
 
 	uint32 depthControl = ctxRegister[Latte::REGADDR::DB_DEPTH_CONTROL];
 	bool stencilTestEnable = depthControl & 1;
@@ -181,7 +183,7 @@ PipelineInfo* VulkanRenderer::draw_getCachedPipeline()
 	const auto pixelShader = LatteSHRC_GetActivePixelShader();
 	auto cachedFboVk = (CachedFBOVk*)m_state.activeFBO;
 
-	const uint64 stateHash = draw_calculateGraphicsPipelineHash(fetchShader, vertexShader, geometryShader, pixelShader, cachedFboVk->GetRenderPassObj(), LatteGPUState.contextNew);
+	const uint64 stateHash = draw_calculateGraphicsPipelineHash(fetchShader, vertexShader, geometryShader, pixelShader, cachedFboVk->GetRenderPassObj(), LatteGPUState.contextNew, m_state.extraTargets);
 
 	const auto innerit = it->second.find(stateHash);
 	if (innerit == it->second.cend())
@@ -213,14 +215,14 @@ void VulkanRenderer::unregisterGraphicsPipeline(PipelineInfo* pipelineInfo)
 
 // The draw only adds to pictures that the game draws anew each frame: parts of the HUD, flares, smoke. Left out while its
 // pipeline compiles it shows up a few frames later, waited for it stops the game for a quarter of a second on a phone.
-static bool BlendsOntoTransientTargets(const CachedFBOVk* fbo)
+static bool BlendsOntoTransientTargets(const CachedFBOVk* fbo, uint8 unusedColors)
 {
 	const uint32 blendMask = LatteGPUState.contextNew.CB_COLOR_CONTROL.get_BLEND_MASK();
 	bool hasTarget = false;
 	for (uint32 i = 0; i < std::size(fbo->colorBuffer); i++)
 	{
 		const auto* view = fbo->colorBuffer[i].texture;
-		if (!view)
+		if (!view || (unusedColors & (1u << i)))
 			continue;
 		if ((blendMask & (1u << i)) == 0 || !view->baseTexture->IsDrawnAnewEachFrame(LatteGPUState.frameCounter))
 			return false;
@@ -239,6 +241,7 @@ bool VulkanRenderer::IsAsyncPipelineAllowed(uint32 numIndices)
 
 	CachedFBOVk* currentFBO = m_state.activeFBO;
 	auto fboExtend = currentFBO->GetExtend();
+	const bool hasDepthBuffer = currentFBO->hasDepthBuffer() && !m_state.extraTargets.depth;
 
 	// streamout (transform feedback) drawcalls produce data that later drawcalls or the CPU consume (GPGPU jobs in Watch Dogs), skipping one loses it
 	if (LatteGPUState.contextRegister[mmVGT_STRMOUT_EN] != 0)
@@ -247,19 +250,19 @@ bool VulkanRenderer::IsAsyncPipelineAllowed(uint32 numIndices)
 	if (ActiveSettings::IsTekkenTagTournament2())
 	{
 		// Tekken Tag Tournament 2 uses on-GPU texture compression quads with depth attached but Z disabled
-		if (numIndices <= 6 && currentFBO->hasDepthBuffer() && !LatteGPUState.contextNew.DB_DEPTH_CONTROL.get_Z_ENABLE())
+		if (numIndices <= 6 && hasDepthBuffer && !LatteGPUState.contextNew.DB_DEPTH_CONTROL.get_Z_ENABLE())
 			return false;
 	}
 
 	if (fboExtend.width == 1600 && fboExtend.height == 1600)
 		return false; // Splatoon ink mechanics use 1600x1600 R8 and R8G8 framebuffers, this resolution is rare enough that we can just blacklist it globally
 
-	if (currentFBO->hasDepthBuffer())
+	if (hasDepthBuffer)
 		return true; // aggressive filter but seems to work well so far
 
 	// small index count (3,4,5,6) is often associated with full-viewport quads (which are considered essential due to often being used to generate persistent textures)
 	if (numIndices <= 6)
-		return BlendsOntoTransientTargets(currentFBO);
+		return BlendsOntoTransientTargets(currentFBO, m_state.extraTargets.color);
 
 	return true;
 }
@@ -274,7 +277,7 @@ PipelineInfo* VulkanRenderer::draw_createGraphicsPipeline(uint32 indexCount)
 	auto cachedFboVk = (CachedFBOVk*)m_state.activeFBO;
 
 	uint64 minimalStateHash = draw_calculateMinimalGraphicsPipelineHash(fetchShader, LatteGPUState.contextNew);
-	uint64 pipelineHash = draw_calculateGraphicsPipelineHash(fetchShader, vertexShader, geometryShader, pixelShader, cachedFboVk->GetRenderPassObj(), LatteGPUState.contextNew);
+	uint64 pipelineHash = draw_calculateGraphicsPipelineHash(fetchShader, vertexShader, geometryShader, pixelShader, cachedFboVk->GetRenderPassObj(), LatteGPUState.contextNew, m_state.extraTargets);
 
 	// create PipelineInfo
 	auto vkFBO = (CachedFBOVk*)(VulkanRenderer::GetInstance()->m_state.activeFBO);
@@ -303,8 +306,8 @@ PipelineInfo* VulkanRenderer::draw_createGraphicsPipeline(uint32 indexCount)
 	PipelineCompiler* pipelineCompiler = new PipelineCompiler();
 
 	bool requiresRobustBufferAccess = PipelineCompiler::CalcRobustBufferAccessRequirement(vertexShader, pixelShader, geometryShader);
-	pipelineCompiler->InitFromCurrentGPUState(pipelineInfo, LatteGPUState.contextNew, vkFBO->GetRenderPassObj(), requiresRobustBufferAccess);
-	pipelineCompiler->TrackAsCached(vsBaseHash, pipelineHash);
+	pipelineCompiler->InitFromCurrentGPUState(pipelineInfo, LatteGPUState.contextNew, vkFBO->GetRenderPassObj(), requiresRobustBufferAccess, m_state.extraTargets);
+	pipelineCompiler->TrackAsCached(vsBaseHash, pipelineHash, m_state.extraTargets);
 
 	// use heuristics based on parameter patterns to determine if the current drawcall is essential (non-skipable)
 	bool allowAsyncCompile = false;
@@ -1465,6 +1468,62 @@ bool s_syncOnNextDraw = false;
 
 static EmuCoreDClearPass s_emucoredClears; // what the last render pass started with
 
+static LatteTargetSet TargetsOf(const CachedFBOVk& fbo)
+{
+	LatteTargetSet set;
+	for (uint32 i = 0; i < std::size(fbo.colorBuffer); i++)
+		set.color[i] = fbo.colorBuffer[i].texture;
+	set.depth = fbo.depthBuffer.texture;
+	set.stencil = fbo.depthBuffer.hasStencil;
+	set.width = fbo.GetExtend().width;
+	set.height = fbo.GetExtend().height;
+	return set;
+}
+
+// The draw uses only some targets of the open render pass: keep them all, with the unused ones protected from writing.
+// perf/tuning.txt stay_in_pass=0: as before, another pass for it
+void VulkanRenderer::draw_stayInOpenPass()
+{
+	m_state.extraTargets = {};
+	static const sint64 s_stay = PerfLog::Tunable("stay_in_pass", 1);
+	CachedFBOVk* open = m_state.activeRenderpassFBO;
+	if (!PerfLog::Rule(s_stay) || !open || open == m_state.activeFBO)
+		return;
+	LatteExtraTargets extra;
+	if (!Latte_CanStayInPass(TargetsOf(*open), TargetsOf(*m_state.activeFBO), extra))
+		return;
+	// without its depth buffer the draw may still have the test switched on (the buffer is too small for it)
+	const auto& depthControl = LatteGPUState.contextNew.DB_DEPTH_CONTROL;
+	if (extra.depth && (depthControl.get_Z_ENABLE() || depthControl.get_STENCIL_ENABLE()))
+		return;
+	// what the draw samples must not be a target
+	auto isExtra = [&](const LatteTexture* texture) {
+		if (extra.depth && open->depthBuffer.texture->baseTexture == texture)
+			return true;
+		for (uint32 i = 0; i < std::size(open->colorBuffer); i++)
+			if ((extra.color & (1u << i)) && open->colorBuffer[i].texture->baseTexture == texture)
+				return true;
+		return false;
+	};
+	auto samplesExtra = [&](LatteDecompilerShader* shader, uint32 unitBase) {
+		if (!shader)
+			return false;
+		for (sint32 i = 0; i < shader->resourceMapping.getTextureCount(); i++)
+		{
+			const auto* view = m_state.boundTexture[unitBase + shader->resourceMapping.getRelativeTextureUnitFromRelativeBindingPoint(i)];
+			if (view && isExtra(view->baseTexture))
+				return true;
+		}
+		return false;
+	};
+	if (samplesExtra(LatteSHRC_GetActiveVertexShader(), LATTE_ECD_VS_TEX_UNIT_BASE) ||
+		samplesExtra(LatteSHRC_GetActivePixelShader(), LATTE_ECD_PS_TEX_UNIT_BASE) ||
+		samplesExtra(LatteSHRC_GetActiveGeometryShader(), LATTE_ECD_GS_TEX_UNIT_BASE))
+		return;
+	m_state.activeFBO = open;
+	m_state.extraTargets = extra;
+}
+
 void VulkanRenderer::draw_setRenderPass()
 {
 	CachedFBOVk* fboVk = m_state.activeFBO;
@@ -1637,7 +1696,7 @@ VkImageAspectFlags VulkanRenderer::draw_getCurrentWriteAspects(CachedFBOVk* fboV
 	{
 		const uint32 targetMask = ctx.CB_TARGET_MASK.get_MASK();
 		for (sint32 i = 0; i < 8; i++)
-			if (fboVk->colorBuffer[i].texture && ((targetMask >> (i * 4)) & 0xF) != 0)
+			if (fboVk->colorBuffer[i].texture && ((targetMask >> (i * 4)) & 0xF) != 0 && !(fboVk == m_state.activeFBO && (m_state.extraTargets.color & (1u << i))))
 				colorMask |= (1 << i);
 		if (colorMask)
 			aspects |= VK_IMAGE_ASPECT_COLOR_BIT;
@@ -1968,7 +2027,8 @@ void VulkanRenderer::draw_beginSequence()
 
 	// apply render target
 	LatteMRT::ApplyCurrentState();
-	if (m_state.activeRenderpassFBO != m_state.activeFBO && (m_emucoredSubmitBetweenPasses || EmuCoreD_GpuIsHungry()))
+	draw_stayInOpenPass();
+	if (m_state.activeRenderpassFBO != m_state.activeFBO && (m_emucoredSubmitBetweenPasses || EmuCoreD_GpuIsHungry() || (!streamoutEnable && streamout_hasUnsentReadbacks())))
 	{
 		SubmitCommandBuffer();
 		m_bufferCacheDirectBlocked = false; // no buffer of this sequence is bound yet

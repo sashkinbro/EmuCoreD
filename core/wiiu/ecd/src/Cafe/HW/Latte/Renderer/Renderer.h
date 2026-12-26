@@ -174,9 +174,12 @@ public:
 	virtual void streamout_begin() = 0;
 	virtual void streamout_rendererFinishDrawcall() = 0;
 	// copy the result of the last streamout drawcall back to guest memory (games that read transform feedback output on the CPU)
-	virtual bool streamout_queueReadback(uint32 ringBufferOffset, MPTR physAddress, uint32 size) { return false; }
-	// wait for queued readbacks and write them to guest memory
-	virtual void streamout_flushReadbacks() {}
+	// offset: where it will be, commandBuffer: what must have run before
+	virtual bool streamout_queueReadback(uint32 ringBufferOffset, uint32 size, uint32& offset, uint64& commandBuffer) { return false; }
+	virtual bool streamout_isReadbackDone(uint64 commandBuffer, bool wait) { return true; }
+	virtual void streamout_submitReadbacks() {} // if they are still in the open command buffer
+	virtual void streamout_takeReadback(uint32 offset, MPTR physAddress, uint32 size) {}
+	virtual void streamout_allReadbacksTaken() {}
 
 	// core drawing logic
 	virtual void draw_beginSequence() = 0;

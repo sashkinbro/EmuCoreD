@@ -82,6 +82,21 @@ LatteTextureVk::LatteTextureVk(class VulkanRenderer* vkRenderer, Latte::E_DIM di
 	if (isDepth == false && (static_cast<Renderer*>(m_vkr)->texture_canReinterpretFormat() || isBlockCompressed || keepMutable))
 		imageInfo.flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
 	m_isMutableFormat = (imageInfo.flags & VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT) != 0;
+	// a list of the two formats that the views will have keeps the compression
+	static constexpr VkFormat kSrgbPair[] = {VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R8G8B8A8_SRGB};
+	VkImageFormatListCreateInfoKHR formatList{VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO_KHR, nullptr, (uint32)std::size(kSrgbPair), kSrgbPair};
+	const bool isPairFormat = (format == Latte::E_GX2SURFFMT::R8_G8_B8_A8_UNORM && imageInfo.format == kSrgbPair[0]) || (format == Latte::E_GX2SURFFMT::R8_G8_B8_A8_SRGB && imageInfo.format == kSrgbPair[1]);
+	if (!isDepth && isPairFormat && !overwriteInfo.hasFormatOverwrite)
+	{
+		if (m_isMutableFormat)
+			m_hasSrgbViews = true;
+		else if (m_vkr->HasImageFormatList())
+		{
+			imageInfo.flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+			imageInfo.pNext = &formatList;
+			m_hasSrgbViews = true;
+		}
+	}
 	static const bool s_logFormats = PerfLog::Tunable("log_copies", 0) != 0;
 	if (s_logFormats)
 	{

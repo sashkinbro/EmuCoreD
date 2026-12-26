@@ -316,6 +316,14 @@ LatteTextureView* LatteMRT::GetColorAttachmentTexture(uint32 index, bool createN
 		colorBufferView->baseTexture->lastRenderTargetSwizzle = colorBufferSwizzle;
 	}
 
+	LatteTextureView* unpadded = LatteTexture_FindUnpadded(colorBufferView, LatteGPUState.contextNew.PA_SC_GENERIC_SCISSOR_BR.get_BR_X(), LatteGPUState.contextNew.PA_SC_GENERIC_SCISSOR_BR.get_BR_Y());
+	if (unpadded != colorBufferView)
+	{
+		LatteTC_MarkTextureStillInUse(colorBufferView->baseTexture);
+		colorBufferView = unpadded;
+		checkForTextureChanges = true;
+	}
+
 	// check for texture changes
 	if (checkForTextureChanges)
 		LatteTexture_UpdateDataToLatest(colorBufferView->baseTexture);
@@ -506,6 +514,26 @@ Latte::E_GX2SURFFMT LatteMRT::GetDepthBufferFormat(const LatteContextRegister& l
 	return Latte::E_GX2SURFFMT::D16_UNORM;
 }
 
+// The image a depth buffer is drawn into. Creates what is missing, then repeatTextureInitialization is set
+LatteTextureView* LatteMRT::GetDepthAttachmentTexture(MPTR address, uint32 width, uint32 height, uint32 pitch, uint32 slice, Latte::E_GX2SURFFMT format, Latte::E_HWTILEMODE tileMode, uint32 swizzle, uint32 usedWidth, uint32 usedHeight)
+{
+	LatteTextureView* view = LatteTextureViewLookupCache::lookupSliceEx(address, width, height, pitch, 0, slice, format, true);
+	if (!view)
+	{
+		LatteGPUState.repeatTextureInitialization = true;
+		return LatteTexture_CreateMapping(address, 0, width, height, slice + 1, pitch, tileMode, swizzle, 0, 1, slice, 1, format, slice > 0 ? Latte::E_DIM::DIM_2D_ARRAY : Latte::E_DIM::DIM_2D, Latte::E_DIM::DIM_2D, true, true);
+	}
+	LatteTextureView* unpadded = LatteTexture_FindUnpadded(view, usedWidth, usedHeight);
+	view->baseTexture->isDrawnUnpadded = unpadded != view;
+	if (unpadded != view)
+	{
+		LatteTC_MarkTextureStillInUse(view->baseTexture);
+		view = unpadded;
+	}
+	LatteTexture_UpdateDataToLatest(view->baseTexture);
+	return view;
+}
+
 bool LatteMRT::UpdateCurrentFBO()
 {
 	catchOpenGLError();
@@ -637,18 +665,7 @@ bool LatteMRT::UpdateCurrentFBO()
 
 			if (depthBufferPhysMem != MPTR_NULL)
 			{
-				LatteTextureView* depthBufferView = LatteTextureViewLookupCache::lookupSliceEx(depthBufferPhysMem, depthBufferWidth, depthBufferHeight, depthBufferPitch, 0, depthBufferViewFirstSlice, depthBufferFormat, true);
-				if (!depthBufferView)
-				{
-					// create new depth buffer view and if it doesn't exist then also create the texture
-					depthBufferView = LatteTexture_CreateMapping(depthBufferPhysMem, 0, depthBufferWidth, depthBufferHeight, depthBufferViewFirstSlice+1, depthBufferPitch, depthBufferTileMode, depthBufferSwizzle, 0, 1, depthBufferViewFirstSlice, 1, depthBufferFormat, depthBufferViewFirstSlice > 0 ? Latte::E_DIM::DIM_2D_ARRAY : Latte::E_DIM::DIM_2D, Latte::E_DIM::DIM_2D, true, true);
-					LatteGPUState.repeatTextureInitialization = true;
-				}
-				else
-				{
-					// check for texture changes
-					LatteTexture_UpdateDataToLatest(depthBufferView->baseTexture);
-				}
+				LatteTextureView* depthBufferView = GetDepthAttachmentTexture(depthBufferPhysMem, depthBufferWidth, depthBufferHeight, depthBufferPitch, depthBufferViewFirstSlice, depthBufferFormat, depthBufferTileMode, depthBufferSwizzle, scissorAccessWidth, scissorAccessHeight);
 				// set effective size
 				sint32 effectiveWidth, effectiveHeight;
 				depthBufferView->baseTexture->GetEffectiveSize(effectiveWidth, effectiveHeight, depthBufferView->firstMip);
@@ -781,8 +798,23 @@ static void LatteRenderTarget_NoteClear(LatteTexture* texture)
 		LatteTC_ResetTextureChangeTracker(texture, true);
 }
 
-void LatteRenderTarget_applyTextureColorClear(LatteTexture* texture, uint32 sliceIndex, uint32 mipIndex, float r, float g, float b, float a, uint64 eventCounter)
+// The game gives a color for the format it clears with. The image may have the format's other curve: change the color so that
+// the same bits are stored
+static float LatteRenderTarget_CurveOfClear(float value, Latte::E_GX2SURFFMT clearFormat, Latte::E_GX2SURFFMT imageFormat)
 {
+	if (clearFormat == imageFormat || !LatteTexture_IsSrgbPair(clearFormat, imageFormat))
+		return value;
+	value = std::clamp(value, 0.0f, 1.0f);
+	if (imageFormat == Latte::E_GX2SURFFMT::R8_G8_B8_A8_SRGB)
+		return value <= 0.04045f ? value / 12.92f : std::pow((value + 0.055f) / 1.055f, 2.4f);
+	return value <= 0.0031308f ? value * 12.92f : 1.055f * std::pow(value, 1.0f / 2.4f) - 0.055f;
+}
+
+void LatteRenderTarget_applyTextureColorClear(LatteTexture* texture, uint32 sliceIndex, uint32 mipIndex, Latte::E_GX2SURFFMT clearFormat, float r, float g, float b, float a, uint64 eventCounter)
+{
+	r = LatteRenderTarget_CurveOfClear(r, clearFormat, texture->format);
+	g = LatteRenderTarget_CurveOfClear(g, clearFormat, texture->format);
+	b = LatteRenderTarget_CurveOfClear(b, clearFormat, texture->format);
 	if (texture->isDepth)
 	{
 		ecdLog_logDebug(LogType::Force, "Unsupported clear depth as color");
@@ -800,6 +832,7 @@ void LatteRenderTarget_applyTextureDepthClear(LatteTexture* texture, uint32 slic
 {
 	if(texture->isDepth)
 	{
+		LatteTexture_MakeUpForClear(texture); // this one may be of the depth or the stencil alone
 		g_renderer->texture_clearDepthSlice(texture, sliceIndex, mipIndex, hasDepthClear, hasStencilClear, depthValue, stencilValue);
 	}
 	else
@@ -876,7 +909,7 @@ void LatteRenderTarget_itHLEClearColorDepthStencil(uint32 clearMask,
 			if (colorView->baseTexture->pitch == colorBufferPitch && colorView->baseTexture->height == colorBufferHeight)
 				targetFound = true;
 
-			LatteRenderTarget_applyTextureColorClear(colorView->baseTexture, colorBufferViewFirstSlice, colorBufferMipIndex, r, g, b, a, eventCounter);
+			LatteRenderTarget_applyTextureColorClear(colorView->baseTexture, colorBufferViewFirstSlice, colorBufferMipIndex, colorBufferFormat, r, g, b, a, eventCounter);
 
 		}
 		if (targetFound == false)
@@ -884,7 +917,7 @@ void LatteRenderTarget_itHLEClearColorDepthStencil(uint32 clearMask,
 			// create new texture with matching format
 			ecd_assert_debug(colorBufferViewNumSlice <= 1);
 			LatteTextureView* newColorView = LatteTexture_CreateMapping(colorBufferMPTR, MPTR_NULL, colorBufferWidth, colorBufferHeight, colorBufferViewFirstSlice+1, colorBufferPitch, colorBufferTilemode, colorBufferSwizzle, 0, 1, colorBufferViewFirstSlice, 1, colorBufferFormat, colorBufferViewFirstSlice > 0 ? Latte::E_DIM::DIM_2D_ARRAY : Latte::E_DIM::DIM_2D, Latte::E_DIM::DIM_2D, false);
-			LatteRenderTarget_applyTextureColorClear(newColorView->baseTexture, colorBufferViewFirstSlice, colorBufferMipIndex, r, g, b, a, eventCounter);
+			LatteRenderTarget_applyTextureColorClear(newColorView->baseTexture, colorBufferViewFirstSlice, colorBufferMipIndex, colorBufferFormat, r, g, b, a, eventCounter);
 		}
 	}
 	// clear depth or stencil buffer (if flag set)
@@ -906,6 +939,8 @@ void LatteRenderTarget_itHLEClearColorDepthStencil(uint32 clearMask,
 
 			if (texItr->pitch == depthBufferPitch && texItr->height == depthBufferHeight)
 				foundMatchingDepthBuffer = true;
+			if (LatteTexture_MissClear(texItr, hasDepthClear, hasStencilClear, clearDepth, (uint8)clearStencil))
+				continue;
 
 			// todo - calculate actual sliceIndex and mipIndex since the textures in list_depthClearTextures dont necessarily share the same base
 			LatteRenderTarget_applyTextureDepthClear(texItr, depthBufferViewFirstSlice, depthBufferMipIndex, hasDepthClear, hasStencilClear, clearDepth, clearStencil, eventCounter);

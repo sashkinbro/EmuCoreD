@@ -6,12 +6,11 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "audio_core/android_input.h"
+#include "audio_core/android_sink.h"
 #include "audio_core/input_details.h"
 #include "audio_core/null_input.h"
 #include "audio_core/static_input.h"
-#ifdef HAVE_CUBEB
-#include "audio_core/cubeb_input.h"
-#endif
 #ifdef HAVE_OPENAL
 #include "audio_core/openal_input.h"
 #endif
@@ -37,18 +36,16 @@ constexpr std::array input_details = {
                  },
                  [] { return std::vector<std::string>{"LibRetro Microphone"}; }},
 #endif
-#ifdef HAVE_CUBEB
-    InputDetails{InputType::Cubeb, "Real Device (Cubeb)", true,
-                 [](Core::System& system, std::string_view device_id) -> std::unique_ptr<Input> {
+    InputDetails{InputType::Android, "Real Device", true,
+                 [](Core::System& system, std::string_view) -> std::unique_ptr<Input> {
                      if (!system.HasMicPermission()) {
                          LOG_WARNING(Audio,
                                      "Microphone permission denied, falling back to null input.");
                          return std::make_unique<NullInput>();
                      }
-                     return std::make_unique<CubebInput>(std::string(device_id));
+                     return std::make_unique<AndroidInput>();
                  },
-                 &ListCubebInputDevices},
-#endif
+                 &ListAndroidDevices},
 #ifdef HAVE_OPENAL
     InputDetails{InputType::OpenAL, "Real Device (OpenAL)", true,
                  [](Core::System& system, std::string_view device_id) -> std::unique_ptr<Input> {

@@ -161,7 +161,16 @@ struct CachedPipeline
 	ShaderHash psHash;
 
 	Latte::GPUCompactedRegisterState gpuState;
+
+	// targets of the render pass that the draw does not use, with their formats: the registers don't tell them
+	LatteExtraTargets extraTargets;
+	std::array<uint32, 9> extraFormats{}; // VkFormat, the last one is the depth buffer's
 };
+
+static bool HasStencil(VkFormat format)
+{
+	return format == VK_FORMAT_S8_UINT || format == VK_FORMAT_D16_UNORM_S8_UINT || format == VK_FORMAT_D24_UNORM_S8_UINT || format == VK_FORMAT_D32_SFLOAT_S8_UINT;
+}
 
 VkFormat __getColorBufferVkFormat(const uint32 index, const LatteContextRegister& lcr)
 {
@@ -181,7 +190,7 @@ void __getDepthBufferVkFormat(const LatteContextRegister& lcr, VkFormat& dbForma
 }
 
 // create placeholder renderpass for cached pipeline
-VKRObjectRenderPass* __CreateTemporaryRenderPass(const LatteDecompilerShader* pixelShader, const LatteContextRegister& lcr, bool noTargets)
+VKRObjectRenderPass* __CreateTemporaryRenderPass(const LatteDecompilerShader* pixelShader, const LatteContextRegister& lcr, bool noTargets, const CachedPipeline& cachedPipeline)
 {
 	VKRObjectRenderPass::AttachmentInfo_t attachmentInfo;
 
@@ -217,6 +226,20 @@ VKRObjectRenderPass* __CreateTemporaryRenderPass(const LatteDecompilerShader* pi
 		// no depth attachment
 		attachmentInfo.depthAttachment.viewObj = nullptr;
 		attachmentInfo.depthAttachment.isPresent = false;
+	}
+
+	for (uint32 i = 0; i < 8; i++)
+	{
+		if ((cachedPipeline.extraTargets.color & (1u << i)) == 0)
+			continue;
+		attachmentInfo.colorAttachment[i].isPresent = true;
+		attachmentInfo.colorAttachment[i].format = (VkFormat)cachedPipeline.extraFormats[i];
+	}
+	if (cachedPipeline.extraTargets.depth)
+	{
+		attachmentInfo.depthAttachment.isPresent = true;
+		attachmentInfo.depthAttachment.format = (VkFormat)cachedPipeline.extraFormats[8];
+		attachmentInfo.depthAttachment.hasStencil = HasStencil(attachmentInfo.depthAttachment.format);
 	}
 
 	return new VKRObjectRenderPass(attachmentInfo);
@@ -296,7 +319,7 @@ void VulkanPipelineStableCache::LoadPipelineFromCache(std::span<uint8> fileData)
 		cleanupEarly();
 		return;
 	}
-	auto renderPass = __CreateTemporaryRenderPass(pixelShader, *lcr, streamoutOnly);
+	auto renderPass = __CreateTemporaryRenderPass(pixelShader, *lcr, streamoutOnly, *cachedPipeline);
 	if (streamoutOnly)
 	{
 		// caches from before these draws dropped the pixel shader hold the same pipeline many times: one is enough
@@ -321,7 +344,7 @@ void VulkanPipelineStableCache::LoadPipelineFromCache(std::span<uint8> fileData)
 	{
 		PipelineCompiler pipelineCompiler;
 		bool requiresRobustBufferAccess = PipelineCompiler::CalcRobustBufferAccessRequirement(vertexShader, pixelShader, geometryShader);
-		if (!pipelineCompiler.InitFromCurrentGPUState(pipelineInfo, *lcr, renderPass, requiresRobustBufferAccess))
+		if (!pipelineCompiler.InitFromCurrentGPUState(pipelineInfo, *lcr, renderPass, requiresRobustBufferAccess, cachedPipeline->extraTargets))
 		{
 			s_spinlockSharedInternal.lock();
 			delete pipelineInfo;
@@ -335,7 +358,7 @@ void VulkanPipelineStableCache::LoadPipelineFromCache(std::span<uint8> fileData)
 	}
 	// on success, calculate pipeline hash and flag as present in cache
 	uint64 pipelineBaseHash = vertexShader->baseHash;
-	uint64 pipelineStateHash = VulkanRenderer::draw_calculateGraphicsPipelineHash(vertexShader->compatibleFetchShader, vertexShader, geometryShader, pixelShader, renderPass, *lcr);
+	uint64 pipelineStateHash = VulkanRenderer::draw_calculateGraphicsPipelineHash(vertexShader->compatibleFetchShader, vertexShader, geometryShader, pixelShader, renderPass, *lcr, cachedPipeline->extraTargets);
 	m_pipelineIsCachedLock.lock();
 	m_pipelineIsCached.emplace(pipelineBaseHash, pipelineStateHash);
 	m_pipelineIsCachedLock.unlock();
@@ -356,7 +379,7 @@ bool VulkanPipelineStableCache::HasPipelineCached(uint64 baseHash, uint64 pipeli
 
 ConcurrentQueue<CachedPipeline*> g_pipelineCachingQueue;
 
-void VulkanPipelineStableCache::AddCurrentStateToCache(uint64 baseHash, uint64 pipelineStateHash)
+void VulkanPipelineStableCache::AddCurrentStateToCache(uint64 baseHash, uint64 pipelineStateHash, LatteExtraTargets extraTargets, VKRObjectRenderPass* renderPassObj)
 {
 	m_pipelineIsCached.emplace(baseHash, pipelineStateHash);
 	if (!m_pipelineCacheStoreThread)
@@ -379,13 +402,27 @@ void VulkanPipelineStableCache::AddCurrentStateToCache(uint64 baseHash, uint64 p
 	if (ps)
 		job->psHash.set(ps->baseHash, ps->auxHash);
 	Latte::StoreGPURegisterState(LatteGPUState.contextNew, job->gpuState);
+	job->extraTargets = extraTargets;
+	for (uint32 i = 0; i < 8; i++)
+		if (extraTargets.color & (1u << i))
+			job->extraFormats[i] = (uint32)renderPassObj->GetColorFormat(i);
+	if (extraTargets.depth)
+		job->extraFormats[8] = (uint32)renderPassObj->GetDepthFormat();
 	// queue job
 	g_pipelineCachingQueue.push(job);
 }
 
 bool VulkanPipelineStableCache::SerializePipeline(MemStreamWriter& memWriter, CachedPipeline& cachedPipeline)
 {
-	memWriter.writeBE<uint8>(0x01); // version
+	// version 2 has the unused targets of the render pass. Written only when there are some: older builds read the others
+	const bool hasExtra = cachedPipeline.extraTargets.Any();
+	memWriter.writeBE<uint8>(hasExtra ? 0x02 : 0x01);
+	if (hasExtra)
+	{
+		memWriter.writeBE<uint32>(cachedPipeline.extraTargets.Bits());
+		for (uint32 format : cachedPipeline.extraFormats)
+			memWriter.writeBE<uint32>(format);
+	}
 	uint8 presentMask = 0;
 	if (cachedPipeline.vsHash.isPresent)
 		presentMask |= 1;
@@ -416,10 +453,17 @@ bool VulkanPipelineStableCache::SerializePipeline(MemStreamWriter& memWriter, Ca
 bool VulkanPipelineStableCache::DeserializePipeline(MemStreamReader& memReader, CachedPipeline& cachedPipeline)
 {
 	// version
-	if (memReader.readBE<uint8>() != 1)
+	const uint8 version = memReader.readBE<uint8>();
+	if (version != 1 && version != 2)
 	{
 		ecdLog_log(LogType::Force, "Cached Vulkan pipeline corrupted or has unknown version");
 		return false;
+	}
+	if (version == 2)
+	{
+		cachedPipeline.extraTargets = LatteExtraTargets::FromBits(memReader.readBE<uint32>());
+		for (uint32& format : cachedPipeline.extraFormats)
+			format = memReader.readBE<uint32>();
 	}
 	// shader hashes
 	uint8 presentMask = memReader.readBE<uint8>();

@@ -37,7 +37,7 @@ internal val gcWiiSysPreviews: List<Pair<Int, CustomPreview>> by lazy {
         R.string.core_option_help_dsp_jit to diagram(dsyDspJit),
         R.string.core_option_help_dsp_thread to diagram(dsyDspThread),
         // Audio output.
-        R.string.core_option_help_audio_backend to CustomPreview(dsyAudioBackend, layout = side, labelText = previewTexts("cubeb", "opensles")),
+        R.string.core_option_help_audio_backend to CustomPreview(dsyAudioBackend, layout = side, labelText = previewTexts("aaudio", "opensles")),
         R.string.core_option_help_volume to CustomPreview(dsyVolume, layout = side, labels = lessMore),
         R.string.core_option_help_audio_buffer_size to CustomPreview(dsyBufferSize, layout = side, labelText = previewTexts("30 ms", "150 ms")),
         R.string.core_option_help_audio_preserve_pitch to diagram(dsyPreservePitch),

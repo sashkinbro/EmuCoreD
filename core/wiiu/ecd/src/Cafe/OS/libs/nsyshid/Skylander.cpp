@@ -6,7 +6,6 @@
 #include "Backend.h"
 
 #include "Common/FileStream.h"
-#include "audio/IAudioAPI.h"
 #include "config/EcdConfig.h"
 
 namespace nsyshid
@@ -564,22 +563,7 @@ namespace nsyshid
 			ecd_assert_error();
 		}
 
-		if (!g_portalAudio)
-		{
-			// Portal audio is mono channel, 16 bit audio.
-			// Audio is unsigned 16 bit, supplied as 64 bytes which is 32 samples per block
-			g_portalAudio = IAudioAPI::CreateDeviceFromConfig(IAudioAPI::AudioType::Portal, 8000, 32, 16);
-		}
-		std::array<sint16, 32> mono_samples;
-		for (unsigned int i = 0; i < mono_samples.size(); ++i)
-		{
-			sint16 sample = static_cast<uint16>(message->data[i * 2 + 1]) << 8 | static_cast<uint16>(message->data[i * 2]);
-			mono_samples[i] = sample;
-		}
-		if (g_portalAudio)
-		{
-			g_portalAudio->FeedBlock(mono_samples.data());
-		}
+		// the sound of the portal itself (8000 Hz, mono, 32 samples in a message) is not played
 		message->bytesWritten = message->length;
 		return Device::WriteResult::Success;
 	}

@@ -44,7 +44,10 @@ add_library(audio_core STATIC EXCLUDE_FROM_ALL
     time_stretch.cpp
     time_stretch.h
 
-    $<$<BOOL:${ENABLE_CUBEB}>:cubeb_sink.cpp cubeb_sink.h cubeb_input.cpp cubeb_input.h>
+    android_input.cpp
+    android_input.h
+    android_sink.cpp
+    android_sink.h
     $<$<BOOL:${ENABLE_OPENAL}>:openal_input.cpp openal_input.h openal_sink.cpp openal_sink.h>
 )
 
@@ -58,10 +61,9 @@ else()
     target_link_libraries(audio_core PRIVATE faad2)
 endif()
 
-if(ENABLE_CUBEB)
-    target_link_libraries(audio_core PRIVATE cubeb)
-    target_compile_definitions(audio_core PUBLIC HAVE_CUBEB)
-endif()
+# core/common of EmuCoreD: the sound output of all cores
+target_include_directories(audio_core PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../../../common")
+target_link_libraries(audio_core PRIVATE aaudio OpenSLES)
 
 if(ENABLE_OPENAL)
     target_link_libraries(audio_core PRIVATE OpenAL)

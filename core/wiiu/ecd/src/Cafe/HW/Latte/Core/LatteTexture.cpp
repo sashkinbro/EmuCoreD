@@ -346,6 +346,16 @@ bool LatteTexture_IsFormatViewCompatible(Latte::E_GX2SURFFMT formatA, Latte::E_G
 	return true;
 }
 
+// The same pixels with and without the sRGB curve. Games draw a picture as one and sample it as the other. The renderer has
+// one image with two views for them (texture_isViewFormatCompatible), so nothing is copied in between
+bool LatteTexture_IsSrgbPair(Latte::E_GX2SURFFMT formatA, Latte::E_GX2SURFFMT formatB)
+{
+	static const sint64 s_views = PerfLog::Tunable("srgb_views", 1);
+	return PerfLog::Rule(s_views) &&
+		((formatA == Latte::E_GX2SURFFMT::R8_G8_B8_A8_UNORM && formatB == Latte::E_GX2SURFFMT::R8_G8_B8_A8_SRGB) ||
+		(formatA == Latte::E_GX2SURFFMT::R8_G8_B8_A8_SRGB && formatB == Latte::E_GX2SURFFMT::R8_G8_B8_A8_UNORM));
+}
+
 bool LatteTexture_IsTexelSizeCompatibleFormat(Latte::E_GX2SURFFMT formatA, Latte::E_GX2SURFFMT formatB)
 {
 	// handle some special cases where formats are incompatible regardless of equal bpp
@@ -505,6 +515,7 @@ void LatteTexture_MarkDynamicTextureAsChanged(LatteTextureView* textureView, sin
 {
 	LatteTexture* baseTexture = textureView->baseTexture;
 	baseTexture->lastWriteEventCounter = eventCounter;
+	baseTexture->missedClear = {}; // older than what is written now
 
 	sint32 aSliceIndex = textureView->firstSlice + sliceIndex;
 	sint32 aMipIndex = textureView->firstMip + mipIndex;
@@ -1063,7 +1074,7 @@ VIEWCOMPATIBILITY LatteTexture_CanTextureBeRepresentedAsView(LatteTexture* baseT
 
 		// AMD has a bug on OpenGL where it ignores the internal format of texture views when they are bound as render targets,
 		// as a result we cant use texture views when they have a different format
-		if (baseTexture->format != format)
+		if (baseTexture->format != format && !LatteTexture_IsSrgbPair(baseTexture->format, format))
 			return VIEW_NOT_COMPATIBLE;
 
 		if ((firstMip + numMip) > baseTexture->mipLevels || (firstSlice + numSlice) > baseTexture->depth)
@@ -1115,7 +1126,7 @@ VIEWCOMPATIBILITY LatteTexture_CanTextureBeRepresentedAsView(LatteTexture* baseT
 
 				// AMD has a bug on OpenGL where it ignores the internal format of texture views when they are bound as render targets,
 				// as a result we cant use texture views when they have a different format
-				if (baseTexture->format != format)
+				if (baseTexture->format != format && !LatteTexture_IsSrgbPair(baseTexture->format, format))
 					return VIEW_NOT_COMPATIBLE;
 
 				if ((m + firstMip + numMip) > baseTexture->mipLevels || (s + firstSlice + numSlice) > baseTexture->depth)
@@ -1180,6 +1191,61 @@ void LatteTexture_RecreateTextureWithDifferentMipSliceCount(LatteTexture* textur
 
 	// delete any individual smaller slices/mips that have become redundant
 	LatteTexture_DeleteAbsorbedSubtextures(view->baseTexture);
+}
+
+// A target is known to the GPU with its size in whole tiles (1152x656), a texture with its real one (1152x648). As two images
+// every picture that is drawn and then sampled is copied. So draw into the one that is sampled, when the draw stays inside it.
+// perf/tuning.txt unpadded_targets=0: as before
+LatteTextureView* LatteTexture_FindUnpadded(LatteTextureView* padded, uint32 usedWidth, uint32 usedHeight)
+{
+	static const sint64 s_unpadded = PerfLog::Tunable("unpadded_targets", 1);
+	const LatteTexture* target = padded->baseTexture;
+	if (!PerfLog::Rule(s_unpadded) || padded->firstMip != 0)
+		return padded;
+	LatteTexture* best = nullptr;
+	for (const LatteTextureRelation* relation : target->list_compatibleRelations)
+	{
+		LatteTexture* other = relation->baseTexture == target ? relation->subTexture : relation->baseTexture;
+		if (other->physAddress != target->physAddress || other->pitch != target->pitch || other->tileMode != target->tileMode || other->isDepth != target->isDepth ||
+			(other->format != target->format && !LatteTexture_IsSrgbPair(other->format, target->format)) || relation->baseMipIndex != 0 || relation->baseSliceIndex != 0)
+			continue;
+		// only the padding of a tile may be missing
+		if (other->width > target->width || other->height > target->height || target->width - other->width >= 128 || target->height - other->height >= 32)
+			continue;
+		if ((other->width < target->width && usedWidth > (uint32)other->width) || (other->height < target->height && usedHeight > (uint32)other->height))
+			continue;
+		if (padded->firstSlice >= other->depth || other->Is3DTexture() || other->enableReadback != target->enableReadback || !LatteTexture_doesEffectiveRescaleRatioMatch(other, 0, padded->baseTexture, 0))
+			continue;
+		if (!best || (sint64)other->width * other->height < (sint64)best->width * best->height)
+			best = other;
+	}
+	if (!best || (best->width == target->width && best->height == target->height))
+		return padded;
+	if (LatteTextureView* view = LatteTextureViewLookupCache::lookupSliceEx(best->physAddress, best->width, best->height, best->pitch, 0, padded->firstSlice, padded->format, best->isDepth); view && view->numSlice == 1 && view->numMip == 1 && view->baseTexture == best)
+		return view;
+	return best->GetOrCreateView(Latte::E_DIM::DIM_2D, padded->format, 0, 1, padded->firstSlice, 1);
+}
+
+// Then nobody looks at the padded image, and clearing both costs twice. So a clear of the padded one is only noted down.
+// Whoever needs it makes up for that and copies the rest from the other image, as after a draw.
+// False: it has to be cleared
+bool LatteTexture_MissClear(LatteTexture* texture, bool depth, bool stencil, float depthValue, uint8 stencilValue)
+{
+	if (!texture->isDrawnUnpadded || texture->depth != 1 || texture->mipLevels != 1 || LatteTexture_FindUnpadded(texture->baseView, 0, 0) == texture->baseView)
+		return false;
+	auto& missed = texture->missedClear;
+	if (depth)
+		missed.depth = true, missed.depthValue = depthValue;
+	if (stencil)
+		missed.stencil = true, missed.stencilValue = stencilValue;
+	texture->reloadFromDynamicTextures = true;
+	return true;
+}
+
+void LatteTexture_MakeUpForClear(LatteTexture* texture)
+{
+	if (const auto missed = std::exchange(texture->missedClear, {}); missed.depth || missed.stencil)
+		g_renderer->texture_clearDepthSlice(texture, 0, 0, missed.depth, missed.stencil, missed.depthValue, missed.stencilValue);
 }
 
 // The game keeps the first level of the texture and has put the smaller ones somewhere else. The addresses of all levels are
@@ -1620,6 +1686,7 @@ LatteTexture::~LatteTexture()
 // sync texture data between overlapping textures
 void LatteTexture_UpdateCacheFromDynamicTextures(LatteTexture* textureDest)
 {
+	LatteTexture_MakeUpForClear(textureDest);
 	LatteTexture_UpdateTextureFromDynamicChanges(textureDest);
 }
 

@@ -911,6 +911,12 @@ namespace PerfLog
 			s_counters.renderPasses.fetch_add(1, std::memory_order_relaxed);
 	}
 
+	bool Rule(sint64 tunable)
+	{
+		static const sint64 s_seconds = std::max<sint64>(Tunable("ab_seconds", 10), 1);
+		return tunable == 2 ? ((sint64)ScriptSeconds(0) / s_seconds) % 2 == 0 : tunable != 0;
+	}
+
 	sint64 Tunable(std::string_view key, sint64 defaultValue)
 	{
 		static std::once_flag s_once;

@@ -83,7 +83,7 @@ object CoreOptionSchema {
         toggle("dsp_hle", SettingsCategory.Audio, restart = true),
         toggle("dsp_jit", SettingsCategory.Audio, restart = true),
         toggle("dsp_thread", SettingsCategory.Audio, false, restart = true),
-        option("audio_backend", SettingsCategory.Audio, "cubeb", "cubeb", "opensles", restart = true),
+        option("audio_backend", SettingsCategory.Audio, "aaudio", "aaudio", "opensles", restart = true),
         audio,
         CoreOptionDefinition("volume", SettingsCategory.Audio, "100", (0..100).map(Int::toString)),
         CoreOptionDefinition("audio_buffer_size", SettingsCategory.Audio, "80", (20..200 step 10).map(Int::toString)),

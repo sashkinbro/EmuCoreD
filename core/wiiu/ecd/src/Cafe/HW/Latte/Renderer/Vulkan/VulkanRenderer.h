@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include "Cafe/HW/Latte/Core/LatteOpenTargets.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/VulkanAPI.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/RendererShaderVk.h"
@@ -311,10 +312,11 @@ public:
 	robin_hood::unordered_flat_map<uint64, robin_hood::unordered_flat_map<uint64, PipelineInfo*> > m_pipeline_info_cache; // using robin_hood::unordered_flat_map is twice as fast (1-2% overall CPU time reduction)
 	void draw_debugPipelineHashState();
 	PipelineInfo* draw_getCachedPipeline();
+	void draw_stayInOpenPass();
 
 	// pipeline state hash
 	static uint64 draw_calculateMinimalGraphicsPipelineHash(const LatteFetchShader* fetchShader, const LatteContextRegister& lcr);
-	static uint64 draw_calculateGraphicsPipelineHash(const LatteFetchShader* fetchShader, const LatteDecompilerShader* vertexShader, const LatteDecompilerShader* geometryShader, const LatteDecompilerShader* pixelShader, const VKRObjectRenderPass* renderPassObj, const LatteContextRegister& lcr);
+	static uint64 draw_calculateGraphicsPipelineHash(const LatteFetchShader* fetchShader, const LatteDecompilerShader* vertexShader, const LatteDecompilerShader* geometryShader, const LatteDecompilerShader* pixelShader, const VKRObjectRenderPass* renderPassObj, const LatteContextRegister& lcr, LatteExtraTargets extraTargets = {});
 
 	// rendertarget
 	void renderTarget_setViewport(float x, float y, float width, float height, float nearZ, float farZ, bool halfZ = false) override;
@@ -416,6 +418,7 @@ private:
 
 		// rendertarget
 		CachedFBOVk* activeFBO{}; // the FBO active for the emulated GPU
+		LatteExtraTargets extraTargets; // targets of activeFBO that the draw does not use (draw_stayInOpenPass)
 
 		// command buffer
 		VkCommandBuffer currentCommandBuffer{};
@@ -547,6 +550,7 @@ private:
 			bool custom_border_color_without_format = false; // VK_EXT_custom_border_color (specifically customBorderColorWithoutFormat)
 			bool cubic_filter = false; // VK_EXT_FILTER_CUBIC_EXTENSION_NAME
 			bool driver_properties = false; // VK_KHR_driver_properties
+			bool image_format_list = false; // VK_KHR_image_format_list
 			bool external_memory_host = false; // VK_EXT_external_memory_host
 			bool synchronization2 = false; // VK_KHR_synchronization2
 			bool dynamic_rendering = false; // VK_KHR_dynamic_rendering
@@ -729,8 +733,12 @@ private:
 	void streamout_begin() override;
 	void bufferCache_copyStreamoutToMainBuffer(uint32 srcOffset, uint32 dstOffset, uint32 size) override;
 	void streamout_rendererFinishDrawcall() override;
-	bool streamout_queueReadback(uint32 ringBufferOffset, MPTR physAddress, uint32 size) override;
-	void streamout_flushReadbacks() override;
+	bool streamout_queueReadback(uint32 ringBufferOffset, uint32 size, uint32& offset, uint64& commandBuffer) override;
+	bool streamout_isReadbackDone(uint64 commandBuffer, bool wait) override;
+	void streamout_submitReadbacks() override;
+	void streamout_takeReadback(uint32 offset, MPTR physAddress, uint32 size) override;
+	void streamout_allReadbacksTaken() override { m_xfbReadbackWriteIndex = 0; }
+	bool streamout_hasUnsentReadbacks() const { return m_xfbReadbackWriteIndex != 0 && m_xfbReadbackCmdBufferId == m_numSubmittedCmdBuffers; }
 
 	// occlusion queries
 	LatteQueryObject* occlusionQuery_create() override;
@@ -803,12 +811,7 @@ private:
 	VkDeviceMemory m_xfbRingBufferMemory = VK_NULL_HANDLE;
 	// streamout results copied back to guest memory (created on first use)
 	static const inline uint32 XFB_READBACK_SIZE = 16 * 1024 * 1024;
-	struct XfbReadback
-	{
-		uint32 bufferOffset;
-		MPTR physAddress;
-		uint32 size;
-	};
+
 	VkBuffer m_xfbReadbackBuffer = VK_NULL_HANDLE;
 	VkDeviceMemory m_xfbReadbackMemory = VK_NULL_HANDLE;
 	uint8* m_xfbReadbackPtr = nullptr;
@@ -816,7 +819,6 @@ private:
 	bool m_xfbReadbackFailed = false;
 	uint32 m_xfbReadbackWriteIndex = 0;
 	uint64 m_xfbReadbackCmdBufferId = 0;
-	std::vector<XfbReadback> m_xfbReadbacks;
 
 	// buffer cache (attributes, uniforms and streamout)
 	VkBuffer m_bufferCache = VK_NULL_HANDLE;
@@ -1341,6 +1343,7 @@ public:
 	bool HasStoreOpNone() const { return m_featureControl.deviceExtensions.load_store_op_none || m_featureControl.deviceExtensions.qcom_render_pass_store_ops; }
 	bool UseAttachmentFeedbackLoop() const { return m_featureControl.deviceExtensions.attachment_feedback_loop_dynamic_state; }
 	bool IsTurnip() const { return m_isTurnip; }
+	bool HasImageFormatList() const { return m_featureControl.deviceExtensions.image_format_list; }
 	// whether the driver can filter this format linearly with optimal tiling (cached, GPU thread only)
 	bool FormatSupportsLinearFilter(VkFormat format)
 	{

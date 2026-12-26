@@ -91,7 +91,7 @@ LatteTextureViewVk::LatteTextureViewVk(VkDevice device, LatteTextureVk* texture,
 	}
 	else
 		m_format = texture->GetFormat();
-	if (m_format != texture->GetFormat() && !texture->m_isMutableFormat)
+	if (m_format != texture->GetFormat() && !texture->m_isMutableFormat && !(texture->m_hasSrgbViews && LatteTexture_IsSrgbPair(format, texture->format)))
 	{
 		// should not happen, VulkanRenderer::texture_isViewFormatCompatible keeps such views from being created
 		static const bool s_logCopies = PerfLog::Tunable("log_copies", 0) != 0;

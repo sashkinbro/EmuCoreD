@@ -3,7 +3,7 @@
 #include "WiiUBridge.h"
 
 #include "Cafe/GameProfile/GameProfile.h"
-#include "audio/IAudioAPI.h"
+#include "audio/AudioOutput.h"
 #include "config/ActiveSettings.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "config/EcdConfig.h"
@@ -119,7 +119,7 @@ namespace emucored
 			config.vk_accurate_barriers = On("accurate_barriers");
 			config.save_battery = On("power_saving");
 			config.audio_delay = Number(Get("audio_latency")) / 12;
-			IAudioAPI::SetAudioDelay(static_cast<uint32>(config.audio_delay));
+			AudioOutput::SetAudioDelay(static_cast<uint32>(config.audio_delay));
 			const bool audio = On("audio_enabled");
 			SetVolumes(audio ? Number(Get("volume")) : 0, audio ? Number(Get("gamepad_volume")) : 0);
 			SetScreensSwapped(Get("main_screen") == "gamepad");
@@ -190,12 +190,6 @@ namespace emucored
 		config.play_boot_sound = On("boot_sound");
 		config.console_language = static_cast<CafeConsoleLanguage>(Position(*Find("language"), Get("language")));
 		config.custom_driver_path = Get("custom_driver_path");
-		config.audio_api = IAudioAPI::Cubeb;
-		config.tv_device = L"default";
-		config.pad_device = L"default";
-		config.tv_channels = config.pad_channels = kStereo;
-		config.input_device.clear();
-		config.portal_device.clear();
 		// not part of this version, whatever a settings.xml on disk says
 		config.frame_gen.enabled = false;
 		config.perf_log = PerfLog::Tunable("perf_full", 0) != 0; // GPU times for measurements

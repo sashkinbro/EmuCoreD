@@ -978,8 +978,7 @@ void InputManager::update_thread()
 		}
 		lock.unlock();
 
-		std::this_thread::sleep_for(std::chrono::milliseconds(1));
-		std::this_thread::yield();
+		std::this_thread::sleep_for(std::chrono::milliseconds(16)); // all it does is the vibration, in steps of a sixtieth of a second
 	}
 }
 

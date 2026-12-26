@@ -151,6 +151,14 @@ public:
 	uint32 texDataHash2{};
 	// state
 	bool isUpdatedOnGPU{ false }; // set if any GPU-side operation modified this texture and strict one-way RAM->VRAM memory mirroring no longer applies
+	bool isDrawnUnpadded{}; // the last draw that asked for this depth buffer went into its image without the padding
+	// a clear that only the image without the padding got (LatteTexture_MissClear). It is made up for when this one is needed
+	struct
+	{
+		bool depth{}, stencil{};
+		uint8 stencilValue{};
+		float depthValue{};
+	}missedClear;
 	bool isHostOnlyCopy{ false }; // renderer-owned copy of another texture (not in the texture cache): the cache never deletes it, its owner does
 	bool enableReadback{ false }; // if true, texture will be mirrored back to CPU RAM under specific circumstances
 	// invalidation
@@ -370,6 +378,10 @@ void LatteTexture_Invalidate(uint32 physAddr, uint32 size);
 void LatteTexture_MemoryWritten(MPTR address, uint32 size);
 bool LatteTexture_IsNewestOnGPU(MPTR address, uint32 size);
 bool LatteTexture_IsRenderTargetMemory(MPTR address, uint32 size);
+bool LatteTexture_IsSrgbPair(Latte::E_GX2SURFFMT formatA, Latte::E_GX2SURFFMT formatB);
+LatteTextureView* LatteTexture_FindUnpadded(LatteTextureView* padded, uint32 usedWidth, uint32 usedHeight);
+bool LatteTexture_MissClear(LatteTexture* texture, bool depth, bool stencil, float depthValue, uint8 stencilValue);
+void LatteTexture_MakeUpForClear(LatteTexture* texture);
 LatteTexture* LatteTexture_MoveMips(LatteTexture* texture, MPTR physMipAddress);
 
 void LatteTexture_DeleteTextureRelations(LatteTexture* texture);

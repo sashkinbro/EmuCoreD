@@ -22,8 +22,7 @@
 #include "Cafe/IOSU/legacy/iosu_crypto.h"
 #include "Cafe/OS/libs/vpad/vpad.h"
 
-#include "audio/IAudioAPI.h"
-#include "audio/IAudioInputAPI.h"
+#include "audio/AudioOutput.h"
 
 
 std::atomic_bool g_isGPUInitFinished = false;
@@ -41,10 +40,9 @@ void EcdCommonInit()
 	if (NetworkConfig::XMLExists())
 		n_config.Load();
 	// parallelize expensive init code
-	std::future<int> futureInitAudioAPI = std::async(std::launch::async, []{ IAudioAPI::InitializeStatic(); IAudioInputAPI::InitializeStatic(); return 0; });
+	AudioOutput::SetAudioDelay(GetConfig().audio_delay);
 	std::future<int> futureInitGraphicPacks = std::async(std::launch::async, []{ GraphicPack2::LoadAll(); return 0; });
 	InputManager::instance().load();
-	futureInitAudioAPI.wait();
 	futureInitGraphicPacks.wait();
 	// init Cafe system
 	CafeSystem::Initialize();

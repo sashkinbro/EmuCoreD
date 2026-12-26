@@ -35,6 +35,7 @@ void LatteTexture_ReloadData(LatteTexture* tex)
 {
 	tex->reloadCount++;
 	const bool onlyMemory = std::exchange(tex->reloadOnlyMemory, false);
+	LatteTexture_MakeUpForClear(tex); // before the memory, which is newer
 	auto loadSlice = [&](sint32 slice, sint32 mip) {
 		if (!onlyMemory || tex->sliceMipInfo[tex->GetSliceMipArrayIndex(slice, mip)].lastDynamicUpdate == 0)
 			LatteTextureLoader_UpdateTextureSliceData(tex, slice, mip, tex->physAddress, tex->physMipAddress, tex->dim, tex->width, tex->height, tex->depth, tex->mipLevels, tex->pitch, tex->tileMode, tex->swizzle, true);

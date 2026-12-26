@@ -50,6 +50,9 @@ namespace PerfLog
 	// render thread: one per render pass begun / per draw submitted to the host API
 	// experiment knobs: "key=value" lines in <user data>/perf/tuning.txt, read once per process (default if absent)
 	sint64 Tunable(std::string_view key, sint64 defaultValue);
+	// A rule that perf/tuning.txt can switch off (key=0) or switch every ab_seconds (key=2): both ways measured in one run, with
+	// the chip as warm for one as for the other
+	bool Rule(sint64 tunable);
 
 	void RenderPassBegin();
 	// why the renderer ended a render pass (each end costs attachment stores and loads on tiled GPUs)
@@ -159,6 +162,7 @@ namespace PerfLog
 	enum class GuestWait { Timestamp, Flip, Vsync, CpFence, Count };
 	enum class GpuWaitReason : uint8 { Other, Present, Readback, Query, Flush, CommandBufferPool, UniformRing, LinearCopy, Count };
 	inline constexpr sint64 Tunable(std::string_view, sint64 defaultValue) { return defaultValue; }
+	inline constexpr bool Rule(sint64 tunable) { return tunable != 0; }
 	inline constexpr bool IsActive() { return false; }
 	inline constexpr bool IsFull() { return false; }
 	inline constexpr double SessionSeconds() { return 0.0; }

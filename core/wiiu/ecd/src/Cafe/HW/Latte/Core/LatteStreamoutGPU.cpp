@@ -11,6 +11,9 @@
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Cafe/HW/Latte/Core/LatteRingBuffer.h"
 #include "Cafe/HW/Latte/Core/LatteBufferCache.h"
+#include "Cafe/OS/libs/TCL/TCL.h"
+#include "Cafe/OS/libs/coreinit/coreinit_Time.h"
+#include "util/helpers/fspinlock.h"
 
 struct
 {
@@ -46,7 +49,8 @@ void LatteStreamout_InitCache()
 bool _transformFeedbackIsActive = false;
 
 static bool s_streamoutReadbackByPatch = false;
-bool g_streamoutReadbackPending = false;
+static LatteGuestWrites s_guestWrites;
+bool g_guestWritesWaiting = false;
 
 void LatteStreamout_EnableReadback()
 {
@@ -67,11 +71,69 @@ static bool LatteStreamout_ReadbackEnabled()
 	return enabled;
 }
 
-void LatteStreamout_FlushReadbacksSlow()
+static void LatteGuestWrites_Perform(const LatteGuestWrites::Write& write)
 {
-	g_streamoutReadbackPending = false;
-	g_renderer->streamout_flushReadbacks();
+	using Kind = LatteGuestWrites::Kind;
+	if (write.kind == Kind::Output)
+	{
+		g_renderer->streamout_takeReadback((uint32)write.value, write.address, write.size);
+		return;
+	}
+	void* ptr = memory_getPointerFromPhysicalOffset(write.address);
+	const uint64 bytes = write.kind == Kind::Time ? _swapEndianU64(coreinit::OSGetSystemTime()) : write.value;
+	if (write.size == 4)
+		stdx::atomic_ref<uint32>(*(uint32*)ptr).store((uint32)bytes);
+	else
+		stdx::atomic_ref<uint64>(*(uint64*)ptr).store(bytes);
+	if (write.kind == Kind::RetireMarker)
+		TCL::TCLGPUNotifyNewRetirementTimestamp();
 }
+
+static void LatteGuestWrites_Release(bool wait)
+{
+	s_guestWrites.Release([wait](uint64 buffer) { return g_renderer->streamout_isReadbackDone(buffer, wait); }, LatteGuestWrites_Perform);
+	if (!s_guestWrites.IsEmpty())
+		return;
+	g_guestWritesWaiting = false;
+	g_renderer->streamout_allReadbacksTaken();
+}
+
+void LatteGuestWrites_Write(LatteGuestWrites::Kind kind, MPTR physAddress, uint32 size, uint64 bytes)
+{
+	// perf/tuning.txt delay_writes=0: wait for the GPU before the first write after a streamout result, as it was before
+	static const sint64 s_delay = PerfLog::Tunable("delay_writes", 1);
+	if (g_guestWritesWaiting && PerfLog::Rule(s_delay))
+	{
+		s_guestWrites.Add({kind, physAddress, size, bytes});
+		LatteGuestWrites_PollSlow(false);
+		return;
+	}
+	LatteGuestWrites_Drain();
+	LatteGuestWrites_Perform({kind, physAddress, size, bytes});
+}
+
+void LatteGuestWrites_DrainSlow()
+{
+	LatteGuestWrites_Release(true);
+}
+
+void LatteGuestWrites_PollSlow(bool idle)
+{
+	if (idle)
+		g_renderer->streamout_submitReadbacks(); // nothing else would send them now
+	static std::chrono::steady_clock::time_point s_next{};
+	const auto now = std::chrono::steady_clock::now();
+	if (now < s_next)
+		return;
+	LatteGuestWrites_Release(false);
+	s_next = now + std::chrono::microseconds(40); // asking the driver has its price
+}
+
+bool LatteGuestWrites_Touches(MPTR physAddress, uint32 size)
+{
+	return s_guestWrites.Touches(physAddress, size);
+}
+
 struct
 {
 	uint32 vertexCount;
@@ -203,8 +265,14 @@ void LatteStreamout_FinishDrawcall(bool useDirectMemoryMode)
 					LatteBufferCache_copyStreamoutDataToCache(activeStreamoutOperation.streamoutBufferWrite[i].rangeAddr, activeStreamoutOperation.streamoutBufferWrite[i].rangeSize, activeStreamoutOperation.streamoutBufferWrite[i].ringBufferOffset);
 				if (LatteStreamout_ReadbackEnabled())
 				{
-					if (g_renderer->streamout_queueReadback(activeStreamoutOperation.streamoutBufferWrite[i].ringBufferOffset, activeStreamoutOperation.streamoutBufferWrite[i].rangeAddr, activeStreamoutOperation.streamoutBufferWrite[i].rangeSize))
-						g_streamoutReadbackPending = true;
+					const auto& output = activeStreamoutOperation.streamoutBufferWrite[i];
+					uint32 offset;
+					uint64 commandBuffer;
+					if (g_renderer->streamout_queueReadback(output.ringBufferOffset, output.rangeSize, offset, commandBuffer))
+					{
+						s_guestWrites.Add({LatteGuestWrites::Kind::Output, output.rangeAddr, output.rangeSize, offset, commandBuffer});
+						g_guestWritesWaiting = true;
+					}
 				}
 			}
 			// advance streamout offset

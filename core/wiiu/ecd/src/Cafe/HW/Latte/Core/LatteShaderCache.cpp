@@ -24,7 +24,7 @@
 #include "Cafe/HW/Latte/Common/ShaderSerializer.h"
 #include "util/helpers/Serializer.h"
 
-#include <audio/IAudioAPI.h>
+#include "audio/AudioOutput.h"
 #include <util/bootSound/BootSoundReader.h>
 #include <thread>
 
@@ -202,19 +202,9 @@ class BootSoundPlayer
 		constexpr sint32 nChannels = 2;
 		static_assert(bitsPerSample % 8 == 0, "bits per sample is not a multiple of 8");
 
-		AudioAPIPtr bootSndAudioDev;
-
-		try
-		{
-			bootSndAudioDev = IAudioAPI::CreateDeviceFromConfig(IAudioAPI::AudioType::TV, sampleRate, nChannels, samplesPerBlock, bitsPerSample);
-			if(!bootSndAudioDev)
-				return;
-		}
-		catch (const std::runtime_error& ex)
-		{
-			ecdLog_log(LogType::Force, "Failed to initialise audio device for bootup sound");
-			return;
-		}
+		static_assert(sampleRate == AudioOutput::kSampleRate && nChannels == AudioOutput::kChannels && bitsPerSample == 16);
+		const auto bootSndAudioDev = std::make_unique<AudioOutput>("start sound", samplesPerBlock);
+		bootSndAudioDev->SetVolume(GetConfig().tv_volume);
 		bootSndAudioDev->SetAudioDelayOverride(4);
 		bootSndAudioDev->Play();
 

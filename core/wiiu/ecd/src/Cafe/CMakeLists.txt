@@ -559,7 +559,7 @@ if (ENABLE_LIBUSB)
   )
 endif()
 
-target_include_directories(EcdCafe PUBLIC "../")
+target_include_directories(EcdCafe PUBLIC "../" "${CMAKE_CURRENT_LIST_DIR}/../../../../common")
 
 if (glslang_VERSION VERSION_LESS "15.0.0")
 	set(glslang_target "glslang::SPIRV")

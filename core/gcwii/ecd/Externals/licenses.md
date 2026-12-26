@@ -10,8 +10,6 @@ Dolphin includes or links code of the following third-party software projects:
    [bzip2 license](https://www.sourceware.org/git/?p=bzip2.git;a=blob;f=LICENSE;hb=HEAD) (similar to 3-clause BSD)
 - [cpp-ipc](https://github.com/mutouyun/cpp-ipc):
    [MIT](https://github.com/mutouyun/cpp-ipc/blob/master/LICENSE)
-- [cubeb](https://github.com/kinetiknz/cubeb):
-   [ISC](https://github.com/kinetiknz/cubeb/blob/master/LICENSE)
 - [cwdemangle](https://github.com/encounter/cwdemangle)
    [CC0-1.0](https://github.com/encounter/cwdemangle/blob/main/LICENSE)
 - [Discord-RPC](https://github.com/discordapp/discord-rpc):

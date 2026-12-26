@@ -1996,7 +1996,7 @@
         <string name="core_option_help_dsp_hle" formatted="false">使用高层模拟处理主机音频处理器，而非低层 DSP 模拟。HLE 通常更省资源；LLE 可能修复特殊音频问题，但需要更多处理时间。除非游戏需要低层音频模拟，否则保持 HLE 开启。</string>
         <string name="core_option_help_dsp_jit" formatted="false">低层 DSP 模拟使用重编译器而非解释器。主要在 DSP HLE 关闭时起作用，解释器可能慢得多。除非正在排查 LLE 音频问题，否则保持 DSP JIT 开启。</string>
         <string name="core_option_help_dsp_thread" formatted="false">在独立线程中执行低层 DSP 工作。可能改善 CPU 负载分配，但同步变化也可能造成声音或时序问题，对 DSP HLE 没有同样的收益。先保持关闭，只在使用 LLE 时测试。</string>
-        <string name="core_option_help_audio_backend" formatted="false">选择 Cubeb 或 OpenSL ES 向 Android 输出声音。设备支持、延迟及音频缓冲不足时的表现可能不同，但不会改变游戏音乐本身。先用 Cubeb；没有声音或反复爆音时尝试 OpenSL ES。</string>
+        <string name="core_option_help_audio_backend" formatted="false">选择 AAudio 或 OpenSL ES 向 Android 输出声音。设备支持、延迟及音频缓冲不足时的表现可能不同，但不会改变游戏音乐本身。先用 AAudio；没有声音或反复爆音时尝试 OpenSL ES。</string>
         <string name="core_option_help_volume" formatted="false">调整输出前的游戏音量。降低会使声音更轻，不会拖慢游戏；过高则可能使本来就很响的混音不适。先保留默认值，再按耳机或扬声器的需要降低。</string>
         <string name="core_option_help_audio_buffer_size" formatted="false">设置目标音频缓冲时长，单位为毫秒。较大缓冲可吸收短暂的调度延迟，但增加声音延迟；较小缓冲响应更快，却可能爆音。先用 80 毫秒，仅在仍能听到缓冲不足造成的中断时提高。</string>
         <string name="core_option_help_audio_preserve_pitch" formatted="false">模拟速度偏离正常值时，尽量保持音调稳定。时间拉伸可能增加计算开销、延迟或声音瑕疵，速度变化较大时尤其明显。如果不喜欢音乐音调随速度变化，可以开启并在所用速度下比较效果。</string>

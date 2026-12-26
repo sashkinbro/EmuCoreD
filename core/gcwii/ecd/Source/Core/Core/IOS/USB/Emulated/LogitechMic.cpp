@@ -76,21 +76,6 @@ public:
   }
 
 private:
-#ifdef HAVE_CUBEB
-  std::string GetInputDeviceId() const override
-  {
-    return Config::Get(Config::MAIN_LOGITECH_MIC_MICROPHONE[m_index]);
-  }
-  std::string GetCubebStreamName() const override
-  {
-    return fmt::format("ECD Emulated Logitech USB Microphone {}", m_index);
-  }
-  s16 GetVolumeModifier() const override
-  {
-    return Config::Get(Config::MAIN_LOGITECH_MIC_VOLUME_MODIFIER[m_index]);
-  }
-  bool AreSamplesByteSwapped() const override { return false; }
-#endif
 
   bool IsMicrophoneMuted() const override
   {

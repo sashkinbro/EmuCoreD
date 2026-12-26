@@ -21,5 +21,7 @@ namespace oracle
 	int RunCopies(const Settings& settings);
 	int RunThreads(const Settings& settings);
 	int RunTextures(const Settings& settings);
+	int RunTargets(const Settings& settings);
+	int RunWrites(const Settings& settings);
 	int RunGpu(const Settings& settings);
 } // namespace oracle

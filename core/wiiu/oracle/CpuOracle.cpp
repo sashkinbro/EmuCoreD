@@ -363,7 +363,7 @@ namespace oracle
 		}
 
 		// ---- Instructions ----
-		enum Class : uint32 { kInteger = 1, kCarry = 2, kCompare = 4, kMemory = 8, kFloat = 16, kPaired = 32, kQuantized = 64 };
+		enum Class : uint32 { kInteger = 1, kCarry = 2, kCompare = 4, kMemory = 8, kFloat = 16, kPaired = 32, kQuantized = 64, kEverything = 127, kFlagBits = 128 };
 		struct Op
 		{
 			const char* name;
@@ -591,6 +591,17 @@ namespace oracle
 						const bool isRoot = rng.chance(50);
 						p.raw((isRoot ? 63u : 59u) << 26 | result | operand | (isRoot ? 26 : 24) << 1, isRoot ? "frsqrte" : "fres");
 						p.raw(4u << 26 | result | operand | 72 << 1, "ps_mr");
+					}
+					if ((kinds & kFlagBits) && rng.below(4) == 0)
+					{
+						// one flag as a number, after the flags have changed again in between
+						const uint32 all = Gpr(), bit = rng.below(32);
+						p.raw(X(31, all, 0, 0, 19), "mfcr");
+						if (rng.chance(70))
+							p.raw(D(11, (rng.chance(60) ? bit / 4 : rng.below(8)) << 2, Gpr(), (sint32)rng.below(9) - 4), "cmpwi");
+						p.raw(M(21, all, rng.chance(50) ? all : Gpr(), (bit + 1) & 31, 31, 31, 0), "rlwinm");
+						if (rng.chance(30))
+							p.raw(M(21, all, Gpr(), (rng.below(32) + 1) & 31, 31, 31, 0), "rlwinm");
 					}
 					if (!s_anyDouble && !strncmp(op.name, "lfd", 3))
 						continue; // would bring in numbers wider than a single
@@ -1030,13 +1041,14 @@ namespace oracle
 		{
 			const uint32 integers = kInteger | kCarry | kCompare;
 			bad += SuiteRandom("integer", settings, integers, false, 0x3FFFFFFF);
+			bad += SuiteRandom("flags", settings, kInteger | kCompare | kFlagBits, false, 0x3FFFFFFF);
 			bad += SuiteRandom("memory", settings, integers | kMemory, false, 0x3FFFFFFF);
 			bad += SuiteRandom("float", settings, kFloat | kInteger | kCompare, false, 0x3FFFFFFF);
 			bad += SuiteRandom("paired", settings, kPaired | kQuantized | kFloat, false, 0x3FFFFFFF);
 			// random functions hand values to each other in any register, which the calling convention does not allow
 			const bool calls = !IMLAbi_IsOn();
-			bad += SuiteRandom(calls ? "calls" : "everything", settings, ~0u, calls, 0x3FFFFFFF);
-			bad += SuiteRandom("quantum", settings, ~0u, calls, 25);
+			bad += SuiteRandom(calls ? "calls" : "everything", settings, kEverything, calls, 0x3FFFFFFF);
+			bad += SuiteRandom("quantum", settings, kEverything, calls, 25);
 		}
 		printf("%s\n", bad ? "DIFFERENCES FOUND" : "NO DIFFERENCES");
 		return bad ? 1 : 0;

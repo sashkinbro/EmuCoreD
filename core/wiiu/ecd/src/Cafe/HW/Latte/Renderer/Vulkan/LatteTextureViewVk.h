@@ -20,8 +20,20 @@ public:
 
 	LatteTextureVk* GetBaseImage() const { return (LatteTextureVk*)baseTexture; }
 	
-	void AddDescriptorSetReference(struct VkDescriptorSetInfo* dsInfo) { if (std::find(list_descriptorSets.begin(), list_descriptorSets.end(), dsInfo) == list_descriptorSets.end()) list_descriptorSets.emplace_back(dsInfo); };
-	void RemoveDescriptorSetReference(struct VkDescriptorSetInfo* dsInfo) { list_descriptorSets.erase(std::remove(list_descriptorSets.begin(), list_descriptorSets.end(), dsInfo), list_descriptorSets.end()); };
+	// a view that many sets share (a shadow map, an empty texture) is in thousands of them, so no search when one is added
+	void AddDescriptorSetReference(struct VkDescriptorSetInfo* dsInfo)
+	{
+		if (list_descriptorSets.empty() || list_descriptorSets.back() != dsInfo) // a set takes all its views before the next set begins
+			list_descriptorSets.emplace_back(dsInfo);
+	}
+	void RemoveDescriptorSetReference(struct VkDescriptorSetInfo* dsInfo)
+	{
+		if (auto it = std::find(list_descriptorSets.begin(), list_descriptorSets.end(), dsInfo); it != list_descriptorSets.end())
+		{
+			*it = list_descriptorSets.back();
+			list_descriptorSets.pop_back();
+		}
+	}
 
 private:
 	VkImageViewType GetImageViewTypeFromGX2Dim(Latte::E_DIM dim);

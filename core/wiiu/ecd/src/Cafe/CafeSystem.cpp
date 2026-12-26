@@ -7,8 +7,6 @@
 #include "Cafe/HW/Espresso/Recompiler/PPCRecompiler.h"
 #include "Cafe/HW/Espresso/Debugger/Debugger.h"
 #include "Cafe/OS/RPL/rpl_symbol_storage.h"
-#include "audio/IAudioAPI.h"
-#include "audio/IAudioInputAPI.h"
 #include "config/ActiveSettings.h"
 #include "config/LaunchSettings.h"
 #include "Cafe/TitleList/GameInfo.h"
@@ -410,9 +408,6 @@ void ecd_initForGame()
 	ecdLog_log(LogType::Force, "------- Activate graphic packs -------");
 	GraphicPack2::ActivateForCurrentTitle();
 	PPCRecompilerAhead::Open(CafeSystem::GetForegroundTitleId()); // the packs have changed what they want to change in the code
-	// print audio log
-	IAudioAPI::PrintLogging();
-	IAudioInputAPI::PrintLogging();
 	// everything initialized
 	ecdLog_log(LogType::Force, "------- Run title -------");
 	// wait till GPU thread is initialized

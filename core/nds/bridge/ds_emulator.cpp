@@ -2,7 +2,6 @@
 #include "ds_emulator.h"
 
 #include <android/log.h>
-#include <aaudio/AAudio.h>
 #include <algorithm>
 #include <array>
 #include <cerrno>
@@ -37,6 +36,7 @@
 #include "SPI_Firmware.h"
 #include "ds_presenter.h"
 #include "android_adpf.h"
+#include "android_sound.h"
 #include "display_clock.h"
 #include "frame_rate_hint.h"
 
@@ -1245,10 +1245,8 @@ void DsEmulator::ReleaseTouch() {
     touch_dirty_ = true;
 }
 
-aaudio_data_callback_result_t DsEmulator::AudioCallback(
-    AAudioStream*, void* user, void* buffer, int32_t count) {
+void DsEmulator::AudioCallback(void* user, int16_t* out, int32_t count) {
     auto* self = static_cast<DsEmulator*>(user);
-    auto* out = static_cast<int16_t*>(buffer);
     const uint32_t gen = self->audio_flush_gen_.load(std::memory_order_acquire);
     uint32_t r = self->audio_read_.load(std::memory_order_relaxed);
     const uint32_t w = self->audio_write_.load(std::memory_order_acquire);
@@ -1267,15 +1265,18 @@ aaudio_data_callback_result_t DsEmulator::AudioCallback(
         self->audio_last_sample_[0] = 0;
         self->audio_last_sample_[1] = 0;
         std::fill(out, out + count * 2, 0);
-        return AAUDIO_CALLBACK_RESULT_CONTINUE;
+        return;
     }
     uint32_t avail = w - r;
     if (self->audio_priming_) {
         if (avail < kAudioCushion) {
             std::fill(out, out + count * 2, 0);
-            return AAUDIO_CALLBACK_RESULT_CONTINUE;
+            return;
         }
+        // What the game made while the stream was opening is late by now.
         self->audio_priming_ = false;
+        r = w - kAudioCushion;
+        avail = kAudioCushion;
     }
     if (avail > kAudioCapacity / 2) {
         // The device stalled: drop the oldest sound instead of playing late from now on.
@@ -1299,7 +1300,6 @@ aaudio_data_callback_result_t DsEmulator::AudioCallback(
         out[i * 2 + 1] = self->audio_last_sample_[1];
     }
     self->audio_read_.store(r + n, std::memory_order_release);
-    return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
 
 void DsEmulator::FlushAudioRing() {
@@ -1308,70 +1308,24 @@ void DsEmulator::FlushAudioRing() {
     audio_flush_gen_.fetch_add(1, std::memory_order_release);
 }
 
-bool DsEmulator::OpenAudioStreamLocked() {
-    AAudioStreamBuilder* builder = nullptr;
-    if (AAudio_createStreamBuilder(&builder) != AAUDIO_OK || builder == nullptr) return false;
-    AAudioStreamBuilder_setDirection(builder, AAUDIO_DIRECTION_OUTPUT);
-    AAudioStreamBuilder_setSampleRate(builder, 48000);
-    AAudioStreamBuilder_setChannelCount(builder, 2);
-    AAudioStreamBuilder_setFormat(builder, AAUDIO_FORMAT_PCM_I16);
-    if (auto* set_usage = reinterpret_cast<void (*)(AAudioStreamBuilder*, int32_t)>(
-            dlsym(RTLD_DEFAULT, "AAudioStreamBuilder_setUsage"))) {
-        set_usage(builder, 14 /* AAUDIO_USAGE_GAME */);
-    }
-    AAudioStreamBuilder_setSharingMode(builder, AAUDIO_SHARING_MODE_SHARED);
-    AAudioStreamBuilder_setPerformanceMode(builder, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
-    AAudioStreamBuilder_setDataCallback(builder, AudioCallback, this);
-    const aaudio_result_t result = AAudioStreamBuilder_openStream(builder, &audio_stream_);
-    AAudioStreamBuilder_delete(builder);
-    if (result != AAUDIO_OK || audio_stream_ == nullptr) {
-        audio_stream_ = nullptr;
-        EMUCORED_DIAGNOSTIC_LOG(__android_log_print(ANDROID_LOG_WARN, "EmuCoreDS", "AAudio stream open failed: %d",
-                            static_cast<int>(result)));
-        return false;
-    }
-    const int32_t actual_rate = std::max(8000, AAudioStream_getSampleRate(audio_stream_));
-    const int32_t burst = AAudioStream_getFramesPerBurst(audio_stream_);
-    const int32_t cap = AAudioStream_getBufferCapacityInFrames(audio_stream_);
-    if (burst > 0 && cap > 0) {
-        const int32_t target = std::max(burst * 4, actual_rate / 30);
-        AAudioStream_setBufferSizeInFrames(audio_stream_, std::min(cap, target));
-    }
-    if (!paused_.load(std::memory_order_relaxed)) {
-        if (AAudioStream_requestStart(audio_stream_) != AAUDIO_OK) {
-            AAudioStream_close(audio_stream_);
-            audio_stream_ = nullptr;
-            return false;
-        }
-    }
-    EMUCORED_DIAGNOSTIC_LOG(__android_log_print(ANDROID_LOG_INFO, "EmuCoreDS", "AAudio callback stream %d Hz %d ch",
-                        actual_rate,
-                        AAudioStream_getChannelCount(audio_stream_)));
-    return true;
-}
-
 void DsEmulator::StartAudio() {
     std::lock_guard audio_lock(audio_mutex_);
-    if (audio_stream_ != nullptr) return;
+    if (sound_) return;
     audio_read_.store(0, std::memory_order_relaxed);
     audio_write_.store(0, std::memory_order_relaxed);
     audio_flush_gen_.store(0, std::memory_order_relaxed);
     audio_discard_until_.store(0, std::memory_order_relaxed);
     audio_flush_seen_ = 0;
     audio_priming_ = true;
-    audio_retry_at_ = {};
     audio_last_sample_[0] = 0;
     audio_last_sample_[1] = 0;
-    OpenAudioStreamLocked();
+    sound_ = std::make_unique<emucored::SoundStream>(emucored::openAndroidSound, emucored::SoundFormat{}, AudioCallback, this);
+    sound_->play(!paused_.load(std::memory_order_relaxed));
 }
 
 void DsEmulator::StopAudio() {
     std::lock_guard audio_lock(audio_mutex_);
-    if (audio_stream_ != nullptr) {
-        AAudioStream_requestStop(audio_stream_);
-        AAudioStream_close(audio_stream_);
-        audio_stream_ = nullptr;
-    }
+    sound_.reset();
     FlushAudioRing();
 }
 
@@ -1391,23 +1345,6 @@ void DsEmulator::DrainAudio() {
     if (volume < 0.999f) {
         for (int i = 0; i < read * 2; i++) {
             audio_buffer_[i] = static_cast<int16_t>(audio_buffer_[i] * volume);
-        }
-    }
-    {
-        std::lock_guard audio_lock(audio_mutex_);
-        if (audio_stream_ == nullptr ||
-            AAudioStream_getState(audio_stream_) == AAUDIO_STREAM_STATE_DISCONNECTED) {
-            if (audio_stream_ != nullptr) {
-                AAudioStream_close(audio_stream_);
-                audio_stream_ = nullptr;
-            }
-            // Opening takes tens of milliseconds of this thread, so not on every frame.
-            const auto now = std::chrono::steady_clock::now();
-            if (now < audio_retry_at_) return;
-            if (!OpenAudioStreamLocked()) {
-                audio_retry_at_ = now + std::chrono::seconds(1);
-                return;
-            }
         }
     }
     const uint32_t w = audio_write_.load(std::memory_order_relaxed);
@@ -1445,24 +1382,9 @@ void DsEmulator::SetPaused(bool paused) {
     paused_.store(paused, std::memory_order_relaxed);
     if (paused) g_save_writer.Flush();
     std::lock_guard audio_lock(audio_mutex_);
-    if (audio_stream_ == nullptr) return;
-    const aaudio_stream_state_t state = AAudioStream_getState(audio_stream_);
-    if (paused) {
-        if (state == AAUDIO_STREAM_STATE_STARTED || state == AAUDIO_STREAM_STATE_STARTING) {
-            if (AAudioStream_requestPause(audio_stream_) == AAUDIO_OK) {
-                aaudio_stream_state_t next = state;
-                AAudioStream_waitForStateChange(audio_stream_, state, &next, 50000000LL);
-            }
-        }
-        FlushAudioRing();
-        const aaudio_stream_state_t post_state = AAudioStream_getState(audio_stream_);
-        if (post_state == AAUDIO_STREAM_STATE_PAUSED || post_state == AAUDIO_STREAM_STATE_STOPPED) {
-            AAudioStream_requestFlush(audio_stream_);
-        }
-    } else if (state != AAUDIO_STREAM_STATE_STARTED && state != AAUDIO_STREAM_STATE_STARTING &&
-               state != AAUDIO_STREAM_STATE_DISCONNECTED && state != AAUDIO_STREAM_STATE_CLOSED) {
-        AAudioStream_requestStart(audio_stream_);
-    }
+    if (!sound_) return;
+    sound_->play(!paused);
+    if (paused) FlushAudioRing();
 }
 
 void DsEmulator::SetRenderScale(int scale) {

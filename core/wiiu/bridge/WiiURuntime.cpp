@@ -18,7 +18,7 @@
 #include "Cafe/TitleList/TitleList.h"
 #include "Ecd/ncrypto/ncrypto.h"
 #include "WindowSystem.h"
-#include "audio/IAudioAPI.h"
+#include "audio/AudioOutput.h"
 #include "config/ActiveSettings.h"
 #include "config/NetworkSettings.h"
 

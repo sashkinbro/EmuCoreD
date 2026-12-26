@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "audio_core/android_sink.h"
 #include "audio_core/null_sink.h"
 #include "audio_core/sink_details.h"
 #ifdef HAVE_SDL2
@@ -13,9 +14,6 @@
 #endif
 #ifdef HAVE_LIBRETRO
 #include "audio_core/libretro_sink.h"
-#endif
-#ifdef HAVE_CUBEB
-#include "audio_core/cubeb_sink.h"
 #endif
 #ifdef HAVE_OPENAL
 #include "audio_core/openal_sink.h"
@@ -33,13 +31,11 @@ constexpr std::array sink_details = {
                 },
                 &ListLibretroSinkDevices},
 #endif
-#ifdef HAVE_CUBEB
-    SinkDetails{SinkType::Cubeb, "Cubeb",
-                [](std::string_view device_id) -> std::unique_ptr<Sink> {
-                    return std::make_unique<CubebSink>(device_id);
+    SinkDetails{SinkType::Android, "AAudio",
+                [](std::string_view) -> std::unique_ptr<Sink> {
+                    return std::make_unique<AndroidSink>();
                 },
-                &ListCubebSinkDevices},
-#endif
+                &ListAndroidDevices},
 #ifdef HAVE_OPENAL
     SinkDetails{SinkType::OpenAL, "OpenAL",
                 [](std::string_view device_id) -> std::unique_ptr<Sink> {

@@ -1521,7 +1521,7 @@ namespace coreinit
 	// how long the main core's idle loop may sleep: until the next alarm, at most idle_wait_max_us (0 = always spin).
 	// Sleeping every time it ran out of work cost frames on the Retroid Pocket 5 (SM3DW 59.9 -> 53.2 fps, 1% low
 	// 48.7 -> 26.9): short hand-offs between threads paid the wake-up, and the lower load let the governor drop clocks.
-	// So the loop only sleeps with "Save battery" on and when the core has slack (see __OSIdleSleepGate). 100 us
+	// So the loop only sleeps when the core has slack (see __OSIdleSleepGate). 100 us
 	// rather than 500: NSMBU on the RP5 1% low 47 instead of 44 (49 always spinning), same CPU
 	static std::chrono::microseconds __OSIdleWaitTimeout()
 	{
@@ -1543,10 +1543,10 @@ namespace coreinit
 
 	// Decides when the main core's idle loop may sleep instead of spinning. A game capped at its frame rate with time
 	// to spare (Splatoon on the AYN Odin 3: GPU 20% busy) kept a host core at 100% only to spin. Even then sleeping
-	// costs 2-3 fps of 1% low (the wake-up), so it is the user's choice: "Save battery" in the general settings
-	// (save_battery in perf/tuning.txt overrides it, -1 = the setting). With it on, sleeping is allowed when both hold:
-	// - the core was idle at least idle_sleep_min_pct of the last window: a game that needs the core (SM3DW on the RP5)
-	//   keeps spinning, so neither wake-ups nor lower clocks slow it down
+	// can cost 2-3 fps of 1% low (the wake-up). It is allowed when both hold:
+	// - the core was idle most of the last window: a game that needs the core (SM3DW on the RP5) keeps spinning, so neither
+	//   wake-ups nor lower clocks slow it down. With "Power saving" on idle_sleep_min_pct are enough, otherwise it takes
+	//   idle_sleep_auto_pct, where sleeping costs no frames: Deus Ex at 30 fps draws a third less from the battery
 	// - this idle stretch has lasted idle_spin_us: short hand-offs between threads still find the core spinning
 	// Measured at 60 fps with it on (always spinning -> these defaults, sleeping up to 500 us): Splatoon on the Odin 3
 	// 6.7 -> 4.8 W, CPU 144 -> 120%, 1% low 56.5 -> 54.6; NSMBU on the RP5 CPU 147 -> 131%, 1% low 49 -> 47 (100 us);
@@ -1557,6 +1557,7 @@ namespace coreinit
 		static constexpr uint64 kWindowNs = 250'000'000;
 		uint64 spinNs = (uint64)PerfLog::Tunable("idle_spin_us", 2000) * 1000;
 		uint64 minPct = (uint64)PerfLog::Tunable("idle_sleep_min_pct", 80);
+		uint64 autoPct = (uint64)PerfLog::Tunable("idle_sleep_auto_pct", 90); // over 100: never
 		sint64 enabledOverride = PerfLog::Tunable("save_battery", -1);
 		uint64 idleSinceNs;
 		uint64 windowStartNs;
@@ -1579,7 +1580,7 @@ namespace coreinit
 			if (nowNs - windowStartNs >= kWindowNs)
 			{
 				const uint64 idle = windowIdleNs + IdleInWindow(nowNs);
-				slack = Enabled() && idle * 100 >= minPct * (nowNs - windowStartNs);
+				slack = idle * 100 >= (Enabled() ? minPct : autoPct) * (nowNs - windowStartNs);
 				windowStartNs = nowNs;
 				windowIdleNs = 0;
 			}

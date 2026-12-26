@@ -101,6 +101,7 @@ public:
 	bool m_isAlternateFormat{}; // true if host pixel format does not 1:1 match the emulated guest texture pixel format
 public:
 	bool m_isMutableFormat{}; // created with VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT
+	bool m_hasSrgbViews{}; // its format's other curve can be a view of it (LatteTexture_IsSrgbPair)
 private:
 private:
 	class VulkanRenderer* m_vkr{};

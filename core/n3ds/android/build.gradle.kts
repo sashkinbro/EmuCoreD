@@ -33,9 +33,6 @@ android {
                     "-DENABLE_WEB_SERVICE=ON",
                     "-DENABLE_SCRIPTING=OFF",
                     "-DENABLE_GDBSTUB=OFF",
-                    // cubeb's Android backend (AAudio) is how the core plays
-                    // audio itself, so the frontend no longer pumps PCM.
-                    "-DENABLE_CUBEB=ON",
                     "-DENABLE_OPENAL=OFF",
                     "-DENABLE_LIBUSB=OFF",
                     "-DENABLE_NATIVE_OPTIMIZATION=OFF",

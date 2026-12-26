@@ -25,6 +25,7 @@ target_link_libraries(emucored_ds PRIVATE
     android
     log
     aaudio
+    OpenSLES
     EGL
     GLESv3
 )

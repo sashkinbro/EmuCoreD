@@ -1,7 +1,8 @@
 add_library(audiocommon
+  AndroidSoundStream.cpp
+  AndroidSoundStream.h
   AudioCommon.cpp
   AudioCommon.h
-  CubebStream.h
   Enums.h
   Microphone.cpp
   Microphone.h
@@ -15,28 +16,9 @@ add_library(audiocommon
   WaveFile.h
 )
 
-if(ENABLE_CUBEB)
-  message(STATUS "Cubeb found, enabling Cubeb sound backend")
-  target_sources(audiocommon PRIVATE
-    CubebStream.cpp
-    CubebUtils.cpp
-    CubebUtils.h
-  )
-  target_link_libraries(audiocommon PRIVATE cubeb)
-endif()
-
-if(ANDROID)
-  find_package(OpenSLES)
-  if(OPENSLES_FOUND)
-    message(STATUS "OpenSLES found, enabling OpenSLES sound backend")
-    target_sources(audiocommon PRIVATE
-      OpenSLESStream.cpp
-      OpenSLESStream.h
-    )
-    target_link_libraries(audiocommon PRIVATE OpenSLES::OpenSLES)
-    target_compile_definitions(audiocommon PRIVATE HAVE_OPENSL_ES=1)
-  endif()
-endif()
+# core/common of EmuCoreD: the sound output of all cores
+target_include_directories(audiocommon PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../../../../common")
+target_link_libraries(audiocommon PRIVATE aaudio OpenSLES)
 
 if(WIN32)
   target_sources(audiocommon PRIVATE
@@ -55,10 +37,6 @@ PUBLIC
 
 PRIVATE
   FreeSurround)
-
-if(ENABLE_CUBEB)
-  target_link_libraries(audiocommon PRIVATE cubeb::cubeb)
-endif()
 
 if(MSVC)
   # Add precompiled header
