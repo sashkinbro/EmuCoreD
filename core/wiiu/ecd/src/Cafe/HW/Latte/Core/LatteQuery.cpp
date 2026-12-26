@@ -8,6 +8,7 @@
 #define GPU7_QUERY_TYPE_OCCLUSION	(1)
 
 uint64 queryEventCounter = 1;
+LatteQueryStats g_queryStats;
 
 struct LatteGX2QueryInformation
 {
@@ -54,6 +55,7 @@ LatteQueryObject* LatteQuery_createSamplePassedQuery()
 
 void LatteQuery_finishGX2Query(LatteGX2QueryInformation* gx2Query)
 {
+	(gx2Query->sampleSum ? g_queryStats.seen : g_queryStats.hidden)++;
 	uint32* queryObjectData = (uint32*)memory_getPointerFromVirtualOffset(gx2Query->queryMPTR);
 	*(uint64*)(queryObjectData + 0) = 0;
 	*(uint64*)(queryObjectData + 2) = gx2Query->sampleSum;
@@ -83,7 +85,8 @@ void LatteQuery_UpdateFinishedQueries()
 		// add number of passed samples to all gx2 queries that were active at the time
 		for (auto& it : list_activeGX2Queries2)
 		{
-			if (queryObject->queryEventStart >= it->queryEventStart && queryObject->queryEventEnd <= it->queryEventEnd)
+			// a query that is still running has no end yet. Its first part may finish before that when queries overlap
+			if (queryObject->queryEventStart >= it->queryEventStart && (!it->queryEnded || queryObject->queryEventEnd <= it->queryEventEnd))
 				it->sampleSum += numSamplesPassed;
 		}
 
@@ -178,6 +181,7 @@ void LatteQuery_BeginOcclusionQuery(MPTR queryMPTR)
 		list_activeGX2Queries2.erase(list_activeGX2Queries2.begin() + i);
 		break;
 	}
+	g_queryStats.begun++;
 	uint64 currentEventId = LatteQuery_getNextEventId();
 	// end any currently active query
 	LatteQuery_endActiveRendererQuery(currentEventId);

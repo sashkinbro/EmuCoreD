@@ -9,10 +9,10 @@
 #include "Cafe/HW/Latte/LatteAddrLib/LatteAddrLib.h"
 #include "config/ActiveSettings.h"
 
-// linear_reinterpret=1 (perf/tuning.txt): see LatteTexture_IsLinearReinterpretation
+// linear_reinterpret=0 (perf/tuning.txt) switches it off: see LatteTexture_IsLinearReinterpretation
 static bool LatteTexture_LinearReinterpretEnabled()
 {
-	static const bool s_enabled = PerfLog::Tunable("linear_reinterpret", 0) != 0;
+	static const bool s_enabled = PerfLog::Tunable("linear_reinterpret", 1) != 0;
 	return s_enabled;
 }
 
@@ -711,9 +711,9 @@ bool LatteTexture_IsBlockedFormatRelation(LatteTexture* texture1, LatteTexture* 
 }
 
 // ECD: two linear textures at the same address whose formats differ in texel size but whose rows have the same size in
-// bytes (AC IV writes its occlusion map as R8 768 wide and reduces it as RGBA8 192 wide) share their bytes: the
-// relation is tracked and synced with a byte copy. Off by default (perf/tuning.txt linear_reinterpret=1): it was not
-// what blacked out AC IV and is not tried on other games yet
+// bytes (AC IV writes its occlusion map as R8 768 wide and blurs it as RGBA8 192 wide) share their bytes: the
+// relation is tracked and synced with a byte copy. Without it the blur works on its own old result and the raw map
+// leaves dark teeth along every edge
 static bool LatteTexture_IsLinearReinterpretation(LatteTexture* t1, LatteTextureSliceMipInfo* s1, LatteTexture* t2, LatteTextureSliceMipInfo* s2)
 {
 	if (!LatteTexture_LinearReinterpretEnabled() || g_renderer->GetType() != RendererAPI::Vulkan)

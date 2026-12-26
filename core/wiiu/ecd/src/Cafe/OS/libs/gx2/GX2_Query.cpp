@@ -6,6 +6,8 @@
 #include "GX2_Query.h"
 #include "Cafe/HW/Latte/Core/Latte.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include "Cafe/HW/Latte/Core/LatteQueryObject.h"
+#include "Cafe/HW/Espresso/PPCState.h"
 
 #define LATTE_GC_NUM_RB							2
 #define _QUERY_REG_COUNT						8 // each reg/result is 64bits, little endian
@@ -135,9 +137,18 @@ namespace GX2
 			*resultOut = (uint64)s_forceResult;
 			return GX2_TRUE;
 		}
+		static const bool s_queryLog = PerfLog::Tunable("query_log", 0) != 0;
+		if (s_queryLog)
+		{
+			static std::atomic<uint32> s_lastCaller{0};
+			const uint32 caller = PPCInterpreter_getCurrentInstance()->spr.LR;
+			if (s_lastCaller.exchange(caller) != caller)
+				ecdLog_log(LogType::Force, "QRYCALLER {:08x} result at {:08x}", caller, MEMPTR<uint64be>(resultOut).GetMPTR());
+		}
 		if (query->reg[LATTE_GC_NUM_RB * 4 + 1] == _swapEndianU32('OCPU') && query->reg[LATTE_GC_NUM_RB * 4 + 0] == 0)
 		{
 			// CPU query result not ready
+			g_queryStats.gotNotReady++;
 			_QueryNotReady(query);
 			return GX2_FALSE;
 		}
@@ -150,6 +161,7 @@ namespace GX2
 			return GX2_FALSE;
 		}
 		*resultOut = endValue - startValue;
+		(endValue != startValue ? g_queryStats.gotSeen : g_queryStats.gotHidden)++;
 		return GX2_TRUE;
 	}
 

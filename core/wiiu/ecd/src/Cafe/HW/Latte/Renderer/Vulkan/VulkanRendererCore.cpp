@@ -433,7 +433,7 @@ uint32 VulkanRenderer::uniformData_uploadUniformDataBufferGetOffset(std::span<ui
 	return uniformOffset;
 }
 
-// diagnostics, perf/tuning.txt uf_watch0..uf_watch7=<shader hash, decimal>: its constants go to the log every 120 frames
+// diagnostics, perf/tuning.txt uf_watch0..uf_watch7=<shader hash, decimal>: its constants go to the log every uf_every (120) frames
 static void DiagLogConstants(LatteDecompilerShader* shader, const float* values)
 {
 	static const std::vector<uint64> s_shaders = [] {
@@ -449,12 +449,28 @@ static void DiagLogConstants(LatteDecompilerShader* shader, const float* values)
 	uint32& next = s_next[it - s_shaders.begin()];
 	if (LatteGPUState.frameCounter < next)
 		return;
-	next = LatteGPUState.frameCounter + 120;
+	static const uint32 s_every = (uint32)PerfLog::Tunable("uf_every", 120);
+	next = LatteGPUState.frameCounter + s_every;
 	std::string text;
-	for (const auto& entry : shader->list_remappedUniformEntries)
+	if (shader->uniform.loc_remapped >= 0)
+		for (const auto& entry : shader->list_remappedUniformEntries)
 	{
 		const float* v = values + entry.mappedIndex * 4;
 		text += fmt::format(" [{} = {}{}:{}] {} {} {} {}", entry.mappedIndex, entry.isRegister ? "reg" : "buf", entry.kcacheBankId, entry.index, v[0], v[1], v[2], v[3]);
+	}
+	if (shader->uniform.loc_remapped < 0 && shader->shaderType == LatteConst::ShaderType::Vertex)
+	{
+		// whole uniform blocks: where they are and how they begin
+		for (uint32 i = 0; i < 4; i++)
+		{
+			const uint32* regs = LatteGPUState.contextRegister + mmSQ_VTX_UNIFORM_BLOCK_START + i * 7;
+			if (regs[0] == 0)
+				continue;
+			text += fmt::format(" [block {} {:08x} size {}]", i, regs[0], regs[1] + 1);
+			const uint32be* data = (const uint32be*)memory_getPointerFromPhysicalOffset(regs[0]);
+			for (uint32 k = 0; k < std::min<uint32>((regs[1] + 1) / 4, 24); k++)
+				text += fmt::format(" {}", std::bit_cast<float>((uint32)data[k]));
+		}
 	}
 	ecdLog_log(LogType::Force, "Constants of {:016x}, frame {}:{}", shader->baseHash, LatteGPUState.frameCounter, text);
 }
@@ -492,6 +508,8 @@ void VulkanRenderer::uniformData_updateUniformVars(uint32 shaderStageIndex, Latt
 		if (s_watch) [[unlikely]]
 			DiagLogConstants(shader, GET_UNIFORM_DATA_PTR(shader->uniform.loc_remapped));
 	}
+	else if (static const bool s_watchBlocks = PerfLog::Tunable("uf_watch0", 0) != 0; s_watchBlocks) [[unlikely]]
+		DiagLogConstants(shader, uniformBuf);
 	if (shader->uniform.loc_uniformRegister >= 0)
 	{
 		sint32 shaderAluConst;
@@ -2357,6 +2375,7 @@ void VulkanRenderer::draw_execute_first(uint32 baseVertex, uint32 baseInstance, 
 		// invalid/uninitialized pipeline
 		m_state.activeVertexDS = nullptr;
 		m_state.drawSequenceSkip = true;
+		EmuCoreD_OcclusionQueryDrawLeftOut();
 		return;
 	}
 

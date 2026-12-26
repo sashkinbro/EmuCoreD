@@ -739,6 +739,7 @@ private:
 	void occlusionQuery_notifyEndCommandBuffer();
 	void occlusionQuery_notifyBeginCommandBuffer();
 	void occlusionQuery_notifyRenderPassBegin();
+	void EmuCoreD_OcclusionQueryDrawLeftOut();
 	void occlusionQuery_notifyRenderPassEnd();
 
 private:

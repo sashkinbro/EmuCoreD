@@ -1,4 +1,5 @@
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include "Cafe/HW/Latte/Core/LatteQueryObject.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/VulkanRenderer.h"
 
 // Occlusion queries are split into fragments that live inside the game's render passes: a fragment begins when a render
@@ -62,7 +63,13 @@ void LatteQueryObjectVk::beginFragment()
 	handleFinishedFragments();
 	uint32 newQueryIndex = acquireQueryIndex();
 	if (newQueryIndex == INVALID_QUERY_INDEX)
-		return; // pool exhausted: the samples of this render pass are lost
+	{
+		// pool exhausted: the samples of this render pass can't be counted. "Visible" is the safe answer, zero makes games
+		// drop what is on the screen
+		m_acccumulatedSum++;
+		g_queryStats.uncounted++;
+		return;
+	}
 
 	queryFragment qf{};
 	qf.queryIndex = newQueryIndex;
@@ -244,6 +251,19 @@ void VulkanRenderer::occlusionQuery_notifyBeginCommandBuffer()
 	auto& available = m_occlusionQueries.list_availableQueryIndices;
 	available.insert(available.end(), pending.begin(), pending.end());
 	pending.clear();
+}
+
+// a draw of the game was left out because its pipeline is still being compiled: a running query can't know what it would
+// have counted, so the object counts as visible
+void VulkanRenderer::EmuCoreD_OcclusionQueryDrawLeftOut()
+{
+	for (auto& it : m_occlusionQueries.list_currentlyActiveQueries)
+	{
+		if (!it->m_hasActiveQuery)
+			continue;
+		it->m_acccumulatedSum++;
+		g_queryStats.leftOut++;
+	}
 }
 
 void VulkanRenderer::occlusionQuery_notifyRenderPassBegin()

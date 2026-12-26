@@ -768,6 +768,19 @@ void LatteRenderTarget_itHLESwapScanBuffer()
 	LattePerformanceMonitor_frameBegin();
 }
 
+// A clear is a write of the GPU like a draw: what lies in RAM is older than it. Without this note the texture was loaded
+// from RAM again on its next use, over the clear, as soon as something else had changed the bytes there. Assassin's Creed IV
+// keeps several pictures at the start of MEM1 one after another and reads some of them back every frame: now and then the
+// depth buffer of its visibility test was full of zeros then, everything counted as hidden and the world was missing for a
+// frame. perf/tuning.txt clear_is_write=0 turns this off
+static void LatteRenderTarget_NoteClear(LatteTexture* texture)
+{
+	static const bool s_enabled = PerfLog::Tunable("clear_is_write", 1) != 0;
+	// other slices and mips may still wait for data that the CPU wrote
+	if (s_enabled && texture->depth <= 1 && texture->mipLevels <= 1)
+		LatteTC_ResetTextureChangeTracker(texture, true);
+}
+
 void LatteRenderTarget_applyTextureColorClear(LatteTexture* texture, uint32 sliceIndex, uint32 mipIndex, float r, float g, float b, float a, uint64 eventCounter)
 {
 	if (texture->isDepth)
@@ -779,6 +792,7 @@ void LatteRenderTarget_applyTextureColorClear(LatteTexture* texture, uint32 slic
 		texture->TrackClear(LatteGPUState.frameCounter);
 		g_renderer->texture_clearColorSlice(texture, sliceIndex, mipIndex, r, g, b, a);
 		LatteTexture_MarkDynamicTextureAsChanged(texture->baseView, sliceIndex, mipIndex, eventCounter);
+		LatteRenderTarget_NoteClear(texture);
 	}
 }
 
@@ -801,6 +815,7 @@ void LatteRenderTarget_applyTextureDepthClear(LatteTexture* texture, uint32 slic
 
 	}
 	LatteTexture_MarkDynamicTextureAsChanged(texture->baseView, sliceIndex, mipIndex, eventCounter);
+	LatteRenderTarget_NoteClear(texture);
 }
 
 void LatteRenderTarget_itHLEClearColorDepthStencil(uint32 clearMask,

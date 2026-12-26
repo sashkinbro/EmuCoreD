@@ -1,4 +1,14 @@
 #pragma once
+#include <atomic>
+
+// what became of the occlusion queries of a frame, logged with perf/tuning.txt query_log=1
+struct LatteQueryStats
+{
+	std::atomic<uint32> begun{}, seen{}, hidden{};				// render thread: begun; finished with and without samples
+	std::atomic<uint32> uncounted{}, leftOut{};					// samples that could not be counted
+	std::atomic<uint32> gotSeen{}, gotHidden{}, gotNotReady{};	// what GX2QueryGetOcclusionResult told the game
+};
+extern LatteQueryStats g_queryStats;
 
 class LatteQueryObject
 {
