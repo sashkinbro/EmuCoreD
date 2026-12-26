@@ -10,6 +10,7 @@
 | `atomics` | Three guest cores work on one free list with `lwarx` and `stwcx.`: no entry may be lost or handed out twice |
 | `all` | `ops` and `random` |
 | `cheats` | Puts every pack in the folder `cheats` into each version of the game it names and takes it out again. A patch that uses `import.` needs a running game and is not applied here |
+| `copies` | Copies between surfaces of random size, format and tile mode, compared with the address computation of every pixel, and how long both take |
 | `shaderops` | Runs every shader instruction on the device's GPU with awkward and random operands |
 | `shaders` | Runs whole random pixel shaders there: `only=float`, `mixed`, `branches` or `indexed` |
 | `gpu` | Both of the above |

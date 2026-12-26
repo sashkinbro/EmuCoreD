@@ -1,5 +1,6 @@
 #include "Cafe/OS/common/OSCommon.h"
 #include "Cafe/HW/Espresso/PPCCallback.h"
+#include "Cafe/HW/Espresso/Recompiler/PPCRecompilerAhead.h"
 #include "Cafe/OS/RPL/rpl.h"
 #include "Cafe/OS/RPL/rpl_structs.h"
 #include "Cafe/OS/libs/coreinit/coreinit_DynLoad.h"
@@ -105,6 +106,7 @@ namespace coreinit
 			RPLLoader_AddDependency(libName);
 			RPLLoader_UpdateDependencies();
 			RPLLoader_Link();
+			PPCRecompilerAhead::ModulesLoaded();
 			RPLLoader_CallEntrypoints();
 			rplHandle = RPLLoader_GetHandleByModuleName(libName);
 		}

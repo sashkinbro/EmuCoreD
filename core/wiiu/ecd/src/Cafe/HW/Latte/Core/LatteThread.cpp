@@ -240,6 +240,7 @@ int Latte_ThreadEntry()
 		std::this_thread::yield();
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		LatteThread_HandleOSScreen();
+		LatteShaderCache_ShowLateGameCode();
 		if (Latte_GetStopSignal())
 			LatteThread_Exit();
 	}

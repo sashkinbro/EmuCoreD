@@ -207,12 +207,17 @@ void PPCRecRARange_removeLink_allSegmentRanges(raLivenessRange** root, raLivenes
 #endif
 }
 
-MemoryPoolPermanentObjects<raLivenessRange> memPool_livenessSubrange(4096);
+// one for each thread that recompiles
+static MemoryPoolPermanentObjects<raLivenessRange>& RangePool()
+{
+	static thread_local MemoryPoolPermanentObjects<raLivenessRange> s_pool(4096);
+	return s_pool;
+}
 
 // startPosition and endPosition are inclusive
 raLivenessRange* IMLRA_CreateRange(ppcImlGenContext_t* ppcImlGenContext, IMLSegment* imlSegment, IMLRegID virtualRegister, IMLName name, raInstructionEdge startPosition, raInstructionEdge endPosition)
 {
-	raLivenessRange* range = memPool_livenessSubrange.acquireObj();
+	raLivenessRange* range = RangePool().acquireObj();
 	range->previousRanges.clear();
 	range->list_accessLocations.clear();
 	range->list_fixedRegRequirements.clear();
@@ -270,7 +275,7 @@ void IMLRA_DeleteRange(ppcImlGenContext_t* ppcImlGenContext, raLivenessRange* ra
 	_unlinkSubrange(range);
 	range->list_accessLocations.clear();
 	range->list_fixedRegRequirements.clear();
-	memPool_livenessSubrange.releaseObj(range);
+	RangePool().releaseObj(range);
 }
 
 void IMLRA_DeleteRangeCluster(ppcImlGenContext_t* ppcImlGenContext, raLivenessRange* range)

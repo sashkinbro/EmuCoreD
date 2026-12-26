@@ -17,8 +17,8 @@
 #include <cstring>
 #include <thread>
 
-void PPCRecompiler_recompileAtAddress(uint32 address);
-extern uint32 g_recompilerUnsupportedOpcode;
+bool PPCRecompiler_recompileAtAddress(uint32 address);
+extern thread_local uint32 g_recompilerUnsupportedOpcode;
 
 namespace oracle
 {

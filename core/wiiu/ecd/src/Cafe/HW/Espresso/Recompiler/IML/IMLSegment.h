@@ -121,7 +121,7 @@ struct IMLSegmentInterval
 	}
 };
 
-using IMLRASubrangeMap = std::unordered_map<IMLRegID, struct raLivenessRange*, std::hash<IMLRegID>, std::equal_to<IMLRegID>, IMLRAPoolAllocator<std::pair<const IMLRegID, struct raLivenessRange*>>>;
+using IMLRASubrangeMap = std::unordered_map<IMLRegID, struct raLivenessRange*>;
 
 struct PPCSegmentRegisterAllocatorInfo_t
 {

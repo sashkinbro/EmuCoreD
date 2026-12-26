@@ -32,10 +32,10 @@ namespace EmuCoreDLinks
 			bool operator==(const Placed&) const = default;
 		};
 
-		// all of it is guarded by the lock of the recompiler, but for s_fresh: only the thread that translates uses that
+		// all of it is guarded by the lock of the recompiler, but for s_fresh: every thread that translates has its own
 		inline std::unordered_map<uint32, std::vector<Placed>> s_byTarget;
 		inline std::unordered_map<const void*, std::vector<Site>> s_byFunction;
-		inline std::unordered_map<const void*, std::vector<Site>> s_fresh;
+		inline thread_local std::unordered_map<const void*, std::vector<Site>> s_fresh;
 
 		inline void Point(uint32* site, const void* to)
 		{

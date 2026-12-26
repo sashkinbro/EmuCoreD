@@ -11,115 +11,114 @@
 #include "GX2_Resource.h"
 #include "GX2_Command.h"
 #include "GX2_Misc.h"
+#include <bit>
 
-template<uint32 copyBpp>
-void gx2SurfaceCopySoftware_specialized(
-	uint8* inputData, sint32 surfSrcHeight, sint32 srcPitch, sint32 srcDepth, uint32 srcSlice, uint32 srcSwizzle, uint32 srcHwTileMode,
-	uint8* outputData, sint32 surfDstHeight, sint32 dstPitch, sint32 dstDepth, uint32 dstSlice, uint32 dstSwizzle, uint32 dstHwTileMode,
-	uint32 copyWidth, uint32 copyHeight)
+namespace
 {
-	uint32 srcPipeSwizzle = (srcSwizzle >> 8) & 1;
-	uint32 srcBankSwizzle = ((srcSwizzle >> 9) & 3);
-	uint32 dstPipeSwizzle = (dstSwizzle >> 8) & 1;
-	uint32 dstBankSwizzle = ((dstSwizzle >> 9) & 3);
+	constexpr uint32 TILE_SIZE = 8;		   // micro tiles have 8x8 pixels
+	constexpr uint32 GROUP_BYTES = 256;	   // of macro tiled surfaces: as much goes to one pipe and bank
+	constexpr uint32 PIPE_BANK_MASK = 0x700; // these bits of an address select them
 
-	for (uint32 y = 0; y < copyHeight; y++)
+	// One slice of a surface for copying. The address computation of a pixel is long, but within a micro tile only the
+	// position in it changes, so it is done once for each tile
+	class CopySlice
 	{
-		for (uint32 x = 0; x < copyWidth; x++)
+	  public:
+		CopySlice(uint8* data, uint32 height, uint32 pitch, uint32 depth, uint32 slice, uint32 swizzle, uint32 tileMode, uint32 bpp)
+			: m_data(data), m_height(height), m_pitch(pitch), m_depth(depth), m_slice(slice), m_pipeSwizzle((swizzle >> 8) & 1), m_bankSwizzle((swizzle >> 9) & 3),
+			  m_tileMode((Latte::E_HWTILEMODE)tileMode), m_bpp(bpp)
 		{
-			// calculate address of input block
-			uint32 srcOffset = 0;
-			if (srcHwTileMode == 0 || srcHwTileMode == 1)
-				srcOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordLinear(x, y, srcSlice, 0, copyBpp, srcPitch, surfSrcHeight, srcDepth);
-			else if (srcHwTileMode == 2 || srcHwTileMode == 3)
-				srcOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordMicroTiled(x, y, srcSlice, copyBpp, srcPitch, surfSrcHeight, (Latte::E_HWTILEMODE)srcHwTileMode, false);
-			else
-				srcOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordMacroTiled(x, y, srcSlice, 0, copyBpp, srcPitch, surfSrcHeight, 1 * 1, (Latte::E_HWTILEMODE)srcHwTileMode, false, srcPipeSwizzle, srcBankSwizzle);
-			uint8* inputBlockData = inputData + srcOffset;
-			// calculate address of output block
-			uint32 dstOffset = 0;
-			if (dstHwTileMode == 0 || dstHwTileMode == 1)
-				dstOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordLinear(x, y, dstSlice, 0, copyBpp, dstPitch, surfDstHeight, dstDepth);
-			else if (dstHwTileMode == 2 || dstHwTileMode == 3)
-				dstOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordMicroTiled(x, y, dstSlice, copyBpp, dstPitch, surfDstHeight, (Latte::E_HWTILEMODE)dstHwTileMode, false);
-			else
-				dstOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordMacroTiled(x, y, dstSlice, 0, copyBpp, dstPitch, surfDstHeight, 1 * 1, (Latte::E_HWTILEMODE)dstHwTileMode, false, dstPipeSwizzle, dstBankSwizzle);
-			uint8* outputBlockData = outputData + dstOffset;
-
-			if constexpr (copyBpp == 8)
-			{
-				outputBlockData[0] = inputBlockData[0];
-			}
-			else if constexpr (copyBpp == 16)
-			{
-				*(uint16*)outputBlockData = *(uint16*)inputBlockData;
-			}
-			else if constexpr (copyBpp == 32)
-			{
-				*(uint32*)outputBlockData = *(uint32*)inputBlockData;
-			}
-			else if constexpr (copyBpp == 64)
-			{
-				*(uint32*)(outputBlockData + 0) = *(uint32*)(inputBlockData + 0);
-				*(uint32*)(outputBlockData + 4) = *(uint32*)(inputBlockData + 4);
-			}
-			else if constexpr (copyBpp == 128)
-			{
-				*(uint32*)(outputBlockData + 0) = *(uint32*)(inputBlockData + 0);
-				*(uint32*)(outputBlockData + 4) = *(uint32*)(inputBlockData + 4);
-				*(uint32*)(outputBlockData + 8) = *(uint32*)(inputBlockData + 8);
-				*(uint32*)(outputBlockData + 12) = *(uint32*)(inputBlockData + 12);
-			}
+			for (uint32 y = 0; y < TILE_SIZE; y++)
+				for (uint32 x = 0; x < TILE_SIZE; x++)
+					m_positions[y * TILE_SIZE + x] = IsLinear() ? (y * pitch + x) * bpp / 8 : LatteAddrLib::_ComputePixelIndexWithinMicroTile(x, y, slice, bpp, m_tileMode, 0) * bpp / 8;
 		}
-	}
-}
 
-// fast copy for tilemode 4 to tilemode 4
-// assumes aa 1
-// this only supports the cases where every micro tile fits within 256 bytes (group size)
-// we could accelerate this even further if we copied whole macro blocks
-void gx2SurfaceCopySoftware_fastPath_tm4Copy(uint8* inputData, sint32 surfSrcHeight, sint32 srcPitch, sint32 srcDepth, uint32 srcSlice, uint32 srcSwizzle,
-	uint8* outputData, sint32 surfDstHeight, sint32 dstPitch, sint32 dstDepth, uint32 dstSlice, uint32 dstSwizzle,
-	uint32 copyWidth, uint32 copyHeight, uint32 copyBpp)
-{
-	ecd_assert_debug((copyWidth & 7) == 0);
-	ecd_assert_debug((copyHeight & 7) == 0);
+		bool IsLinear() const { return (uint32)m_tileMode <= 1; }
 
-	uint32 srcPipeSwizzle = (srcSwizzle >> 8) & 1;
-	uint32 srcBankSwizzle = ((srcSwizzle >> 9) & 3);
-	uint32 dstPipeSwizzle = (dstSwizzle >> 8) & 1;
-	uint32 dstBankSwizzle = ((dstSwizzle >> 9) & 3);
-
-	uint32 texelBytes = copyBpp / 8;
-
-	if (srcSlice == dstSlice && srcSwizzle == dstSwizzle && surfSrcHeight == surfDstHeight && srcPitch == dstPitch)
-	{
-		// shared tile offsets
-		for (uint32 y = 0; y < copyHeight; y += 8)
+		void SelectTile(uint32 x, uint32 y)
 		{
-			for (uint32 x = 0; x < copyWidth; x += 8)
+			const uint32 address = AddressOf(x, y);
+			if (IsMacroTiled())
 			{
-				// copy 8x8 micro tile
-				uint32 offset = LatteAddrLib::ComputeSurfaceAddrFromCoordMacroTiled(x, y, srcSlice, 0, copyBpp, srcPitch, surfSrcHeight, 1 * 1, Latte::E_HWTILEMODE::TM_2D_TILED_THIN1, false, srcPipeSwizzle, srcBankSwizzle);
-				uint8* inputBlockData = inputData + offset;
-				uint8* outputBlockData = outputData + offset;
-				memcpy(outputBlockData, inputBlockData, texelBytes * (8 * 8));
+				m_pipeBank = address & PIPE_BANK_MASK;
+				m_base = (((address >> 11) << 8) | (address & (GROUP_BYTES - 1))) - m_positions[0];
 			}
+			else
+				m_base = address - m_positions[0];
 		}
-	}
-	else
-	{
-		// separate tile offsets
-		for (uint32 y = 0; y < copyHeight; y += 8)
+
+		uint8* At(uint32 indexInTile) const { return AtPosition(m_positions[indexInTile]); }
+
+		uint8* AtPosition(uint32 position) const
 		{
-			for (uint32 x = 0; x < copyWidth; x += 8)
+			const uint32 offset = m_base + position;
+			if (!IsMacroTiled())
+				return m_data + offset;
+			return m_data + (((offset & ~(GROUP_BYTES - 1)) << 3) | m_pipeBank | (offset & (GROUP_BYTES - 1)));
+		}
+
+		uint32 FirstPosition() const { return m_positions[0]; }
+
+		// the pixels of a whole tile are in the same order in both, one after another
+		bool HasSameTilesAs(const CopySlice& other) const
+		{
+			if (IsLinear() || other.IsLinear())
+				return false;
+			for (uint32 i = 0; i < TILE_SIZE * TILE_SIZE; i++)
+				if (m_positions[i] - m_positions[0] != other.m_positions[i] - other.m_positions[0])
+					return false;
+			return true;
+		}
+
+		// how many pixels of a row follow each other in memory
+		uint32 RunLength() const
+		{
+			uint32 length = 1;
+			while (length < TILE_SIZE && m_positions[length] == m_positions[0] + length * m_bpp / 8)
+				length++;
+			return std::bit_floor(length);
+		}
+
+	  private:
+		bool IsMacroTiled() const { return (uint32)m_tileMode >= 4; }
+
+		uint32 AddressOf(uint32 x, uint32 y) const
+		{
+			if (IsLinear())
+				return LatteAddrLib::ComputeSurfaceAddrFromCoordLinear(x, y, m_slice, 0, m_bpp, m_pitch, m_height, m_depth);
+			if (!IsMacroTiled())
+				return LatteAddrLib::ComputeSurfaceAddrFromCoordMicroTiled(x, y, m_slice, m_bpp, m_pitch, m_height, m_tileMode, false);
+			return LatteAddrLib::ComputeSurfaceAddrFromCoordMacroTiled(x, y, m_slice, 0, m_bpp, m_pitch, m_height, 1, m_tileMode, false, m_pipeSwizzle, m_bankSwizzle);
+		}
+
+		uint8* m_data;
+		uint32 m_height, m_pitch, m_depth, m_slice, m_pipeSwizzle, m_bankSwizzle;
+		Latte::E_HWTILEMODE m_tileMode;
+		uint32 m_bpp;
+		uint32 m_base{}, m_pipeBank{};
+		uint32 m_positions[TILE_SIZE * TILE_SIZE]; // in bytes
+	};
+
+	template<uint32 Bytes>
+	void CopyRuns(CopySlice& src, CopySlice& dst, uint32 width, uint32 height, uint32 runLength)
+	{
+		const uint32 pixelBytes = Bytes / runLength;
+		for (uint32 tileY = 0; tileY < height; tileY += TILE_SIZE)
+		{
+			const uint32 rows = std::min(TILE_SIZE, height - tileY);
+			for (uint32 tileX = 0; tileX < width; tileX += TILE_SIZE)
 			{
-				// copy 8x8 micro tile
-				uint32 srcOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordMacroTiled(x, y, srcSlice, 0, copyBpp, srcPitch, surfSrcHeight, 1 * 1, Latte::E_HWTILEMODE::TM_2D_TILED_THIN1, false, srcPipeSwizzle, srcBankSwizzle);
-				uint8* inputBlockData = inputData + srcOffset;
-				uint32 dstOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordMacroTiled(x, y, dstSlice, 0, copyBpp, dstPitch, surfDstHeight, 1 * 1, Latte::E_HWTILEMODE::TM_2D_TILED_THIN1, false, dstPipeSwizzle, dstBankSwizzle);
-				uint8* outputBlockData = outputData + dstOffset;
-				memcpy(outputBlockData, inputBlockData, texelBytes * (8 * 8));
+				const uint32 columns = std::min(TILE_SIZE, width - tileX);
+				src.SelectTile(tileX, tileY);
+				dst.SelectTile(tileX, tileY);
+				for (uint32 y = 0; y < rows; y++)
+				{
+					uint32 x = 0;
+					for (; x + runLength <= columns; x += runLength)
+						memcpy(dst.At(y * TILE_SIZE + x), src.At(y * TILE_SIZE + x), Bytes);
+					for (; x < columns; x++)
+						memcpy(dst.At(y * TILE_SIZE + x), src.At(y * TILE_SIZE + x), pixelBytes);
+				}
 			}
 		}
 	}
@@ -134,25 +133,42 @@ void gx2SurfaceCopySoftware(
 		srcHwTileMode = 0;
 	if (dstHwTileMode == 16)
 		dstHwTileMode = 0;
-
-	if (srcHwTileMode == 4 && dstHwTileMode == 4 && (copyWidth & 7) == 0 && (copyHeight & 7) == 0 && copyBpp <= 32) // todo - check sample == 1
+	if (copyBpp != 8 && copyBpp != 16 && copyBpp != 32 && copyBpp != 64 && copyBpp != 128)
 	{
-		gx2SurfaceCopySoftware_fastPath_tm4Copy(inputData, surfSrcHeight, srcPitch, srcDepth, srcSlice, srcSwizzle, outputData, surfDstHeight, dstPitch, dstDepth, dstSlice, dstSwizzle, copyWidth, copyHeight, copyBpp);
+		ecd_assert_debug(false);
 		return;
 	}
+	CopySlice src(inputData, surfSrcHeight, srcPitch, srcDepth, srcSlice, srcSwizzle, srcHwTileMode, copyBpp);
+	CopySlice dst(outputData, surfDstHeight, dstPitch, dstDepth, dstSlice, dstSwizzle, dstHwTileMode, copyBpp);
 
-	if (copyBpp == 8)
-		gx2SurfaceCopySoftware_specialized<8>(inputData, surfSrcHeight, srcPitch, srcDepth, srcSlice, srcSwizzle, srcHwTileMode, outputData, surfDstHeight, dstPitch, dstDepth, dstSlice, dstSwizzle, dstHwTileMode, copyWidth, copyHeight);
-	else if (copyBpp == 16)
-		gx2SurfaceCopySoftware_specialized<16>(inputData, surfSrcHeight, srcPitch, srcDepth, srcSlice, srcSwizzle, srcHwTileMode, outputData, surfDstHeight, dstPitch, dstDepth, dstSlice, dstSwizzle, dstHwTileMode, copyWidth, copyHeight);
-	else if (copyBpp == 32)
-		gx2SurfaceCopySoftware_specialized<32>(inputData, surfSrcHeight, srcPitch, srcDepth, srcSlice, srcSwizzle, srcHwTileMode, outputData, surfDstHeight, dstPitch, dstDepth, dstSlice, dstSwizzle, dstHwTileMode, copyWidth, copyHeight);
-	else if (copyBpp == 64)
-		gx2SurfaceCopySoftware_specialized<64>(inputData, surfSrcHeight, srcPitch, srcDepth, srcSlice, srcSwizzle, srcHwTileMode, outputData, surfDstHeight, dstPitch, dstDepth, dstSlice, dstSwizzle, dstHwTileMode, copyWidth, copyHeight);
-	else if (copyBpp == 128)
-		gx2SurfaceCopySoftware_specialized<128>(inputData, surfSrcHeight, srcPitch, srcDepth, srcSlice, srcSwizzle, srcHwTileMode, outputData, surfDstHeight, dstPitch, dstDepth, dstSlice, dstSwizzle, dstHwTileMode, copyWidth, copyHeight);
-	else
-		ecd_assert_debug(false);
+	if ((copyWidth % TILE_SIZE) == 0 && (copyHeight % TILE_SIZE) == 0 && src.HasSameTilesAs(dst))
+	{
+		const uint32 tileBytes = TILE_SIZE * TILE_SIZE * copyBpp / 8;
+		const uint32 pieceBytes = std::min(tileBytes, GROUP_BYTES);
+		for (uint32 y = 0; y < copyHeight; y += TILE_SIZE)
+		{
+			for (uint32 x = 0; x < copyWidth; x += TILE_SIZE)
+			{
+				src.SelectTile(x, y);
+				dst.SelectTile(x, y);
+				for (uint32 i = 0; i < tileBytes; i += pieceBytes)
+					memcpy(dst.AtPosition(dst.FirstPosition() + i), src.AtPosition(src.FirstPosition() + i), pieceBytes);
+			}
+		}
+		return;
+	}
+	const uint32 runLength = std::min(src.RunLength(), dst.RunLength());
+	switch (runLength * copyBpp / 8)
+	{
+	case 1: CopyRuns<1>(src, dst, copyWidth, copyHeight, runLength); break;
+	case 2: CopyRuns<2>(src, dst, copyWidth, copyHeight, runLength); break;
+	case 4: CopyRuns<4>(src, dst, copyWidth, copyHeight, runLength); break;
+	case 8: CopyRuns<8>(src, dst, copyWidth, copyHeight, runLength); break;
+	case 16: CopyRuns<16>(src, dst, copyWidth, copyHeight, runLength); break;
+	case 32: CopyRuns<32>(src, dst, copyWidth, copyHeight, runLength); break;
+	case 64: CopyRuns<64>(src, dst, copyWidth, copyHeight, runLength); break;
+	case 128: CopyRuns<128>(src, dst, copyWidth, copyHeight, runLength); break;
+	}
 }
 
 // Surface copy handling is complicated because of having to simulate unified memory

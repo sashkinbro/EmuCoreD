@@ -1,3 +1,4 @@
+#include "Cafe/HW/Espresso/Recompiler/PPCRecompilerAhead.h"
 #include "Cafe/HW/Espresso/Debugger/GuestWatch.h"
 #include "Cafe/OS/common/OSCommon.h"
 #include "WindowSystem.h"
@@ -408,6 +409,7 @@ void ecd_initForGame()
 	// load graphic packs
 	ecdLog_log(LogType::Force, "------- Activate graphic packs -------");
 	GraphicPack2::ActivateForCurrentTitle();
+	PPCRecompilerAhead::Open(CafeSystem::GetForegroundTitleId()); // the packs have changed what they want to change in the code
 	// print audio log
 	IAudioAPI::PrintLogging();
 	IAudioInputAPI::PrintLogging();
@@ -1016,7 +1018,7 @@ namespace CafeSystem
 		for(auto it = s_iosuModules.rbegin(); it != s_iosuModules.rend(); ++it)
 			step("a system service", [&] { (*it)->TitleStop(); });
 		// reset ECD subsystems
-		step("recompiler", [] { PPCRecompiler_Shutdown(); });
+		step("recompiler", [] { PPCRecompilerAhead::Close(); PPCRecompiler_Shutdown(); });
 		step("files and memory", [] {
 			GraphicPack2::Reset();
 			UnmountCurrentTitle();

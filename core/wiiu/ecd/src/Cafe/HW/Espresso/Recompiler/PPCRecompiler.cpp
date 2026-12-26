@@ -15,6 +15,8 @@
 
 #include "IML/IML.h"
 #include "IML/IMLRegisterAllocator.h"
+#include "PPCRecompilerAhead.h"
+#include "PPCRecompilerMemory.h"
 #include "BackendAArch64/BackendAArch64.h"
 #include "util/highresolutiontimer/HighResolutionTimer.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
@@ -26,8 +28,16 @@ struct ppcInvalidationRange
 {
 	MPTR startAddress;
 	uint32 size;
+	uint64 serial;
+};
 
-	ppcInvalidationRange(MPTR _startAddress, uint32 _size) : startAddress(_startAddress), size(_size) {};
+// a function that is being translated
+struct ppcRecompilerJob
+{
+	bool isActive{};
+	uint32 rangeStart{}, rangeEnd{}; // empty until it is known
+	uint64 serial{};				 // of the last invalidation before it started
+	std::vector<MPTR> waiting;		 // entry points of the same function which others asked for in the meantime
 };
 
 struct ppcRecompilerFuncRange
@@ -43,10 +53,13 @@ struct
 	std::atomic_bool initialized{false};
 	FSpinlock recompilerSpinlock;
 	std::queue<MPTR> targetQueue;
-	std::vector<ppcInvalidationRange> invalidationRanges;
+	std::vector<ppcInvalidationRange> invalidationRanges; // those that running jobs may have to know about
+	uint64 invalidationSerial{0};
+	std::array<ppcRecompilerJob, 16> jobs;
 	std::atomic_int_fast32_t recompilerEnableCount{0};
-	// recompiler thread
-	std::thread workerThread;
+	// recompiler threads
+	std::vector<std::thread> workerThreads;
+	std::atomic<uint32> work{0}; // goes up with every new entry of the queue
 	std::atomic_bool workerThreadStopSignal{false};
 	// function storage
 	RangeStore<PPCRecFunction_t*, uint32, 7703, 0x2000> functionStorage;
@@ -62,7 +75,80 @@ PPCRecompilerInstanceData_t* ppcRecompilerInstanceData;
 static std::mutex s_singleRecompilationMutex;
 #endif
 
-void PPCRecompiler_recompileAtAddress(uint32 address);
+bool PPCRecompiler_recompileAtAddress(uint32 address);
+
+static void PPCRecompiler_announceWork()
+{
+	s_ppcRecompilerState.work.fetch_add(1);
+	s_ppcRecompilerState.work.notify_one();
+}
+
+class PPCRecompilerJobScope
+{
+  public:
+	PPCRecompilerJobScope()
+	{
+		while (true)
+		{
+			std::lock_guard lock(s_ppcRecompilerState.recompilerSpinlock);
+			auto& jobs = s_ppcRecompilerState.jobs;
+			const auto it = std::find_if(jobs.begin(), jobs.end(), [](const ppcRecompilerJob& j) { return !j.isActive; });
+			if (it == jobs.end())
+				continue;
+			m_job = &*it;
+			m_job->isActive = true;
+			m_job->rangeStart = m_job->rangeEnd = 0;
+			m_job->serial = s_ppcRecompilerState.invalidationSerial;
+			return;
+		}
+	}
+
+	~PPCRecompilerJobScope()
+	{
+		size_t added;
+		{
+			std::lock_guard lock(s_ppcRecompilerState.recompilerSpinlock);
+			added = m_job->waiting.size();
+			for (MPTR address : m_job->waiting)
+				s_ppcRecompilerState.targetQueue.emplace(address);
+			m_job->waiting.clear();
+			m_job->isActive = false;
+			uint64 oldest = s_ppcRecompilerState.invalidationSerial;
+			for (const ppcRecompilerJob& job : s_ppcRecompilerState.jobs)
+				if (job.isActive)
+					oldest = std::min(oldest, job.serial);
+			std::erase_if(s_ppcRecompilerState.invalidationRanges, [&](const ppcInvalidationRange& r) { return r.serial <= oldest; });
+		}
+		for (size_t i = 0; i < added; i++)
+			PPCRecompiler_announceWork();
+	}
+
+	// False when another thread translates this function already: it takes care of the address. The lock is held
+	bool Claim(uint32 rangeStart, uint32 rangeEnd, MPTR address)
+	{
+		for (ppcRecompilerJob& job : s_ppcRecompilerState.jobs)
+		{
+			if (&job == m_job || !job.isActive || job.rangeStart >= rangeEnd || rangeStart >= job.rangeEnd)
+				continue;
+			job.waiting.push_back(address);
+			return false;
+		}
+		m_job->rangeStart = rangeStart;
+		m_job->rangeEnd = rangeEnd;
+		return true;
+	}
+
+	uint64 Serial() const { return m_job->serial; }
+
+	// others wait for a translation of this address too. The lock is held
+	bool IsAwaited(MPTR address) const
+	{
+		return std::find(m_job->waiting.begin(), m_job->waiting.end(), address) != m_job->waiting.end();
+	}
+
+  private:
+	ppcRecompilerJob* m_job;
+};
 
 // this function does never block and can fail if the recompiler lock cannot be acquired immediately
 void PPCRecompiler_visitAddressNoBlock(uint32 enterAddress)
@@ -104,6 +190,7 @@ void PPCRecompiler_visitAddressNoBlock(uint32 enterAddress)
 	ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[enterAddress / 4] = PPCRecompiler_leaveRecompilerCode_visited;
 
 	s_ppcRecompilerState.recompilerSpinlock.unlock();
+	PPCRecompiler_announceWork();
 }
 
 void PPCRecompiler_recompileIfUnvisited(uint32 enterAddress)
@@ -283,7 +370,7 @@ PPCRecFunction_t* PPCRecompiler_recompileFunction(PPCFunctionBoundaryTracker::PP
 	ppcImlGenContext_t ppcImlGenContext = { 0 };
 	ppcImlGenContext.debug_entryPPCAddress = range.startAddress;
 	ppcImlGenContext.inlineCalls = inlineCalls;
-	extern uint32 g_recompilerUnsupportedAddress, g_recompilerUnsupportedOpcode;
+	extern thread_local uint32 g_recompilerUnsupportedAddress, g_recompilerUnsupportedOpcode;
 	g_recompilerUnsupportedAddress = 0;
 	g_recompilerUnsupportedOpcode = 0;
 	bool compiledSuccessfully = PPCRecompiler_generateIntermediateCode(ppcImlGenContext, ppcRecFunc, entryAddresses, boundaryTracker);
@@ -472,7 +559,7 @@ bool PPCRecompiler_ApplyIMLPasses(ppcImlGenContext_t& ppcImlGenContext)
 
 static const void* EmuCoreD_TranslatedCodeOf(uint32 address);
 
-bool PPCRecompiler_makeRecompiledFunctionActive(uint32 initialEntryPoint, PPCFunctionBoundaryTracker::PPCRange_t& range, PPCRecFunction_t* ppcRecFunc, std::vector<std::pair<MPTR, uint32>>& entryPoints)
+bool PPCRecompiler_makeRecompiledFunctionActive(uint32 initialEntryPoint, PPCFunctionBoundaryTracker::PPCRange_t& range, PPCRecFunction_t* ppcRecFunc, std::vector<std::pair<MPTR, uint32>>& entryPoints, const PPCRecompilerJobScope& job)
 {
 	// update jump table
 	s_ppcRecompilerState.recompilerSpinlock.lock();
@@ -489,6 +576,8 @@ bool PPCRecompiler_makeRecompiledFunctionActive(uint32 initialEntryPoint, PPCFun
 	bool isInvalidated = false;
 	for (auto& invRange : s_ppcRecompilerState.invalidationRanges)
 	{
+		if (invRange.serial <= job.Serial())
+			continue;
 		MPTR rStartAddr = invRange.startAddress;
 		MPTR rEndAddr = rStartAddr + invRange.size;
 		for (auto& recFuncRange : ppcRecFunc->list_ranges)
@@ -500,7 +589,6 @@ bool PPCRecompiler_makeRecompiledFunctionActive(uint32 initialEntryPoint, PPCFun
 			}
 		}
 	}
-	s_ppcRecompilerState.invalidationRanges.clear();
 	if (isInvalidated)
 	{
 		s_ppcRecompilerState.recompilerSpinlock.unlock();
@@ -524,7 +612,7 @@ bool PPCRecompiler_makeRecompiledFunctionActive(uint32 initialEntryPoint, PPCFun
 	for (uint32 v = range.startAddress; v < (range.startAddress + range.length); v += 4)
 	{
 		auto funcPtr = ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[v / 4];
-		if (funcPtr == PPCRecompiler_leaveRecompilerCode_visited)
+		if (funcPtr == PPCRecompiler_leaveRecompilerCode_visited && !job.IsAwaited(v))
 			ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[v / 4] = PPCRecompiler_leaveRecompilerCode_unvisited;
 	}
 
@@ -537,10 +625,13 @@ bool PPCRecompiler_makeRecompiledFunctionActive(uint32 initialEntryPoint, PPCFun
 	return true;
 }
 
-void PPCRecompiler_recompileAtAddress(uint32 address)
+// false when it failed, or when another thread takes care of the address
+bool PPCRecompiler_recompileAtAddress(uint32 address)
 {
 	ecd_assert_debug(ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[address / 4] == PPCRecompiler_leaveRecompilerCode_visited);
 
+	PPCRecompilerMemory::Scope memory;
+	PPCRecompilerJobScope job;
 	// get size
 	PPCFunctionBoundaryTracker funcBoundaries;
 	funcBoundaries.trackStartPoint(address);
@@ -565,16 +656,32 @@ void PPCRecompiler_recompileAtAddress(uint32 address)
 
 	// collect all currently known entry points for this range
 	s_ppcRecompilerState.recompilerSpinlock.lock();
+	if (!job.Claim(range.startAddress, range.startAddress + range.length, address))
+	{
+		s_ppcRecompilerState.recompilerSpinlock.unlock();
+		return false;
+	}
+	if (EmuCoreD_TranslatedCodeOf(address)) // by another thread, until a moment ago
+	{
+		s_ppcRecompilerState.recompilerSpinlock.unlock();
+		return false;
+	}
+	// that thread may also have taken the mark away
+	ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[address / 4] = PPCRecompiler_leaveRecompilerCode_visited;
 	std::set<uint32> entryAddresses;
 	entryAddresses.emplace(address);
+	std::vector<uint32> askedFor; // the game got there
 	// Entry points of an earlier translation of this range (an address in the jump table that points
 	// into recompiled code) stay entry points, otherwise the new translation drops them and the next
-	// jump there queues yet another full recompilation.
+	// jump there queues yet another full recompilation. The same goes for those that still wait in the queue.
 	for (uint32 v = range.startAddress; v < range.startAddress + range.length; v += 4)
 	{
 		PPCREC_JUMP_ENTRY e = ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[v / 4];
-		if (e != PPCRecompiler_leaveRecompilerCode_unvisited && e != PPCRecompiler_leaveRecompilerCode_visited)
-			entryAddresses.emplace(v);
+		if (e == PPCRecompiler_leaveRecompilerCode_unvisited)
+			continue;
+		entryAddresses.emplace(v);
+		if (e == PPCRecompiler_leaveRecompilerCode_visited)
+			askedFor.push_back(v);
 	}
 	s_ppcRecompilerState.recompilerSpinlock.unlock();
 	// MACRO_BL leaves the function and the callee returns through the jump table, so the instruction
@@ -605,11 +712,33 @@ void PPCRecompiler_recompileAtAddress(uint32 address)
 	if (!func && inlinesCalls) // an instruction of a called function may be what the recompiler does not know
 		func = PPCRecompiler_recompileFunction(range, entryAddresses, functionEntryPoints, funcBoundaries, false);
 	if (!func)
-		return; // recompilation failed
-	PPCRecompiler_makeRecompiledFunctionActive(address, range, func, functionEntryPoints);
+		return false; // recompilation failed
+	if (!PPCRecompiler_makeRecompiledFunctionActive(address, range, func, functionEntryPoints, job))
+		return false;
+	PPCRecompilerAhead::Remember(askedFor);
+	return true;
 }
 
-void PPCRecompiler_thread()
+// for PPCRecompilerAhead: nobody else translates these from now on, and a function sees all of its entry points at once
+void PPCRecompiler_markForTranslation(std::span<const uint32> addresses)
+{
+	std::lock_guard lock(s_ppcRecompilerState.recompilerSpinlock);
+	for (uint32 address : addresses)
+	{
+		if (auto& entry = ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[address / 4]; entry == PPCRecompiler_leaveRecompilerCode_unvisited)
+			entry = PPCRecompiler_leaveRecompilerCode_visited;
+	}
+}
+
+// true when that made a function
+bool PPCRecompiler_translateMarked(uint32 address)
+{
+	if (ppcRecompilerInstanceData->ppcRecompilerDirectJumpTable[address / 4] != PPCRecompiler_leaveRecompilerCode_visited)
+		return false; // translated together with another entry point
+	return PPCRecompiler_recompileAtAddress(address);
+}
+
+static void PPCRecompiler_thread()
 {
 	SetThreadName("PPCRecompiler");
 	{
@@ -627,9 +756,9 @@ void PPCRecompiler_thread()
 
 	while (true)
 	{
-        if(s_ppcRecompilerState.workerThreadStopSignal)
-            return;
-		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		const uint32 seenWork = s_ppcRecompilerState.work.load();
+		if (s_ppcRecompilerState.workerThreadStopSignal)
+			break;
 		// asynchronous recompilation:
 		// 1) take address from queue
 		// 2) check if address is still marked as visited
@@ -656,8 +785,10 @@ void PPCRecompiler_thread()
 
 			PPCRecompiler_recompileAtAddress(enterAddress);
 			if(s_ppcRecompilerState.workerThreadStopSignal)
-				return;
+				break;
 		}
+		PPCRecompilerAhead::SaveIfDue();
+		s_ppcRecompilerState.work.wait(seenWork);
 	}
 }
 
@@ -762,7 +893,7 @@ void PPCRecompiler_invalidateRange(uint32 startAddr, uint32 endAddr)
 	while (s_ppcRecompilerState.functionStorage.findFirstRange(startAddr, endAddr, rStart, rEnd, rFunc))
 		PPCRecompiler_deleteFunction(rFunc);
 	// add entry to invalidation queue, this is used to invalidate functions for which recompilation has already started
-	s_ppcRecompilerState.invalidationRanges.emplace_back(startAddr, endAddr-startAddr);
+	s_ppcRecompilerState.invalidationRanges.push_back({startAddr, endAddr - startAddr, ++s_ppcRecompilerState.invalidationSerial});
 
 	s_ppcRecompilerState.recompilerSpinlock.unlock();
 }
@@ -807,15 +938,21 @@ void PPCRecompiler_init()
 
 	// launch recompilation thread
     s_ppcRecompilerState.workerThreadStopSignal = false;
-    s_ppcRecompilerState.workerThread = std::thread(PPCRecompiler_thread);
+	const uint32 cpus = std::thread::hardware_concurrency();
+	const uint32 threads = std::clamp<uint32>((uint32)PerfLog::Tunable("jit_threads", cpus >= 8 ? 3 : cpus >= 6 ? 2 : 1), 1, 8);
+	for (uint32 i = 0; i < threads; i++)
+		s_ppcRecompilerState.workerThreads.emplace_back(PPCRecompiler_thread);
 }
 
 void PPCRecompiler_Shutdown()
 {
     // shut down recompiler thread
     s_ppcRecompilerState.workerThreadStopSignal = true;
-    if(s_ppcRecompilerState.workerThread.joinable())
-        s_ppcRecompilerState.workerThread.join();
+	s_ppcRecompilerState.work.fetch_add(1);
+	s_ppcRecompilerState.work.notify_all();
+	for (std::thread& thread : s_ppcRecompilerState.workerThreads)
+		thread.join();
+	s_ppcRecompilerState.workerThreads.clear();
     // clean up queues
     while(!s_ppcRecompilerState.targetQueue.empty())
         s_ppcRecompilerState.targetQueue.pop();

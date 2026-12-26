@@ -570,7 +570,7 @@ void IMLOptimizer_RemoveDeadCodeFromSegment(IMLOptimizerRegIOAnalysis& regIoAnal
 	// - Maintain a list of registers which are read at a later point (initially this is the list from the first step)
 	// - If an instruction only modifies registers which are not in the read list and has no side effects, then it is dead code and can be replaced with a no-op
 
-	static IMLRASegmentRegisterBits regsNeeded; // one thread recompiles, this keeps the memory
+	static thread_local IMLRASegmentRegisterBits regsNeeded; // this keeps the memory
 	regIoAnalysis.GetRegistersNeededAtEndOfSegment(seg, regsNeeded);
 
 	// start with suffix instruction
@@ -790,6 +790,25 @@ void IMLOptimizer_JoinCycleCounts(ppcImlGenContext_t& ppcImlGenContext)
 		}
 		return nullptr;
 	};
+	const auto join = [](IMLInstruction& earlierCount, IMLInstruction& count) {
+		earlierCount.op_macro.param += count.op_macro.param;
+		count.make_no_op();
+	};
+	const auto joinAbove = [&](IMLSegment* seg, IMLInstruction& count) {
+		bool isCertain = true;
+		IMLInstruction* earlierCount = nullptr;
+		while (!earlierCount && !seg->isEnterable && seg->list_prevSegments.size() == 1)
+		{
+			IMLSegment* const before = seg->list_prevSegments[0];
+			if (before->momentaryIndex >= seg->momentaryIndex || before->nextSegmentIsUncertain)
+				break;
+			isCertain = isCertain && (!before->nextSegmentBranchTaken || !before->nextSegmentBranchNotTaken);
+			earlierCount = countOf(before);
+			seg = before;
+		}
+		if (earlierCount && (isCertain || count.op_macro.param <= FEW_CYCLES))
+			join(*earlierCount, count);
+	};
 	auto& segments = ppcImlGenContext.segmentList2;
 	ppcImlGenContext.UpdateSegmentIndices();
 	for (size_t i = segments.size(); i-- > 0;)
@@ -798,22 +817,60 @@ void IMLOptimizer_JoinCycleCounts(ppcImlGenContext_t& ppcImlGenContext)
 		IMLInstruction* count = countOf(seg);
 		if (!count)
 			continue;
-		bool isCertain = true;
-		IMLSegment* before = seg;
-		IMLInstruction* earlierCount = nullptr;
-		while (!earlierCount && !before->isEnterable && before->list_prevSegments.size() == 1)
-		{
-			const IMLSegment* const next = before;
-			before = before->list_prevSegments[0];
-			if (before->momentaryIndex >= next->momentaryIndex || before->nextSegmentIsUncertain)
-				break;
-			isCertain = isCertain && (!before->nextSegmentBranchTaken || !before->nextSegmentBranchNotTaken);
-			earlierCount = countOf(before);
-		}
-		if (!earlierCount || (!isCertain && count->op_macro.param > FEW_CYCLES))
+		joinAbove(seg, *count);
+	}
+
+	// Where the paths of an if meet again, the block runs exactly as often as the one before the if. This follows both
+	// paths upwards until they meet: only forward branches, and no path may leave on the way
+	constexpr size_t MAX_BLOCKS = 12;
+	for (size_t i = segments.size(); i-- > 0;)
+	{
+		IMLSegment* const seg = segments[i];
+		if (seg->isEnterable || seg->list_prevSegments.size() < 2)
 			continue;
-		earlierCount->op_macro.param += count->op_macro.param;
-		count->make_no_op();
+		IMLInstruction* const count = countOf(seg);
+		if (!count)
+			continue;
+		boost::container::small_vector<IMLSegment*, MAX_BLOCKS + 1> between, open;
+		open.push_back(seg);
+		IMLSegment* head = nullptr; // the lowest block above all of those in between
+		bool isPossible = true;
+		// always take the block that comes last in the code: when it is the only one left, all paths go through it
+		while (isPossible)
+		{
+			const auto it = std::max_element(open.begin(), open.end(), [](const IMLSegment* a, const IMLSegment* b) { return a->momentaryIndex < b->momentaryIndex; });
+			IMLSegment* const block = *it;
+			if (block != seg && open.size() == 1)
+			{
+				head = block;
+				break;
+			}
+			open.erase(it);
+			between.push_back(block);
+			if (between.size() > MAX_BLOCKS || (block != seg && block->isEnterable) || block->list_prevSegments.empty())
+				isPossible = false;
+			for (IMLSegment* prev : block->list_prevSegments)
+			{
+				if (prev->momentaryIndex >= block->momentaryIndex || prev->nextSegmentIsUncertain)
+					isPossible = false;
+				if (std::find(open.begin(), open.end(), prev) == open.end())
+					open.push_back(prev);
+			}
+		}
+		if (!isPossible || !head)
+			continue;
+		const auto staysInside = [&](IMLSegment* block) {
+			for (const IMLSegment* next : {block->GetBranchTaken(), block->GetBranchNotTaken()})
+				if (next && std::find(between.begin(), between.end(), next) == between.end())
+					return false;
+			return true;
+		};
+		if (!staysInside(head) || !std::all_of(between.begin() + 1, between.end(), staysInside))
+			continue;
+		if (IMLInstruction* const earlierCount = countOf(head))
+			join(*earlierCount, *count);
+		else
+			joinAbove(head, *count);
 	}
 }
 

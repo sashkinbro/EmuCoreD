@@ -66,6 +66,10 @@ add_library(EcdCafe
   HW/Espresso/PPCState.h
   HW/Espresso/PPCTimer.cpp
   HW/Espresso/Recompiler/PPCFunctionBoundaryTracker.h
+  HW/Espresso/Recompiler/PPCRecompilerAhead.cpp
+  HW/Espresso/Recompiler/PPCRecompilerAhead.h
+  HW/Espresso/Recompiler/PPCRecompilerMemory.cpp
+  HW/Espresso/Recompiler/PPCRecompilerMemory.h
   HW/Espresso/Recompiler/PPCRecompiler.cpp
   HW/Espresso/Recompiler/PPCRecompiler.h
   HW/Espresso/Recompiler/IML/IML.h

@@ -130,6 +130,8 @@ void LatteShader_DumpRawShader(uint64 baseHash, uint64 auxHash, uint32 type, uin
 
 // shader cache file
 void LatteShaderCache_Load();
+// the loading screen again, while the modules are translated which a game loads by itself before it draws anything
+void LatteShaderCache_ShowLateGameCode();
 void LatteShaderCache_Close();
 
 void LatteShaderCache_writeSeparableVertexShader(uint64 shaderBaseHash, uint64 shaderAuxHash, uint8* fetchShader, uint32 fetchShaderSize, uint8* vertexShader, uint32 vertexShaderSize, uint32* contextRegisters, bool usesGeometryShader);

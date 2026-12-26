@@ -32,7 +32,7 @@ struct IMLRARegAbstractLiveness // preliminary liveness info. One entry per regi
 	IMLRegFormat regBaseFormat;
 };
 
-using IMLRAAbstractRangeMap = std::unordered_map<IMLRegID, IMLRARegAbstractLiveness, std::hash<IMLRegID>, std::equal_to<IMLRegID>, IMLRAPoolAllocator<std::pair<const IMLRegID, IMLRARegAbstractLiveness>>>;
+using IMLRAAbstractRangeMap = std::unordered_map<IMLRegID, IMLRARegAbstractLiveness>;
 
 struct IMLRegisterAllocatorContext
 {
@@ -154,7 +154,7 @@ static void GetInstructionFixedRegisters(IMLInstruction* instruction, IMLFixedRe
 
 uint32 IMLRA_GetNextIterationIndex()
 {
-	static uint32 recRACurrentIterationIndex = 0;
+	static thread_local uint32 recRACurrentIterationIndex = 0;
 	recRACurrentIterationIndex++;
 	return recRACurrentIterationIndex;
 }
@@ -1818,7 +1818,7 @@ void PPCRecRA_checkAndTryExtendRange(IMLRegisterAllocatorContext& ctx, IMLSegmen
 	if (remainingScanDist <= 0)
 		return; // can't reach end
 
-	static IMLRAExtendDeadEnds deadEnds; // one thread recompiles
+	static thread_local IMLRAExtendDeadEnds deadEnds; // this keeps the memory
 	deadEnds.Reset(ctx.deprGenContext->segmentList2.size());
 	IMLSegment* route[64];
 	route[0] = currentSegment;
@@ -2083,7 +2083,7 @@ static void IMLRA_AnalyzeRangeDataFlow(const IMLRegisterNeeds& needs, raLiveness
 void IMLRA_AnalyzeRangeDataFlow(ppcImlGenContext_t* ppcImlGenContext)
 {
 	// this function is called after _AssignRegisters(), which means that all liveness ranges are already final and must not be modified anymore
-	static IMLRegisterNeeds needs; // one thread recompiles, this keeps the memory
+	static thread_local IMLRegisterNeeds needs; // this keeps the memory
 	IMLOptimizer_ComputeRegisterNeeds(*ppcImlGenContext, needs);
 	// track read/write dependencies per segment
 	for (auto& seg : ppcImlGenContext->segmentList2)

@@ -1,3 +1,4 @@
+#include "Cafe/HW/Espresso/Recompiler/PPCRecompilerAhead.h"
 #include "Cafe/CafeSystem.h"
 #include "Cafe/HW/Latte/Core/LatteConst.h"
 #include "Cafe/HW/Latte/Core/Latte.h"
@@ -49,6 +50,8 @@ struct
 	// pipeline loading
 	uint32 loadedPipelines;
 	sint32 pipelineFileCount;
+	// translation of the game's functions
+	PPCRecompilerAhead::Progress gameCode;
 }g_shaderCacheLoaderState;
 
 FileCache* s_shaderCacheGeneric = nullptr;	// contains hardware and version independent shader information
@@ -62,7 +65,8 @@ FileCache* s_shaderCacheGeneric = nullptr;	// contains hardware and version inde
 bool LatteShaderCache_readSeparableShader(uint8* shaderInfoData, sint32 shaderInfoSize);
 void LatteShaderCache_LoadPipelineCache(uint64 cacheTitleId);
 bool LatteShaderCache_updatePipelineLoadingProgress();
-void LatteShaderCache_ShowProgress(const std::function <bool(void)>& loadUpdateFunc, bool isPipelines);
+enum class LoadingStage { Shaders, Pipelines, GameCode };
+void LatteShaderCache_ShowProgress(const std::function <bool(void)>& loadUpdateFunc, LoadingStage stage);
 
 struct
 {
@@ -326,6 +330,84 @@ void LatteShaderCache_drawBackgroundImage(ImTextureID texture, int width, int he
 	ImGui::PopStyleVar(2);
 }
 
+static void LatteShaderCache_LoadBackground(bool isTV, ImTextureID& out)
+{
+	TGAFILE file{};
+	out = nullptr;
+
+	std::string fileName = isTV ? "bootTvTex.tga" : "bootDRCTex.tga";
+
+	std::string texPath = fmt::format("{}/meta/{}", CafeSystem::GetMlcStoragePath(CafeSystem::GetForegroundTitleId()), fileName);
+	sint32 status;
+	auto fscfile = fsc_open(texPath.c_str(), FSC_ACCESS_FLAG::OPEN_FILE | FSC_ACCESS_FLAG::READ_PERMISSION, &status);
+	if (fscfile)
+	{
+		uint32 size = fsc_getFileSize(fscfile);
+		if (size > 0)
+		{
+			std::vector<uint8> tmpData(size);
+			fsc_readFile(fscfile, tmpData.data(), size);
+			const bool backgroundLoaded = LoadTGAFile(tmpData, &file);
+
+			if (backgroundLoaded)
+				out = g_renderer->GenerateTexture(file.imageData, { file.imageWidth, file.imageHeight });
+		}
+
+		fsc_close(fscfile);
+	}
+}
+
+static void LatteShaderCache_OpenLoadingScreen()
+{
+	LatteShaderCache_LoadBackground(true, g_shaderCacheLoaderState.textureTVId);
+	LatteShaderCache_LoadBackground(false, g_shaderCacheLoaderState.textureDRCId);
+}
+
+static void LatteShaderCache_CloseLoadingScreen()
+{
+	g_renderer->BeginFrame(true);
+	if (g_renderer->ImguiBegin(true))
+	{
+		LatteShaderCache_drawBackgroundImage(g_shaderCacheLoaderState.textureTVId, 1280, 720);
+		g_renderer->ImguiEnd();
+	}
+	g_renderer->BeginFrame(false);
+	if (g_renderer->ImguiBegin(false))
+	{
+		LatteShaderCache_drawBackgroundImage(g_shaderCacheLoaderState.textureDRCId, 854, 480);
+		g_renderer->ImguiEnd();
+	}
+
+	g_renderer->SwapBuffers(true, true);
+
+	if (g_shaderCacheLoaderState.textureTVId)
+		g_renderer->DeleteTexture(g_shaderCacheLoaderState.textureTVId);
+	if (g_shaderCacheLoaderState.textureDRCId)
+		g_renderer->DeleteTexture(g_shaderCacheLoaderState.textureDRCId);
+	g_shaderCacheLoaderState.textureTVId = nullptr;
+	g_shaderCacheLoaderState.textureDRCId = nullptr;
+}
+
+static void LatteShaderCache_ShowGameCodeProgress()
+{
+	LatteShaderCache_ShowProgress([]() {
+		if (!PPCRecompilerAhead::GetProgress(g_shaderCacheLoaderState.gameCode))
+			return false;
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+		return true;
+	}, LoadingStage::GameCode);
+}
+
+void LatteShaderCache_ShowLateGameCode()
+{
+	PPCRecompilerAhead::Progress progress;
+	if (!PPCRecompilerAhead::GetProgress(progress))
+		return;
+	LatteShaderCache_OpenLoadingScreen();
+	LatteShaderCache_ShowGameCodeProgress();
+	LatteShaderCache_CloseLoadingScreen();
+}
+
 void LatteShaderCache_Load()
 {
 	shaderCacheScreenStats.compiledShaderCount = 0;
@@ -382,36 +464,7 @@ void LatteShaderCache_Load()
 	g_shaderCacheLoaderState.shaderFileCount = s_shaderCacheGeneric->GetFileCount();
 	g_shaderCacheLoaderState.loadedShaderFiles = 0;
 
-	// get game background loading image
-	auto loadBackgroundTexture = [](bool isTV, ImTextureID& out)
-	{
-		TGAFILE file{};
-		out = nullptr;
-
-		std::string fileName = isTV ? "bootTvTex.tga" : "bootDRCTex.tga";
-
-		std::string texPath = fmt::format("{}/meta/{}", CafeSystem::GetMlcStoragePath(CafeSystem::GetForegroundTitleId()), fileName);
-		sint32 status;
-		auto fscfile = fsc_open(texPath.c_str(), FSC_ACCESS_FLAG::OPEN_FILE | FSC_ACCESS_FLAG::READ_PERMISSION, &status);
-		if (fscfile)
-		{
-			uint32 size = fsc_getFileSize(fscfile);
-			if (size > 0)
-			{
-				std::vector<uint8> tmpData(size);
-				fsc_readFile(fscfile, tmpData.data(), size);
-				const bool backgroundLoaded = LoadTGAFile(tmpData, &file);
-
-				if (backgroundLoaded)
-					out = g_renderer->GenerateTexture(file.imageData, { file.imageWidth, file.imageHeight });
-			}
-
-			fsc_close(fscfile);
-		}
-	};
-
-	loadBackgroundTexture(true, g_shaderCacheLoaderState.textureTVId);
-	loadBackgroundTexture(false, g_shaderCacheLoaderState.textureDRCId);
+	LatteShaderCache_OpenLoadingScreen();
 
 	if(GetConfig().play_boot_sound)
 		g_bootSndPlayer.StartSound();
@@ -444,7 +497,7 @@ void LatteShaderCache_Load()
 		return true;
 	};
 
-	LatteShaderCache_ShowProgress(LoadShadersUpdate, false);
+	LatteShaderCache_ShowProgress(LoadShadersUpdate, LoadingStage::Shaders);
 
 	LatteShaderCache_updateCompileQueue(0);
 	// write load time and RAM usage to log file (in dev build)
@@ -452,27 +505,10 @@ void LatteShaderCache_Load()
 	// if Vulkan or Metal then also load pipeline cache
 	if (g_renderer->GetType() == RendererAPI::Vulkan || g_renderer->GetType() == RendererAPI::Metal)
         LatteShaderCache_LoadPipelineCache(cacheTitleId);
+	// the functions of the game are translated at the same time, usually that takes longer
+	LatteShaderCache_ShowGameCodeProgress();
 
-
-	g_renderer->BeginFrame(true);
-	if (g_renderer->ImguiBegin(true))
-	{
-		LatteShaderCache_drawBackgroundImage(g_shaderCacheLoaderState.textureTVId, 1280, 720);
-		g_renderer->ImguiEnd();
-	}
-	g_renderer->BeginFrame(false);
-	if (g_renderer->ImguiBegin(false))
-	{
-		LatteShaderCache_drawBackgroundImage(g_shaderCacheLoaderState.textureDRCId, 854, 480);
-		g_renderer->ImguiEnd();
-	}
-
-	g_renderer->SwapBuffers(true, true);
-
-	if (g_shaderCacheLoaderState.textureTVId)
-		g_renderer->DeleteTexture(g_shaderCacheLoaderState.textureTVId);
-	if (g_shaderCacheLoaderState.textureDRCId)
-		g_renderer->DeleteTexture(g_shaderCacheLoaderState.textureDRCId);
+	LatteShaderCache_CloseLoadingScreen();
 
 	g_bootSndPlayer.FadeOutSound();
 
@@ -480,8 +516,9 @@ void LatteShaderCache_Load()
 		LatteThread_Exit();
 }
 
-void LatteShaderCache_ShowProgress(const std::function <bool(void)>& loadUpdateFunc, bool isPipelines)
+void LatteShaderCache_ShowProgress(const std::function <bool(void)>& loadUpdateFunc, LoadingStage stage)
 {
+	const bool isPipelines = stage == LoadingStage::Pipelines;
 	const auto kPopupFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_AlwaysAutoResize;
 	const auto textColor = 0xFF888888;
 
@@ -535,7 +572,11 @@ void LatteShaderCache_ShowProgress(const std::function <bool(void)>& loadUpdateF
 				const float width = ImGui::GetWindowSize().x / 2.0f;
 
 				std::string text;
-				if (isPipelines)
+				if (stage == LoadingStage::GameCode)
+				{
+					text = "Preparing the game's code...";
+				}
+				else if (isPipelines)
 				{
 					text = "Loading cached pipelines...";
 				}
@@ -551,13 +592,17 @@ void LatteShaderCache_ShowProgress(const std::function <bool(void)>& loadUpdateF
 				ImGui::Text("%s", text.c_str());
 
 				float percentLoaded;
-				if(isPipelines)
+				if (stage == LoadingStage::GameCode)
+					percentLoaded = (float)g_shaderCacheLoaderState.gameCode.done / (float)std::max(g_shaderCacheLoaderState.gameCode.total, 1u);
+				else if(isPipelines)
 					percentLoaded = (float)g_shaderCacheLoaderState.loadedPipelines / (float)g_shaderCacheLoaderState.pipelineFileCount;
 				else
 					percentLoaded = (float)g_shaderCacheLoaderState.loadedShaderFiles / (float)g_shaderCacheLoaderState.shaderFileCount;
 				ImGui::ProgressBar(percentLoaded, { -1, 0 }, "");
 
-				if (isPipelines)
+				if (stage == LoadingStage::GameCode)
+					text = fmt::format("{}/{} ({}%)", g_shaderCacheLoaderState.gameCode.done, g_shaderCacheLoaderState.gameCode.total, (int)(percentLoaded * 100));
+				else if (isPipelines)
 					text = fmt::format("{}/{} ({}%)", g_shaderCacheLoaderState.loadedPipelines, g_shaderCacheLoaderState.pipelineFileCount, (int)(percentLoaded * 100));
 				else
 					text = fmt::format("{}/{} ({}%)", g_shaderCacheLoaderState.loadedShaderFiles, g_shaderCacheLoaderState.shaderFileCount, (int)(percentLoaded * 100));
@@ -568,7 +613,7 @@ void LatteShaderCache_ShowProgress(const std::function <bool(void)>& loadUpdateF
 			ImGui::PopFont();
 			ImGui::PopStyleColor(2);
 
-			if (!isPipelines)
+			if (stage == LoadingStage::Shaders)
 			{
 				position = { 10, window_size.y - 10 };
 				pivot = { 0, 1 };
@@ -621,7 +666,7 @@ void LatteShaderCache_LoadPipelineCache(uint64 cacheTitleId)
 	}
 
 	g_shaderCacheLoaderState.loadedPipelines = 0;
-	LatteShaderCache_ShowProgress(LatteShaderCache_updatePipelineLoadingProgress, true);
+	LatteShaderCache_ShowProgress(LatteShaderCache_updatePipelineLoadingProgress, LoadingStage::Pipelines);
 
 	switch(g_renderer->GetType())
 	{

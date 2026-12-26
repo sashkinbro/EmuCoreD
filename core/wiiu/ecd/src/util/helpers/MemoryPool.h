@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 template<typename T>
 class MemoryPool
 {
@@ -80,6 +82,18 @@ public:
 		m_nextFreeObject = nullptr;
 	}
 
+	~MemoryPoolPermanentObjects()
+	{
+		for (internalObject_t* block : m_blocks)
+		{
+			for (int i = 0; i < m_allocationGranularity; i++)
+				block[i].v.~T();
+			::operator delete(block);
+		}
+	}
+
+	MemoryPoolPermanentObjects(const MemoryPoolPermanentObjects&) = delete;
+
 	template <typename... Ts>
 	T* acquireObj(Ts&&... args)
 	{
@@ -112,6 +126,7 @@ private:
 	void increasePoolSize()
 	{
 		internalObject_t* newElements = static_cast<internalObject_t*>(::operator new(m_allocationGranularity * sizeof(internalObject_t), std::nothrow));
+		m_blocks.push_back(newElements);
 		m_numObjectsAllocated += m_allocationGranularity;
 		for (int i = 0; i < m_allocationGranularity; i++)
 		{
@@ -125,4 +140,5 @@ private:
 	internalObject_t* m_nextFreeObject;
 	int m_allocationGranularity;
 	int m_numObjectsAllocated;
+	std::vector<internalObject_t*> m_blocks;
 };

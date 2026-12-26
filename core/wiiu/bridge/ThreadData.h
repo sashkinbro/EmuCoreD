@@ -6,7 +6,9 @@
 #pragma once
 
 #include <android/api-level.h>
+#include <new>
 #include <pthread.h>
+#include <stdlib.h>
 
 struct EmuCoreDThreadData
 {
@@ -15,6 +17,7 @@ struct EmuCoreDThreadData
 	class Fiber* schedulerFiber = nullptr;
 	int schedulerLocks = 0;
 	unsigned int coreIndex = 0;
+	void* recompilerLists = nullptr; // PPCRecompilerMemory, while the thread translates
 };
 
 constexpr int EMUCORED_TLS_SLOT_APP = 2; // TLS_SLOT_APP in bionic's asm_tls.h
@@ -36,7 +39,7 @@ __attribute__((noinline)) inline EmuCoreDThreadData* EmuCoreD_FindThreadData()
 		if (pthread_key_create(&key, [](void* data) {
 				if (g_emucoredAppSlot)
 					EmuCoreD_ThreadBlock()[EMUCORED_TLS_SLOT_APP] = nullptr;
-				delete static_cast<EmuCoreDThreadData*>(data);
+				free(data);
 			}) != 0)
 			__builtin_trap();
 		return key;
@@ -44,7 +47,8 @@ __attribute__((noinline)) inline EmuCoreDThreadData* EmuCoreD_FindThreadData()
 	auto* data = static_cast<EmuCoreDThreadData*>(pthread_getspecific(s_key));
 	if (!data)
 	{
-		data = new EmuCoreDThreadData();
+		// not with operator new, which asks for this data itself
+		data = new (malloc(sizeof(EmuCoreDThreadData))) EmuCoreDThreadData();
 		pthread_setspecific(s_key, data);
 	}
 	if (g_emucoredAppSlot)

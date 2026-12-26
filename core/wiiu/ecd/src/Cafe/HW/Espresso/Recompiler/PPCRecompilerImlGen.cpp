@@ -13,8 +13,8 @@
 bool PPCRecompiler_decodePPCInstruction(ppcImlGenContext_t* ppcImlGenContext);
 
 // last instruction the frontend could not translate (read by the performance log; recompiler thread only)
-uint32 g_recompilerUnsupportedAddress = 0;
-uint32 g_recompilerUnsupportedOpcode = 0;
+thread_local uint32 g_recompilerUnsupportedAddress = 0;
+thread_local uint32 g_recompilerUnsupportedOpcode = 0;
 
 struct PPCBasicBlockInfo
 {
@@ -317,7 +317,7 @@ IMLReg _GetRegTemporaryS8(ppcImlGenContext_t* ppcImlGenContext, uint32 index)
 void PPCRecompilerImlGen_FNMADD(ppcImlGenContext_t* ppcImlGenContext, uint32 opcode, bool isSingle);
 
 // XER.SO stays 0 in almost every function, then CR0.SO needs no code. Only one thread translates.
-static bool s_functionWritesSummaryOverflow = false;
+static thread_local bool s_functionWritesSummaryOverflow = false;
 
 static bool PPCRecompiler_WritesSummaryOverflow(const std::vector<PPCFunctionBoundaryTracker::PPCRange_t>& ranges)
 {

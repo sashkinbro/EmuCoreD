@@ -240,7 +240,10 @@ class GameRepository {
             // The rest of a Wii U game's folder is its own data, whatever the files there are called.
             if (isWiiUTitle && !file.name.equals(WiiUTitleFolder.CODE, true)) return@forEach
             if (wiiUFolder != null && !WiiUTitleFolder.isProgram(file.name)) return@forEach
-            val name = WiiUTitleFolder.libraryName(wiiUFolder, file.name)
+            if (file.extension.equals("tmd", true) && !(WiiUTitleFolder.isPackage(file.name) &&
+                    isWiiUGamePackage(context, file.absolutePath))) return@forEach
+            val packageFolder = dir.name.takeIf { WiiUTitleFolder.isPackage(file.name) }
+            val name = WiiUTitleFolder.libraryName(wiiUFolder ?: packageFolder, file.name)
             when {
                 file.isDirectory && normalizeBaseName(file.name) !in COVER_DIRECTORY_NAMES -> {
                     items.addAll(
@@ -282,7 +285,7 @@ class GameRepository {
                             platform, context, sourcePath
                         )
                         sourceMetadata.copy(
-                            title = containerTitle ?: wiiUFolder ?: sourceMetadata.title,
+                            title = containerTitle ?: wiiUFolder ?: packageFolder ?: sourceMetadata.title,
                             serial = containerSerial ?: sourceMetadata.serial
                         )
                     }
@@ -370,7 +373,10 @@ class GameRepository {
             val storedName = documentDisplayName(context, file)
             if (isWiiUTitle && !storedName.equals(WiiUTitleFolder.CODE, true)) continue
             if (wiiUFolder != null && !WiiUTitleFolder.isProgram(storedName)) continue
-            val name = WiiUTitleFolder.libraryName(wiiUFolder, storedName)
+            if (storedName.endsWith(".tmd", ignoreCase = true) && !(WiiUTitleFolder.isPackage(storedName) &&
+                    isWiiUGamePackage(context, file.uri.toString()))) continue
+            val packageFolder = if (WiiUTitleFolder.isPackage(storedName)) documentDisplayName(context, docFile) else null
+            val name = WiiUTitleFolder.libraryName(wiiUFolder ?: packageFolder, storedName)
             when (SetupValidator.classifyDocumentEntry(mimeType, name)) {
                 SetupValidator.DocumentEntryKind.DIRECTORY,
                 SetupValidator.DocumentEntryKind.UNKNOWN -> {
@@ -424,7 +430,7 @@ class GameRepository {
                             platform, context, sourcePath
                         )
                         sourceMetadata.copy(
-                            title = containerTitle ?: wiiUFolder ?: sourceMetadata.title,
+                            title = containerTitle ?: wiiUFolder ?: packageFolder ?: sourceMetadata.title,
                             serial = containerSerial ?: sourceMetadata.serial
                         )
                     }
@@ -546,9 +552,23 @@ class GameRepository {
         covers.hasIndexedCover(serial, titles.firstOrNull().orEmpty(), platform, titles.drop(1))) null
     else WiiUGameMetadataReader.icon(context, path)
 
+    private fun isWiiUGamePackage(context: Context, path: String): Boolean = runCatching {
+        val stream = if (path.startsWith("content://")) context.contentResolver.openInputStream(path.toUri()) else File(path).inputStream()
+        stream?.use { input ->
+            val start = ByteArray(WiiUTitleFolder.PACKAGE_START)
+            var size = 0
+            while (size < start.size) {
+                val count = input.read(start, size, start.size - size)
+                if (count <= 0) break
+                size += count
+            }
+            WiiUTitleFolder.isGamePackage(start.copyOf(size))
+        } == true
+    }.getOrDefault(false)
+
     /** An encrypted game scanned before its key was added knows only its file name; it is read again. */
     private fun GameItem.mayLackKey(): Boolean = when (platform) {
-        GamePlatform.WIIU -> serial == null && fileName.substringAfterLast('.', "").lowercase() in setOf("wud", "wux")
+        GamePlatform.WIIU -> serial == null && fileName.substringAfterLast('.', "").lowercase() in setOf("wud", "wux", "tmd")
         GamePlatform.N3DS -> title == EmulatorBridge.cleanGameDisplayTitle(null, fileName)
         else -> false
     }

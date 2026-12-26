@@ -6,6 +6,7 @@
 #include "QuickSave.h"
 #include "ShaderFixes.h"
 
+#include "Cafe/HW/Espresso/Recompiler/PPCRecompilerAhead.h"
 #include "Cafe/CafeSystem.h"
 #include "Cafe/GameProfile/GameProfile.h"
 #include "Cafe/HW/Latte/Core/Latte.h"
@@ -129,6 +130,7 @@ namespace emucored
 				CafeSystem::PauseTitle();
 				EmuCoreD_FreezeGuestClock(true);
 				PlayAudio(false);
+				PPCRecompilerAhead::Save();
 			}
 			else
 			{

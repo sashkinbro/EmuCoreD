@@ -18,5 +18,6 @@ namespace oracle
 	};
 	int RunCpu(const Settings& settings);
 	int RunCheats(const Settings& settings);
+	int RunCopies(const Settings& settings);
 	int RunGpu(const Settings& settings);
 } // namespace oracle

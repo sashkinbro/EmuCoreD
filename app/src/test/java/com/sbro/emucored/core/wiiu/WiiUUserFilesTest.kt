@@ -31,6 +31,20 @@ class WiiUUserFilesTest {
         assertEquals("app.xml", WiiUTitleFolder.libraryName("Mario Kart 8", "app.xml"))
     }
 
+    @Test fun onlyThePackageOfAGameIsListed() {
+        fun package_(type: Int) = ByteArray(WiiUTitleFolder.PACKAGE_START).also { start ->
+            for (i in 0 until 4) start[0x18C + i] = (type ushr (24 - 8 * i)).toByte()
+        }
+        assertTrue(WiiUTitleFolder.isGamePackage(package_(0x00050000)))
+        assertTrue(WiiUTitleFolder.isGamePackage(package_(0x00050002)))
+        assertFalse(WiiUTitleFolder.isGamePackage(package_(0x0005000E))) // an update
+        assertFalse(WiiUTitleFolder.isGamePackage(package_(0x00010000))) // a Wii game
+        assertFalse(WiiUTitleFolder.isGamePackage(ByteArray(16)))
+        assertTrue(WiiUTitleFolder.isPackage("Title.TMD"))
+        assertFalse(WiiUTitleFolder.isPackage("title.tmd.0"))
+        assertEquals("Splinter Cell.tmd", WiiUTitleFolder.libraryName("Splinter Cell", "title.tmd"))
+    }
+
     @Test fun updatesAndAddOnsAreNotGames() {
         assertTrue(WiiUGameMetadataReader.isAddOn("0005000E10101E00"))
         assertTrue(WiiUGameMetadataReader.isAddOn("0005000c10101e00"))
