@@ -1,3 +1,4 @@
+// From VBoyColor (GPL-3.0).
 #pragma once
 
 #include <array>
@@ -5,9 +6,7 @@
 #include <cstdint>
 
 // One color per Virtual Boy shade, in the core's own gamma-encoded 0-1
-// space (same as XrColor4f values in Settings.h's palette tables). Plain
-// floats rather than XrColor4f so this file has no OpenXR/Vulkan dependency
-// and can be unit-tested on its own.
+// space.
 struct ShadeRgb
 {
     float r, g, b;
@@ -32,8 +31,8 @@ struct ShadeRgb
 // shade a game has switched fully off (brightness 0 - sometimes used to hide
 // a layer) shows as background.
 //
-// Reads the shade index and fade level the patched core stores in each
-// pixel's unused top byte - see cmake/PatchBeetleVip.cmake.
+// Reads the shade index and fade level vip.c stores in each
+// pixel's unused top byte - see vip.c.
 class ShadeColorizer
 {
 public:
@@ -42,7 +41,7 @@ public:
     // need to call it every frame.
     void SetPalette(const std::array<ShadeRgb, 4> &palette);
 
-    // A gradient instead (Settings.h's kScreenPatterns, 5 stops, darkest
+    // A gradient instead (5 stops, darkest
     // first): each drawn shade takes the gradient's color at the brightness
     // the game gives that shade - what Gradient mode shows at the game's full
     // brightness, so a game with a dim dark shade gets the gradient's deep

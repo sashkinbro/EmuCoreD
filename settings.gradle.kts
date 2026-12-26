@@ -25,7 +25,7 @@ dependencyResolutionManagement {
 rootProject.name = "EmuCoreD"
 include(":app")
 // Every core lies in core/<console>: ecd (the engine), bridge (our side of it), android (its module).
-for (console in listOf("n3ds", "nds", "gcwii", "gba", "gb", "nes", "snes", "n64", "wiiu")) {
+for (console in listOf("n3ds", "nds", "gcwii", "gba", "gb", "nes", "snes", "n64", "wiiu", "vb")) {
     include(":core-$console")
     project(":core-$console").projectDir = file("core/$console/android")
 }

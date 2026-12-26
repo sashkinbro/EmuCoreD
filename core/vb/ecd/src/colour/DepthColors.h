@@ -1,3 +1,4 @@
+// From VBoyColor (GPL-3.0).
 #pragma once
 
 #include <array>

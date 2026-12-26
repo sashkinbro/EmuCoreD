@@ -1,14 +1,3 @@
-/* Fast mode: plain-memory loads and stores (DataFastR/DataFastW in v810_cpu.h). */
-#define FAST_REGION(A) (((A) >> 24) & 7)
-#define FAST_RD8(A) (!RB_AccurateMode && DataFastR[FAST_REGION(A)].base ? DataFastR[FAST_REGION(A)].base[(A) & DataFastR[FAST_REGION(A)].mask] : MemRead8(timestamp, (A)))
-#define FAST_RD16(A) (!RB_AccurateMode && DataFastR[FAST_REGION(A)].base ? LoadU16_LE((uint16 *)&DataFastR[FAST_REGION(A)].base[(A) & DataFastR[FAST_REGION(A)].mask]) : MemRead16(timestamp, (A)))
-#define FAST_WR8(A, V) do { const uint32 fa_ = (A); if (!RB_AccurateMode && DataFastW[FAST_REGION(fa_)].base) { DataFastW[FAST_REGION(fa_)].base[fa_ & DataFastW[FAST_REGION(fa_)].mask] = (V); DataFastWrites++; } else MemWrite8(timestamp, fa_, (V)); } while (0)
-#define FAST_WR16(A, V) do { const uint32 fa_ = (A); if (!RB_AccurateMode && DataFastW[FAST_REGION(fa_)].base) { StoreU16_LE((uint16 *)&DataFastW[FAST_REGION(fa_)].base[fa_ & DataFastW[FAST_REGION(fa_)].mask], (V)); DataFastWrites++; } else MemWrite16(timestamp, fa_, (V)); } while (0)
-/* Whole words: regions are mirrored in power-of-two blocks of at least 64 KiB,
- * so an aligned word never straddles a mirror. Outside direct regions, the
- * two halfword accesses go through the handlers as before. */
-#define FAST_RD32(A) (!RB_AccurateMode && DataFastR[FAST_REGION(A)].base ? LoadU32_LE((uint32 *)&DataFastR[FAST_REGION(A)].base[(A) & DataFastR[FAST_REGION(A)].mask]) : (MemRead16(timestamp, (A)) | (MemRead16(timestamp, (A) | 2) << 16)))
-#define FAST_WR32(A, V) do { const uint32 fa_ = (A); const uint32 fv_ = (V); if (!RB_AccurateMode && DataFastW[FAST_REGION(fa_)].base) { StoreU32_LE((uint32 *)&DataFastW[FAST_REGION(fa_)].base[fa_ & DataFastW[FAST_REGION(fa_)].mask], fv_); DataFastWrites++; } else { MemWrite16(timestamp, fa_, fv_ & 0xFFFF); MemWrite16(timestamp, fa_ | 2, fv_ >> 16); } } while (0)
 /* V810 Emulator
  *
  * Copyright (C) 2006 David Tucker
@@ -29,7 +18,7 @@
  */
 
 
-    v810_timestamp_t timestamp_rl = v810_timestamp;
+    v810_timestamp_t timestamp_rl = clock;
 
     uint32 opcode;
     uint32 tmp2;
@@ -38,7 +27,7 @@
 
     #define ADDCLOCK(__n) { timestamp += __n; }
 
-    #define CHECK_HALTED();	{ if(Halted && timestamp < next_event_ts) { timestamp = next_event_ts; } }
+    #define CHECK_HALTED();	{ if(Halted && timestamp < nextEvent) { timestamp = nextEvent; } }
 
     while(Running)
     {
@@ -48,7 +37,7 @@
      {
       if(Halted)
       {
-       timestamp_rl = next_event_ts;
+       timestamp_rl = nextEvent;
       }
       else if(in_bstr)
       {
@@ -58,11 +47,9 @@
       }
      }
 
-     while(timestamp_rl < next_event_ts)
+     while(timestamp_rl < nextEvent)
      {
         P_REG[0] = 0; /* Zero the Zero Reg!!! */
-
-	RB_CPUHOOK(RB_GETPC());
 
 	{
 	 {
@@ -75,16 +62,12 @@
 
        	 opcode = (tmpop >> 9) | IPendingCache;
 
-          #ifdef _MSC_VER
-             #include "v810_op_table_msvc.inc"
-          #else
              static const void *const op_goto_table[256] =
              {
                 #include "v810_op_table.inc"
              };
 
              goto *op_goto_table[opcode];
-             #endif
 
 	/* Bit string subopcodes */
         #define DO_AM_BSTR()							\
@@ -107,7 +90,7 @@
             const uint32 arg1 = tmpop & 0x1F;			\
             const uint32 arg2 = (tmpop >> 5) & 0x1F;		\
             RB_INCPCBY2();
-						
+
 	#define DO_AM_II() DO_AM_I();
 
 
@@ -119,7 +102,7 @@
             const uint32 arg3 = (tmpop >> 5) & 0x1F;		\
             const uint32 arg2 = tmpop & 0x1F;			\
             const uint32 arg1 = RB_RDOP(2, 2);	\
-            RB_INCPCBY4();						
+            RB_INCPCBY4();
 
 
         #define DO_AM_VIa()					\
@@ -196,9 +179,9 @@
             SetFlag(PSW_CY, (val != 0) && ((P_REG[arg2] >> (32 - val))&0x01) );
 	    SetFlag(PSW_OV, false);
             SetPREG(arg2, P_REG[arg2] << val);
-	    SetSZ(P_REG[arg2]);            
+	    SetSZ(P_REG[arg2]);
 	END_OP();
-			
+
 	BEGIN_OP(SHR);
             ADDCLOCK(1);
             val = P_REG[arg1] & 0x1F;
@@ -215,22 +198,18 @@
 
             ADDCLOCK(3);
             RB_SETPC((P_REG[arg1] & 0xFFFFFFFE));
-	    if(RB_AccurateMode)
-	    {
-	     BRANCH_ALIGN_CHECK(PC);
-	    }
-	    RB_ADDBT(old_PC, RB_GETPC(), 0);
+
 	END_OP();
 
 	BEGIN_OP(SAR);
             ADDCLOCK(1);
             val = P_REG[arg1] & 0x1F;
-			
+
 	    SetFlag(PSW_CY, (val) && ((P_REG[arg2]>>(val-1))&0x01) );
 	    SetFlag(PSW_OV, false);
 
 	    SetPREG(arg2, (uint32) ((int32)P_REG[arg2] >> val));
-            
+
 	    SetSZ(P_REG[arg2]);
 	END_OP();
 
@@ -284,7 +263,7 @@
 
 		P_REG[arg2] = 0;
 
-		switch (arg1 & 0x0F) 
+		switch (arg1 & 0x0F)
 		{
 			case COND_V:
 				if (TESTCOND_V) P_REG[arg2] = 1;
@@ -383,45 +362,25 @@
 
 	BEGIN_OP(STSR);		/* Loads a PR with the value in specified Sys Reg */
              ADDCLOCK(1);	/* ? */
-             P_REG[arg2 & 0x1F] = GetSREG(arg1 & 0x1F);
+             P_REG[arg2 & 0x1F] = S_REG[arg1 & 0x1F];
 	END_OP();
 
         BEGIN_OP(EI);
 	    (void)arg1;         /* arg1 is unused. */
 	    (void)arg2;         /* arg2 is unused. */
 
-	    if(VBMode)
-	    {
              ADDCLOCK(1);
              S_REG[PSW] = S_REG[PSW] &~ PSW_ID;
 	     RecalcIPendingCache();
-	    }
-	    else
-	    {
-	     ADDCLOCK(1);
-	     RB_DECPCBY2();
-             Exception(INVALID_OP_HANDLER_ADDR, ECODE_INVALID_OP);
-             CHECK_HALTED();
-	    }
         END_OP();
 
 	BEGIN_OP(DI);
             (void)arg1;         /* arg1 is unused. */
             (void)arg2;         /* arg2 is unused. */
 
-            if(VBMode)
-            {
              ADDCLOCK(1);
              S_REG[PSW] |= PSW_ID;
 	     IPendingCache = 0;
-	    }
-	    else
-            {
-             ADDCLOCK(1);
-	     RB_DECPCBY2();
-             Exception(INVALID_OP_HANDLER_ADDR, ECODE_INVALID_OP);
-             CHECK_HALTED();
-            }
 	END_OP();
 
 
@@ -430,11 +389,6 @@
 		{ 					\
 		 ADDCLOCK(3);				\
 		 RB_PCRELCHANGE(sign_9(arg1) & 0xFFFFFFFE);	\
-		 if(RB_AccurateMode)			\
-		 {					\
-		  BRANCH_ALIGN_CHECK(PC);		\
-		 }					\
-		 RB_ADDBT(old_PC, RB_GETPC(), 0);			\
 		}					\
 		else					\
 		{					\
@@ -506,22 +460,14 @@
 	BEGIN_OP(JR);
             ADDCLOCK(3);
             RB_PCRELCHANGE(sign_26(arg1) & 0xFFFFFFFE);
-            if(RB_AccurateMode)
-            {
-             BRANCH_ALIGN_CHECK(PC);
-            }
-            RB_ADDBT(old_PC, RB_GETPC(), 0);
+
 	END_OP();
 
 	BEGIN_OP(JAL);
             ADDCLOCK(3);
 	    P_REG[31] = RB_GETPC() + 4;
             RB_PCRELCHANGE(sign_26(arg1) & 0xFFFFFFFE);
-            if(RB_AccurateMode)
-            {
-             BRANCH_ALIGN_CHECK(PC);
-            }
-            RB_ADDBT(old_PC, RB_GETPC(), 0);
+
 	END_OP();
 
 	BEGIN_OP(MOVEA);
@@ -570,7 +516,7 @@
 	BEGIN_OP(LD_B);
 		        ADDCLOCK(1);
 			tmp2 = (sign_16(arg1)+P_REG[arg2])&0xFFFFFFFF;
-			
+
 			SetPREG(arg3, sign_8(FAST_RD8(tmp2)));
 
 			/*should be 3 clocks when executed alone, 2 when precedes another LD, or 1
@@ -578,7 +524,7 @@
 			if(lastop >= 0)
 			{
 				if(lastop == LASTOP_LD)
-				{ 
+				{
 				 ADDCLOCK(1);
 				}
 				else
@@ -612,43 +558,15 @@
 
 	/* LD.W */
 	BEGIN_OP(LD_W);
-                        ADDCLOCK(1);
+	     ADDCLOCK(1);
+	     tmp2 = (sign_16(arg1)+P_REG[arg2]) & 0xFFFFFFFC;
+	     SetPREG(arg3, FAST_RD32(tmp2));
 
-                        tmp2 = (sign_16(arg1)+P_REG[arg2]) & 0xFFFFFFFC;
-
-	                if(MemReadBus32[tmp2 >> 24])
-			{
-			 SetPREG(arg3, MemRead32(timestamp, tmp2));
-			
-			 if(lastop >= 0)
-			 {
-				if(lastop == LASTOP_LD)
-				{
-				 ADDCLOCK(1);
-				}
-				else
-				{
-				 ADDCLOCK(2);
-				}
-			 }
-			}
-			else
-			{
-                         SetPREG(arg3, FAST_RD32(tmp2));
-
-                         if(lastop >= 0)
-                         {
-                                if(lastop == LASTOP_LD)
-				{
-				 ADDCLOCK(3);
-				}
-                                else
-				{
-				 ADDCLOCK(4);
-				}
-                         }
-			}
-			lastop = LASTOP_LD;
+	     if(lastop >= 0)
+	     {
+	      ADDCLOCK(lastop == LASTOP_LD ? 3 : 4);
+	     }
+	     lastop = LASTOP_LD;
 	END_OP_SKIPLO();
 
 	/* ST.B */
@@ -658,7 +576,7 @@
 
              if(lastop == LASTOP_ST)
 	     {
-	      ADDCLOCK(1); 
+	      ADDCLOCK(1);
 	     }
 	     lastop = LASTOP_ST;
 	END_OP_SKIPLO();
@@ -678,76 +596,53 @@
 
 	/* ST.W */
 	BEGIN_OP(ST_W);
-             ADDCLOCK(1);
-  	     tmp2 = (sign_16(arg2)+P_REG[arg3]) & 0xFFFFFFFC;
+	     ADDCLOCK(1);
+	     tmp2 = (sign_16(arg2)+P_REG[arg3]) & 0xFFFFFFFC;
+	     FAST_WR32(tmp2, P_REG[arg1]);
 
-	     if(MemWriteBus32[tmp2 >> 24])
+	     if(lastop == LASTOP_ST)
 	     {
-	      MemWrite32(timestamp, tmp2, P_REG[arg1]);
-
-              if(lastop == LASTOP_ST)
-	      {
-	       ADDCLOCK(1);
-	      }
-	     }
-	     else
-	     {
-              FAST_WR32(tmp2, P_REG[arg1]);
-
-              if(lastop == LASTOP_ST)
-	      {
-	       ADDCLOCK(3);
-	      }
+	      ADDCLOCK(3);
 	     }
 	     lastop = LASTOP_ST;
 	END_OP_SKIPLO();
 
 	/* IN.B */
 	BEGIN_OP(IN_B);
-	    {
-             ADDCLOCK(3);
-             SetPREG(arg3, IORead8(timestamp, sign_16(arg1)+P_REG[arg2]));
-	    }
-	    lastop = LASTOP_IN;
+	     ADDCLOCK(3);
+	     tmp2 = (sign_16(arg1)+P_REG[arg2]);
+	     SetPREG(arg3, FAST_RD8(tmp2));
+	     lastop = LASTOP_IN;
 	END_OP_SKIPLO();
 
 
 	/* IN.H */
 	BEGIN_OP(IN_H);
-	    {
-             ADDCLOCK(3);
-             SetPREG(arg3, IORead16(timestamp, (sign_16(arg1)+P_REG[arg2]) & 0xFFFFFFFE));
-	    }
-	    lastop = LASTOP_IN;
+	     ADDCLOCK(3);
+	     tmp2 = (sign_16(arg1)+P_REG[arg2]) & 0xFFFFFFFE;
+	     SetPREG(arg3, FAST_RD16(tmp2));
+	     lastop = LASTOP_IN;
 	END_OP_SKIPLO();
 
 
 	/* IN.W */
 	BEGIN_OP(IN_W);
-	     if(IORead32)
-	     {
-              ADDCLOCK(3);
-              SetPREG(arg3, IORead32(timestamp, (sign_16(arg1)+P_REG[arg2]) & 0xFFFFFFFC));
-	     }
-	     else
-	     {
-	      uint32 eff_addr = (sign_16(arg1) + P_REG[arg2]) & 0xFFFFFFFC;
-
-	      ADDCLOCK(5);
-              SetPREG(arg3, IORead16(timestamp, eff_addr) | ((IORead16(timestamp, eff_addr | 2) << 16)));
-	     }
+	     ADDCLOCK(5);
+	     tmp2 = (sign_16(arg1)+P_REG[arg2]) & 0xFFFFFFFC;
+	     SetPREG(arg3, FAST_RD32(tmp2));
 	     lastop = LASTOP_IN;
 	END_OP_SKIPLO();
 
 
 	/* OUT.B */
 	BEGIN_OP(OUT_B);
-             ADDCLOCK(1);
-             IOWrite8(timestamp, sign_16(arg2)+P_REG[arg3],P_REG[arg1]&0xFF);
+	     ADDCLOCK(1);
+	     tmp2 = (sign_16(arg2)+P_REG[arg3]);
+	     FAST_WR8(tmp2, P_REG[arg1] & 0xFF);
 
 	     if(lastop == LASTOP_OUT)
 	     {
-	      ADDCLOCK(1); 
+	      ADDCLOCK(1);
 	     }
 	     lastop = LASTOP_OUT;
 	END_OP_SKIPLO();
@@ -755,41 +650,28 @@
 
 	/* OUT.H */
 	BEGIN_OP(OUT_H);
-             ADDCLOCK(1);
-             IOWrite16(timestamp, (sign_16(arg2)+P_REG[arg3])&0xFFFFFFFE,P_REG[arg1]&0xFFFF);
+	     ADDCLOCK(1);
+	     tmp2 = (sign_16(arg2)+P_REG[arg3]) & 0xFFFFFFFE;
+	     FAST_WR16(tmp2, P_REG[arg1] & 0xFFFF);
 
-             if(lastop == LASTOP_OUT)
-             {
-              ADDCLOCK(1);
-             }
+	     if(lastop == LASTOP_OUT)
+	     {
+	      ADDCLOCK(1);
+	     }
 	     lastop = LASTOP_OUT;
 	END_OP_SKIPLO();
 
 
 	/* OUT.W */
 	BEGIN_OP(OUT_W);
-             ADDCLOCK(1);
+	     ADDCLOCK(1);
+	     tmp2 = (sign_16(arg2)+P_REG[arg3]) & 0xFFFFFFFC;
+	     FAST_WR32(tmp2, P_REG[arg1]);
 
-	     if(IOWrite32)
-              IOWrite32(timestamp, (sign_16(arg2)+P_REG[arg3])&0xFFFFFFFC,P_REG[arg1]);
-	     else
+	     if(lastop == LASTOP_OUT)
 	     {
-	      uint32 eff_addr = (sign_16(arg2)+P_REG[arg3])&0xFFFFFFFC;
-              IOWrite16(timestamp, eff_addr, P_REG[arg1] & 0xFFFF);
-              IOWrite16(timestamp, eff_addr | 2, P_REG[arg1] >> 16);
+	      ADDCLOCK(3);
 	     }
-
-             if(lastop == LASTOP_OUT)
-             {
-	      if(IOWrite32)
-              {
-	       ADDCLOCK(1);
-	      }
-	      else
-	      {
-	       ADDCLOCK(3);
-	      }	      
-             }
 	     lastop = LASTOP_OUT;
 	END_OP_SKIPLO();
 
@@ -815,7 +697,7 @@
             }
 	    RecalcIPendingCache();
 
-            RB_ADDBT(old_PC, RB_GETPC(), 0);
+
 	END_OP();
 
 	BEGIN_OP(MUL);
@@ -849,8 +731,8 @@
 	     RB_DECPCBY2();
 	     Exception(ZERO_DIV_HANDLER_ADDR, ECODE_ZERO_DIV);
 	     CHECK_HALTED();
-            } 
-	    else 
+            }
+	    else
 	    {
 	     /* Careful here, since arg2 can be == 30 */
 	     uint32 quotient = (uint32)P_REG[arg2] / (uint32)P_REG[arg1];
@@ -868,14 +750,14 @@
 	BEGIN_OP(DIV);
             ADDCLOCK(38);
             if((uint32)P_REG[arg1] == 0) /* Divide by zero! */
-	    { 
+	    {
 	     RB_DECPCBY2();
 	     Exception(ZERO_DIV_HANDLER_ADDR, ECODE_ZERO_DIV);
 	     CHECK_HALTED();
-            } 
-	    else 
+            }
+	    else
 	    {
-                if((P_REG[arg2]==0x80000000)&&(P_REG[arg1]==0xFFFFFFFF)) 
+                if((P_REG[arg2]==0x80000000)&&(P_REG[arg1]==0xFFFFFFFF))
 		{
 			SetFlag(PSW_OV, true);
 			P_REG[30]=0;
@@ -921,6 +803,8 @@
 	    {
 	     in_bstr = false;
 	     have_src_cache = have_dst_cache = false;
+	     in_bstr_to = 0; /* a save state must not tell whether it was interrupted */
+	     src_cache = dst_cache = 0;
 	    }
 	END_OP();
 
@@ -929,6 +813,7 @@
 
             ADDCLOCK(1);
 	    Halted = HALT_HALT;
+	    CHECK_HALTED(); /* nothing more runs until something happens */
 	END_OP();
 
 	BEGIN_OP(TRAP);
@@ -952,10 +837,7 @@
              addr = sign_16(arg1) + P_REG[arg2];
 	     addr &= ~3;
 
-	     if(MemReadBus32[addr >> 24])
-	      tmp = MemRead32(timestamp, addr);
-	     else
-	      tmp = MemRead16(timestamp, addr) | (MemRead16(timestamp, addr | 2) << 16);
+	     tmp = FAST_RD32(addr);
 
              compare_temp = P_REG[arg3] - tmp;
 
@@ -968,20 +850,13 @@
 	     else
 	      to_write = tmp;
 
-	     if(MemWriteBus32[addr >> 24])
-	      MemWrite32(timestamp, addr, to_write);
-	     else
-	     {
-              MemWrite16(timestamp, addr, to_write & 0xFFFF);
-              MemWrite16(timestamp, addr | 2, to_write >> 16);
-	     }
+	     FAST_WR32(addr, to_write);
 	     P_REG[arg3] = tmp;
 	    }
 
 	    /* Unlock bus(N/A) */
 
 	END_OP();
-
 
 
 	op_INT_HANDLER:
@@ -993,8 +868,7 @@
 
 	 SetPC(0xFFFFFE00 | (iNum << 4));
 
-	 RB_ADDBT(old_PC, RB_GETPC(), 0xFE00 | (iNum << 4));
-    
+
 	 S_REG[ECR] = 0xFE00 | (iNum << 4);
 
 	 S_REG[PSW] |= PSW_EP;
@@ -1005,7 +879,7 @@
 	  * saturating at 15. */
 	 iNum++;
 
-	 if(iNum > 0x0F) 
+	 if(iNum > 0x0F)
 	  iNum = 0x0F;
 
 	 S_REG[PSW] &= ~PSW_IA;
@@ -1027,21 +901,13 @@
 
 	BEGIN_OP(INVALID);
 	    RB_DECPCBY2();
-	    if(!RB_AccurateMode)
+	    /* The end of a memory block: go on where the address says. */
+	    RB_SETPC(RB_GETPC());
+	    if((uint32)(RB_RDOP(0, 0) >> 9) == opcode)
 	    {
-	     RB_SETPC(RB_GETPC());
-	     if((uint32)(RB_RDOP(0, 0) >> 9) == opcode)
-	     {
-              ADDCLOCK(1);
-              Exception(INVALID_OP_HANDLER_ADDR, ECODE_INVALID_OP);
-              CHECK_HALTED();
-	     }
-	    }
-	    else
-	    {
-	     ADDCLOCK(1);
-	     Exception(INVALID_OP_HANDLER_ADDR, ECODE_INVALID_OP);
-	     CHECK_HALTED();
+             ADDCLOCK(1);
+             Exception(INVALID_OP_HANDLER_ADDR, ECODE_INVALID_OP);
+             CHECK_HALTED();
 	    }
 	END_OP();
 
@@ -1050,8 +916,8 @@
 	OpFinished:	;
 	lastop = opcode;
 	OpFinishedSkipLO: ;
-     }	/* end  while(timestamp_rl < next_event_ts) */
-     next_event_ts = event_handler(timestamp_rl);
+     }	/* end  while(timestamp_rl < nextEvent) */
+     nextEvent = event_handler(timestamp_rl);
     }
 
-v810_timestamp = timestamp_rl;
+clock = timestamp_rl;

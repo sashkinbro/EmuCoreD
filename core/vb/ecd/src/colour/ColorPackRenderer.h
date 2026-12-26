@@ -1,10 +1,10 @@
 #pragma once
 
-#include "emu/AutoColors.h"
-#include "emu/DepthColors.h"
-#include "emu/ShadeColorizer.h"
-#include "emu/TileColorPack.h"
-#include "emu/vbgo_tiletrack.h"
+#include "AutoColors.h"
+#include "DepthColors.h"
+#include "ShadeColorizer.h"
+#include "TileColorPack.h"
+#include "tile_tags.h"
 
 #include <array>
 #include <cstddef>
@@ -13,9 +13,11 @@
 #include <unordered_set>
 #include <vector>
 
+// From VBoyColor (GPL-3.0). Changed for EmuCoreD: paints one eye only where one is shown.
+//
 // Paints a color pack (see TileColorPack.h) over a frame the shade
 // colorizer has already colored, from the tile tracker's per-pixel tags (see
-// vbgo_tiletrack.h). Kept free of any GPU/UI code so tools and tests can use
+// tile_tags.h). Kept free of any GPU/UI code so tools and tests can use
 // it as-is.
 //
 // Both eyes, same colors: a pixel's color depends only on what both eyes
@@ -68,15 +70,17 @@ public:
     bool Active() const { return m_pack != nullptr || m_auto; }
 
     // The map cells the pack has fill colors for, as the 65536-bit map
-    // vbgo_tiletrack_set_fill_cells takes; empty if there are none.
+    // tile_tags_set_fill_cells takes; empty if there are none.
     const std::vector<uint8_t> &FillCells() const { return m_fillCells; }
 
     // frame: B,G,R,A bytes as the shade colorizer left them; raw: the core's
     // frame (B,G,R,tag); both fbWidth pixels per row, the eyes side by side
     // starting at eyeOffset[0/1]. background: the Multicolor palette's
     // background, which painted colors fade toward with the game's
-    // brightness (same as the palette itself - see ShadeColorizer).
-    void Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2], const ShadeRgb &background);
+    // brightness (same as the palette itself - see ShadeColorizer). eyes: the
+    // ones that will be looked at (bit 0 left, bit 1 right).
+    void Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2], const ShadeRgb &background,
+               unsigned eyes = 3);
 
     // How the last frame drew its worlds (for tools).
     static constexpr int kNoDisparity = 0x7FFF;
@@ -101,7 +105,7 @@ public:
     const std::vector<uint8_t> &RightPictureOwn() const { return m_rightOwn; }
 
 private:
-    static constexpr int kBands = VBGO_TT_HEIGHT / 8, kBlocksX = VBGO_TT_WIDTH / 8;
+    static constexpr int kBands = TILE_TAGS_HEIGHT / 8, kBlocksX = TILE_TAGS_WIDTH / 8;
     struct Slot
     {
         uint32_t hash = 0;
@@ -177,7 +181,7 @@ private:
     int m_pairCount = 0;
     uint32_t m_frame = 0;
     // Pairs' disparities, where out of date (once a frame, before the right eye).
-    void EstimatePairs(const vbgo_tt_eye_view view[2], const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2]);
+    void EstimatePairs(const tile_tags_eye_view view[2], const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2]);
     void EstimatePair(Pair &pair, const uint64_t *leftBits, const uint64_t *rightBits, bool scrolled);
     std::vector<uint64_t> m_estimateBits; // (EstimatePairs: the pictures' shades as bit rows)
     // Tiles the left pictures of pairs draw this frame (by hash, with the
@@ -198,7 +202,7 @@ private:
         uint16_t cell;
         uint32_t hash;
     };
-    std::array<std::vector<LeftPixel>, VBGO_TT_HEIGHT> m_pairRows;
+    std::array<std::vector<LeftPixel>, TILE_TAGS_HEIGHT> m_pairRows;
     struct MapEntry
     {
         uint32_t key = 0, frame = 0;
@@ -263,7 +267,7 @@ private:
         const TileColorPack *pack;
         bool haveCells, markers, haveContexts, pairs;
         uint32_t *leftPairSlot;
-        unsigned flatObjPalettes; // (this eye's - see vbgo_tt_eye_view)
+        unsigned flatObjPalettes; // (this eye's - see tile_tags_eye_view)
     };
     Run SetUpRun(uint64_t tag, unsigned eye, int x, int y, const RunSetUp &setUp);
     static constexpr int kRunCacheBits = 10, kRunCacheSize = 1 << kRunCacheBits;
@@ -273,7 +277,7 @@ private:
     // Pixels of ambiguous tiles (see TileColorPack::IsAmbiguous) painted this
     // eye, (x, y) - they take the color the same shade has next to them.
     std::vector<std::pair<uint16_t, uint16_t>> m_ambiguousPixels;
-    void PaintAmbiguous(uint8_t *frame, uint32_t fbWidth, uint32_t eyeOffset, const vbgo_tt_eye_view &view);
+    void PaintAmbiguous(uint8_t *frame, uint32_t fbWidth, uint32_t eyeOffset, const tile_tags_eye_view &view);
 
     // Context (see TileColorPack.h): where markers were drawn, on a grid of
     // 8x8-pixel cells in the left eye's terms (a right-eye pixel at its
@@ -284,7 +288,7 @@ private:
     // sprites; layer-bound groups (background figures) only their own
     // layer, by a marker drawn on it (each cell remembers the layer its last
     // such marker was drawn on).
-    static constexpr int kGridW = VBGO_TT_WIDTH / 8, kGridH = VBGO_TT_HEIGHT / 8, kContextReach = 4;
+    static constexpr int kGridW = TILE_TAGS_WIDTH / 8, kGridH = TILE_TAGS_HEIGHT / 8, kContextReach = 4;
     std::unordered_map<uint32_t, ContextGroupBits> m_markerBits;
     std::unordered_map<uint32_t, std::pair<uint32_t, uint32_t>> m_contextRange; // hash -> (first, count)
     std::vector<ContextGroupBits> m_markerGrid[3];
@@ -305,8 +309,8 @@ private:
 
     // Auto mode, what no tile drew (the game's CPU wrote it into the frame
     // buffer): colored by depth. Returns the brightest level it painted.
-    unsigned PaintDepth(uint8_t *frame, const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2], const vbgo_tt_eye_view view[2],
-                        const bool have[2], const int bg[3]);
+    unsigned PaintDepth(uint8_t *frame, const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2], const tile_tags_eye_view view[2],
+                        const bool have[2], const int bg[3], unsigned eyes);
     DepthColors m_depth;
     std::vector<uint8_t> m_depthShades[2], m_depthWant[2];
 

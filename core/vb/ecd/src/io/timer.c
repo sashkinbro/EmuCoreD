@@ -15,10 +15,10 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#include "vb.h"
+#include "../machine/vb.h"
 #include "timer.h"
 
-#include "../state_helpers.h"
+#include "../base/state_helpers.h"
 
 #define TC_TENABLE	0x01
 #define TC_ZSTAT	   0x02
@@ -166,44 +166,4 @@ int TIMER_StateAction(StateMem *sm, int load, int data_only)
    };
 
    return MDFNSS_StateAction(sm, load, data_only, StateRegs, "TIMER", false);
-}
-
-uint32 TIMER_GetRegister(const unsigned int id, char *special, const uint32 special_len)
-{
-   switch(id)
-   {
-      case TIMER_GSREG_TCR:
-         return TimerControl;
-      case TIMER_GSREG_DIVCOUNTER:
-         return TimerDivider;
-      case TIMER_GSREG_RELOAD_VALUE:
-         return TimerReloadValue;
-      case TIMER_GSREG_COUNTER:
-         return TimerCounter;
-   }
-
-   return 0xDEADBEEF;
-}
-
-void TIMER_SetRegister(const unsigned int id, const uint32 value)
-{
-   switch(id)
-   {
-      case TIMER_GSREG_TCR:
-         TimerControl = value & (TC_TENABLE | TC_TIMZINT | TC_TCLKSEL);
-         break;
-
-      case TIMER_GSREG_DIVCOUNTER:
-         TimerDivider = value % ((TimerControl & TC_TCLKSEL) ? 400 : 2000);
-         break;
-
-      case TIMER_GSREG_RELOAD_VALUE:
-         TimerReloadValue = value;
-         break;
-
-      case TIMER_GSREG_COUNTER:
-         TimerCounter = value;
-         break;
-
-   }
 }

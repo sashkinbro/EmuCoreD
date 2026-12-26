@@ -15,18 +15,26 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+/* Changed for EmuCoreD: one picture layout (both eyes side by side, each pixel tagged with its shade and the
+ * brightness), drawn at once when the frame starts; tile tags for the colours; NEON. */
+
 #include <math.h>
+#include <string.h>
 
-#include <retro_inline.h>
-
-#include "vb.h"
+#include "../machine/vb.h"
 #include "vip.h"
 
-#include "../math_ops.h"
-#include "../masmem.h"
-#include "../state_helpers.h"
+#include "../base/math_ops.h"
+#include "../base/masmem.h"
+#include "../base/state_helpers.h"
+#include "../colour/tile_tags.h"
+
+#if defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
 
 static uint8 FB[2][2][0x6000];
+const uint8_t *VIP_FrameBuffers(void) { return &FB[0][0][0]; }
 static uint16 CHR_RAM[0x8000 / sizeof(uint16)];
 static uint16 DRAM[0x20000 / sizeof(uint16)];
 
@@ -34,11 +42,7 @@ static uint16 DRAM[0x20000 / sizeof(uint16)];
  *  "Memory Array 16 (Write/Read) (16/8)" */
 #define VIP__GETP16(array, address) ( (uint16 *)&((uint8 *)(array))[(address)] )
 
-#ifdef MSB_FIRST
-#define VIP__GETP8(array, address) ( &((uint8 *)(array))[(address) ^ 1] )
-#else
 #define VIP__GETP8(array, address) ( &((uint8 *)(array))[(address)] )
-#endif
 
 static INLINE void VIP_MA16W16(uint16 *array, const uint32 v810_address, const uint16 value)
 {
@@ -77,101 +81,22 @@ static uint16 InterruptEnable;
 static uint8 BRTA, BRTB, BRTC, REST;
 static uint8 Repeat;
 
-static void CopyFBColumnToTarget_Anaglyph(void) NO_INLINE;
-static void CopyFBColumnToTarget_AnaglyphSlow(void) NO_INLINE;
-static void CopyFBColumnToTarget_CScope(void) NO_INLINE;
-static void CopyFBColumnToTarget_SideBySide(void) NO_INLINE;
-static void CopyFBColumnToTarget_VLI(void) NO_INLINE;
-static void CopyFBColumnToTarget_HLI(void) NO_INLINE;
-static void (*CopyFBColumnToTarget)(void) = NULL;
-static uint32 VB3DMode;
-static uint32 VB3DReverse;
-static uint32 VBPrescale;
-static uint32 VBSBS_Separation;
-static uint32 HLILUT[256];
-static uint32 ColorLUT[2][256];
 static int32 BrightnessCache[4];
-static uint32 BrightCLUT[2][4];
+static uint8 GreyLUT[256];
+/* Per shade: B, G, R of its brightness, then a tag: bits 0-1 the shade, 2-7 the brightest shade's level / 4. */
+static uint32 BrightCLUT[4];
 
-static double ColorLUTNoGC[2][256][3];
-static uint32 AnaSlowColorLUT[256][256];
-
-/* A few settings: */
-static bool InstantDisplayHack;
-static bool AllowDrawSkip;
-
-static bool VidSettingsDirty;
-static bool ParallaxDisabled;
-static uint32 Anaglyph_Colors[2];
-static uint32 Default_Color;
-
-static void MakeColorLUT(void)
+static void MakeGreyLUT(void)
 {
-   unsigned lr, i, l_b, r_b;
-
-   for(lr = 0; lr < 2; lr++)
-   {
-      for(i = 0; i < 256; i++)
-      {
-         double prod    = (double)i / 255;
-         double r       = prod; 
-         double g       = prod; 
-         double b       = prod;
-         /* TODO: Use correct gamma curve, instead of approximation. */
-         double r_prime = pow(r, 1.0 / 2.2);
-         double g_prime = pow(g, 1.0 / 2.2);
-         double b_prime = pow(b, 1.0 / 2.2);
-
-         switch(VB3DMode)
-         {
-            case VB3DMODE_ANAGLYPH:
-               r_prime = r_prime * ((Anaglyph_Colors[lr ^ VB3DReverse] >> 16) & 0xFF) / 255;
-               g_prime = g_prime * ((Anaglyph_Colors[lr ^ VB3DReverse] >> 8) & 0xFF) / 255;
-               b_prime = b_prime * ((Anaglyph_Colors[lr ^ VB3DReverse] >> 0) & 0xFF) / 255;
-               break;
-            default:
-               r_prime = r_prime * ((Default_Color >> 16) & 0xFF) / 255;
-               g_prime = g_prime * ((Default_Color >> 8) & 0xFF) / 255;
-               b_prime = b_prime * ((Default_Color >> 0) & 0xFF) / 255;
-               break;
-         }
-         ColorLUTNoGC[lr][i][0] = pow(r_prime, 2.2 / 1.0);
-         ColorLUTNoGC[lr][i][1] = pow(g_prime, 2.2 / 1.0);
-         ColorLUTNoGC[lr][i][2] = pow(b_prime, 2.2 / 1.0);
-
-         ColorLUT[lr][i] = MAKECOLOR((int)(r_prime * 255), (int)(g_prime * 255), (int)(b_prime * 255), 0);
-      }
-   }
-
-   /* Anaglyph slow-mode LUT calculation */
-   for(l_b = 0; l_b < 256; l_b++)
-   {
-      for(r_b = 0; r_b < 256; r_b++)
-      {
-         double r_prime, g_prime, b_prime;
-         double r = ColorLUTNoGC[0][l_b][0] + ColorLUTNoGC[1][r_b][0];
-         double g = ColorLUTNoGC[0][l_b][1] + ColorLUTNoGC[1][r_b][1];
-         double b = ColorLUTNoGC[0][l_b][2] + ColorLUTNoGC[1][r_b][2];
-
-         if(r > 1.0)
-            r = 1.0;
-         if(g > 1.0)
-            g = 1.0;
-         if(b > 1.0)
-            b = 1.0;
-
-         r_prime = pow(r, 1.0 / 2.2);
-         g_prime = pow(g, 1.0 / 2.2);
-         b_prime = pow(b, 1.0 / 2.2);
-
-         AnaSlowColorLUT[l_b][r_b] = MAKECOLOR(((int)(r_prime * 255)), ((int)(g_prime * 255)), ((int)(b_prime * 255)), 0);
-      }
-   }
+   unsigned i;
+   /* TODO: Use correct gamma curve, instead of approximation. */
+   for(i = 0; i < 256; i++)
+      GreyLUT[i] = (uint8)(int)(pow((double)i / 255, 1.0 / 2.2) * 255);
 }
 
 static void RecalcBrightnessCache(void)
 {
-   unsigned i, lr;
+   unsigned i;
    int32 CumulativeTime = (BRTA + 1 + BRTB + 1 + BRTC + 1 + REST + 1) + 1;
    int32 MaxTime = 128;
 
@@ -213,115 +138,14 @@ static void RecalcBrightnessCache(void)
       BrightnessCache[2] += btemp[2];
       BrightnessCache[3] += btemp[3];
    }
-
    for(i = 0; i < 4; i++)
+   {
       BrightnessCache[i] = 255 * BrightnessCache[i] / MaxTime;
-
-   for(lr = 0; lr < 2; lr++)
-      for(i = 0; i < 4; i++)
-         BrightCLUT[lr][i] = ColorLUT[lr][BrightnessCache[i]];
-}
-
-static void Recalc3DModeStuff(bool non_rgb_output)
-{
-   switch(VB3DMode)
-   {
-      default: 
-         CopyFBColumnToTarget = CopyFBColumnToTarget_Anaglyph;
-         if(((Anaglyph_Colors[0] & 0xFF) && (Anaglyph_Colors[1] & 0xFF)) ||
-               ((Anaglyph_Colors[0] & 0xFF00) && (Anaglyph_Colors[1] & 0xFF00)) ||
-               ((Anaglyph_Colors[0] & 0xFF0000) && (Anaglyph_Colors[1] & 0xFF0000)) ||
-               non_rgb_output)
-            CopyFBColumnToTarget = CopyFBColumnToTarget_AnaglyphSlow;
-         break;
-
-      case VB3DMODE_CSCOPE:
-         CopyFBColumnToTarget = CopyFBColumnToTarget_CScope;
-         break;
-
-      case VB3DMODE_SIDEBYSIDE:
-         CopyFBColumnToTarget = CopyFBColumnToTarget_SideBySide;
-         break;
-
-      case VB3DMODE_VLI:
-         CopyFBColumnToTarget = CopyFBColumnToTarget_VLI;
-         break;
-
-      case VB3DMODE_HLI:
-         CopyFBColumnToTarget = CopyFBColumnToTarget_HLI;
-         break;
+      BrightCLUT[i] = GreyLUT[BrightnessCache[i]] * 0x010101u;
    }
-   RecalcBrightnessCache();
+   for(i = 0; i < 4; i++)
+      BrightCLUT[i] |= (i << 24) | ((uint32)(BrightnessCache[3] >> 2) << 26);
 }
-
-void VIP_Set3DMode(uint32 mode, bool reverse, uint32 prescale, uint32 sbs_separation)
-{
-   uint32_t p;
-
-   VB3DMode         = mode;
-   VB3DReverse      = reverse ? 1 : 0;
-   VBPrescale       = prescale;
-   VBSBS_Separation = sbs_separation;
-
-   VidSettingsDirty = true;
-
-   /* HLILUT packs 4 * prescale 2-bit pixels into 32 bits; the HLI path only
-    * reads it for prescale <= 4. */
-   for(p = 0; prescale <= 4 && p < 256; p++)
-   {
-      unsigned i, ps, shifty;
-      uint8 s[4];
-      uint32 v   = 0;
-
-      s[0] = (p >> 0) & 0x3;
-      s[1] = (p >> 2) & 0x3;
-      s[2] = (p >> 4) & 0x3;
-      s[3] = (p >> 6) & 0x3;
-
-      for(i = 0, shifty = 0; i < 4; i++)
-      {
-         for(ps = 0; ps < prescale; ps++)
-         {
-            v |= s[i] << shifty;
-            shifty += 2;
-         }
-      }
-
-      HLILUT[p] = v;
-   }
-}
-
-void VIP_SetParallaxDisable(bool disabled)
-{
-   ParallaxDisabled = disabled;
-}
-
-void VIP_SetDefaultColor(uint32 default_color)
-{
-   Default_Color = default_color;
-
-   VidSettingsDirty = true;
-}
-
-
-void VIP_SetAnaglyphColors(uint32 lcolor, uint32 rcolor)
-{
-   Anaglyph_Colors[0] = lcolor;
-   Anaglyph_Colors[1] = rcolor;
-
-   VidSettingsDirty = true;
-}
-
-void VIP_SetInstantDisplayHack(bool val)
-{
-   InstantDisplayHack = val;
-}
-
-void VIP_SetAllowDrawSkip(bool val)
-{
-   AllowDrawSkip = val;
-}
-
 
 static uint16 FRMCYC;
 
@@ -368,15 +192,15 @@ static void Recalc_GPLT_Cache(int which)
 }
 
 static uint16 JPLT[4];
+static uint8 JPLT_Cache[4][4];
 static uint8 JPLT_Row[4][2][256][4];
 
 static void Recalc_JPLT_Cache(int which)
 {
-   uint8 cache[4];
    unsigned i;
    for(i = 0; i < 4; i++)
-      cache[i] = (JPLT[which] >> (i * 2)) & 3;
-   Build_PLT_Row(JPLT_Row[which], NULL, cache);
+      JPLT_Cache[which][i] = (JPLT[which] >> (i * 2)) & 3;
+   Build_PLT_Row(JPLT_Row[which], NULL, JPLT_Cache[which]);
 }
 
 
@@ -405,28 +229,15 @@ static void CheckIRQ(void)
 }
 
 
-bool VIP_Init(void)
+void VIP_Init(void)
 {
-   InstantDisplayHack = false;
-   AllowDrawSkip = false;
-   ParallaxDisabled = false;
-   Anaglyph_Colors[0] = 0xFF0000;
-   Anaglyph_Colors[1] = 0x0000FF;
-   VB3DMode = VB3DMODE_ANAGLYPH;
-   Default_Color = 0xFFFFFF;
-   VB3DReverse = 0;
-   VBPrescale = 1;
-   VBSBS_Separation = 0;
-
-   VidSettingsDirty = true;
+   MakeGreyLUT();
 
    {
       static const uint8 opaque[4] = { 0, 0xFF, 0xFF, 0xFF };
       uint8 scratch[2][256][4];
       Build_PLT_Row(scratch, PLT_RowMask, opaque);
    }
-
-   return(true);
 }
 
 void VIP_Power(void)
@@ -453,7 +264,6 @@ void VIP_Power(void)
 
    DPCTRL = 2;
    DisplayActive = false;
-
 
 
    memset(FB, 0, 0x6000 * 2 * 2);
@@ -511,9 +321,6 @@ static INLINE uint16 ReadRegister(int32 timestamp, uint32 A)
 
             ret |= DPBSY << 2;
          }
-#if 0
-         if(!(DisplayRegion & 1))	/* FIXME? (Had to do it this way for Galactic Pinball...) */
-#endif
          ret |= 1 << 6;
          break;
 
@@ -668,7 +475,7 @@ static INLINE void WriteRegister(int32 timestamp, uint32 A, uint16 V)
          break;
 
       case 0x60:
-      case 0x62: 
+      case 0x62:
       case 0x64:
       case 0x66:
          GPLT[(A >> 1) & 3] = V & 0xFC;
@@ -689,8 +496,8 @@ static INLINE void WriteRegister(int32 timestamp, uint32 A, uint16 V)
    }
 }
 
-/* Don't update the VIP state on reads/writes, 
- * the event system will update it with enough precision 
+/* Don't update the VIP state on reads/writes,
+ * the event system will update it with enough precision
  * as far as VB software cares.
  */
 
@@ -726,7 +533,7 @@ uint8 VIP_Read8(int32 timestamp, uint32 A)
 }
 
 /* The latest timestamp up to which XPSTTS cannot change without an event:
- * its SBOUT bit flips at SBOUT_InactiveTime (idle-loop skip, libretro.cpp). */
+ * its SBOUT bit flips at SBOUT_InactiveTime (idle-loop skip, machine.cpp). */
 int32 VIP_PollLimit(int32 timestamp)
 {
    return timestamp < SBOUT_InactiveTime ? SBOUT_InactiveTime : INT32_MAX;
@@ -745,7 +552,7 @@ uint16 VIP_Read16(int32 timestamp, uint32 A)
       case 0x3:
          return VIP_MA16R16(DRAM, A & 0x1FFFF);
       case 0x4:
-      case 0x5: 
+      case 0x5:
          if(A >= 0x5E000)
             return ReadRegister(timestamp, A);
          break;
@@ -771,7 +578,10 @@ void VIP_Write8(int32 timestamp, uint32 A, uint8 V)
          if((A & 0x7FFF) >= 0x6000)
             VIP_MA16W8(CHR_RAM, (A & 0x1FFF) | ((A >> 2) & 0x6000), V);
          else
+         {
             FB[(A >> 15) & 1][(A >> 16) & 1][A & 0x7FFF] = V;
+            tile_tags_cpu_fb_write((A >> 15) & 1, (A >> 16) & 1, A & 0x7FFF, 1);
+         }
          break;
 
       case 0x2:
@@ -804,7 +614,10 @@ void VIP_Write16(int32 timestamp, uint32 A, uint16 V)
          if((A & 0x7FFF) >= 0x6000)
             VIP_MA16W16(CHR_RAM, (A & 0x1FFF) | ((A >> 2) & 0x6000), V);
          else
+         {
             StoreU16_LE((uint16 *)&FB[(A >> 15) & 1][(A >> 16) & 1][A & 0x7FFF], V);
+            tile_tags_cpu_fb_write((A >> 15) & 1, (A >> 16) & 1, A & 0x7FFF, 2);
+         }
          break;
 
       case 0x2:
@@ -825,71 +638,11 @@ void VIP_Write16(int32 timestamp, uint32 A, uint16 V)
    }
 }
 
-static struct MDFN_Surface *surface;
+static uint32 *Picture; /* where the frame goes: 768x224, the left eye first; NULL: nowhere */
 
-/* The libretro surface holds 16-bit pixels in pixels16 on WANT_16BPP builds,
- * 32-bit pixels in pixels otherwise. */
-#if defined(WANT_16BPP)
-typedef uint16 vb_pixel;
-#define VB_SURFACE_PIXELS(s) ((s)->pixels16)
-#else
-typedef uint32 vb_pixel;
-#define VB_SURFACE_PIXELS(s) ((s)->pixels)
-#endif
-static bool skip;
-
-void VIP_StartFrame(EmulateSpecStruct *espec)
+void VIP_StartFrame(uint32 *picture)
 {
-   if(espec->VideoFormatChanged || VidSettingsDirty)
-   {
-      MakeColorLUT();
-      Recalc3DModeStuff(espec->surface->format.colorspace != MDFN_COLORSPACE_RGB);
-   }
-
-   espec->DisplayRect.x = 0;
-   espec->DisplayRect.y = 0;
-
-   switch(VB3DMode)
-   {
-      default:
-         espec->DisplayRect.w = 384;
-         espec->DisplayRect.h = 224;
-         break;
-
-      case VB3DMODE_VLI:
-         espec->DisplayRect.w = 768 * VBPrescale;
-         espec->DisplayRect.h = 224;
-         break;
-
-      case VB3DMODE_HLI:
-         espec->DisplayRect.w = 384;
-         espec->DisplayRect.h = 448 * VBPrescale;
-         break;
-
-      case VB3DMODE_CSCOPE:
-         espec->DisplayRect.w = 512;
-         espec->DisplayRect.h = 384;
-         break;
-
-      case VB3DMODE_SIDEBYSIDE:
-         espec->DisplayRect.w = 768 + VBSBS_Separation;
-         espec->DisplayRect.h = 224;
-         break;
-   }
-
-   surface = espec->surface;
-   skip    = false;
-   
-   if(VidSettingsDirty)
-   {
-#if defined(WANT_32BPP)
-	  memset(surface->pixels, 0, surface->pitchinpix * surface->h * 4);
-#elif defined(WANT_16BPP)
-	  memset(surface->pixels16, 0, surface->pitchinpix * surface->h * 2);
-#endif
-
-      VidSettingsDirty = false;
-   }
+   Picture = picture;
 }
 
 void VIP_ResetTS(void)
@@ -901,744 +654,94 @@ void VIP_ResetTS(void)
 
 #include "vip_draw.inc"
 
-static INLINE void CopyFBColumnToTarget_Anaglyph_BASE(const bool DisplayActive_arg, const int lr)
+/* The colours of each group of 4 columns, by the column table. */
+static uint32 GroupCLUT[96][4];
+
+static void DrawEye(const uint8 *fb, uint32 *base, bool uniform)
 {
-   int y, y_sub;
-   const int fb = DisplayFB;
+   int32 yb, c, sub;
 
-   vb_pixel *target = VB_SURFACE_PIXELS(surface) + Column;
-   const int32 pitchinpix = surface->pitchinpix;
-   const uint8 *fb_source = &FB[fb][lr][64 * Column];
-
-   if (DisplayActive_arg)
+#if defined(__ARM_NEON)
+   if(uniform)
    {
-      if (lr)
-      {
-         for(y = 56; y; y--)
-         {
-            uint32 source_bits = *fb_source;
-
-            for(y_sub = 4; y_sub; y_sub--)
-            {
-               uint32 pixel  = BrightCLUT[lr][source_bits & 3];
-               *target      |= pixel;
-
-               source_bits >>= 2;
-               target       += pitchinpix;
-            }
-            fb_source++;
-         }
-      }
-      else
-      {
-         for(y = 56; y; y--)
-         {
-            uint32 source_bits = *fb_source;
-
-            for(y_sub = 4; y_sub; y_sub--)
-            {
-               uint32 pixel  = BrightCLUT[lr][source_bits & 3];
-               *target       = pixel;
-
-               source_bits >>= 2;
-               target       += pitchinpix;
-            }
-            fb_source++;
-         }
-      }
-   }
-   else if (!lr)
-   {
-      /* Display off: the left eye clears, ORing the right eye's 0 is a no-op. */
-      for(y = 224; y; y--)
-      {
-         *target       = 0;
-         target       += pitchinpix;
-      }
-   }
-}
-
-static void CopyFBColumnToTarget_Anaglyph(void)
-{
-   const int lr = (DisplayRegion & 2) >> 1;
-
-   if(!lr)
-      CopyFBColumnToTarget_Anaglyph_BASE(DisplayActive, 0);
-   else
-      CopyFBColumnToTarget_Anaglyph_BASE(DisplayActive, 1);
-}
-
-static uint8 AnaSlowBuf[384][224];
-
-static INLINE void CopyFBColumnToTarget_AnaglyphSlow_BASE(const bool DisplayActive_arg, const int lr)
-{
-   const int fb = DisplayFB;
-   const uint8 *fb_source = &FB[fb][lr][64 * Column];
-
-   if(!lr)
-   {
-      uint8 *target = AnaSlowBuf[Column];
-
-      if (DisplayActive_arg)
-      {
-         int y;
-         for(y = 56; y; y--)
-         {
-            int y_sub;
-            uint32 source_bits = *fb_source;
-
-            for(y_sub = 4; y_sub; y_sub--)
-            {
-               uint32 pixel  = BrightnessCache[source_bits & 3];
-               *target       = pixel;
-               source_bits >>= 2;
-               target++;
-            }
-            fb_source++;
-         }
-      }
-      else
-      {
-         int y;
-         for(y = 224; y; y--)
-         {
-            *target       = 0;
-            target++;
-         }
-      }
-   }
-   else
-   {
-      int y;
-      vb_pixel       *target = VB_SURFACE_PIXELS(surface) + Column;
-      const uint8  *left_src = AnaSlowBuf[Column];
-      const int32    pitchinpix = surface->pitchinpix;
-
-      for(y = 56; y; y--)
-      {
-         int y_sub;
-         uint32 source_bits = *fb_source;
-
-         for(y_sub = 4; y_sub; y_sub--)
-         {
-            uint32 pixel  = AnaSlowColorLUT
-               [*left_src]
-               [DisplayActive_arg ? BrightnessCache[source_bits & 3] : 0];
-
-            *target       = pixel;
-
-            source_bits >>= 2;
-            target       += pitchinpix;
-            left_src++;
-         }
-         fb_source++;
-      }
-   }
-}
-
-static void CopyFBColumnToTarget_AnaglyphSlow(void)
-{
-   const int lr = (DisplayRegion & 2) >> 1;
-
-   if(!lr)
-      CopyFBColumnToTarget_AnaglyphSlow_BASE(DisplayActive, 0);
-   else
-      CopyFBColumnToTarget_AnaglyphSlow_BASE(DisplayActive, 1);
-}
-
-static void CopyFBColumnToTarget_CScope_BASE(const bool DisplayActive_arg, const int lr, const int dest_lr)
-{
-   int y, y_sub;
-   const int fb = DisplayFB;
-   const uint8 *fb_source = &FB[fb][lr][64 * Column];
-
-   if(dest_lr)
-   {
-      vb_pixel *target = VB_SURFACE_PIXELS(surface) + (512 - 16 - 1) + (Column)
-         * surface->pitchinpix;
-      if(DisplayActive_arg)
-      {
-         for(y = 56; y; y--)
-         {
-            uint32 source_bits = *fb_source;
-
-            for(y_sub = 4; y_sub; y_sub--)
-            {
-               *target       = BrightCLUT[lr][source_bits & 3];
-               source_bits >>= 2;
-               target--;
-            }
-            fb_source++;
-         }
-      }
-      else
-      {
-         for(y = 224; y; y--)
-         {
-            *target       = 0;
-            target--;
-         }
-      }
-   }
-   else
-   {
-      vb_pixel *target = VB_SURFACE_PIXELS(surface) + 16 + (383 - Column) * surface->pitchinpix;
-      if(DisplayActive_arg)
-      {
-         for(y = 56; y; y--)
-         {
-            uint32 source_bits = *fb_source;
-
-            for(y_sub = 4; y_sub; y_sub--)
-            {
-               *target       = BrightCLUT[lr][source_bits & 3];
-               source_bits >>= 2;
-               target++;
-            }
-            fb_source++;
-         }
-      }
-      else
-      {
-         for(y = 224; y; y--)
-         {
-            *target       = 0;
-            target++;
-         }
-      }
-   }
-}
-
-static void CopyFBColumnToTarget_CScope(void)
-{
-   const int lr = (DisplayRegion & 2) >> 1;
-
-   if(!lr)
-      CopyFBColumnToTarget_CScope_BASE(DisplayActive, 0, 0 ^ VB3DReverse);
-   else
-      CopyFBColumnToTarget_CScope_BASE(DisplayActive, 1, 1 ^ VB3DReverse);
-}
-
-static void CopyFBColumnToTarget_SideBySide_BASE(const bool DisplayActive_arg, const int lr, const int dest_lr)
-{
-   const int fb = DisplayFB;
-   vb_pixel *target = VB_SURFACE_PIXELS(surface) + Column + (dest_lr ? (384 + VBSBS_Separation) : 0);
-   const int32 pitchinpix = surface->pitchinpix;
-   const uint8 *fb_source = &FB[fb][lr][64 * Column];
-
-   if(DisplayActive_arg)
-   {
-      int y;
-      for(y = 56; y; y--)
-      {
-         int y_sub;
-         uint32 source_bits = *fb_source;
-
-         for(y_sub = 4; y_sub; y_sub--)
-         {
-            *target       = BrightCLUT[lr][source_bits & 3];
-            source_bits >>= 2;
-            target       += pitchinpix;
-         }
-         fb_source++;
-      }
-   }
-   else
-   {
-      int y;
-      for(y = 224; y; y--)
-      {
-         *target       = 0;
-         target       += pitchinpix;
-      }
-   }
-}
-
-static void CopyFBColumnToTarget_SideBySide(void)
-{
-   const int lr = (DisplayRegion & 2) >> 1;
-
-   if(!lr)
-      CopyFBColumnToTarget_SideBySide_BASE(DisplayActive, 0, 0 ^ VB3DReverse);
-   else
-      CopyFBColumnToTarget_SideBySide_BASE(DisplayActive, 1, 1 ^ VB3DReverse);
-}
-
-static INLINE void CopyFBColumnToTarget_VLI_BASE(const bool DisplayActive_arg, const int lr, const int dest_lr)
-{
-   const int fb           = DisplayFB;
-   vb_pixel *target       = VB_SURFACE_PIXELS(surface) + Column * 2 * VBPrescale + dest_lr;
-   const int32 pitchinpix    = surface->pitchinpix;
-   const uint8 *fb_source = &FB[fb][lr][64 * Column];
-
-   if(DisplayActive_arg)
-   {
-      int y;
-      for(y = 56; y; y--)
-      {
-         int y_sub;
-         uint32 source_bits = *fb_source;
-
-         for(y_sub = 4; y_sub; y_sub--)
-         {
-            uint32 ps;
-            uint32 tv = BrightCLUT[0][source_bits & 3];
-            for(ps = 0; ps < VBPrescale; ps++)
-               target[ps * 2] = tv;
-
-            source_bits >>= 2;
-            target += pitchinpix;
-         }
-         fb_source++;
-      }
-   }
-   else
-   {
-      int y;
-      for(y = 224; y; y--)
-      {
-         uint32 ps;
-         uint32 tv = 0;
-         for(ps = 0; ps < VBPrescale; ps++)
-            target[ps * 2] = tv;
-
-         target       += pitchinpix;
-      }
-   }
-}
-
-static void CopyFBColumnToTarget_VLI(void)
-{
-   const int lr = (DisplayRegion & 2) >> 1;
-
-   if(!lr)
-      CopyFBColumnToTarget_VLI_BASE(DisplayActive, 0, 0 ^ VB3DReverse);
-   else
-      CopyFBColumnToTarget_VLI_BASE(DisplayActive, 1, 1 ^ VB3DReverse);
-}
-
-static INLINE void CopyFBColumnToTarget_HLI_BASE(const bool DisplayActive_arg, const int lr, const int dest_lr)
-{
-   const int fb = DisplayFB;
-   const int32 pitchinpix = surface->pitchinpix;
-   vb_pixel *target = VB_SURFACE_PIXELS(surface) + Column + dest_lr * pitchinpix;
-   const uint8 *fb_source = &FB[fb][lr][64 * Column];
-
-   if(VBPrescale <= 4)
-   {
-      int y;
-      for(y = 56; y; y--)
-      {
-         int y_sub;
-         uint32 source_bits = HLILUT[*fb_source];
-
-         for(y_sub = 4 * VBPrescale; y_sub; y_sub--)
-         {
-            if(DisplayActive_arg)
-               *target = BrightCLUT[0][source_bits & 3];
-            else
-               *target = 0;
-
-            target += pitchinpix * 2;
-            source_bits >>= 2;
-         }
-         fb_source++;
-      }
-   }
-   else
-   {
-      int y;
-      for(y = 56; y; y--)
-      {
-         int y_sub;
-         uint32 source_bits = *fb_source;
-
-         for(y_sub = 4; y_sub; y_sub--)
-         {
-            uint32 ps;
-            for(ps = 0; ps < VBPrescale; ps++)
-            {
-               if(DisplayActive_arg)
-                  *target = BrightCLUT[0][source_bits & 3];
-               else
-                  *target = 0;
-
-               target += pitchinpix * 2;
-            }
-
-            source_bits >>= 2;
-         }
-         fb_source++;
-      }
-   }
-}
-
-static void CopyFBColumnToTarget_HLI(void)
-{
-   const int lr = (DisplayRegion & 2) >> 1;
-
-   if (!lr)
-      CopyFBColumnToTarget_HLI_BASE(DisplayActive, 0, 0 ^ VB3DReverse);
-   else
-      CopyFBColumnToTarget_HLI_BASE(DisplayActive, 1, 1 ^ VB3DReverse);
-}
-
-/* Instant display: both eyes of a frame converted at once, row by row, so the
- * surface is written in sequence instead of one column at a time. Each eye's
- * 4-column groups get the brightness the column table gives them, walked in
- * the order the per-column path used. */
-static uint32 InstantCLUT[2][96][4];
-
-static void CopyFBEyeInstant(int lr, vb_pixel *base, int32 row_step, uint32 rows_per_line,
-      int32 col_step, uint32 cols_per_pixel)
-{
-   const uint8 *fb_source = FB[DisplayFB][lr];
-   int32 yb, c;
-
-   if(rows_per_line == 1 && cols_per_pixel == 1)
-   {
+      uint8 src[384];
+      const uint32 shades[16] = { GroupCLUT[0][0], GroupCLUT[0][1], GroupCLUT[0][2], GroupCLUT[0][3] };
+      const uint8x16x4_t planes = vld4q_u8((const uint8 *)shades);
       for(yb = 0; yb < 56; yb++)
       {
-         vb_pixel *row = base + (yb * 4) * row_step;
-
          for(c = 0; c < 384; c++)
-         {
-            const uint32 *clut = InstantCLUT[lr][c >> 2];
-            uint32 source_bits = fb_source[64 * c + yb];
-            vb_pixel *t        = row + c * col_step;
-
-            t[0]            = (vb_pixel)clut[source_bits & 3];
-            t[row_step]     = (vb_pixel)clut[(source_bits >> 2) & 3];
-            t[row_step * 2] = (vb_pixel)clut[(source_bits >> 4) & 3];
-            t[row_step * 3] = (vb_pixel)clut[(source_bits >> 6) & 3];
-         }
-      }
-      return;
-   }
-
-   for(yb = 0; yb < 56; yb++)
-   {
-      for(c = 0; c < 384; c++)
-      {
-         const uint32 *clut = InstantCLUT[lr][c >> 2];
-         uint32 source_bits = fb_source[64 * c + yb];
-         vb_pixel *t        = base + (yb * 4 * rows_per_line) * row_step + c * col_step;
-         int k;
-
-         for(k = 0; k < 4; k++)
-         {
-            vb_pixel v = (vb_pixel)clut[source_bits & 3];
-            uint32 pr, pc;
-
-            for(pr = 0; pr < rows_per_line; pr++)
-            {
-               for(pc = 0; pc < cols_per_pixel; pc++)
-                  t[pc * 2] = v;
-               t += row_step;
-            }
-            source_bits >>= 2;
-         }
-      }
-   }
-}
-
-/* An eye whose brightness colours are all black adds nothing to anaglyph
- * output (the 2D presets draw one eye black). */
-static bool InstantEyeUsed(int lr)
-{
-   int g;
-   for(g = 0; g < 96; g++)
-      if(InstantCLUT[lr][g][0] | InstantCLUT[lr][g][1] | InstantCLUT[lr][g][2] | InstantCLUT[lr][g][3])
-         return true;
-   return false;
-}
-
-#if defined(WANT_32BPP) && defined(__ARM_NEON) && !defined(__ARM_BIG_ENDIAN)
-#include <arm_neon.h>
-#define VIP_ANAGLYPH_NEON 1
-
-/* One colour table per eye for the whole frame. */
-static bool InstantEyeUniform(int lr)
-{
-   int g;
-   for(g = 1; g < 96; g++)
-      if(memcmp(InstantCLUT[lr][g], InstantCLUT[lr][0], sizeof(InstantCLUT[lr][0])))
-         return false;
-   return true;
-}
-
-/* 8 pixels per step: the 2-bit indices select each byte of the four colours
- * with vtbl, and vst4 interleaves the byte planes into 32-bit pixels. fb_b is
- * NULL when only one eye adds anything. */
-static void CopyFBAnaglyphInstantNEON(uint32 *pixels, int32 pitch,
-      const uint8 *fb_a, const uint32 *clut_a, const uint8 *fb_b, const uint32 *clut_b)
-{
-   uint8 src[2][384];
-   uint8 tab[2][4][8];
-   uint8x8_t ta[4], tb[4];
-   int32 yb, x;
-   int k, i, sub;
-
-   for(k = 0; k < 4; k++)
-   {
-      for(i = 0; i < 8; i++)
-      {
-         tab[0][k][i] = i < 4 ? (uint8)(clut_a[i] >> (8 * k)) : 0;
-         tab[1][k][i] = (i < 4 && fb_b) ? (uint8)(clut_b[i] >> (8 * k)) : 0;
-      }
-      ta[k] = vld1_u8(tab[0][k]);
-      tb[k] = vld1_u8(tab[1][k]);
-   }
-
-   for(yb = 0; yb < 56; yb++)
-   {
-      for(x = 0; x < 384; x++)
-         src[0][x] = fb_a[64 * x + yb];
-      if(fb_b)
-         for(x = 0; x < 384; x++)
-            src[1][x] = fb_b[64 * x + yb];
-
-      for(x = 0; x < 384; x += 8)
-      {
-         const uint8x8_t a = vld1_u8(&src[0][x]);
-         const uint8x8_t b = vld1_u8(&src[1][x]);
-
+            src[c] = fb[64 * c + yb];
          for(sub = 0; sub < 4; sub++)
          {
-            const int8x8_t sh   = vdup_n_s8((int8)(-2 * sub));
-            const uint8x8_t ia  = vand_u8(vshl_u8(a, sh), vdup_n_u8(3));
-            uint8x8x4_t px;
-
-            if(fb_b)
+            uint32 *row        = base + (yb * 4 + sub) * 768;
+            const int8x16_t sh = vdupq_n_s8((int8)(-2 * sub));
+            for(c = 0; c < 384; c += 16)
             {
-               const uint8x8_t ib = vand_u8(vshl_u8(b, sh), vdup_n_u8(3));
-               for(k = 0; k < 4; k++)
-                  px.val[k] = vorr_u8(vtbl1_u8(ta[k], ia), vtbl1_u8(tb[k], ib));
+               const uint8x16_t shade = vandq_u8(vshlq_u8(vld1q_u8(src + c), sh), vdupq_n_u8(3));
+               uint8x16x4_t px;
+               px.val[0] = vqtbl1q_u8(planes.val[0], shade);
+               px.val[1] = vqtbl1q_u8(planes.val[1], shade);
+               px.val[2] = vqtbl1q_u8(planes.val[2], shade);
+               px.val[3] = vqtbl1q_u8(planes.val[3], shade);
+               vst4q_u8((uint8 *)(row + c), px);
             }
-            else
-               for(k = 0; k < 4; k++)
-                  px.val[k] = vtbl1_u8(ta[k], ia);
-            vst4_u8((uint8 *)(pixels + (yb * 4 + sub) * pitch + x), px);
          }
       }
-   }
-}
-#endif
-
-/* Anaglyph: both eyes combined in one pass, each pixel written once. */
-static void CopyFBAnaglyphInstant(vb_pixel *pixels, int32 pitch)
-{
-   const uint8 *fb_l = FB[DisplayFB][0];
-   const uint8 *fb_r = FB[DisplayFB][1];
-   const bool use_l  = InstantEyeUsed(0);
-   const bool use_r  = InstantEyeUsed(1);
-   int32 yb, c;
-
-   if(!use_l && !use_r)
-   {
-      for(yb = 0; yb < 224; yb++)
-         memset(pixels + yb * pitch, 0, 384 * sizeof(vb_pixel));
-      return;
-   }
-
-#ifdef VIP_ANAGLYPH_NEON
-   if(InstantEyeUniform(0) && InstantEyeUniform(1))
-   {
-      if(use_l && use_r)
-         CopyFBAnaglyphInstantNEON(pixels, pitch, fb_l, InstantCLUT[0][0], fb_r, InstantCLUT[1][0]);
-      else if(use_l)
-         CopyFBAnaglyphInstantNEON(pixels, pitch, fb_l, InstantCLUT[0][0], NULL, NULL);
-      else
-         CopyFBAnaglyphInstantNEON(pixels, pitch, fb_r, InstantCLUT[1][0], NULL, NULL);
       return;
    }
 #endif
-
-   if(!use_l || !use_r)
-   {
-      const int lr        = use_l ? 0 : 1;
-      const uint8 *fb_src = FB[DisplayFB][lr];
-
-      for(yb = 0; yb < 56; yb++)
-      {
-         vb_pixel *row = pixels + (yb * 4) * pitch;
-
-         for(c = 0; c < 384; c++)
-         {
-            const uint32 *cl = InstantCLUT[lr][c >> 2];
-            uint32 b         = fb_src[64 * c + yb];
-            vb_pixel *t      = row + c;
-
-            t[0]         = (vb_pixel)cl[b & 3];
-            t[pitch]     = (vb_pixel)cl[(b >> 2) & 3];
-            t[pitch * 2] = (vb_pixel)cl[(b >> 4) & 3];
-            t[pitch * 3] = (vb_pixel)cl[(b >> 6) & 3];
-         }
-      }
-      return;
-   }
-
+   (void)uniform;
    for(yb = 0; yb < 56; yb++)
-   {
-      vb_pixel *row = pixels + (yb * 4) * pitch;
-
       for(c = 0; c < 384; c++)
       {
-         const uint32 *cl = InstantCLUT[0][c >> 2];
-         const uint32 *cr = InstantCLUT[1][c >> 2];
-         uint32 bl        = fb_l[64 * c + yb];
-         uint32 br        = fb_r[64 * c + yb];
-         vb_pixel *t      = row + c;
-         int k;
-
-         for(k = 0; k < 4; k++)
-         {
-            *t  = (vb_pixel)(cl[bl & 3] | cr[br & 3]);
-            bl >>= 2;
-            br >>= 2;
-            t   += pitch;
-         }
+         const uint32 *clut = GroupCLUT[c >> 2];
+         uint32 bits        = fb[64 * c + yb];
+         uint32 *t          = base + (yb * 4) * 768 + c;
+         for(sub = 0; sub < 4; sub++, bits >>= 2, t += 768)
+            *t = clut[bits & 3];
       }
-   }
 }
 
-static void CopyFBAnaglyphSlowInstant(vb_pixel *pixels, int32 pitch)
+/* Both eyes of the frame that starts now. The console shows them column by column during the frame; showing them
+ * at once is what the player sees anyway, a frame sooner. */
+static void DrawPicture(void)
 {
-   const uint8 *fb_l = FB[DisplayFB][0];
-   const uint8 *fb_r = FB[DisplayFB][1];
-   int32 yb, c;
-
-   for(yb = 0; yb < 56; yb++)
-   {
-      vb_pixel *row = pixels + (yb * 4) * pitch;
-
-      for(c = 0; c < 384; c++)
-      {
-         const uint32 *cl = InstantCLUT[0][c >> 2];
-         const uint32 *cr = InstantCLUT[1][c >> 2];
-         uint32 bl        = fb_l[64 * c + yb];
-         uint32 br        = fb_r[64 * c + yb];
-         vb_pixel *t      = row + c;
-         int k;
-
-         for(k = 0; k < 4; k++)
-         {
-            *t  = (vb_pixel)AnaSlowColorLUT[cl[bl & 3]][cr[br & 3]];
-            bl >>= 2;
-            br >>= 2;
-            t   += pitch;
-         }
-      }
-   }
-}
-
-static void CopyFBToTargetInstant(void)
-{
-   const int32 pitch = surface->pitchinpix;
-   vb_pixel *pixels  = VB_SURFACE_PIXELS(surface);
-   uint8 save_Repeat = Repeat;
+   const uint8 save_Repeat = Repeat;
    int lr, g;
 
-   if(VB3DMode == VB3DMODE_CSCOPE)
+   for(lr = 0; lr < 2; lr++)
    {
-      /* CScope already writes each column contiguously. */
-      int32 save_DisplayRegion = DisplayRegion;
-      int32 save_Column        = Column;
+      bool uniform = true;
 
-      for(lr = 0; lr < 2; lr++)
+      tile_tags_display(DisplayFB, lr, DisplayActive);
+      if(!DisplayActive)
       {
-         DisplayRegion = lr << 1;
-         for(Column = 0; Column < 384; Column++)
-         {
-            if(!(Column & 3))
-            {
-               uint16 ctdata = VIP_MA16R16(DRAM, 0x1DFFE - ((Column >> 2) * 2) - (lr ? 0 : 0x200));
-
-               if((ctdata >> 8) != Repeat)
-               {
-                  Repeat = ctdata >> 8;
-                  RecalcBrightnessCache();
-               }
-            }
-            CopyFBColumnToTarget();
-         }
+         for(g = 0; g < 224; g++)
+            memset(Picture + g * 768 + lr * 384, 0, 384 * sizeof(uint32));
+         continue;
       }
-      DisplayRegion = save_DisplayRegion;
-      Column        = save_Column;
-      Repeat        = save_Repeat;
-      RecalcBrightnessCache();
-      return;
+      for(g = 0; g < 96; g++)
+      {
+         const uint16 ctdata = VIP_MA16R16(DRAM, 0x1DFFE - (g * 2) - (lr ? 0 : 0x200));
+
+         if((ctdata >> 8) != Repeat)
+         {
+            Repeat = ctdata >> 8;
+            RecalcBrightnessCache();
+         }
+         memcpy(GroupCLUT[g], BrightCLUT, sizeof(BrightCLUT));
+         uniform = uniform && !memcmp(GroupCLUT[g], GroupCLUT[0], sizeof(BrightCLUT));
+      }
+      DrawEye(FB[DisplayFB][lr], Picture + lr * 384, uniform);
    }
-
-   /* Display off writes 0 where the image would go (slow anaglyph: the
-    * colour of two black eyes). */
-   if(!DisplayActive)
-      memset(InstantCLUT, 0, sizeof(InstantCLUT));
-   else
+   if(Repeat != save_Repeat)
    {
-      for(lr = 0; lr < 2; lr++)
-      {
-         for(g = 0; g < 96; g++)
-         {
-            uint16 ctdata = VIP_MA16R16(DRAM, 0x1DFFE - (g * 2) - (lr ? 0 : 0x200));
-            int i;
-
-            if((ctdata >> 8) != Repeat)
-            {
-               Repeat = ctdata >> 8;
-               RecalcBrightnessCache();
-            }
-
-            for(i = 0; i < 4; i++)
-            {
-               switch(VB3DMode)
-               {
-                  case VB3DMODE_VLI:
-                  case VB3DMODE_HLI:
-                     InstantCLUT[lr][g][i] = BrightCLUT[0][i];
-                     break;
-                  default:
-                     if(CopyFBColumnToTarget == CopyFBColumnToTarget_AnaglyphSlow)
-                        InstantCLUT[lr][g][i] = BrightnessCache[i];
-                     else
-                        InstantCLUT[lr][g][i] = BrightCLUT[lr][i];
-                     break;
-               }
-            }
-         }
-      }
       Repeat = save_Repeat;
       RecalcBrightnessCache();
    }
-
-   switch(VB3DMode)
-   {
-      case VB3DMODE_SIDEBYSIDE:
-         for(lr = 0; lr < 2; lr++)
-            CopyFBEyeInstant(lr, pixels + (((lr ^ VB3DReverse) & 1) ? (384 + VBSBS_Separation) : 0),
-                  pitch, 1, 1, 1);
-         break;
-
-      case VB3DMODE_VLI:
-         for(lr = 0; lr < 2; lr++)
-            CopyFBEyeInstant(lr, pixels + ((lr ^ VB3DReverse) & 1), pitch, 1, 2 * VBPrescale, VBPrescale);
-         break;
-
-      case VB3DMODE_HLI:
-         for(lr = 0; lr < 2; lr++)
-            CopyFBEyeInstant(lr, pixels + ((lr ^ VB3DReverse) & 1) * pitch, pitch * 2, VBPrescale, 1, 1);
-         break;
-
-      default:
-         if(CopyFBColumnToTarget == CopyFBColumnToTarget_AnaglyphSlow)
-            CopyFBAnaglyphSlowInstant(pixels, pitch);
-         else
-            CopyFBAnaglyphInstant(pixels, pitch);
-         break;
-   }
 }
 
-v810_timestamp_t MDFN_FASTCALL VIP_Update(const v810_timestamp_t timestamp)
+v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
 {
    int32 clocks = timestamp - last_ts;
    int32 running_timestamp = timestamp;
@@ -1659,32 +762,26 @@ v810_timestamp_t MDFN_FASTCALL VIP_Update(const v810_timestamp_t timestamp)
          DrawingCounter -= chunk_clocks;
          if(DrawingCounter <= 0)
          {
-            MDFN_ALIGN(8) uint8 DrawingBuffers[2][512 * 8];	/* Don't decrease this from 512 unless you adjust vip_draw.inc(including areas that draw off-visible >= 384 and >= -7 for speed reasons) */
+            MDFN_ALIGN(16) uint8 DrawingBuffers[2][512 * 8];	/* Don't decrease this from 512 unless you adjust vip_draw.inc(including areas that draw off-visible >= 384 and >= -7 for speed reasons) */
+            int lr;
 
-            if(skip && InstantDisplayHack && AllowDrawSkip) { }
-            else
+            tile_tags_begin_block(DrawingBuffers[0], CHR_RAM, DRAM, DrawingBlock, DrawingFB, &JPLT_Cache[0][0]);
+            VIP_DrawBlock(DrawingBlock, DrawingBuffers[0] + 8, DrawingBuffers[1] + 8);
+
+            for(lr = 0; lr < 2; lr++)
             {
-               int lr;
-               VIP_DrawBlock(DrawingBlock, DrawingBuffers[0] + 8, DrawingBuffers[1] + 8);
+               const uint8 *src = DrawingBuffers[lr] + 8;
+               uint8 *target    = FB[DrawingFB][lr] + DrawingBlock * 2;
+               uint8 packed[2][384];
+               int x, half;
 
-               for(lr = 0; lr < 2; lr++)
-               {
-                  int x;
-                  uint8 *FB_Target = FB[DrawingFB][lr] + DrawingBlock * 2;
-
+               for(half = 0; half < 2; half++, src += 512 * 4)
                   for(x = 0; x < 384; x++)
-                  {
-                     FB_Target[64 * x + 0] = (DrawingBuffers[lr][8 + x + 512 * 0] << 0)
-                        | (DrawingBuffers[lr][8 + x + 512 * 1] << 2)
-                        | (DrawingBuffers[lr][8 + x + 512 * 2] << 4)
-                        | (DrawingBuffers[lr][8 + x + 512 * 3] << 6);
-
-                     FB_Target[64 * x + 1] = (DrawingBuffers[lr][8 + x + 512 * 4] << 0) 
-                        | (DrawingBuffers[lr][8 + x + 512 * 5] << 2)
-                        | (DrawingBuffers[lr][8 + x + 512 * 6] << 4) 
-                        | (DrawingBuffers[lr][8 + x + 512 * 7] << 6);
-
-                  }
+                     packed[half][x] = src[x] | (src[x + 512] << 2) | (src[x + 1024] << 4) | (src[x + 1536] << 6);
+               for(x = 0; x < 384; x++)
+               {
+                  target[64 * x + 0] = packed[0][x];
+                  target[64 * x + 1] = packed[1][x];
                }
             }
 
@@ -1720,8 +817,6 @@ v810_timestamp_t MDFN_FASTCALL VIP_Update(const v810_timestamp_t timestamp)
                   RecalcBrightnessCache();
                }
             }
-            if(!skip && !InstantDisplayHack)
-               CopyFBColumnToTarget();
          }
 
          ColumnCounter = 259;
@@ -1772,8 +867,8 @@ v810_timestamp_t MDFN_FASTCALL VIP_Update(const v810_timestamp_t timestamp)
                   GameFrameCounter = 0;
                }
 
-               if(!skip && InstantDisplayHack)
-                  CopyFBToTargetInstant();
+               if(Picture)
+                  DrawPicture();
 
                VB_ExitLoop();
             }
@@ -1800,7 +895,7 @@ int VIP_StateAction(StateMem *sm, int load, int data_only)
       SFVAR(InterruptEnable),
 
       SFVAR(BRTA),
-      SFVAR(BRTB), 
+      SFVAR(BRTB),
       SFVAR(BRTC),
       SFVAR(REST),
 
@@ -1854,11 +949,10 @@ int VIP_StateAction(StateMem *sm, int load, int data_only)
          ColumnCounter = 1000;
 
       /* DrawingBlock indexes the framebuffer via FB[..] + DrawingBlock * 2
-       * and only ever holds 0..27 in normal operation (it is reset when it
-       * reaches 28). An out-of-range value from a savestate would move the
+       * and holds 0..27 while drawing; 28 when it is done. An out-of-range value from a savestate would move the
        * 384-pixel column store past the end of FB. SB_Latch shadows it and
        * is left-shifted by 8 when read back, so clamp it the same way. */
-      if(DrawingBlock >= 28)
+      if(DrawingBlock > 28 || (DrawingBlock == 28 && DrawingActive))
          DrawingBlock = 0;
 
       if(SB_Latch < 0 || SB_Latch >= 28)
@@ -1873,124 +967,4 @@ int VIP_StateAction(StateMem *sm, int load, int data_only)
    }
 
    return(ret);
-}
-
-uint32 VIP_GetRegister(const unsigned int id, char *special, const uint32 special_len)
-{
-   switch(id)
-   {
-      case VIP_GSREG_IPENDING:
-         return InterruptPending;
-      case VIP_GSREG_IENABLE:
-         return InterruptEnable;
-      case VIP_GSREG_DPCTRL:
-         return DPCTRL;
-      case VIP_GSREG_BRTA:
-         return BRTA;
-      case VIP_GSREG_BRTB:
-         return BRTB;
-      case VIP_GSREG_BRTC:
-         return BRTC;
-      case VIP_GSREG_REST:
-         return REST;
-      case VIP_GSREG_FRMCYC:
-         return FRMCYC;
-      case VIP_GSREG_XPCTRL:
-         return XPCTRL | (SBCMP << 8);
-      case VIP_GSREG_SPT0:
-      case VIP_GSREG_SPT1:
-      case VIP_GSREG_SPT2:
-      case VIP_GSREG_SPT3:
-         return SPT[id - VIP_GSREG_SPT0];
-      case VIP_GSREG_GPLT0:
-      case VIP_GSREG_GPLT1:
-      case VIP_GSREG_GPLT2:
-      case VIP_GSREG_GPLT3:
-         return GPLT[id - VIP_GSREG_GPLT0];
-      case VIP_GSREG_JPLT0:
-      case VIP_GSREG_JPLT1:
-      case VIP_GSREG_JPLT2:
-      case VIP_GSREG_JPLT3:
-         return JPLT[id - VIP_GSREG_JPLT0];
-      case VIP_GSREG_BKCOL:
-         return BKCOL;
-   }
-
-   return 0xDEADBEEF;
-}
-
-void VIP_SetRegister(const unsigned int id, const uint32 value)
-{
-   switch(id)
-   {
-      case VIP_GSREG_IPENDING:
-         InterruptPending = value & 0xE01F;
-         CheckIRQ();
-         break;
-
-      case VIP_GSREG_IENABLE:
-         InterruptEnable = value & 0xE01F;
-         CheckIRQ();
-         break;
-
-      case VIP_GSREG_DPCTRL:
-         DPCTRL = value & 0x703;	/* FIXME(Lower bit?) */
-         break;
-
-      case VIP_GSREG_BRTA:
-         BRTA = value & 0xFF;
-         RecalcBrightnessCache();
-         break;
-
-      case VIP_GSREG_BRTB:
-         BRTB = value & 0xFF;
-         RecalcBrightnessCache();
-         break;
-
-      case VIP_GSREG_BRTC:
-         BRTC = value & 0xFF;
-         RecalcBrightnessCache();
-         break;
-
-      case VIP_GSREG_REST:
-         REST = value & 0xFF;
-         RecalcBrightnessCache();
-         break;
-
-      case VIP_GSREG_FRMCYC:
-         FRMCYC = value & 0xF;
-         break;
-
-      case VIP_GSREG_XPCTRL:
-         XPCTRL = value & 0x2;
-         SBCMP = (value >> 8) & 0x1f;
-         break;
-
-      case VIP_GSREG_SPT0:
-      case VIP_GSREG_SPT1:
-      case VIP_GSREG_SPT2:
-      case VIP_GSREG_SPT3:
-         SPT[id - VIP_GSREG_SPT0] = value & 0x3FF;
-         break;
-
-      case VIP_GSREG_GPLT0:
-      case VIP_GSREG_GPLT1:
-      case VIP_GSREG_GPLT2:
-      case VIP_GSREG_GPLT3:
-         GPLT[id - VIP_GSREG_GPLT0] = value & 0xFC;
-         Recalc_GPLT_Cache(id - VIP_GSREG_GPLT0);
-         break;
-
-      case VIP_GSREG_JPLT0:
-      case VIP_GSREG_JPLT1:
-      case VIP_GSREG_JPLT2:
-      case VIP_GSREG_JPLT3:
-         JPLT[id - VIP_GSREG_JPLT0] = value & 0xFC;
-         Recalc_JPLT_Cache(id - VIP_GSREG_JPLT0);
-         break;
-
-      case VIP_GSREG_BKCOL:
-         BKCOL = value & 0x03;
-         break;
-   }
 }

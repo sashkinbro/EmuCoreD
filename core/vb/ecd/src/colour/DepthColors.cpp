@@ -1,4 +1,5 @@
-#include "emu/DepthColors.h"
+// From VBoyColor (GPL-3.0).
+#include "DepthColors.h"
 
 #include <algorithm>
 #include <cstdlib>

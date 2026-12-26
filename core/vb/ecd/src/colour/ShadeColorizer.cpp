@@ -1,4 +1,5 @@
-#include "emu/ShadeColorizer.h"
+// From VBoyColor (GPL-3.0).
+#include "ShadeColorizer.h"
 
 #include <algorithm>
 #include <cmath>

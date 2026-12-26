@@ -1,4 +1,3 @@
-#include "vb.h"
 
 #define BGM_AFFINE	0x2
 #define BGM_OBJ		0x3
@@ -22,13 +21,15 @@ static INLINE void DrawCharRow(uint8 *target, uint8 row[2][256][4], uint32 pixel
    memcpy(target + 4, &t1, 4);
 }
 
-
 static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, bool overplane, uint16 overplane_char, uint32 SourceX, uint32 SourceY, uint32 scx, uint32 scy, uint16 DestX, uint16 DestY, uint16 DestWidth, uint16 DestHeight)
 {
  int x;
  const uint16 *CHR16 = CHR_RAM;
  const uint16 *BGMap = DRAM;
  uint32 BGMap_Base = bgmap_base_raw << 12;
+ uint32 cell;
+ uint64_t *const tags = tile_tags_row(target); /* this row's tile tags; NULL: nobody wants them */
+ const uint64_t tag_bits = tile_tags_call_bits();
  int32 start_x, final_x;
  const uint32 bgsc_overplane = DRAM[overplane_char];
  const uint32 BGMap_XCount = 1 << scx;
@@ -74,9 +75,13 @@ static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, b
   SourceX &= SourceX_Mask;
 
   bgsc = bgsc_overplane;
+  cell = overplane_char;
 
   if(SourceX < SourceX_Size && SourceY < SourceY_Size)
-   bgsc = BGMap[(BGMap_Base | ((SourceX << 3) & ~0xFFF) | ((SourceX >> 3) & 0x3F)) & 0xFFFF];
+  {
+   cell = (BGMap_Base | ((SourceX << 3) & ~0xFFF) | ((SourceX >> 3) & 0x3F)) & 0xFFFF;
+   bgsc = BGMap[cell];
+  }
 
   char_no = bgsc & 0x7FF;
   palette_selector = bgsc >> 14;
@@ -91,6 +96,9 @@ static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, b
 
    if(pixels)
     DrawCharRow(target + x, GPLT_Row[palette_selector], pixels, (bgsc >> 13) & 1);
+   if(tags)
+    tile_tags_row8(tags + x * TILE_TAGS_COLUMN, pixels, bgsc & 0x2000,
+                   tag_bits | TILE_TAGS_BG_BITS(char_no, 0, char_sub_y, palette_selector, 0, cell), char_no, cell);
 
    x += 7;
    SourceX += 8;
@@ -106,6 +114,12 @@ static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, b
      * written, so running past final_x only ends the loop. */
     int32 n = 8 - (SourceX & 0x7);
 
+    if(tags && tile_tags_fills_from(char_no, cell))
+    {
+     int32 i;
+     for(i = 0; i < n && x + i <= final_x; i++)
+      tile_tags_fill_at(&tags[(x + i) * TILE_TAGS_COLUMN], tag_bits | TILE_TAGS_BG_BITS(char_no, hflip_xor ^ ((SourceX + i) & 7), char_sub_y, palette_selector, 0, cell));
+    }
     x += n - 1;
     SourceX += n;
    }
@@ -114,7 +128,13 @@ static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, b
     uint8 pixel = (pixels >> (char_sub_x * 2)) & 0x3;
 
     if(pixel)
+    {
      target[x] = GPLT_Cache[palette_selector][pixel];
+     if(tags)
+      tags[x * TILE_TAGS_COLUMN] = tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, pixel, cell);
+    }
+    else if(tags && tile_tags_fills_from(char_no, cell))
+     tile_tags_fill_at(&tags[x * TILE_TAGS_COLUMN], tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, 0, cell));
     SourceX++;
    }
   }
@@ -134,13 +154,16 @@ static void DrawAffine(uint8 *target, uint16 RealY, bool lr, uint32 ParamBase, u
 
  /* Each parameter halfword wraps within DRAM on its own. */
  const uint32 param_idx = ParamBase + 8 * (RealY - DestY);
- int16 mx = DRAM[param_idx & 0xFFFF], mp = (ParallaxDisabled ? 0 : DRAM[(param_idx + 1) & 0xFFFF]), my = DRAM[(param_idx + 2) & 0xFFFF], dx = DRAM[(param_idx + 3) & 0xFFFF], dy = DRAM[(param_idx + 4) & 0xFFFF];
+ int16 mx = DRAM[param_idx & 0xFFFF], mp = (DRAM[(param_idx + 1) & 0xFFFF]), my = DRAM[(param_idx + 2) & 0xFFFF], dx = DRAM[(param_idx + 3) & 0xFFFF], dy = DRAM[(param_idx + 4) & 0xFFFF];
 
  uint32 SourceX, SourceY;
  uint32 SourceX_Mask, SourceY_Mask;
 
  int32 start_x, final_x;
  const uint32 bgsc_overplane = DRAM[OverplaneChar];
+ uint32 cell;
+ uint64_t *const tags = tile_tags_row(target);
+ const uint64_t tag_bits = tile_tags_call_bits();
 
 
  DestX = sign_10_to_s16(DestX);
@@ -210,8 +233,12 @@ if(dy == 0)	/* Optimization for no rotation. */
 
   bgsc = bgsc_overplane;
 
+  cell = OverplaneChar;
   if(SourceX < (SourceX_Size << 9))
-   bgsc = BGMap[(BGMap_Base | ((SourceX >> 6) & ~0xFFF) | ((SourceX >> 12) & 0x3F)) & 0xFFFF];
+  {
+   cell = (BGMap_Base | ((SourceX >> 6) & ~0xFFF) | ((SourceX >> 12) & 0x3F)) & 0xFFFF;
+   bgsc = BGMap[cell];
+  }
 
   hflip_xor = ((int32)(bgsc << 18) >> 30) & 0xE;
   vflip_xor = ((int32)(bgsc << 19) >> 31) & 0x7;
@@ -222,7 +249,13 @@ if(dy == 0)	/* Optimization for no rotation. */
   pixel = (CHR16[((bgsc & 0x7FF) * 8) | char_sub_y] >> char_sub_x) & 0x3;
 
   if(pixel)
+  {
    target[x] = GPLT_Cache[bgsc >> 14][pixel];
+   if(tags)
+    tags[x * TILE_TAGS_COLUMN] = tag_bits | TILE_TAGS_BG_BITS(bgsc & 0x7FF, char_sub_x >> 1, char_sub_y, bgsc >> 14, pixel, cell);
+  }
+  else if(tags && tile_tags_fills_from(bgsc & 0x7FF, cell))
+   tile_tags_fill_at(&tags[x * TILE_TAGS_COLUMN], tag_bits | TILE_TAGS_BG_BITS(bgsc & 0x7FF, char_sub_x >> 1, char_sub_y, bgsc >> 14, 0, cell));
 
   SourceX += dx;
  }
@@ -245,13 +278,15 @@ else
   SourceY &= SourceY_Mask;
 
   bgsc = bgsc_overplane;
+  cell = OverplaneChar;
 
   if(SourceX < (SourceX_Size << 9) && SourceY < (SourceY_Size << 9))
   {
    uint32 m_index = ((SourceX >> 6) & ~0xFFF) + (((SourceY >> 6) & ~0xFFF) << scx);
    uint32 sub_index = ((SourceX >> 12) & 0x3F) + (((SourceY >> 12) & 0x3F) * 0x40);
 
-   bgsc = BGMap[(BGMap_Base | m_index | sub_index) & 0xFFFF];
+   cell = (BGMap_Base | m_index | sub_index) & 0xFFFF;
+   bgsc = BGMap[cell];
   }
   char_no = bgsc & 0x7FF;
   palette_selector = bgsc >> 14;
@@ -264,7 +299,13 @@ else
   pixel = (CHR16[char_no * 8 + char_sub_y] >> (char_sub_x * 2)) & 0x3;
 
   if(pixel)
+  {
    target[x] = GPLT_Cache[palette_selector][pixel];
+   if(tags)
+    tags[x * TILE_TAGS_COLUMN] = tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, pixel, cell);
+  }
+  else if(tags && tile_tags_fills_from(char_no, cell))
+   tile_tags_fill_at(&tags[x * TILE_TAGS_COLUMN], tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, 0, cell));
 
   SourceX += dx;
   SourceY += dy;
@@ -307,7 +348,7 @@ static void DrawOBJ(uint8 *fb[2], uint16 Y, bool lron[2])
    continue;
 
   jx = oam_ptr[0];
-  jp = ParallaxDisabled ? 0 : (oam_ptr[1] & 0x3FFF);
+  jp = (oam_ptr[1] & 0x3FFF);
   palette_selector = oam_ptr[3] >> 14;
   vflip_xor = (oam_ptr[3] & 0x1000) ? 7 : 0;
   char_sub_y = vflip_xor ^ tile_y;
@@ -328,7 +369,11 @@ static void DrawOBJ(uint8 *fb[2], uint16 Y, bool lron[2])
    x = sign_x_to_s32(10, (jx + (lr ? jp : -jp))); /* It may actually be 9, TODO? */
 
    if(x >= -7 && x < 384)	/* Make sure we always keep the pitch of our 384x8 buffer large enough(with padding before and after the visible space) */
+   {
     DrawCharRow(&fb[lr][x], JPLT_Row[palette_selector], pixels_save, (oam_ptr[3] >> 13) & 1);
+    if(tile_tags_on)
+     tile_tags_sprite_row8(&fb[lr][0], x, pixels_save, (oam_ptr[3] >> 13) & 1, char_no, char_sub_y, palette_selector, oam);
+   }
   }
  } while( (oam = (oam - 1) & 1023) != end_oam);
 
@@ -359,10 +404,10 @@ void VIP_DrawBlock(uint8 block_no, uint8 *fb_l, uint8 *fb_r)
   bool lron[2];
 
   uint16 gx = sign_11_to_s16(world_ptr[1]);
-  uint16 gp = ParallaxDisabled ? 0 : sign_9_to_s16(world_ptr[2]);
+  uint16 gp = sign_9_to_s16(world_ptr[2]);
   uint16 gy = sign_11_to_s16(world_ptr[3]);
   uint16 mx = world_ptr[4];
-  uint16 mp = ParallaxDisabled ? 0 : sign_9_to_s16(world_ptr[5]);
+  uint16 mp = sign_9_to_s16(world_ptr[5]);
   uint16 my = world_ptr[6];
   uint16 window_width = sign_11_to_s16(world_ptr[7]);
   uint16 window_height = (world_ptr[8] & 0x3FF);
@@ -380,6 +425,8 @@ void VIP_DrawBlock(uint8 block_no, uint8 *fb_l, uint8 *fb_r)
 
   if(end)
    break;
+
+  tile_tags_world = world;
 
   lron[0] = (bool)(world_ptr[0] & 0x8000);
   lron[1] = (bool)(world_ptr[0] & 0x4000);

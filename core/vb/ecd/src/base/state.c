@@ -19,19 +19,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <boolean.h>
-
-#include <compat/msvc.h>
-#include <compat/strl.h>
-#include <retro_inline.h>
-
 #include "state.h"
+#include "types.h"
 
 #define SSEEK_END	2
 #define SSEEK_CUR	1
 #define SSEEK_SET	0
 
-#define RLSB 		MDFNSTATE_RLSB	/* 0x80000000 */
+#define STATE_VERSION	0x103100
 
 /* Forward declaration */
 extern int StateAction(StateMem *sm, int load, int data_only);
@@ -50,81 +45,6 @@ static INLINE uint32_t MDFN_de32lsb(const uint8_t *morp)
           ((uint32_t)morp[2] << 16) | ((uint32_t)morp[3] << 24);
 }
 
-#ifdef MSB_FIRST
-static INLINE void Endian_A64_Swap(void *src, uint32_t nelements)
-{
-   uint32_t i;
-   uint8_t *nsrc = (uint8_t *)src;
-
-   for(i = 0; i < nelements; i++)
-   {
-      unsigned z;
-      uint8_t *base = &nsrc[i * 8];
-
-      for(z = 0; z < 4; z++)
-      {
-         uint8_t tmp = base[z];
-
-         base[z] = base[7 - z];
-         base[7 - z] = tmp;
-      }
-   }
-}
-
-static INLINE void Endian_A32_Swap(void *src, uint32_t nelements)
-{
-   uint32_t i;
-   uint8_t *nsrc = (uint8_t *)src;
-
-   for(i = 0; i < nelements; i++)
-   {
-      uint8_t tmp1 = nsrc[i * 4];
-      uint8_t tmp2 = nsrc[i * 4 + 1];
-
-      nsrc[i * 4] = nsrc[i * 4 + 3];
-      nsrc[i * 4 + 1] = nsrc[i * 4 + 2];
-
-      nsrc[i * 4 + 2] = tmp2;
-      nsrc[i * 4 + 3] = tmp1;
-   }
-}
-
-static void Endian_A16_Swap(void *src, uint32_t nelements)
-{
-   uint32_t i;
-   uint8_t *nsrc = (uint8_t *)src;
-
-   for(i = 0; i < nelements; i++)
-   {
-      uint8_t tmp = nsrc[i * 2];
-
-      nsrc[i * 2] = nsrc[i * 2 + 1];
-      nsrc[i * 2 + 1] = tmp;
-   }
-}
-
-static INLINE void FlipByteOrder(uint8_t *src, uint32_t count)
-{
-   uint8_t *start=src;
-   uint8_t *end=src+count-1;
-
-   if((count&1) || !count)
-      return;         /* This shouldn't happen. */
-
-   count >>= 1;
-
-   while(count--)
-   {
-      uint8_t tmp;
-
-      tmp=*end;
-      *end=*start;
-      *start=tmp;
-      end--;
-      start++;
-   }
-}
-#endif
 
 static int32_t smem_read(StateMem *st, void *buffer, uint32_t len)
 {
@@ -222,26 +142,15 @@ static bool SubWrite(StateMem *st, SFORMAT *sf)
       }
 
       bytesize    = sf->size;
-      nameo[0]    = strlcpy(nameo + 1, sf->name, 256);
+      {
+         const size_t length = strlen(sf->name) < 255 ? strlen(sf->name) : 255;
+         memcpy(nameo + 1, sf->name, length);
+         nameo[0] = (char)length;
+      }
 
       smem_write(st, nameo, 1 + nameo[0]);
       smem_write32le(st, bytesize);
 
-#ifdef MSB_FIRST
-      /* Flip the byte order... */
-      if(sf->flags & MDFNSTATE_BOOL)
-      {
-
-      }
-      else if(sf->flags & MDFNSTATE_RLSB64)
-         Endian_A64_Swap(sf->v, bytesize / sizeof(uint64_t));
-      else if(sf->flags & MDFNSTATE_RLSB32)
-         Endian_A32_Swap(sf->v, bytesize / sizeof(uint32_t));
-      else if(sf->flags & MDFNSTATE_RLSB16)
-         Endian_A16_Swap(sf->v, bytesize / sizeof(uint16_t));
-      else if(sf->flags & RLSB)
-         FlipByteOrder((uint8_t*)sf->v, bytesize);
-#endif
 
       /* Special case for the evil bool type, to convert bool to 1-byte elements. */
       /* Don't do it if we're only saving the raw data. */
@@ -257,22 +166,7 @@ static bool SubWrite(StateMem *st, SFORMAT *sf)
       else
          smem_write(st, (uint8_t *)sf->v, bytesize);
 
-#ifdef MSB_FIRST
-      /* Now restore the original byte order. */
-      if(sf->flags & MDFNSTATE_BOOL)
-      {
-
-      }
-      else if(sf->flags & MDFNSTATE_RLSB64)
-         Endian_A64_Swap(sf->v, bytesize / sizeof(uint64_t));
-      else if(sf->flags & MDFNSTATE_RLSB32)
-         Endian_A32_Swap(sf->v, bytesize / sizeof(uint32_t));
-      else if(sf->flags & MDFNSTATE_RLSB16)
-         Endian_A16_Swap(sf->v, bytesize / sizeof(uint16_t));
-      else if(sf->flags & RLSB)
-         FlipByteOrder((uint8_t*)sf->v, bytesize);
-#endif
-      sf++; 
+      sf++;
    }
 
    return true;
@@ -309,9 +203,9 @@ static int WriteStateChunk(StateMem *st, const char *sname, SFORMAT *sf)
 
 static SFORMAT *FindSF(const char *name, SFORMAT *sf)
 {
-   /* Size can sometimes be zero, so also check for the text name.  
+   /* Size can sometimes be zero, so also check for the text name.
     * These two should both be zero only at the end of a struct. */
-   while(sf->size || sf->name) 
+   while(sf->size || sf->name)
    {
       if(!sf->size || !sf->v)
       {
@@ -320,7 +214,7 @@ static SFORMAT *FindSF(const char *name, SFORMAT *sf)
       }
 
       /* Link to another SFORMAT structure. */
-      if (sf->size == (uint32_t)~0) 
+      if (sf->size == (uint32_t)~0)
       {
          SFORMAT *temp_sf = FindSF(name, (SFORMAT*)sf->v);
          if (temp_sf)
@@ -344,10 +238,10 @@ static int ReadStateChunk(StateMem *st, SFORMAT *sf, int size)
 
    while (st->loc < (temp + size))
    {
-      /* Don't change to char unless cast 
-       * toa[0] to unsigned to smem_read() 
+      /* Don't change to char unless cast
+       * toa[0] to unsigned to smem_read()
        * and other places. */
-      uint8_t toa[1 + 256];	
+      uint8_t toa[1 + 256];
       uint32_t recorded_size = 0;	/* In bytes */
       SFORMAT *tmp           = NULL;
 
@@ -379,22 +273,12 @@ static int ReadStateChunk(StateMem *st, SFORMAT *sf, int size)
             if(tmp->flags & MDFNSTATE_BOOL)
             {
                int32_t bool_monster;
-               /* Converting downwards is necessary 
+               /* Converting downwards is necessary
                 * for the case of sizeof(bool) > 1 */
                for(bool_monster = expected_size - 1; bool_monster >= 0; bool_monster--)
                   ((bool *)tmp->v)[bool_monster] = ((uint8_t *)tmp->v)[bool_monster];
             }
 
-#ifdef MSB_FIRST
-            if(tmp->flags & MDFNSTATE_RLSB64)
-               Endian_A64_Swap(tmp->v, expected_size / sizeof(uint64_t));
-            else if(tmp->flags & MDFNSTATE_RLSB32)
-               Endian_A32_Swap(tmp->v, expected_size / sizeof(uint32_t));
-            else if(tmp->flags & MDFNSTATE_RLSB16)
-               Endian_A16_Swap(tmp->v, expected_size / sizeof(uint16_t));
-            else if(tmp->flags & RLSB)
-               FlipByteOrder((uint8_t*)tmp->v, expected_size);
-#endif
          }
       }
       else
@@ -433,7 +317,7 @@ static int MDFNSS_StateAction_internal(StateMem *st,
                return 0;
             found = 1;
             break;
-         } 
+         }
          else
          {
             if(smem_seek(st, tmp_size, SSEEK_CUR) < 0)
@@ -479,7 +363,7 @@ int MDFNSS_SaveSM(void *st_p, int a, int b, const void*c, const void*d, const vo
    memset(header, 0, sizeof(header));
    memcpy(header, header_magic, 8);
 
-   MDFN_en32lsb(header + 16, MEDNAFEN_VERSION_NUMERIC);
+   MDFN_en32lsb(header + 16, STATE_VERSION);
    MDFN_en32lsb(header + 24, neowidth);
    MDFN_en32lsb(header + 28, neoheight);
    smem_write(st, header, 32);

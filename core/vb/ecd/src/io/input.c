@@ -15,18 +15,17 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#include <retro_inline.h>
+/* Changed for EmuCoreD: the buttons are handed over by value; the read shortcut that skips the serial port is gone. */
 
-#include "../state_helpers.h"
+#include "../base/state_helpers.h"
 
 #include "input.h"
-#include "vb.h"
-
-static bool InstantReadHack;
+#include "../machine/vb.h"
 
 static bool IntPending;
 
-static uint8* data_ptr[2];
+static uint16 Buttons;
+static bool LowBattery;
 
 static uint16 PadData;
 static uint16 PadLatched;
@@ -47,19 +46,10 @@ static int32 ReadCounter;
 
 static v810_timestamp_t last_ts;
 
-void VBINPUT_Init(void)
+void VBINPUT_Set(uint16 buttons, bool low_battery)
 {
-   InstantReadHack = true;
-}
-
-void VBINPUT_SetInstantReadHack(bool enabled)
-{
-   InstantReadHack = enabled;
-}
-
-void VBINPUT_SetInput(int port, const char *type, void *ptr)
-{
-   data_ptr[port] = (uint8 *)ptr;
+   Buttons    = buttons;
+   LowBattery = low_battery;
 }
 
 uint8 VBINPUT_Read(v810_timestamp_t timestamp, uint32 A)
@@ -71,16 +61,10 @@ uint8 VBINPUT_Read(v810_timestamp_t timestamp, uint32 A)
    switch(A & 0xFF)
    {
       case 0x10:
-         if(InstantReadHack)
-            ret = PadData;
-         else
-            ret = SDR & 0xFF;
+         ret = SDR & 0xFF;
          break;
       case 0x14:
-         if(InstantReadHack)
-            ret = PadData >> 8;
-         else
-            ret = SDR >> 8;
+         ret = SDR >> 8;
          break;
       case 0x28:
          ret = SCR | (0x40 | 0x08 | SCR_HW_SI);
@@ -127,14 +111,9 @@ void VBINPUT_Write(v810_timestamp_t timestamp, uint32 A, uint8 V)
    VB_SetEvent(VB_EVENT_INPUT, (ReadCounter > 0) ? (timestamp + ReadCounter) : VB_EVENT_NONONO);
 }
 
-static INLINE uint16_t MDFN_de16lsb(const uint8_t *morp)
-{
-   return(morp[0] | (morp[1] << 8));
-}
-
 void VBINPUT_Frame(void)
 {
-   PadData = (MDFN_de16lsb(data_ptr[0]) << 2) | 0x2 | (*data_ptr[1] & 0x1);
+   PadData = (Buttons << 2) | 0x2 | (LowBattery ? 1 : 0);
 }
 
 v810_timestamp_t VBINPUT_Update(const v810_timestamp_t timestamp)

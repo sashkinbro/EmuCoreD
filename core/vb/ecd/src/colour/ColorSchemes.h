@@ -1,9 +1,8 @@
+// From VBoyColor (GPL-3.0).
 #pragma once
 
 // The color schemes - Multicolor palettes, gradients, tints and the scheme
-// each game starts in - shared by the app (io/Settings.h builds its tables
-// from these) and the RetroArch core (platform/libretro), so the two can't
-// drift apart. Plain data: no OpenXR, no Vulkan.
+// each game starts in. Plain data.
 
 #include <cstdint>
 
@@ -18,7 +17,7 @@ namespace ColorSchemes
     constexpr Rgb Hex(uint32_t rgb) { return {((rgb >> 16) & 0xFF) / 255.0f, ((rgb >> 8) & 0xFF) / 255.0f, (rgb & 0xFF) / 255.0f}; }
 
     // The Auto color mode (by what drew each pixel, under the game's color
-    // pack): AppSettings::selectedShadePalette's value for it.
+    // pack).
     inline constexpr int kAutoColors = 100;
 
     // Tints - the classic look, one color times the screen's brightness. Index 0

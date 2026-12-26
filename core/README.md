@@ -1,6 +1,6 @@
 # ECD cores
 
-Nine cores run eleven consoles. Each has a folder of its own:
+Ten cores run twelve consoles. Each has a folder of its own:
 
 | Folder | Consoles |
 |---|---|
@@ -13,6 +13,7 @@ Nine cores run eleven consoles. Each has a folder of its own:
 | `gb/` | Game Boy and Game Boy Color |
 | `nes/` | NES / Famicom |
 | `snes/` | SNES / Super Famicom |
+| `vb/` | Virtual Boy, see [its checks](vb/oracle/README.md) |
 
 Inside a console's folder:
 

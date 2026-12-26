@@ -8,6 +8,8 @@
 #include <limits.h>
 #include <stdint.h>
 
+#include "../base/types.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -86,10 +88,6 @@ void Blip_Buffer_remove_samples(Blip_Buffer* bbuf, long count);
 
 // Number of raw samples that can be mixed within frame of specified duration.
 long Blip_Buffer_count_samples(Blip_Buffer* bbuf, blip_time_t duration);
-
-// Mix 'count' samples from 'buf' into buffer.
-void Blip_Buffer_mix_samples(Blip_Buffer* bbuf, blip_sample_t const* buf,
-                             long count);
 
 void Blip_Buffer_remove_silence(Blip_Buffer* bbuf, long count);
 

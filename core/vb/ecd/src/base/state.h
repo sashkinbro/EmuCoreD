@@ -1,8 +1,8 @@
 #ifndef _STATE_H
 #define _STATE_H
 
+#include <stdbool.h>
 #include <stdint.h>
-#include <boolean.h>
 
 /* Flag for a single, >= 1 byte native-endian variable */
 #define MDFNSTATE_RLSB            0x80000000
@@ -31,7 +31,7 @@ typedef struct
 {
    void *v;		/* Pointer to the variable/array */
    uint32_t size;		/* Length, in bytes, of the data to be saved EXCEPT:
-                      *  In the case of MDFNSTATE_BOOL, it is the 
+                      *  In the case of MDFNSTATE_BOOL, it is the
                       *  number of bool elements to save(bool is not always 1-byte).
                       *  If 0, the subchunk isn't saved.
                       */

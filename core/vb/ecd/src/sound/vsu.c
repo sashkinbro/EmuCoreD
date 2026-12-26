@@ -16,10 +16,9 @@
  */
 
 #include <string.h>
-#include <assert.h>
 
-#include "../mednafen-types.h"
-#include "../state_helpers.h"
+#include "../base/types.h"
+#include "../base/state_helpers.h"
 
 #include "vsu.h"
 
@@ -27,50 +26,49 @@ static void VSU_CalcCurrentOutput(int ch, int *left, int *right);
 
 static void VSU_Update(int32 timestamp);
 
-uint8 IntlControl[6];
-uint8 LeftLevel[6];
-uint8 RightLevel[6];
-uint16 Frequency[6];
-uint16 EnvControl[6];	/* Channel 5/6 extra functionality tacked on too. */
+static uint8 IntlControl[6];
+static uint8 LeftLevel[6];
+static uint8 RightLevel[6];
+static uint16 Frequency[6];
+static uint16 EnvControl[6];	/* Channel 5/6 extra functionality tacked on too. */
 
-uint8 RAMAddress[6];
+static uint8 RAMAddress[6];
 
-uint8 SweepControl;
+static uint8 SweepControl;
 
-uint8 WaveData[5][0x20];
+static uint8 WaveData[5][0x20];
 
-uint8 ModData[0x20];
+static uint8 ModData[0x20];
 
-int32 EffFreq[6];
-int32 Envelope[6];
+static int32 EffFreq[6];
+static int32 Envelope[6];
 
-int32 WavePos[6];
-int32 ModWavePos;
+static int32 WavePos[6];
+static int32 ModWavePos;
 
-int32 LatcherClockDivider[6];
+static int32 LatcherClockDivider[6];
 
-int32 FreqCounter[6];
-int32 IntervalCounter[6];
-int32 EnvelopeCounter[6];
-int32 SweepModCounter;
+static int32 FreqCounter[6];
+static int32 IntervalCounter[6];
+static int32 EnvelopeCounter[6];
+static int32 SweepModCounter;
 
-int32 EffectsClockDivider[6];
-int32 IntervalClockDivider[6];
-int32 EnvelopeClockDivider[6];
-int32 SweepModClockDivider;
+static int32 EffectsClockDivider[6];
+static int32 IntervalClockDivider[6];
+static int32 EnvelopeClockDivider[6];
+static int32 SweepModClockDivider;
 
-int32 NoiseLatcherClockDivider;
-uint32 NoiseLatcher;
+static int32 NoiseLatcherClockDivider;
+static uint32 NoiseLatcher;
 
-uint32 lfsr;
+static uint32 lfsr;
 
-int32 last_output[6][2];
-int32 last_ts;
+static int32 last_output[6][2];
+static int32 last_ts;
 
-Blip_Buffer *bb_l;
-Blip_Buffer *bb_r;
-Blip_Synth Synth;
-Blip_Synth NoiseSynth;
+static Blip_Buffer *bb_l;
+static Blip_Buffer *bb_r;
+static Blip_Synth Synth;
 
 static const unsigned int Tap_LUT[8] = { 15 - 1, 11 - 1, 14 - 1, 5 - 1, 9 - 1, 7 - 1, 10 - 1, 12 - 1 };
 
@@ -186,10 +184,6 @@ void VSU_Write(int32 timestamp, uint32 A, uint8 V)
                   if(ch == 5)	/* Not sure if this is correct. */
                      lfsr = 1;
 
-#if 0
-                  if(!(IntlControl[ch] & 0x80))
-                     Envelope[ch] = (EnvControl[ch] >> 4) & 0xF;
-#endif
 
                   EffectsClockDivider[ch] = 4800;
                   IntervalClockDivider[ch] = 4;
@@ -576,29 +570,7 @@ int VSU_StateAction(StateMem *sm, int load, int data_only)
    return 1;
 }
 
-uint8 VSU_PeekWave(const unsigned int which, uint32 Address)
+int32 (*VSU_LastOutput(void))[2]
 {
-   Address &= 0x1F;
-
-   return(WaveData[which][Address]);
-}
-
-void VSU_PokeWave(const unsigned int which, uint32 Address, uint8 value)
-{
-   Address &= 0x1F;
-
-   WaveData[which][Address] = value & 0x3F;
-}
-
-uint8 VSU_PeekModWave(uint32 Address)
-{
-   Address &= 0x1F;
-   return(ModData[Address]);
-}
-
-void VSU_PokeModWave(uint32 Address, uint8 value)
-{
-   Address &= 0x1F;
-
-   ModData[Address] = value & 0xFF;
+   return last_output;
 }

@@ -1,26 +1,21 @@
-#ifndef __VB_INPUT_H
-#define __VB_INPUT_H
+#ifndef VB_INPUT_H
+#define VB_INPUT_H
 
-#include "../mednafen-types.h"
-
-#include "../state.h"
+#include "../base/state.h"
+#include "../base/types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-void VBINPUT_Init(void);
-void VBINPUT_SetInstantReadHack(bool);
-
-void VBINPUT_SetInput(int port, const char *type, void *ptr);
+/* buttons: the pad's bits from A up, as the hardware's registers have them from bit 2. Read at the next frame. */
+void VBINPUT_Set(uint16 buttons, bool low_battery);
 
 uint8 VBINPUT_Read(v810_timestamp_t timestamp, uint32 A);
 
 void VBINPUT_Write(v810_timestamp_t timestamp, uint32 A, uint8 V);
 
 void VBINPUT_Frame(void);
-int VBINPUT_StateAction(StateMem *sm, int load, int data_only);
-
 int32 VBINPUT_Update(const int32 timestamp);
 void VBINPUT_ResetTS(void);
 

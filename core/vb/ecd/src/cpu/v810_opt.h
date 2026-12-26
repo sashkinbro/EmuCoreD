@@ -1,11 +1,11 @@
 /*
  * File:  v810_opt.h
- * 
+ *
  * Description:  Defines used in v810_dis.cpp
  */
 
 #ifndef V810_OPT_H_
-#define V810_OPT_H_  
+#define V810_OPT_H_
 
 #define sign_26(num) ((uint32)sign_x_to_s32(26, num))
 #define sign_16(num) ((uint32)(int16)(num))

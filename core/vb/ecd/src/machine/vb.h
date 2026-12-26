@@ -1,17 +1,5 @@
-#ifndef __VB_VB_H
-#define __VB_VB_H
-
-#include <boolean.h>
-
-enum
-{
- VB3DMODE_ANAGLYPH = 0,
- VB3DMODE_CSCOPE = 1,
- VB3DMODE_SIDEBYSIDE = 2,
- VB3DMODE_OVERUNDER = 3,
- VB3DMODE_VLI,
- VB3DMODE_HLI
-};
+#ifndef VB_VB_H
+#define VB_VB_H
 
 enum
 {
@@ -31,7 +19,7 @@ enum
 #define VBIRQ_SOURCE_COMM       3
 #define VBIRQ_SOURCE_VIP        4
 
-#include "../mednafen-types.h"
+#include "../base/types.h"
 
 #ifdef __cplusplus
 extern "C" {

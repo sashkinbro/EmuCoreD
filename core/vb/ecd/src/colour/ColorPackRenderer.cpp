@@ -1,5 +1,7 @@
-#include "emu/ColorPackRenderer.h"
-#include "emu/vbgo_tiletrack.h"
+// From VBoyColor (GPL-3.0). Changed for EmuCoreD: see ColorPackRenderer.h.
+
+#include "ColorPackRenderer.h"
+#include "tile_tags.h"
 
 #include <algorithm>
 #include <cmath>
@@ -33,7 +35,7 @@ inline int CountSet(uint64_t x)
 
 // A row of one shade's pixels as bits (pixel x at bit x), with a guard word
 // before and two after, so a shift by up to 64 pixels either way stays inside.
-constexpr int kRowWords = VBGO_TT_WIDTH / 64, kGuardedRow = kRowWords + 3;
+constexpr int kRowWords = TILE_TAGS_WIDTH / 64, kGuardedRow = kRowWords + 3;
 
 // Word k of the row shifted so that bit x holds the row's bit x + d.
 inline uint64_t Shifted(const uint64_t *row, int k, int d)
@@ -47,7 +49,7 @@ constexpr int kMaxDisparity = 64;
 // RegionColor looks for a left-picture pixel within kNear pixels of a spot
 // up to kNear pixels off the frame: the left-picture map (see m_leftPicture)
 // has kPad guard pixels all round, so that needs no bounds check.
-constexpr int kNear = 3, kPad = 2 * kNear, kMapW = VBGO_TT_WIDTH + 2 * kPad, kMapH = VBGO_TT_HEIGHT + 2 * kPad;
+constexpr int kNear = 3, kPad = 2 * kNear, kMapW = TILE_TAGS_WIDTH + 2 * kPad, kMapH = TILE_TAGS_HEIGHT + 2 * kPad;
 // (dx, dy) within kNear pixels, nearest first (rows before columns on ties:
 // pictures are drawn in rows), with their offset in the map - see RegionColor.
 struct NearSpot
@@ -242,11 +244,11 @@ void ColorPackRenderer::ClassifyWorlds(const uint16_t *worlds)
         for (int w = 31; w >= 0; --w)
         {
             const uint16_t *a = &worlds[w * 16];
-            if (VBGO_WORLD_END(a))
+            if (TILE_WORLD_END(a))
                 break;
             World &world = next[w];
-            world.eyes = static_cast<uint8_t>(VBGO_WORLD_LON(a) | (VBGO_WORLD_RON(a) << 1));
-            world.type = static_cast<uint8_t>(VBGO_WORLD_TYPE(a));
+            world.eyes = static_cast<uint8_t>(TILE_WORLD_LON(a) | (TILE_WORLD_RON(a) << 1));
+            world.type = static_cast<uint8_t>(TILE_WORLD_TYPE(a));
             if (!world.eyes)
                 continue;
             listed[n++] = w;
@@ -348,17 +350,17 @@ void ColorPackRenderer::ClassifyWorlds(const uint16_t *worlds)
 
 int ColorPackRenderer::EyeOnly(uint64_t tag) const
 {
-    if (!m_oam || !VBGO_TAG_IS_OBJ(tag))
+    if (!m_oam || !TILE_TAG_IS_OBJ(tag))
         return 0;
-    const unsigned flags = m_oam[VBGO_TAG_OBJ_NO(tag) * 4 + 1] & 0xC000;
+    const unsigned flags = m_oam[TILE_TAG_OBJ_NO(tag) * 4 + 1] & 0xC000;
     return flags == 0x8000 ? 1 : flags == 0x4000 ? 2 : 0;
 }
 
 bool ColorPackRenderer::InPicture(const Pair &pair, uint64_t tag, unsigned eye) const
 {
     if (!pair.sprites)
-        return !VBGO_TAG_IS_OBJ(tag) && (eye ? VBGO_TAG_WORLD(tag) == pair.right : (pair.leftWorlds >> VBGO_TAG_WORLD(tag) & 1) != 0);
-    return VBGO_TAG_IS_OBJ(tag) && VBGO_TAG_WORLD(tag) == pair.left && EyeOnly(tag) == (eye ? 2 : 1);
+        return !TILE_TAG_IS_OBJ(tag) && (eye ? TILE_TAG_WORLD(tag) == pair.right : (pair.leftWorlds >> TILE_TAG_WORLD(tag) & 1) != 0);
+    return TILE_TAG_IS_OBJ(tag) && TILE_TAG_WORLD(tag) == pair.left && EyeOnly(tag) == (eye ? 2 : 1);
 }
 
 int ColorPackRenderer::PairDisparity(unsigned rightWorld, unsigned band) const
@@ -383,16 +385,16 @@ int ColorPackRenderer::LeftX(const uint64_t tag, int x, unsigned eye, unsigned y
 {
     if (!eye)
         return x;
-    if (VBGO_TAG_IS_OBJ(tag))
+    if (TILE_TAG_IS_OBJ(tag))
     {
         // A right-eye-only sprite: where its sprite pair's disparity puts it.
-        const int p = m_spritePairOf[VBGO_TAG_WORLD(tag)];
+        const int p = m_spritePairOf[TILE_TAG_WORLD(tag)];
         if (p >= 0 && EyeOnly(tag) == 2 && m_pairs[p].estimated && m_pairs[p].disparity[y >> 3] != kNoDisparity)
             return x + m_pairs[p].disparity[y >> 3];
         // right x = JX + JP, left x = JX - JP
-        return m_oam ? x - 2 * vbgo_obj_parallax(m_oam, VBGO_TAG_OBJ_NO(tag)) : x;
+        return m_oam ? x - 2 * tile_obj_parallax(m_oam, TILE_TAG_OBJ_NO(tag)) : x;
     }
-    const unsigned world = VBGO_TAG_WORLD(tag);
+    const unsigned world = TILE_TAG_WORLD(tag);
     if (m_pairOfRight[world] >= 0)
     {
         const Pair &pair = m_pairs[m_pairOfRight[world]];
@@ -519,8 +521,8 @@ const TileColorPack::CellTile *ColorPackRenderer::MappedCell(int pair, uint64_t 
     // in front, at another depth, hiding other pixels in each eye), any
     // other pixel of the tile's row - or rows below - where it says the tile
     // is (its column in the tile from its left edge; flipped, its right).
-    const unsigned palette = VBGO_TAG_PALETTE(tag), index = VBGO_TAG_INDEX(tag), subX = index & 7, subY = index >> 3;
-    const uint32_t key = (VBGO_TAG_CELL(tag) << 13) | (palette << 11) | VBGO_TAG_CHAR(tag);
+    const unsigned palette = TILE_TAG_PALETTE(tag), index = TILE_TAG_INDEX(tag), subX = index & 7, subY = index >> 3;
+    const uint32_t key = (TILE_TAG_CELL(tag) << 13) | (palette << 11) | TILE_TAG_CHAR(tag);
     const uint32_t mask = static_cast<uint32_t>(m_mapCache.size() - 1);
     uint32_t i = (key * 2654435761u) >> 20 & mask;
     while (m_mapCache[i].frame == m_frame && m_mapCache[i].key != key)
@@ -548,7 +550,7 @@ const TileColorPack::CellTile *ColorPackRenderer::MappedCell(int pair, uint64_t 
     auto sameTile = [&](int reach) {
         const LeftPixel *best = nullptr;
         int bestOff = reach + 1;
-        for (unsigned dy = 0; dy + subY < 8 && y + static_cast<int>(dy) < VBGO_TT_HEIGHT; ++dy)
+        for (unsigned dy = 0; dy + subY < 8 && y + static_cast<int>(dy) < TILE_TAGS_HEIGHT; ++dy)
             for (const LeftPixel &l : m_pairRows[y + dy])
             {
                 if (l.hash != hash || l.palette != palette || !(p.leftWorlds >> l.world & 1) || (l.index >> 3) != subY + dy)
@@ -609,7 +611,7 @@ bool ColorPackRenderer::RegionColor(int p, int x, int y, unsigned shade, const u
     // shifted), within kNear.
     const int lx = x + d;
     const uint8_t want = static_cast<uint8_t>((p + 1) | (shade << 5));
-    if (lx >= -kNear && lx < VBGO_TT_WIDTH + kNear)
+    if (lx >= -kNear && lx < TILE_TAGS_WIDTH + kNear)
     {
         const uint8_t *at = &m_leftPicture[MapAt(lx, y)];
         for (const NearSpot &o : kNearest)
@@ -628,8 +630,8 @@ bool ColorPackRenderer::RegionColor(int p, int x, int y, unsigned shade, const u
         for (const auto &win : kWindows)
         {
             uint32_t candidate[3] = {}, count[3] = {};
-            for (int cx = std::max(0, bx * 8 + d + win[0]); cx < std::min(VBGO_TT_WIDTH, bx * 8 + d + win[1]); ++cx)
-                for (int cy = std::max(0, by * 8 + win[2]); cy < std::min(VBGO_TT_HEIGHT, by * 8 + win[3]); ++cy)
+            for (int cx = std::max(0, bx * 8 + d + win[0]); cx < std::min(TILE_TAGS_WIDTH, bx * 8 + d + win[1]); ++cx)
+                for (int cy = std::max(0, by * 8 + win[2]); cy < std::min(TILE_TAGS_HEIGHT, by * 8 + win[3]); ++cy)
                 {
                     const uint8_t at = m_leftPicture[MapAt(cx, cy)];
                     if ((at & 31) != p + 1)
@@ -666,8 +668,8 @@ ColorPackRenderer::Run ColorPackRenderer::SetUpRun(uint64_t t, unsigned eye, int
 {
     // A new run: everything but the pixel inside the tile (see Run).
     Run run;
-    const unsigned chr = VBGO_TAG_CHAR(t), palette = VBGO_TAG_PALETTE(t), world = VBGO_TAG_WORLD(t);
-    const bool sprite = VBGO_TAG_IS_OBJ(t) != 0;
+    const unsigned chr = TILE_TAG_CHAR(t), palette = TILE_TAG_PALETTE(t), world = TILE_TAG_WORLD(t);
+    const bool sprite = TILE_TAG_IS_OBJ(t) != 0;
     const unsigned colors = m_worlds[world].colors;
     if (m_auto)
         run.ramp = sprite || (m_figureWorlds >> colors & 1) ? &AutoColors::kSpriteRamps[palette] : &m_autoLayer[colors];
@@ -680,8 +682,8 @@ ColorPackRenderer::Run ColorPackRenderer::SetUpRun(uint64_t t, unsigned eye, int
         // toward that shade (see Paint), so the flash still shows.
         run.flash = sprite && (c.flatObjPalettes >> palette & 1);
         run.slow = slot.ambiguous || (c.markers && slot.markerBits.Any()) || (slot.contextCount && c.haveContexts);
-        if (c.haveCells && VBGO_TAG_HAS_CELL(t))
-            run.cell = FindCell(VBGO_TAG_CELL(t), palette, slot.hash);
+        if (c.haveCells && TILE_TAG_HAS_CELL(t))
+            run.cell = FindCell(TILE_TAG_CELL(t), palette, slot.hash);
         if (!run.slow)
         {
             run.tile = slot.palette[palette];
@@ -712,11 +714,11 @@ ColorPackRenderer::Run ColorPackRenderer::SetUpRun(uint64_t t, unsigned eye, int
             {
                 c.leftPairSlot[chr] |= 1u << m_pairOfLeft[world];
                 run.leftPicture = static_cast<uint8_t>(m_pairOfLeft[world] + 1);
-                run.record = slot.cellColored && VBGO_TAG_HAS_CELL(t);
+                run.record = slot.cellColored && TILE_TAG_HAS_CELL(t);
                 if (run.record)
                     if (LeftTileCell *first = FindLeftTileCell(slot.hash, palette, static_cast<unsigned>(m_pairOfLeft[world]), true))
                         if (first->frame != m_frame)
-                            *first = {first->key, m_frame, static_cast<uint16_t>(VBGO_TAG_CELL(t))};
+                            *first = {first->key, m_frame, static_cast<uint16_t>(TILE_TAG_CELL(t))};
             }
             else if (eye && m_pairOfRight[world] >= 0)
             {
@@ -733,7 +735,7 @@ ColorPackRenderer::Run ColorPackRenderer::SetUpRun(uint64_t t, unsigned eye, int
                     // its own cell's colors: right-eye paintings only paint the right picture's
                     // own tiles, so those are some other screen's that used this map cell -
                     // Galactic Pinball's tables share their maps' memory)
-                    if (slot.cellColored && VBGO_TAG_HAS_CELL(t))
+                    if (slot.cellColored && TILE_TAG_HAS_CELL(t))
                         run.cell = MappedCell(p, t, static_cast<int>(x), static_cast<int>(y), slot.hash);
                 }
             }
@@ -755,24 +757,24 @@ ColorPackRenderer::Run ColorPackRenderer::SetUpRun(uint64_t t, unsigned eye, int
 }
 
 void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2],
-                              const ShadeRgb &background)
+                              const ShadeRgb &background, unsigned eyes)
 {
     const TileColorPack *pack = m_packShown ? m_pack : nullptr;
     if (!pack && !m_auto)
         return;
-    vbgo_tt_eye_view view[2];
-    const bool have[2] = {vbgo_tiletrack_eye_view(0, &view[0]), vbgo_tiletrack_eye_view(1, &view[1])};
+    tile_tags_eye_view view[2];
+    const bool have[2] = {tile_tags_view(0, &view[0]), tile_tags_view(1, &view[1])};
     const int bg[3] = {static_cast<int>(background.b * 255.0f + 0.5f), static_cast<int>(background.g * 255.0f + 0.5f),
                        static_cast<int>(background.r * 255.0f + 0.5f)};
     if (!have[0] && !have[1])
     {
         // (nothing drawn from tiles at all - but the game's CPU may have drawn)
         if (m_auto)
-            PaintDepth(frame, raw, fbWidth, eyeOffset, view, have, bg);
+            PaintDepth(frame, raw, fbWidth, eyeOffset, view, have, bg, eyes);
         return;
     }
     ++m_frame;
-    const vbgo_tt_eye_view &any = have[0] ? view[0] : view[1];
+    const tile_tags_eye_view &any = have[0] ? view[0] : view[1];
     ClassifyWorlds(any.worlds);
     m_oam = any.oam;
     if (m_auto)
@@ -800,40 +802,40 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
         // green on Mario's back in Mario's Tennis's intro).
         if (have[0])
         {
-            const vbgo_tt_eye_view &v = view[0];
+            const tile_tags_eye_view &v = view[0];
             ResolveSlots(v.hashes);
             bool any = false;
             for (unsigned c = 0; c < 2048; ++c)
                 any |= (m_slotMarkers[c] = m_slots[c].markerBits).Any();
-            for (uint32_t x = 0; any && x < VBGO_TT_WIDTH; ++x)
+            for (uint32_t x = 0; any && x < TILE_TAGS_WIDTH; ++x)
             {
                 const uint64_t *column = v.columns[x];
                 if (!column)
                     continue;
                 const uint8_t *r = &raw[(static_cast<size_t>(eyeOffset[0]) + x) * 4];
                 unsigned lastChr = ~0u, lastBand = ~0u; // (a cell's marker counted once per tile and band)
-                for (uint32_t y = 0; y < VBGO_TT_HEIGHT; ++y)
+                for (uint32_t y = 0; y < TILE_TAGS_HEIGHT; ++y)
                 {
                     const uint64_t t = column[y];
                     if ((t >> 48) != v.stamp)
                         continue;
-                    const unsigned chr = VBGO_TAG_CHAR(t);
+                    const unsigned chr = TILE_TAG_CHAR(t);
                     const ContextGroupBits &slotBits = m_slotMarkers[chr];
-                    if (!slotBits.Any() || !VBGO_TAG_PIXEL(t) || (chr == lastChr && (y >> 3) == lastBand))
+                    if (!slotBits.Any() || !TILE_TAG_PIXEL(t) || (chr == lastChr && (y >> 3) == lastBand))
                         continue;
                     uint32_t rawPixel;
                     std::memcpy(&rawPixel, r + static_cast<size_t>(y) * fbWidth * 4, 4);
                     if (!(rawPixel & 0xFFFFFFu))
                         continue; // (a shade the game switched off)
                     lastChr = chr, lastBand = y >> 3;
-                    const bool sprite = VBGO_TAG_IS_OBJ(t) != 0;
+                    const bool sprite = TILE_TAG_IS_OBJ(t) != 0;
                     const ContextGroupBits bits = slotBits & (sprite ? ~m_layerBound : m_layerBound);
                     if (!bits.Any())
                         continue;
                     const unsigned cell = (y >> 3) * kGridW + (x >> 3);
                     markers[cell] |= bits;
                     if (!sprite && markerLayers)
-                        markerLayers[cell] = static_cast<uint8_t>(m_worlds[VBGO_TAG_WORLD(t)].colors);
+                        markerLayers[cell] = static_cast<uint8_t>(m_worlds[TILE_TAG_WORLD(t)].colors);
                 }
             }
         }
@@ -885,7 +887,7 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
         m_leftPairMasks.assign(4096, 0);
         m_leftPairHashZero = 0;
         m_leftPicture.assign(kMapW * kMapH, 0);
-        m_rightOwn.assign(VBGO_TT_EYE_PIXELS, 0);
+        m_rightOwn.assign(TILE_TAGS_EYE_PIXELS, 0);
         for (auto &row : m_pairRows)
             row.clear();
         if (m_mapCache.empty())
@@ -895,7 +897,7 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
     uint32_t worldsDrawn = 0; // background layers drawn this frame (by the world whose colors they take)
     unsigned brightest = 0;
     std::array<int16_t, 32> left, right, top, bottom; // (each layer's extent this frame, both eyes)
-    left.fill(VBGO_TT_WIDTH), right.fill(-1), top.fill(VBGO_TT_HEIGHT), bottom.fill(-1);
+    left.fill(TILE_TAGS_WIDTH), right.fill(-1), top.fill(TILE_TAGS_HEIGHT), bottom.fill(-1);
 
     auto write = [&](uint8_t *dst, const uint8_t *rgb, unsigned level) {
         const int fade = m_fade[level]; // 0-256
@@ -919,8 +921,8 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
         ContextGroupBits near, close;
     };
     auto contextTile = [&](uint64_t t, unsigned eye, int x, int y, int &nearCell, NearBits &nearBits) -> const TileColorPack::Tile * {
-        const unsigned chr = VBGO_TAG_CHAR(t), palette = VBGO_TAG_PALETTE(t);
-        const unsigned world = m_worlds[VBGO_TAG_WORLD(t)].colors;
+        const unsigned chr = TILE_TAG_CHAR(t), palette = TILE_TAG_PALETTE(t);
+        const unsigned world = m_worlds[TILE_TAG_WORLD(t)].colors;
         const Slot &slot = m_slots[chr];
         const TileColorPack::Tile *tile = nullptr;
         // Context: a shared tile in an object whose marker is nearby (a
@@ -928,8 +930,8 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
         // its layer) - nearby where the left eye shows this pixel.
         if (slot.contextCount && haveContexts)
         {
-            const unsigned sprite = VBGO_TAG_IS_OBJ(t);
-            const int lx = std::min(VBGO_TT_WIDTH - 1, std::max(0, LeftX(t, x, eye, static_cast<unsigned>(y))));
+            const unsigned sprite = TILE_TAG_IS_OBJ(t);
+            const int lx = std::min(TILE_TAGS_WIDTH - 1, std::max(0, LeftX(t, x, eye, static_cast<unsigned>(y))));
             const int cell = static_cast<int>(((y >> 3) * kGridW + (lx >> 3)) | (world << 16) | (sprite << 21));
             if (cell != nearCell)
             {
@@ -977,11 +979,13 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
     constexpr uint64_t kRunMask = 0x7FFull | (3ull << 17) | (1ull << 19) | (31ull << 22) | (1ull << 27) | (0xFFFFull << 28);
 
     RunSetUp setUp{pack, haveCells, markers != nullptr, haveContexts, pairs, leftPairSlot.data(), 0};
+    if (pairs)
+        eyes |= 1; // (a right picture takes colors from its left one)
     for (unsigned eye = 0; eye < 2; ++eye)
     {
-        if (!have[eye])
+        if (!have[eye] || !(eyes >> eye & 1))
             continue;
-        const vbgo_tt_eye_view &v = view[eye];
+        const tile_tags_eye_view &v = view[eye];
         setUp.flatObjPalettes = v.flat_obj_palettes;
         if (pack)
             ResolveSlots(v.hashes);
@@ -1020,7 +1024,7 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
         // rows, so a row of a strip is one cache line of it (the tags are by
         // columns - each column of the strip reads on down its own).
         constexpr uint32_t kStrip = 16;
-        for (uint32_t x0 = 0; x0 < VBGO_TT_WIDTH; x0 += kStrip)
+        for (uint32_t x0 = 0; x0 < TILE_TAGS_WIDTH; x0 += kStrip)
         {
             uint64_t runKeys[kStrip];
             Run runs[kStrip];
@@ -1037,7 +1041,7 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
             if (!drawn)
                 continue;
             const size_t stripBase = (static_cast<size_t>(eyeOffset[eye]) + x0) * 4, rowBytes = static_cast<size_t>(fbWidth) * 4;
-            for (uint32_t y = 0; y < VBGO_TT_HEIGHT; ++y)
+            for (uint32_t y = 0; y < TILE_TAGS_HEIGHT; ++y)
                 for (uint32_t k = 0; k < kStrip; ++k)
                 {
                     if (!columns[k])
@@ -1052,16 +1056,16 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
                     const uint8_t *r = &raw[i];
                     uint32_t rawPixel; // B, G, R, tag (shade, brightness) from the low byte up (little-endian, as everywhere this runs)
                     std::memcpy(&rawPixel, r, 4);
-                    const unsigned pixel = VBGO_TAG_PIXEL(t);
+                    const unsigned pixel = TILE_TAG_PIXEL(t);
                     if (pixel && !(rawPixel & 0xFFFFFFu))
                         continue; // drawn in a shade the game switched off - stays background
                     if ((t & kRunMask) != runKey)
                     {
                         // A new run (see Run): the layers' extents, the brightness...
                         runKey = t & kRunMask;
-                        if (!VBGO_TAG_IS_OBJ(t))
+                        if (!TILE_TAG_IS_OBJ(t))
                         {
-                            const unsigned colors = m_worlds[VBGO_TAG_WORLD(t)].colors;
+                            const unsigned colors = m_worlds[TILE_TAG_WORLD(t)].colors;
                             worldsDrawn |= 1u << colors;
                             left[colors] = std::min<int16_t>(left[colors], static_cast<int16_t>(x));
                             right[colors] = std::max<int16_t>(right[colors], static_cast<int16_t>(x));
@@ -1081,17 +1085,17 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
                             cached.run = run;
                         }
                     }
-                    const unsigned shade = (rawPixel >> 24) & 3, index = VBGO_TAG_INDEX(t);
+                    const unsigned shade = (rawPixel >> 24) & 3, index = TILE_TAG_INDEX(t);
                     const uint8_t *rgb = nullptr;
                     if (run.extra && pixel)
                     {
                         if (run.leftPicture && shade)
                             m_leftPicture[MapAt(x, y)] = static_cast<uint8_t>(run.leftPicture | (shade << 5));
                         if (run.ownPair >= 0)
-                            m_rightOwn[y * VBGO_TT_WIDTH + x] = 1;
+                            m_rightOwn[y * TILE_TAGS_WIDTH + x] = 1;
                         if (run.slow)
                         {
-                            const unsigned chr = VBGO_TAG_CHAR(t);
+                            const unsigned chr = TILE_TAG_CHAR(t);
                             if (m_slots[chr].ambiguous)
                                 m_ambiguousPixels.emplace_back(static_cast<uint16_t>(x), static_cast<uint16_t>(y));
                             // (markers and context: the same for the run's pixels in a row of grid cells)
@@ -1106,15 +1110,15 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
                                 // Sprites' groups count sprite markers, background
                                 // figures' groups background ones (and remember the
                                 // layer) - at the marker's left-eye spot.
-                                const bool sprite = VBGO_TAG_IS_OBJ(t) != 0;
+                                const bool sprite = TILE_TAG_IS_OBJ(t) != 0;
                                 const ContextGroupBits bits = m_slots[chr].markerBits & (sprite ? ~m_layerBound : m_layerBound);
                                 const int lx = LeftX(t, static_cast<int>(x), eye, y);
-                                if (bits.Any() && lx >= 0 && lx < VBGO_TT_WIDTH)
+                                if (bits.Any() && lx >= 0 && lx < TILE_TAGS_WIDTH)
                                 {
                                     const unsigned cell = (y >> 3) * kGridW + (lx >> 3);
                                     markers[cell] |= bits;
                                     if (!sprite && markerLayers)
-                                        markerLayers[cell] = static_cast<uint8_t>(m_worlds[VBGO_TAG_WORLD(t)].colors);
+                                        markerLayers[cell] = static_cast<uint8_t>(m_worlds[TILE_TAG_WORLD(t)].colors);
                                 }
                             }
                         }
@@ -1131,7 +1135,7 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
                             run.copyBand = static_cast<int>(y >> 3);
                             const int block = run.copyBand * kBlocksX + static_cast<int>(x >> 3);
                             const int lx = static_cast<int>(x) + run.blockDisparity[block];
-                            run.copyDx = run.blockExact[block] && lx >= 0 && lx < VBGO_TT_WIDTH ? lx - static_cast<int>(x) : kNoDisparity;
+                            run.copyDx = run.blockExact[block] && lx >= 0 && lx < TILE_TAGS_WIDTH ? lx - static_cast<int>(x) : kNoDisparity;
                         }
                         if (run.copyDx != kNoDisparity &&
                             m_leftPicture[MapAt(static_cast<int>(x) + run.copyDx, static_cast<int>(y))] == ((run.copyPair + 1) | (shade << 5)))
@@ -1161,7 +1165,7 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
                             // the block's disparity puts it - else see RegionColor)
                             const int d = run.blockDisparity ? run.blockDisparity[(y >> 3) * kBlocksX + (x >> 3)] : kNoDisparity;
                             const int lx = static_cast<int>(x) + d;
-                            if (d != kNoDisparity && lx >= 0 && lx < VBGO_TT_WIDTH &&
+                            if (d != kNoDisparity && lx >= 0 && lx < TILE_TAGS_WIDTH &&
                                 m_leftPicture[MapAt(lx, static_cast<int>(y))] == ((run.ownPair + 1) | (shade << 5)))
                             {
                                 std::memcpy(&frame[i], &frame[(static_cast<size_t>(y) * fbWidth + eyeOffset[0] + lx) * 4], 3);
@@ -1185,9 +1189,9 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
                         rgb = (*run.ramp)[shade - 1].data();
                     }
                     if (run.record && pixel)
-                        m_pairRows[y].push_back({static_cast<int16_t>(x), static_cast<uint8_t>(index), static_cast<uint8_t>(VBGO_TAG_PALETTE(t)),
-                                                 static_cast<uint8_t>(VBGO_TAG_WORLD(t)), static_cast<uint16_t>(VBGO_TAG_CELL(t)),
-                                                 m_slots[VBGO_TAG_CHAR(t)].hash});
+                        m_pairRows[y].push_back({static_cast<int16_t>(x), static_cast<uint8_t>(index), static_cast<uint8_t>(TILE_TAG_PALETTE(t)),
+                                                 static_cast<uint8_t>(TILE_TAG_WORLD(t)), static_cast<uint16_t>(TILE_TAG_CELL(t)),
+                                                 m_slots[TILE_TAG_CHAR(t)].hash});
                     if (run.flash && shade && (!run.ramp || rgb != (*run.ramp)[shade - 1].data()))
                     {
                         // (painted, in a flash: 60% of the way to the shade's white, gray or black)
@@ -1206,7 +1210,7 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
     }
     // (only where the game's CPU drew - else every pixel shown came from tiles)
     if (m_auto && ((have[0] && view[0].cpu_drawn) || (have[1] && view[1].cpu_drawn) || !have[0] || !have[1]))
-        brightest = std::max(brightest, PaintDepth(frame, raw, fbWidth, eyeOffset, view, have, bg));
+        brightest = std::max(brightest, PaintDepth(frame, raw, fbWidth, eyeOffset, view, have, bg, eyes));
     // Automatic colors: the layers this game draws, its brightness (without
     // a pack, they fade relative to the brightest it has shown).
     m_autoWorlds |= worldsDrawn;
@@ -1231,11 +1235,11 @@ void ColorPackRenderer::Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWid
 }
 
 unsigned ColorPackRenderer::PaintDepth(uint8_t *frame, const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2],
-                                       const vbgo_tt_eye_view view[2], const bool have[2], const int bg[3])
+                                       const tile_tags_eye_view view[2], const bool have[2], const int bg[3], unsigned eyes)
 {
     // Each eye's shades, and the lit pixels no tile drew this frame (a
     // shade the game switched off counts as nothing).
-    constexpr size_t kPixels = VBGO_TT_EYE_PIXELS;
+    constexpr size_t kPixels = TILE_TAGS_EYE_PIXELS;
     const size_t rowBytes = static_cast<size_t>(fbWidth) * 4;
     bool any = false;
     unsigned brightest = 0;
@@ -1245,21 +1249,23 @@ unsigned ColorPackRenderer::PaintDepth(uint8_t *frame, const uint8_t *raw, uint3
         m_depthWant[eye].assign(kPixels, 0);
         uint8_t *shades = m_depthShades[eye].data(), *want = m_depthWant[eye].data();
         const uint64_t stamp = have[eye] ? view[eye].stamp : 0;
-        for (uint32_t x = 0; x < VBGO_TT_WIDTH; ++x)
+        for (uint32_t x = 0; x < TILE_TAGS_WIDTH; ++x)
         {
             const uint64_t *column = have[eye] ? view[eye].columns[x] : nullptr;
             const uint8_t *src = &raw[(static_cast<size_t>(eyeOffset[eye]) + x) * 4];
-            for (uint32_t y = 0; y < VBGO_TT_HEIGHT; ++y, src += rowBytes)
+            for (uint32_t y = 0; y < TILE_TAGS_HEIGHT; ++y, src += rowBytes)
             {
                 uint32_t rawPixel;
                 std::memcpy(&rawPixel, src, 4);
                 const unsigned shade = (rawPixel >> 24) & 3;
                 if (!shade || !(rawPixel & 0xFFFFFFu))
                     continue;
-                shades[y * VBGO_TT_WIDTH + x] = static_cast<uint8_t>(shade);
-                if (column && (column[y] >> 48) == stamp && VBGO_TAG_PIXEL(column[y]))
+                shades[y * TILE_TAGS_WIDTH + x] = static_cast<uint8_t>(shade);
+                if (!(eyes >> eye & 1))
+                    continue;
+                if (column && (column[y] >> 48) == stamp && TILE_TAG_PIXEL(column[y]))
                     continue; // a tile drew it
-                want[y * VBGO_TT_WIDTH + x] = 1;
+                want[y * TILE_TAGS_WIDTH + x] = 1;
                 any = true;
                 brightest = std::max<unsigned>(brightest, rawPixel >> 26);
             }
@@ -1276,16 +1282,16 @@ unsigned ColorPackRenderer::PaintDepth(uint8_t *frame, const uint8_t *raw, uint3
     const uint8_t *const want[2] = {m_depthWant[0].data(), m_depthWant[1].data()};
     m_depth.Update(shades, want);
     for (unsigned eye = 0; eye < 2; ++eye)
-        for (uint32_t y = 0; y < VBGO_TT_HEIGHT; ++y)
+        for (uint32_t y = 0; y < TILE_TAGS_HEIGHT; ++y)
         {
-            const uint8_t *w = &want[eye][y * VBGO_TT_WIDTH];
-            for (uint32_t x = 0; x < VBGO_TT_WIDTH; ++x)
+            const uint8_t *w = &want[eye][y * TILE_TAGS_WIDTH];
+            for (uint32_t x = 0; x < TILE_TAGS_WIDTH; ++x)
             {
                 if (!w[x])
                     continue;
                 const size_t i = (static_cast<size_t>(y) * fbWidth + eyeOffset[eye] + x) * 4;
                 uint8_t rgb[3];
-                DepthColors::Color(m_depth.Disparity(eye, x, y), shades[eye][y * VBGO_TT_WIDTH + x], rgb);
+                DepthColors::Color(m_depth.Disparity(eye, x, y), shades[eye][y * TILE_TAGS_WIDTH + x], rgb);
                 const int fade = m_fade[raw[i + 3] >> 2]; // 0-256 (the tag byte's brightness)
                 frame[i + 0] = static_cast<uint8_t>(bg[0] + (((rgb[2] - bg[0]) * fade + 128) >> 8));
                 frame[i + 1] = static_cast<uint8_t>(bg[1] + (((rgb[1] - bg[1]) * fade + 128) >> 8));
@@ -1306,7 +1312,7 @@ inline uint64_t ByteCounts(uint64_t x)
 }
 } // namespace
 
-void ColorPackRenderer::EstimatePairs(const vbgo_tt_eye_view view[2], const uint8_t *raw, uint32_t fbWidth,
+void ColorPackRenderer::EstimatePairs(const tile_tags_eye_view view[2], const uint8_t *raw, uint32_t fbWidth,
                                       const uint32_t eyeOffset[2])
 {
     // The pairs whose disparities are out of date (once a frame, before the
@@ -1368,30 +1374,30 @@ void ColorPackRenderer::EstimatePairs(const vbgo_tt_eye_view view[2], const uint
             layerSlot[1][pair.right] = static_cast<int8_t>(k);
         }
     }
-    const size_t eyeRows = static_cast<size_t>(VBGO_TT_HEIGHT) * 3 * kGuardedRow;
+    const size_t eyeRows = static_cast<size_t>(TILE_TAGS_HEIGHT) * 3 * kGuardedRow;
     m_estimateBits.assign(static_cast<size_t>(count) * 2 * eyeRows, 0);
     uint64_t *bits = m_estimateBits.data();
     for (unsigned eye = 0; eye < 2; ++eye)
-        for (int x = 0; x < VBGO_TT_WIDTH; ++x)
+        for (int x = 0; x < TILE_TAGS_WIDTH; ++x)
         {
             const uint64_t *column = view[eye].columns[x];
             if (!column)
                 continue;
             const uint8_t *shades = &raw[(static_cast<size_t>(eyeOffset[eye]) + x) * 4 + 3];
-            for (int y = 0; y < VBGO_TT_HEIGHT; ++y)
+            for (int y = 0; y < TILE_TAGS_HEIGHT; ++y)
             {
                 const uint64_t t = column[y];
-                if ((t >> 48) != view[eye].stamp || !VBGO_TAG_PIXEL(t))
+                if ((t >> 48) != view[eye].stamp || !TILE_TAG_PIXEL(t))
                     continue;
                 int k;
-                if (VBGO_TAG_IS_OBJ(t))
+                if (TILE_TAG_IS_OBJ(t))
                 {
-                    k = spriteSlot[VBGO_TAG_WORLD(t)];
+                    k = spriteSlot[TILE_TAG_WORLD(t)];
                     if (k >= 0 && EyeOnly(t) != (eye ? 2 : 1))
                         continue;
                 }
                 else
-                    k = layerSlot[eye][VBGO_TAG_WORLD(t)];
+                    k = layerSlot[eye][TILE_TAG_WORLD(t)];
                 if (k < 0)
                     continue;
                 const unsigned shade = shades[static_cast<size_t>(y) * fbWidth * 4] & 3;
@@ -1574,7 +1580,7 @@ void ColorPackRenderer::EstimatePair(Pair &pair, const uint64_t *leftBits, const
             // screen: it just doesn't show it (Mario's Tennis's clouds at
             // the edge would match something else).
             const int windowFrom = std::max(0, bx - 1) * 8 + bestD, windowTo = std::min(kBlocksX, bx + 2) * 8 + bestD;
-            const bool offScreen = windowFrom < 0 || windowTo > VBGO_TT_WIDTH;
+            const bool offScreen = windowFrom < 0 || windowTo > TILE_TAGS_WIDTH;
             if (best * 2 < windowLit && !(offScreen && bandMatch[by] >= 60))
             {
                 const int near = best, nearD = bestD;
@@ -1619,7 +1625,7 @@ void ColorPackRenderer::EstimatePair(Pair &pair, const uint64_t *leftBits, const
     pair.estimatedAt = m_frame;
 }
 
-void ColorPackRenderer::PaintAmbiguous(uint8_t *frame, uint32_t fbWidth, uint32_t eyeOffset, const vbgo_tt_eye_view &view)
+void ColorPackRenderer::PaintAmbiguous(uint8_t *frame, uint32_t fbWidth, uint32_t eyeOffset, const tile_tags_eye_view &view)
 {
     // A tile a character paints two ways in one frame (a plain filled tile:
     // the shirt's white, the cap's green) takes, pixel by pixel, the color
@@ -1639,18 +1645,18 @@ void ColorPackRenderer::PaintAmbiguous(uint8_t *frame, uint32_t fbWidth, uint32_
         if ((t >> 48) != view.stamp)
             continue;
         const uint64_t same = t & kSame;
-        const bool sprite = m_oam && VBGO_TAG_IS_OBJ(t);
-        const int jp = sprite ? vbgo_obj_parallax(m_oam, VBGO_TAG_OBJ_NO(t)) : 0;
+        const bool sprite = m_oam && TILE_TAG_IS_OBJ(t);
+        const int jp = sprite ? tile_obj_parallax(m_oam, TILE_TAG_OBJ_NO(t)) : 0;
         int from = -1;
         for (int d = 1; d <= 8 && from < 0; ++d)
             for (const auto &dir : kDirections)
             {
                 const int nx = x + dir[0] * d, ny = y + dir[1] * d;
-                if (nx < 0 || nx >= VBGO_TT_WIDTH || ny < 0 || ny >= VBGO_TT_HEIGHT || !view.columns[nx])
+                if (nx < 0 || nx >= TILE_TAGS_WIDTH || ny < 0 || ny >= TILE_TAGS_HEIGHT || !view.columns[nx])
                     continue;
                 const uint64_t n = view.columns[nx][ny];
-                if ((n & kSame) == same && !m_slots[VBGO_TAG_CHAR(n)].ambiguous &&
-                    (!sprite || vbgo_obj_parallax(m_oam, VBGO_TAG_OBJ_NO(n)) == jp))
+                if ((n & kSame) == same && !m_slots[TILE_TAG_CHAR(n)].ambiguous &&
+                    (!sprite || tile_obj_parallax(m_oam, TILE_TAG_OBJ_NO(n)) == jp))
                 {
                     from = ny * static_cast<int>(fbWidth) + static_cast<int>(eyeOffset) + nx;
                     break;

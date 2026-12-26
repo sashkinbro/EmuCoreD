@@ -1,6 +1,8 @@
 // Blip_Buffer 0.4.1. http://www.slack.net/~ant/
+// Changed for EmuCoreD: the size of the buffer (it was allocated and moved as if it held pointers); unused functions
+// are gone.
 
-#include <blip/Blip_Buffer.h>
+#include "Blip_Buffer.h"
 
 #include <limits.h>
 #include <string.h>
@@ -74,7 +76,7 @@ blargg_err_t Blip_Buffer_set_sample_rate(Blip_Buffer* bbuf, long new_rate,
 
    if (bbuf->buffer_size != new_size)
    {
-      void* p = realloc(bbuf->buffer, (new_size + blip_buffer_extra_) * sizeof (bbuf->buffer));
+      void* p = realloc(bbuf->buffer, (new_size + blip_buffer_extra_) * sizeof(blip_buf_t_));
       if (!p)
          return "Out of memory";
 
@@ -144,8 +146,8 @@ void Blip_Buffer_remove_samples(Blip_Buffer* bbuf,  long count)
 
       // copy remaining samples to beginning and clear old samples
       remain = Blip_Buffer_samples_avail(bbuf) + blip_buffer_extra_;
-      memmove(bbuf->buffer, bbuf->buffer + count, remain * sizeof(bbuf->buffer));
-      memset(bbuf->buffer + remain, 0, count * sizeof(bbuf->buffer));
+      memmove(bbuf->buffer, bbuf->buffer + count, remain * sizeof(blip_buf_t_));
+      memset(bbuf->buffer + remain, 0, count * sizeof(blip_buf_t_));
    }
 }
 
@@ -178,21 +180,4 @@ long Blip_Buffer_read_samples(Blip_Buffer* bbuf, blip_sample_t* out,
       Blip_Buffer_remove_samples(bbuf, count);
    }
    return count;
-}
-
-void Blip_Buffer_mix_samples(Blip_Buffer* bbuf, blip_sample_t const* in, long count)
-{
-   blip_buf_t_* out = bbuf->buffer + (bbuf->offset >> BLIP_BUFFER_ACCURACY) +
-                 blip_widest_impulse_ / 2;
-
-   int const sample_shift = blip_sample_bits - 16;
-   int prev = 0;
-   while (count--)
-   {
-      blip_long s = (blip_long) * in++ << sample_shift;
-      *out += s - prev;
-      prev = s;
-      ++out;
-   }
-   *out -= prev;
 }

@@ -17,76 +17,66 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-/* Alternatively, the V810 emulator code(and all V810 emulation header files) can be used/distributed under the following license(you can adopt either
-   license exclusively for your changes by removing one of these license headers, but it's STRONGLY preferable
-   to keep your changes dual-licensed as well):
+/* Changed for EmuCoreD: behind the interface of cpu.h; the slower mode that emulates the pipeline and the instruction
+ * cache is gone, and so are 32-bit buses and separate I/O handlers, which this console does not have. */
 
-This Reality Boy emulator is copyright (C) David Tucker 1997-2008, all rights
-reserved.   You may use this code as long as you make no money from the use of
-this code and you acknowledge the original author (Me).  I reserve the right to
-dictate who can use this code and how (Just so you don't do something stupid
-with it).
-   Most Importantly, this code is swap ware.  If you use It send along your new
-program (with code) or some other interesting tidbits you wrote, that I might be
-interested in.
-   This code is in beta, there are bugs!  I am not responsible for any damage
-done to your computer, reputation, ego, dog, or family life due to the use of
-this code.  All source is provided as is, I make no guaranties, and am not
-responsible for anything you do with the code (legal or otherwise).
-   Virtual Boy is a trademark of Nintendo, and V810 is a trademark of NEC.  I am
-in no way affiliated with either party and all information contained hear was
-found freely through public domain sources.
-*/
-
-/*
- * CPU routines
- */
-#include <stdlib.h>
 #include <string.h>
 #include <algorithm>
 
-#include <boolean.h>
-
-#include "../../masmem.h"
-#include "../../math_ops.h"
-#include "../../state_helpers.h"
+#include "../base/masmem.h"
+#include "../base/math_ops.h"
+#include "../base/state_helpers.h"
 
 #include "v810_opt.h"
 #include "v810_cpu.h"
 
-V810::V810()
+/* Plain memory without a call. */
+#define FAST_REGION(A) Bus.region[((A) >> 24) & 7]
+#define FAST_RD8(A) (FAST_REGION(A).base ? FAST_REGION(A).base[(A) & FAST_REGION(A).mask] : Bus.read8(timestamp, (A)))
+#define FAST_RD16(A) (FAST_REGION(A).base ? LoadU16_LE((uint16 *)&FAST_REGION(A).base[(A) & FAST_REGION(A).mask]) : Bus.read16(timestamp, (A)))
+#define FAST_RD32(A) (FAST_REGION(A).base ? LoadU32_LE((uint32 *)&FAST_REGION(A).base[(A) & FAST_REGION(A).mask]) : ReadHalves(Bus, timestamp, (A)))
+#define FAST_WR8(A, V) do { const uint32 fa_ = (A); if(FAST_REGION(fa_).writable) { FAST_REGION(fa_).base[fa_ & FAST_REGION(fa_).mask] = (V); writes++; } else Bus.write8(timestamp, fa_, (V)); } while(0)
+#define FAST_WR16(A, V) do { const uint32 fa_ = (A); if(FAST_REGION(fa_).writable) { StoreU16_LE((uint16 *)&FAST_REGION(fa_).base[fa_ & FAST_REGION(fa_).mask], (V)); writes++; } else Bus.write16(timestamp, fa_, (V)); } while(0)
+#define FAST_WR32(A, V) do { const uint32 fa_ = (A); const uint32 fv_ = (V); if(FAST_REGION(fa_).writable) { StoreU32_LE((uint32 *)&FAST_REGION(fa_).base[fa_ & FAST_REGION(fa_).mask], fv_); writes++; } else { Bus.write16(timestamp, fa_, fv_ & 0xFFFF); Bus.write16(timestamp, fa_ | 2, fv_ >> 16); } } while(0)
+
+static INLINE uint32 ReadHalves(const vb::CpuBus &bus, v810_timestamp_t &timestamp, uint32 A)
 {
-   MemRead8   = NULL;
-   MemRead16  = NULL;
-   MemRead32  = NULL;
-
-   IORead8    = NULL;
-   IORead16   = NULL;
-   IORead32   = NULL;
-
-   MemWrite8  = NULL;
-   MemWrite16 = NULL;
-   MemWrite32 = NULL;
-
-   IOWrite8   = NULL;
-   IOWrite16  = NULL;
-   IOWrite32  = NULL;
-
-   memset(FastMap, 0, sizeof(FastMap));
-
-   FastMapAllocList  = NULL;
-   FastMapAllocCount = 0;
-
-   memset(MemReadBus32, 0, sizeof(MemReadBus32));
-   memset(MemWriteBus32, 0, sizeof(MemWriteBus32));
-
-   v810_timestamp = 0;
-   next_event_ts = 0x7FFFFFFF;
+   const uint32 low = bus.read16(timestamp, A);
+   return low | ((uint32)bus.read16(timestamp, A | 2) << 16);
 }
 
-V810::~V810()
+static void WriteTrampoline(uint8 *end)
 {
+   for(unsigned int i = 0; i < V810_FAST_MAP_TRAMPOLINE_SIZE; i += 2)
+   {
+      end[i + 0] = 0;
+      end[i + 1] = 0x36 << 2;
+   }
+}
 
+V810::V810(const vb::CpuBus &bus) : Bus(bus)
+{
+   memset(DummyRegion, 0, V810_FAST_MAP_PSIZE);
+   WriteTrampoline(DummyRegion + V810_FAST_MAP_PSIZE);
+
+   for(const auto &region : Bus.region)
+      if(region.base)
+         WriteTrampoline(region.base + region.mask + 1);
+
+   for(uint64 A = 0; A < (1ULL << 32); A += V810_FAST_MAP_PSIZE)
+   {
+      const auto &region = Bus.region[(A >> 24) & 7];
+      FastMap[A / V810_FAST_MAP_PSIZE] = region.base ? region.base - (A & ~(uint64)region.mask) : DummyRegion - A;
+   }
+
+   in_bstr_to = 0; /* saved in states, so never left uninitialized */
+   Running    = false;
+   reset();
+}
+
+std::unique_ptr<vb::Cpu> vb::createInterpreter(const CpuBus &bus)
+{
+   return std::make_unique<V810>(bus);
 }
 
 INLINE void V810::RecalcIPendingCache(void)
@@ -99,7 +89,7 @@ INLINE void V810::RecalcIPendingCache(void)
 
    /* If CPU is halted because of a fatal exception, don't let an interrupt
     * take us out of this halted status. */
-   if(Halted == HALT_FATAL_EXCEPTION) 
+   if(Halted == HALT_FATAL_EXCEPTION)
       return;
 
    /* If the NMI pending, exception pending, and/or interrupt disabled bit
@@ -124,43 +114,30 @@ INLINE void V810::RecalcIPendingCache(void)
  * controlling interrupt masks...  I wanna be sadistic~
  */
 
-void V810::CacheClear(v810_timestamp_t &timestamp, uint32 start, uint32 count)
+void V810::CacheClear(uint32 start, uint32 count)
 {
    for(uint32 i = 0; i < count && (i + start) < 128; i++)
       memset(&Cache[i + start], 0, sizeof(V810_CacheEntry_t));
 }
 
-INLINE void V810::CacheOpMemStore(v810_timestamp_t &timestamp, uint32 A, uint32 V)
+INLINE void V810::StoreWord(v810_timestamp_t &timestamp, uint32 A, uint32 V)
 {
-   if(MemWriteBus32[A >> 24])
-   {
-      timestamp += 2;
-      MemWrite32(timestamp, A, V);
-   }
-   else
-   {
-      timestamp += 2;
-      MemWrite16(timestamp, A, V & 0xFFFF);
+   timestamp += 2;
+   FAST_WR16(A, V & 0xFFFF);
 
-      timestamp += 2;
-      MemWrite16(timestamp, A | 2, V >> 16);
-   }
+   timestamp += 2;
+   FAST_WR16(A | 2, V >> 16);
 }
 
-INLINE uint32 V810::CacheOpMemLoad(v810_timestamp_t &timestamp, uint32 A)
+INLINE uint32 V810::LoadWord(v810_timestamp_t &timestamp, uint32 A)
 {
    uint32 ret;
-   if(MemReadBus32[A >> 24])
-   {
-      timestamp += 2;
-      return MemRead32(timestamp, A);
-   }
 
    timestamp += 2;
-   ret        = MemRead16(timestamp, A);
+   ret        = FAST_RD16(A);
 
    timestamp += 2;
-   ret       |= MemRead16(timestamp, A | 2) << 16;
+   ret       |= (uint32)FAST_RD16(A | 2) << 16;
    return ret;
 }
 
@@ -169,15 +146,15 @@ void V810::CacheDump(v810_timestamp_t &timestamp, const uint32 SA)
    int i;
    for(i = 0; i < 128; i++)
    {
-      CacheOpMemStore(timestamp, SA + i * 8 + 0, Cache[i].data[0]);
-      CacheOpMemStore(timestamp, SA + i * 8 + 4, Cache[i].data[1]);
+      StoreWord(timestamp, SA + i * 8 + 0, Cache[i].data[0]);
+      StoreWord(timestamp, SA + i * 8 + 4, Cache[i].data[1]);
    }
 
    for(i = 0; i < 128; i++)
    {
       uint32 icht = Cache[i].tag | ((int)Cache[i].data_valid[0] << 22) | ((int)Cache[i].data_valid[1] << 23);
 
-      CacheOpMemStore(timestamp, SA + 1024 + i * 4, icht);
+      StoreWord(timestamp, SA + 1024 + i * 4, icht);
    }
 }
 
@@ -186,13 +163,13 @@ void V810::CacheRestore(v810_timestamp_t &timestamp, const uint32 SA)
    int i;
    for(i = 0; i < 128; i++)
    {
-      Cache[i].data[0] = CacheOpMemLoad(timestamp, SA + i * 8 + 0);
-      Cache[i].data[1] = CacheOpMemLoad(timestamp, SA + i * 8 + 4);
+      Cache[i].data[0] = LoadWord(timestamp, SA + i * 8 + 0);
+      Cache[i].data[1] = LoadWord(timestamp, SA + i * 8 + 4);
    }
 
    for(i = 0; i < 128; i++)
    {
-      uint32 icht            = CacheOpMemLoad(timestamp, SA + 1024 + i * 4);
+      uint32 icht            = LoadWord(timestamp, SA + 1024 + i * 4);
 
       Cache[i].tag           = icht & ((1 << 22) - 1);
       Cache[i].data_valid[0] = (icht >> 22) & 1;
@@ -200,71 +177,9 @@ void V810::CacheRestore(v810_timestamp_t &timestamp, const uint32 SA)
    }
 }
 
-INLINE uint32 V810::RDCACHE(v810_timestamp_t &timestamp, uint32 addr)
-{
-   const int CI  = (addr >> 3) & 0x7F;
-   const int SBI = (addr & 4) >> 2;
-
-   if(Cache[CI].tag == (addr >> 10))
-   {
-      if(!Cache[CI].data_valid[SBI])
-      {
-         timestamp += 2;       /* or higher?  Penalty for cache miss seems to be
-                                  higher than having cache disabled. */
-         if(MemReadBus32[addr >> 24])
-            Cache[CI].data[SBI] = MemRead32(timestamp, addr & ~0x3);
-         else
-         {
-            timestamp++;
-            Cache[CI].data[SBI] = MemRead16(timestamp, addr & ~0x3) | ((MemRead16(timestamp, (addr & ~0x3) | 0x2) << 16));
-         }
-         Cache[CI].data_valid[SBI] = true;
-      }
-   }
-   else
-   {
-      Cache[CI].tag = addr >> 10;
-
-      timestamp += 2;	/* or higher?  Penalty for cache miss seems to be higher
-                           than having cache disabled. */
-      if(MemReadBus32[addr >> 24])
-         Cache[CI].data[SBI] = MemRead32(timestamp, addr & ~0x3);
-      else
-      {
-         timestamp++;
-         Cache[CI].data[SBI] = MemRead16(timestamp, addr & ~0x3) | ((MemRead16(timestamp, (addr & ~0x3) | 0x2) << 16));
-      }
-      Cache[CI].data_valid[SBI] = true;
-      Cache[CI].data_valid[SBI ^ 1] = false;
-   }
-
-   return Cache[CI].data[SBI];
-}
-
-INLINE uint16 V810::RDOP(v810_timestamp_t &timestamp, uint32 addr, uint32 meow)
-{
-   uint16 ret;
-
-   if(S_REG[CHCW] & 0x2)
-   {
-      uint32 d32 = RDCACHE(timestamp, addr);
-      ret = d32 >> ((addr & 2) * 8);
-   }
-   else
-   {
-      timestamp += meow; /* ++; */
-      ret = MemRead16(timestamp, addr);
-   }
-   return ret;
-}
-
-#define BRANCH_ALIGN_CHECK(x)	{ if((S_REG[CHCW] & 0x2) && (x & 0x2)) { ADDCLOCK(1); } }
-
 /* Reinitialize the defaults in the CPU */
-void V810::Reset() 
+void V810::reset()
 {
-   memset(&Cache, 0, sizeof(Cache));
-
    memset(P_REG, 0, sizeof(P_REG));
    memset(S_REG, 0, sizeof(S_REG));
    memset(Cache, 0, sizeof(Cache));
@@ -275,10 +190,7 @@ void V810::Reset()
    S_REG[ECR]    =  0x0000FFF0;
    S_REG[PSW]    =  0x00008000;
 
-   if(VBMode)
-      S_REG[PIR]	= 0x00005346;
-   else
-      S_REG[PIR]    =  0x00008100;
+   S_REG[PIR]    =  0x00005346;
 
    S_REG[TKCW]   =  0x000000E0;
    Halted = HALT_NONE;
@@ -295,128 +207,16 @@ void V810::Reset()
    RecalcIPendingCache();
 }
 
-bool V810::Init(V810_Emu_Mode mode, bool vb_mode)
-{
-   EmuMode = mode;
-   VBMode = vb_mode;
-
-   in_bstr = false;
-   in_bstr_to = 0;
-   have_src_cache = false;
-   have_dst_cache = false;
-   /* Saved in states, so never left uninitialized. */
-   src_cache = 0;
-   dst_cache = 0;
-
-   if(mode == V810_EMU_MODE_FAST)
-   {
-      memset(DummyRegion, 0, V810_FAST_MAP_PSIZE);
-
-      for(unsigned int i = V810_FAST_MAP_PSIZE; i < V810_FAST_MAP_PSIZE + V810_FAST_MAP_TRAMPOLINE_SIZE; i += 2)
-      {
-         DummyRegion[i + 0] = 0;
-         DummyRegion[i + 1] = 0x36 << 2;
-      }
-
-      for(uint64 A = 0; A < (1ULL << 32); A += V810_FAST_MAP_PSIZE)
-         FastMap[A / V810_FAST_MAP_PSIZE] = DummyRegion - A;
-   }
-
-   return true;
-}
-
-void V810::Kill(void)
-{
-   unsigned int i;
-
-   for(i = 0; i < FastMapAllocCount; i++)
-      free(FastMapAllocList[i]);
-
-   if(FastMapAllocList)
-      free(FastMapAllocList);
-
-   FastMapAllocList  = NULL;
-   FastMapAllocCount = 0;
-}
-
-void V810::SetInt(int level)
+void V810::setInterrupt(int level)
 {
    ilevel = level;
    RecalcIPendingCache();
 }
 
-uint8 *V810::SetFastMap(uint32 addresses[], uint32 length, unsigned int num_addresses, const char *name)
+void V810::setRegister(unsigned which, uint32 value)
 {
-   uint8 *ret = NULL;
-
-   if(!(ret = (uint8 *)malloc(length + V810_FAST_MAP_TRAMPOLINE_SIZE)))
-      return(NULL);
-
-   for(unsigned int i = length; i < length + V810_FAST_MAP_TRAMPOLINE_SIZE; i += 2)
-   {
-      ret[i + 0] = 0;
-      ret[i + 1] = 0x36 << 2;
-   }
-
-   for(unsigned int i = 0; i < num_addresses; i++)
-   {  
-      for(uint64 addr = addresses[i]; addr != (uint64)addresses[i] + length; addr += V810_FAST_MAP_PSIZE)
-         FastMap[addr / V810_FAST_MAP_PSIZE] = ret - addresses[i];
-   }
-
-   {
-      uint8 **new_list = (uint8 **)realloc(FastMapAllocList,
-            sizeof(uint8 *) * (FastMapAllocCount + 1));
-
-      if(!new_list)
-      {
-         free(ret);
-         return(NULL);
-      }
-
-      FastMapAllocList                      = new_list;
-      FastMapAllocList[FastMapAllocCount++] = ret;
-   }
-
-   return ret;
-}
-
-void V810::SetMemReadBus32(uint8 A, bool value)
-{
-   MemReadBus32[A] = value;
-}
-
-void V810::SetMemWriteBus32(uint8 A, bool value)
-{
-   MemWriteBus32[A] = value;
-}
-
-void V810::SetMemReadHandlers(uint8 MDFN_FASTCALL (*read8)(v810_timestamp_t &, uint32), uint16 MDFN_FASTCALL (*read16)(v810_timestamp_t &, uint32), uint32 MDFN_FASTCALL (*read32)(v810_timestamp_t &, uint32))
-{
-   MemRead8  = read8;
-   MemRead16 = read16;
-   MemRead32 = read32;
-}
-
-void V810::SetMemWriteHandlers(void MDFN_FASTCALL (*write8)(v810_timestamp_t &, uint32, uint8), void MDFN_FASTCALL (*write16)(v810_timestamp_t &, uint32, uint16), void MDFN_FASTCALL (*write32)(v810_timestamp_t &, uint32, uint32))
-{
-   MemWrite8  = write8;
-   MemWrite16 = write16;
-   MemWrite32 = write32;
-}
-
-void V810::SetIOReadHandlers(uint8 MDFN_FASTCALL (*read8)(v810_timestamp_t &, uint32), uint16 MDFN_FASTCALL (*read16)(v810_timestamp_t &, uint32), uint32 MDFN_FASTCALL (*read32)(v810_timestamp_t &, uint32))
-{
-   IORead8  = read8;
-   IORead16 = read16;
-   IORead32 = read32;
-}
-
-void V810::SetIOWriteHandlers(void MDFN_FASTCALL (*write8)(v810_timestamp_t &, uint32, uint8), void MDFN_FASTCALL (*write16)(v810_timestamp_t &, uint32, uint16), void MDFN_FASTCALL (*write32)(v810_timestamp_t &, uint32, uint32))
-{
-   IOWrite8  = write8;
-   IOWrite16 = write16;
-   IOWrite32 = write32;
+   if(which & 31)
+      P_REG[which & 31] = value;
 }
 
 INLINE void V810::SetFlag(uint32 n, bool condition)
@@ -426,7 +226,7 @@ INLINE void V810::SetFlag(uint32 n, bool condition)
    if(condition)
       S_REG[PSW] |= n;
 }
-	
+
 INLINE void V810::SetSZ(uint32 value)
 {
    SetFlag(PSW_Z, !value);
@@ -471,7 +271,7 @@ INLINE void V810::SetSREG(v810_timestamp_t &timestamp, unsigned int which, uint3
             case 0x00:
                break;
             case 0x01:
-               CacheClear(timestamp, (value >> 20) & 0xFFF, (value >> 8) & 0xFFF);
+               CacheClear((value >> 20) & 0xFFF, (value >> 8) & 0xFFF);
                break;
             case 0x10:
                CacheDump(timestamp, value & ~0xFF);
@@ -484,152 +284,25 @@ INLINE void V810::SetSREG(v810_timestamp_t &timestamp, unsigned int which, uint3
    }
 }
 
-INLINE uint32 V810::GetSREG(unsigned int which)
-{
-   return S_REG[which];
-}
-
-#define RB_SETPC(new_pc_raw) 										\
-			  {										\
-			   const uint32 new_pc = new_pc_raw;	/* So RB_SETPC(RB_GETPC()) won't mess up */	\
-			   if(RB_AccurateMode)								\
-			    PC = new_pc;								\
-			   else										\
-			   {										\
-			    PC_ptr = &FastMap[(new_pc) >> V810_FAST_MAP_SHIFT][(new_pc)];		\
-			    PC_base = PC_ptr - (new_pc);						\
-			   }										\
-			  }
-
-#define RB_PCRELCHANGE(delta) { 				\
-				if(RB_AccurateMode)		\
-				 PC += (delta);			\
-				else				\
-				{				\
-				 uint32 PC_tmp = RB_GETPC();	\
-				 PC_tmp += (delta);		\
-				 RB_SETPC(PC_tmp);		\
-				}					\
-			      }
-
-#define RB_INCPCBY2()	{ if(RB_AccurateMode) PC += 2; else PC_ptr += 2; }
-#define RB_INCPCBY4()   { if(RB_AccurateMode) PC += 4; else PC_ptr += 4; }
-
-#define RB_DECPCBY2()   { if(RB_AccurateMode) PC -= 2; else PC_ptr -= 2; }
-#define RB_DECPCBY4()   { if(RB_AccurateMode) PC -= 4; else PC_ptr -= 4; }
-
-
-/* Define accurate mode defines */
-#define RB_GETPC()      PC
-#ifdef _MSC_VER
-#define RB_RDOP(PC_offset, ...) RDOP(timestamp, PC + PC_offset, ## __VA_ARGS__)
-#else
-#define RB_RDOP(PC_offset, ...) RDOP(timestamp, PC + PC_offset, ## __VA_ARGS__)
-#endif
-
-void V810::Run_Accurate(int32 MDFN_FASTCALL (*event_handler)(const v810_timestamp_t timestamp))
-{
- const bool RB_AccurateMode = true;
-
- #define RB_ADDBT(n,o,p)
- #define RB_CPUHOOK(n)
-
- #include "v810_oploop.inc"
-
- #undef RB_CPUHOOK
- #undef RB_ADDBT
-}
-
-/*
- * Undefine accurate mode defines
- */
-#undef RB_GETPC
-#undef RB_RDOP
-
-
-
-/*
- * Define fast mode defines
- */
-#define RB_GETPC()      	((uint32)(PC_ptr - PC_base))
-
-#ifdef _MSC_VER
-#define RB_RDOP(PC_offset, b) LoadU16_LE((uint16 *)&PC_ptr[PC_offset])
-#else
-#define RB_RDOP(PC_offset, ...) LoadU16_LE((uint16 *)&PC_ptr[PC_offset])
-#endif
-
-void V810::Run_Fast(int32 MDFN_FASTCALL (*event_handler)(const v810_timestamp_t timestamp))
-{
- const bool RB_AccurateMode = false;
-
- #define RB_ADDBT(n,o,p)
- #define RB_CPUHOOK(n)
-
- #include "v810_oploop.inc"
-
- #undef RB_CPUHOOK
- #undef RB_ADDBT
-}
-
-/*
- * Undefine fast mode defines
- */
-#undef RB_GETPC
-#undef RB_RDOP
-
-v810_timestamp_t V810::Run(int32 MDFN_FASTCALL (*event_handler)(const v810_timestamp_t timestamp))
-{
-   Running = true;
-
-   {
-      if(EmuMode == V810_EMU_MODE_FAST)
-         Run_Fast(event_handler);
-      else
-         Run_Accurate(event_handler);
-   }
-   return v810_timestamp;
-}
-
-void V810::Exit(void)
-{
-   Running = false;
-}
-
-uint32 V810::GetPC(void)
-{
-   if(EmuMode == V810_EMU_MODE_ACCURATE)
-      return PC;
-   return PC_ptr - PC_base;
-}
-
 void V810::SetPC(uint32 new_pc)
 {
-   if(EmuMode == V810_EMU_MODE_ACCURATE)
-      PC = new_pc;
-   else
-   {
-      PC_ptr = &FastMap[new_pc >> V810_FAST_MAP_SHIFT][new_pc];
-      PC_base = PC_ptr - new_pc;
-   }
+   PC_ptr = &FastMap[new_pc >> V810_FAST_MAP_SHIFT][new_pc];
+   PC_base = PC_ptr - new_pc;
 }
 
-uint32 V810::GetPR(const unsigned int which)
-{
-   if (which)
-      return P_REG[which];
-   return 0;
-}
+#define RB_GETPC()      	((uint32)(PC_ptr - PC_base))
+#define RB_SETPC(new_pc_raw)	SetPC(new_pc_raw)
+#define RB_PCRELCHANGE(delta)	SetPC(RB_GETPC() + (delta))
+#define RB_INCPCBY2()		{ PC_ptr += 2; }
+#define RB_INCPCBY4()		{ PC_ptr += 4; }
+#define RB_DECPCBY2()		{ PC_ptr -= 2; }
+#define RB_RDOP(PC_offset, ...)	LoadU16_LE((uint16 *)&PC_ptr[PC_offset])
 
-void V810::SetPR(const unsigned int which, uint32 value)
+void V810::run(EventHandler event_handler)
 {
-   if(which)
-      P_REG[which] = value;
-}
+ Running = true;
 
-uint32 V810::GetSR(const unsigned int which)
-{
-   return GetSREG(which);
+ #include "v810_oploop.inc"
 }
 
 #define BSTR_OP_MOV dst_cache &= ~(1 << dstoff); dst_cache |= ((src_cache >> srcoff) & 1) << dstoff;
@@ -643,54 +316,19 @@ uint32 V810::GetSR(const unsigned int which)
 #define BSTR_OP_ORN  dst_cache |=  (((src_cache >> srcoff) & 1) ^ 1) << dstoff;
 #define BSTR_OP_ANDN dst_cache &= ~(((src_cache >> srcoff) & 1)      << dstoff);
 
-INLINE uint32 V810::BSTR_RWORD(v810_timestamp_t &timestamp, uint32 A)
-{
-   uint32 ret;
-
-   if(MemReadBus32[A >> 24])
-   {
-      timestamp += 2;
-      return MemRead32(timestamp, A);
-   }
-
-   timestamp += 2;
-   ret = MemRead16(timestamp, A);
-
-   timestamp += 2;
-   ret |= MemRead16(timestamp, A | 2) << 16;
-   return ret;
-}
-
-INLINE void V810::BSTR_WWORD(v810_timestamp_t &timestamp, uint32 A, uint32 V)
-{
-   if(MemWriteBus32[A >> 24])
-   {
-      timestamp += 2;
-      MemWrite32(timestamp, A, V);
-   }
-   else
-   {
-      timestamp += 2;
-      MemWrite16(timestamp, A, V & 0xFFFF);
-
-      timestamp += 2;
-      MemWrite16(timestamp, A | 2, V >> 16);
-   }
-}
-
 #define DO_BSTR(op) { 						\
                 while(len)					\
                 {						\
                  if(!have_src_cache)                            \
                  {                                              \
 		  have_src_cache = true;			\
-                  src_cache = BSTR_RWORD(timestamp, src);       \
+                  src_cache = LoadWord(timestamp, src);       \
                  }                                              \
 								\
 		 if(!have_dst_cache)				\
 		 {						\
 		  have_dst_cache = true;			\
-                  dst_cache = BSTR_RWORD(timestamp, dst);       \
+                  dst_cache = LoadWord(timestamp, dst);       \
                  }                                              \
 								\
 		 op;						\
@@ -706,15 +344,15 @@ INLINE void V810::BSTR_WWORD(v810_timestamp_t &timestamp, uint32 A, uint32 V)
 								\
                  if(!dstoff)                                    \
                  {                                              \
-                  BSTR_WWORD(timestamp, dst, dst_cache);        \
+                  StoreWord(timestamp, dst, dst_cache);        \
                   dst += 4;                                     \
                   have_dst_cache = false;			\
-                  if(timestamp >= next_event_ts)		\
+                  if(timestamp >= nextEvent)		\
                     break;					\
                  }                                              \
                 }						\
                 if(have_dst_cache)				\
-                 BSTR_WWORD(timestamp, dst, dst_cache);		\
+                 StoreWord(timestamp, dst, dst_cache);		\
 		}
 
 INLINE bool V810::Do_BSTR_Search(v810_timestamp_t &timestamp, const int inc_mul, unsigned int bit_test)
@@ -731,7 +369,7 @@ INLINE bool V810::Do_BSTR_Search(v810_timestamp_t &timestamp, const int inc_mul,
       {
          have_src_cache = true;
          timestamp++;
-         src_cache = BSTR_RWORD(timestamp, src);
+         src_cache = LoadWord(timestamp, src);
       }
 
       if(((src_cache >> srcoff) & 1) == bit_test)
@@ -755,7 +393,7 @@ INLINE bool V810::Do_BSTR_Search(v810_timestamp_t &timestamp, const int inc_mul,
       {
          have_src_cache = false;
          src += inc_mul * 4;
-         if(timestamp >= next_event_ts)
+         if(timestamp >= nextEvent)
             break;
       }
    }
@@ -832,7 +470,7 @@ bool V810::bstr_subop(v810_timestamp_t &timestamp, int sub_op, int arg1)
             break;
       }
 
-      P_REG[26] = dstoff; 
+      P_REG[26] = dstoff;
       P_REG[27] = srcoff;
       P_REG[28] = len;
       P_REG[29] = dst;
@@ -971,61 +609,57 @@ INLINE void V810::FPU_Math_Template(float32 (*func)(float32, float32), uint32 ar
 
 void V810::fpu_subop(v810_timestamp_t &timestamp, int sub_op, int arg1, int arg2)
 {
-   if(VBMode)
+   switch(sub_op)
    {
-      switch(sub_op)
-      {
-         case XB:
-            timestamp++;	/* Unknown */
-            P_REG[arg1] = (P_REG[arg1] & 0xFFFF0000) | ((P_REG[arg1] & 0xFF) << 8) | ((P_REG[arg1] & 0xFF00) >> 8);
-            return;
-         case XH:
-            timestamp++;	/* Unknown */
-            P_REG[arg1] = (P_REG[arg1] << 16) | (P_REG[arg1] >> 16);
-            return;
-            /* Does REV use arg1 or arg2 for the source register? */
-         case REV:
-            timestamp++;	/* Unknown */
-            {
-               /* Public-domain code snippet from:
-                * http://graphics.stanford.edu/~seander/bithacks.html#ReverseParallel */
-               uint32 v = P_REG[arg2]; /* 32-bit word to reverse bit order */
+      case XB:
+         timestamp++;	/* Unknown */
+         P_REG[arg1] = (P_REG[arg1] & 0xFFFF0000) | ((P_REG[arg1] & 0xFF) << 8) | ((P_REG[arg1] & 0xFF00) >> 8);
+         return;
+      case XH:
+         timestamp++;	/* Unknown */
+         P_REG[arg1] = (P_REG[arg1] << 16) | (P_REG[arg1] >> 16);
+         return;
+         /* Does REV use arg1 or arg2 for the source register? */
+      case REV:
+         timestamp++;	/* Unknown */
+         {
+            /* Public-domain code snippet from:
+             * http://graphics.stanford.edu/~seander/bithacks.html#ReverseParallel */
+            uint32 v = P_REG[arg2]; /* 32-bit word to reverse bit order */
 
-               /* swap odd and even bits */
-               v = ((v >> 1) & 0x55555555) | ((v & 0x55555555) << 1);
-               /* swap consecutive pairs */
-               v = ((v >> 2) & 0x33333333) | ((v & 0x33333333) << 2);
-               /* swap nibbles ...  */
-               v = ((v >> 4) & 0x0F0F0F0F) | ((v & 0x0F0F0F0F) << 4);
-               /* swap bytes */
-               v = ((v >> 8) & 0x00FF00FF) | ((v & 0x00FF00FF) << 8);
-               /* swap 2-byte long pairs */
-               v = ( v >> 16             ) | ( v               << 16);
+            /* swap odd and even bits */
+            v = ((v >> 1) & 0x55555555) | ((v & 0x55555555) << 1);
+            /* swap consecutive pairs */
+            v = ((v >> 2) & 0x33333333) | ((v & 0x33333333) << 2);
+            /* swap nibbles ...  */
+            v = ((v >> 4) & 0x0F0F0F0F) | ((v & 0x0F0F0F0F) << 4);
+            /* swap bytes */
+            v = ((v >> 8) & 0x00FF00FF) | ((v & 0x00FF00FF) << 8);
+            /* swap 2-byte long pairs */
+            v = ( v >> 16             ) | ( v               << 16);
 
-               P_REG[arg1] = v;
-            }
-            return;
-         case MPYHW:
-            timestamp += 9 - 1;	/* Unknown? */
-            {
-               /* interpret multiplier as 17-bit two's complement signed integer */
-               uint32 v = P_REG[arg2] & ((1<<17) - 1);
-               v -= (v & (1<<16)) << 1;
-               P_REG[arg1] *= v;
-            }
-            return;
-      }
+            P_REG[arg1] = v;
+         }
+         return;
+      case MPYHW:
+         timestamp += 9 - 1;	/* Unknown? */
+         {
+            /* interpret multiplier as 17-bit two's complement signed integer */
+            uint32 v = P_REG[arg2] & ((1<<17) - 1);
+            v -= (v & (1<<16)) << 1;
+            P_REG[arg1] *= v;
+         }
+         return;
    }
 
-   switch(sub_op) 
+   switch(sub_op)
    {
-      /* Virtual-Boy specific(probably!) */
       default:
          SetPC(GetPC() - 4);
          Exception(INVALID_OP_HANDLER_ADDR, ECODE_INVALID_OP);
          break;
 
-      case CVT_WS: 
+      case CVT_WS:
          timestamp += 5;
          {
             uint32 result;
@@ -1144,7 +778,7 @@ void V810::fpu_subop(v810_timestamp_t &timestamp, int sub_op, int arg1, int arg2
 }
 
 /* Generate exception */
-void V810::Exception(uint32 handler, uint16 eCode) 
+void V810::Exception(uint32 handler, uint16 eCode)
 {
    /* Exception overhead is unknown. */
 
@@ -1186,60 +820,25 @@ void V810::Exception(uint32 handler, uint16 eCode)
    }
 }
 
-int V810::StateAction(StateMem *sm, int load, int data_only)
+int V810::stateAction(StateMem *sm, int load, int data_only)
 {
    int ret;
    int32 next_event_ts_delta;
-   uint32 *cache_tag_temp      = NULL;
-   uint32 *cache_data_temp     = NULL;
-   bool *cache_data_valid_temp = NULL;
    uint32 PC_tmp               = GetPC();
 
-   if(EmuMode == V810_EMU_MODE_ACCURATE)
+   uint32 cache_tag[128], cache_data[128 * 2];
+   bool cache_data_valid[128 * 2];
+
+   next_event_ts_delta = nextEvent - clock;
+   for(int i = 0; i < 128; i++)
    {
-      cache_tag_temp        = (uint32 *)malloc(sizeof(uint32 *) * 128);
-      cache_data_temp       = (uint32 *)malloc(sizeof(uint32 *) * 128 * 2);
-      cache_data_valid_temp = (bool *)malloc(sizeof(bool *) * 128 * 2);
-
-      if(!cache_tag_temp || !cache_data_temp || !cache_data_valid_temp)
+      cache_tag[i] = Cache[i].tag;
+      for(int half = 0; half < 2; half++)
       {
-         if(cache_tag_temp)
-            free(cache_tag_temp);
-
-         if(cache_data_temp)
-            free(cache_data_temp);
-
-         if(cache_data_valid_temp)
-            free(cache_data_valid_temp);
-
-         return(0);
-      }
-      if(!load)
-      {
-         for(int i = 0; i < 128; i++)
-         {
-            cache_tag_temp[i] = Cache[i].tag;
-
-            cache_data_temp[i * 2 + 0] = Cache[i].data[0];
-            cache_data_temp[i * 2 + 1] = Cache[i].data[1];
-
-            cache_data_valid_temp[i * 2 + 0] = Cache[i].data_valid[0];
-            cache_data_valid_temp[i * 2 + 1] = Cache[i].data_valid[1];
-         }
-      }
-      else 
-      {
-         /* If we're loading, go ahead and clear the cache temporaries,
-          * in case the save state was saved while in fast mode
-          * and the cache data isn't present and thus won't be loaded.
-          */
-         memset(cache_tag_temp, 0, sizeof(uint32) * 128);
-         memset(cache_data_temp, 0, sizeof(uint32) * 128 * 2);
-         memset(cache_data_valid_temp, 0, sizeof(bool) * 128 * 2);
+         cache_data[i * 2 + half]       = Cache[i].data[half];
+         cache_data_valid[i * 2 + half] = Cache[i].data_valid[half];
       }
    }
-
-   next_event_ts_delta = next_event_ts - v810_timestamp;
 
    SFORMAT StateRegs[] =
    {
@@ -1250,9 +849,9 @@ int V810::StateAction(StateMem *sm, int load, int data_only)
 
       SFVARN(lastop, "lastop"),
 
-      SFARRAY32(cache_tag_temp, 128),
-      SFARRAY32(cache_data_temp, 128 * 2),
-      SFARRAYB(cache_data_valid_temp, 128 * 2),
+      SFARRAY32(cache_tag, 128),
+      SFARRAY32(cache_data, 128 * 2),
+      SFARRAYB(cache_data_valid, 128 * 2),
 
       SFVARN(ilevel, "ilevel"),		/* Perhaps remove in future? */
       SFVARN(next_event_ts_delta, "next_event_ts_delta"),
@@ -1273,11 +872,11 @@ int V810::StateAction(StateMem *sm, int load, int data_only)
    if(load)
    {
       /* std::max is sanity check for a corrupted save state to not crash emulation,
-       * std::min<int64>(0x7FF... is a sanity check and for the case where next_event_ts is set to an extremely large value to
+       * std::min<int64>(0x7FF... is a sanity check and for the case where nextEvent is set to an extremely large value to
        * denote that it's not happening anytime soon, which could cause an overflow if our current timestamp is larger
        * than what it was when the state was saved.
        */
-      next_event_ts = std::max<int64>(v810_timestamp, std::min<int64>(0x7FFFFFFF, (int64)v810_timestamp + next_event_ts_delta));
+      nextEvent = std::max<int64>(clock, std::min<int64>(0x7FFFFFFF, (int64)clock + next_event_ts_delta));
 
       RecalcIPendingCache();
 
@@ -1287,27 +886,15 @@ int V810::StateAction(StateMem *sm, int load, int data_only)
        * PC, which would make the instruction fetch issue a misaligned 16-bit
        * load (undefined behavior, and a fault on strict-alignment targets). */
       SetPC(PC_tmp & ~(uint32)1);
-      if(EmuMode == V810_EMU_MODE_ACCURATE)
+      for(int i = 0; i < 128; i++)
       {
-         int i;
-         for(i = 0; i < 128; i++)
+         Cache[i].tag = cache_tag[i];
+         for(int half = 0; half < 2; half++)
          {
-            Cache[i].tag = cache_tag_temp[i];
-
-            Cache[i].data[0] = cache_data_temp[i * 2 + 0];
-            Cache[i].data[1] = cache_data_temp[i * 2 + 1];
-
-            Cache[i].data_valid[0] = cache_data_valid_temp[i * 2 + 0];
-            Cache[i].data_valid[1] = cache_data_valid_temp[i * 2 + 1];
+            Cache[i].data[half]       = cache_data[i * 2 + half];
+            Cache[i].data_valid[half] = cache_data_valid[i * 2 + half];
          }
       }
-   }
-
-   if(EmuMode == V810_EMU_MODE_ACCURATE)
-   {
-      free(cache_tag_temp);
-      free(cache_data_temp);
-      free(cache_data_valid_temp);
    }
 
    return ret;

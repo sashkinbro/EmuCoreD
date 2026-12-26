@@ -1,59 +1,27 @@
-#ifndef __VB_VIP_H
-#define __VB_VIP_H
+#ifndef VB_VIP_H
+#define VB_VIP_H
 
-#include "../git.h"
-#include "../state.h"
+#include "../base/state.h"
+#include "../base/types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-enum
-{
- VIP_GSREG_IPENDING = 0,	/* Current pending interrupt(bits) */
- VIP_GSREG_IENABLE,
+#define VIP_PICTURE_WIDTH 768 /* both eyes, the left one first */
+#define VIP_PICTURE_HEIGHT 224
 
- VIP_GSREG_DPCTRL,
+void VIP_Init(void);
+void VIP_Power(void);
 
- VIP_GSREG_BRTA,
- VIP_GSREG_BRTB,
- VIP_GSREG_BRTC,
- VIP_GSREG_REST,
- VIP_GSREG_FRMCYC,
- VIP_GSREG_XPCTRL,
+/* FB[2 buffers][2 eyes][0x6000]: 2 bits per pixel, 64 bytes per column. */
+const uint8_t *VIP_FrameBuffers(void);
 
- VIP_GSREG_SPT0,
- VIP_GSREG_SPT1,
- VIP_GSREG_SPT2,
- VIP_GSREG_SPT3,
-
- VIP_GSREG_GPLT0,
- VIP_GSREG_GPLT1,
- VIP_GSREG_GPLT2,
- VIP_GSREG_GPLT3,
-
- VIP_GSREG_JPLT0,
- VIP_GSREG_JPLT1,
- VIP_GSREG_JPLT2,
- VIP_GSREG_JPLT3,
-
- VIP_GSREG_BKCOL
-};
-
-bool VIP_Init(void) MDFN_COLD;
-void VIP_Power(void) MDFN_COLD;
-
-void VIP_SetInstantDisplayHack(bool);
-void VIP_SetAllowDrawSkip(bool);
-void VIP_Set3DMode(uint32 mode, bool reverse, uint32 prescale, uint32 sbs_separation);
-void VIP_SetParallaxDisable(bool disabled);
-void VIP_SetDefaultColor(uint32 default_color);
-void VIP_SetAnaglyphColors(uint32 lcolor, uint32 rcolor);	/* R << 16, G << 8, B << 0 */
-
-v810_timestamp_t MDFN_FASTCALL VIP_Update(const v810_timestamp_t timestamp);
+v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp);
 void VIP_ResetTS(void);
 
-void VIP_StartFrame(EmulateSpecStruct *espec);
+/* picture: 768x224 pixels (B, G, R, tag: see vip.c), or NULL if nobody looks at this frame. */
+void VIP_StartFrame(uint32 *picture);
 int32 VIP_PollLimit(int32 timestamp);
 
 uint8 VIP_Read8(v810_timestamp_t timestamp, uint32 A);
@@ -63,9 +31,6 @@ void VIP_Write8(v810_timestamp_t timestamp, uint32 A, uint8 V);
 void VIP_Write16(v810_timestamp_t timestamp, uint32 A, uint16 V);
 
 int VIP_StateAction(StateMem *sm, int load, int data_only);
-
-uint32 VIP_GetRegister(const unsigned int id, char *special, const uint32 special_len);
-void VIP_SetRegister(const unsigned int id, const uint32 value);
 
 #ifdef __cplusplus
 }
