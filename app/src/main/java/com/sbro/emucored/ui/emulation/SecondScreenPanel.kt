@@ -21,10 +21,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -218,7 +218,7 @@ internal fun SecondScreenPanel(
             val slideDirection = if (opensRight) -1f else 1f
             Box(
                 modifier = Modifier
-                    .offset {
+                    .absoluteOffset {
                         val slide = slideDirection *
                             (1f - progress.value) * panelWidthPx * 0.35f
                         IntOffset(
@@ -265,7 +265,7 @@ internal fun SecondScreenPanel(
         // reach the buttons because the parent handler only consumes drags.
         Box(
             modifier = Modifier
-                .offset { IntOffset(tabLeftPx.roundToInt(), tabTopPx.roundToInt()) }
+                .absoluteOffset { IntOffset(tabLeftPx.roundToInt(), tabTopPx.roundToInt()) }
                 .alpha(tabAlpha)
                 .pointerInput(availableX, availableY) {
                     detectDragGestures(
@@ -392,7 +392,7 @@ internal fun FloatingSecondScreen(
 
         Box(
             modifier = Modifier
-                .offset {
+                .absoluteOffset {
                     IntOffset(
                         (currentX * availableX).roundToInt(),
                         (currentY * availableY).roundToInt()
