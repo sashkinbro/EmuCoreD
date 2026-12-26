@@ -272,6 +272,7 @@ void LatteTextureReadback_UpdateFinishedTransfers(bool forceFinish)
 		static const sint64 s_fillR8 = PerfLog::Tunable("readback_fill_r8", -1);
 		if (s_fillR8 >= 0 && readbackInfo->hostTextureCopy.format == Latte::E_GX2SURFFMT::R8_UNORM)
 			memset(pixelData, (int)s_fillR8, (size_t)readbackInfo->m_rowPitch * readbackInfo->hostTextureCopy.height);
+		LatteTC_ReportOverwrite("readback", readbackInfo->hostTextureCopy.physAddress, readbackInfo->hostTextureCopy.pitch * readbackInfo->hostTextureCopy.height * Latte::GetFormatBits(readbackInfo->hostTextureCopy.format) / 8);
 		LatteTextureLoader_writeReadbackTextureToMemory(&readbackInfo->hostTextureCopy, readbackInfo->m_firstSlice, readbackInfo->m_firstMip, pixelData, readbackInfo->m_rowPitch);
 		readbackInfo->ReleaseData();
 		// get the original texture if it still exists and invalidate the current data hash

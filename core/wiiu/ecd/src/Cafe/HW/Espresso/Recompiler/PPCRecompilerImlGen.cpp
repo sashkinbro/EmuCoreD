@@ -26,6 +26,7 @@ struct PPCBasicBlockInfo
 	uint32 startAddress;
 	uint32 lastAddress; // inclusive
 	bool isEnterable{ false };
+	bool isAfterCall{ false }; // enterable only for the return of the call before it
 	bool hasContinuedFlow{ true }; // non-branch path goes to next segment, assumed by default
 	bool hasBranchTarget{ false };
 	uint32 branchTarget{};
@@ -3293,6 +3294,7 @@ void PPCRecompiler_DetermineBasicBlockRange(std::vector<PPCBasicBlockInfo>& basi
 			if (currentAddr >= ppcEnd)
 				break;
 			curBlockInfo = &basicBlockList.emplace_back(currentAddr + 4, entryAddresses);
+			curBlockInfo->isAfterCall = nextInstIsEnterable && !curBlockInfo->isEnterable;
 			curBlockInfo->isEnterable = curBlockInfo->isEnterable || nextInstIsEnterable;
 			currentAddr += 4;
 			continue;
@@ -3483,6 +3485,7 @@ static std::vector<PPCBasicBlockInfo> PPCRecompiler_InlineCalls(ppcImlGenContext
 		result.back().callIsInlined = true;
 		result.back().hasContinuedFlow = true;
 		blocks[i + 1].isEnterable = entryAddresses.contains(callAddress + 4); // nothing returns there now
+		blocks[i + 1].isAfterCall = false;
 		PPCRecompiler_AddInlinedBlocks(result, callee, callAddress + 4);
 		if (std::none_of(ppcImlGenContext.inlinedRanges.begin(), ppcImlGenContext.inlinedRanges.end(), [&](auto& r) { return r.startAddress == callee.startAddress; }))
 			ppcImlGenContext.inlinedRanges.emplace_back(callee);
@@ -3590,7 +3593,9 @@ void PPCRecompiler_HandleCycleCheckCount(ppcImlGenContext_t& ppcImlGenContext, P
 		return;
 
 	// make the segment enterable so execution can return after passing a check
-	basicBlockInfo.GetFirstSegmentInChain()->SetEnterable(basicBlockInfo.startAddress);
+	if (!imlSegment->isEnterable)
+		imlSegment->isResumeEntry = true;
+	imlSegment->SetEnterable(basicBlockInfo.startAddress);
 
 	IMLSegment* splitSeg = PPCIMLGen_CreateSplitSegmentAtEnd(ppcImlGenContext, basicBlockInfo);
 	splitSeg->AppendInstruction()->make_cjump_cycle_check();
@@ -3658,6 +3663,7 @@ bool PPCRecompiler_GenerateIML(ppcImlGenContext_t& ppcImlGenContext, PPCFunction
 		seg->ppcAddress = basicBlockInfo.startAddress;
 		if(basicBlockInfo.isEnterable)
 			seg->SetEnterable(basicBlockInfo.startAddress);
+		seg->isAfterCall = basicBlockInfo.isAfterCall;
 		ppcImlGenContext.segmentList2[i] = seg;
 		basicBlockInfo.SetInitialSegment(seg);
 		if (basicBlockInfo.inlinedReturn != 0)

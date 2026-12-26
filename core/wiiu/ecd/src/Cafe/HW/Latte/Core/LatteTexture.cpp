@@ -190,6 +190,57 @@ void LatteTexture_Invalidate(uint32 physAddr, uint32 size)
 		texture->lastDataUpdateFrameCounter = invalidationVal;
 }
 
+template<typename TFunc>
+static void LatteTexture_ForEachSliceIn(MPTR address, uint32 size, TFunc func)
+{
+	const uint32 end = address + size;
+	loopItrMemOccupancyBuckets(address, end)
+		for (auto& occupancy : list_texMemOccupancyBucket[bucketIndex])
+			if (occupancy.sliceMipInfo->estDataAddrStart < end && occupancy.sliceMipInfo->estDataAddrEnd > address)
+				func(*occupancy.sliceMipInfo);
+}
+
+// New data was put into the game's memory there, by a copy that the graphics thread made without the host GPU. Pictures of
+// what had been there before must neither be shown nor be copied into other textures of the same memory
+void LatteTexture_MemoryWritten(MPTR address, uint32 size)
+{
+	LatteTexture_ForEachSliceIn(address, size, [&](LatteTextureSliceMipInfo& slice) {
+		LatteTexture* texture = slice.texture;
+		if (texture->isUpdatedOnGPU && !texture->IsCompressedFormat())
+		{
+			// perhaps a render target that is still in use. Watch Dogs puts the same old data into two of them in every frame
+			const bool isCovered = slice.estDataAddrStart >= address && slice.estDataAddrEnd <= address + size;
+			if (!isCovered || LatteTexture_CalculateTextureDataHash(texture) == texture->texDataHash2)
+				return;
+		}
+		static sint64 s_logLeft = PerfLog::Tunable("log_memory_writes", 0); // diagnostics
+		if (s_logLeft > 0 && texture->isUpdatedOnGPU && s_logLeft--)
+			ecdLog_log(LogType::Force, "Memory {:08x}+{:x} written over {:08x} {}x{} fmt {:04x} slice {} mip {}", address, size, texture->physAddress, texture->width, texture->height, (uint32)texture->format, slice.sliceIndex, slice.mipIndex);
+		slice.lastDynamicUpdate = 0;
+		texture->isMemoryWritten = true;
+	});
+}
+
+// Did the host GPU write there last, so that the game's memory does not have the data?
+bool LatteTexture_IsNewestOnGPU(MPTR address, uint32 size)
+{
+	bool isNewestOnGPU = false;
+	LatteTexture_ForEachSliceIn(address, size, [&](LatteTextureSliceMipInfo& slice) {
+		isNewestOnGPU |= slice.texture->isUpdatedOnGPU && slice.lastDynamicUpdate != 0;
+	});
+	return isNewestOnGPU;
+}
+
+// Is there a texture that the host GPU draws into? These are drawn and copied about in every frame
+bool LatteTexture_IsRenderTargetMemory(MPTR address, uint32 size)
+{
+	bool isRenderTarget = false;
+	LatteTexture_ForEachSliceIn(address, size, [&](LatteTextureSliceMipInfo& slice) {
+		isRenderTarget |= slice.texture->isUpdatedOnGPU;
+	});
+	return isRenderTarget;
+}
+
 // calculate the actually accessed data range
 // the resulting range is an estimate and may be smaller than the actual slice size (but not larger)
 void LatteTexture_EstimateMipSliceAccessedDataRange(LatteTexture* texture, sint32 sliceIndex, sint32 mipIndex, LatteTextureSliceMipInfo* sliceMipInfo)
@@ -773,7 +824,15 @@ void LatteTexture_TrackTextureRelation(LatteTexture* texture1, LatteTexture* tex
 		{
 			if (LatteTexture_GetSubtextureSliceAndMip(texture1, texture2, &baseSliceIndex, &baseMipIndex) == false)
 			{
-				return;
+				// the smaller levels of a texture may lie below its first one
+				if (LatteTexture_GetSubtextureSliceAndMip(texture2, texture1, &baseSliceIndex, &baseMipIndex) == false)
+					return;
+				std::swap(texture1, texture2);
+				for (auto& it : texture1->list_compatibleRelations)
+				{
+					if (it->baseTexture == texture1 && it->subTexture == texture2)
+						return; // association already known
+				}
 			}
 		}
 		sint32 sharedMipLevels = 1;
@@ -1077,7 +1136,7 @@ VIEWCOMPATIBILITY LatteTexture_CanTextureBeRepresentedAsView(LatteTexture* baseT
 // deletes any related textures that have become redundant (aka textures that can also be represented entirely as a view into the new texture)
 void LatteTexture_DeleteAbsorbedSubtextures(LatteTexture* texture)
 {
-	for(size_t i=0; i<texture->list_compatibleRelations.size(); i++)
+	for(size_t i=0; i<texture->list_compatibleRelations.size(); )
 	{
 		LatteTextureRelation* textureRelation = texture->list_compatibleRelations[i];
 		LatteTexture* relatedTexture = (textureRelation->baseTexture!=texture)? textureRelation->baseTexture:textureRelation->subTexture;
@@ -1086,9 +1145,11 @@ void LatteTexture_DeleteAbsorbedSubtextures(LatteTexture* texture)
 		sint32 relativeSliceIndex;
 		if (LatteTexture_CanTextureBeRepresentedAsView(texture, relatedTexture->physAddress, relatedTexture->width, relatedTexture->height, relatedTexture->pitch, relatedTexture->dim, relatedTexture->format, relatedTexture->isDepth, 0, relatedTexture->mipLevels, 0, relatedTexture->depth, relativeMipIndex, relativeSliceIndex) == VIEW_COMPATIBLE)
 		{
-			LatteTexture_Delete(relatedTexture);
+			LatteTexture_Delete(relatedTexture); // its relation goes from the list too
 			LatteGPUState.repeatTextureInitialization = true;
 		}
+		else
+			i++;
 	}
 }
 
@@ -1119,6 +1180,26 @@ void LatteTexture_RecreateTextureWithDifferentMipSliceCount(LatteTexture* textur
 
 	// delete any individual smaller slices/mips that have become redundant
 	LatteTexture_DeleteAbsorbedSubtextures(view->baseTexture);
+}
+
+// The game keeps the first level of the texture and has put the smaller ones somewhere else. The addresses of all levels are
+// part of the texture, so it is made anew
+LatteTexture* LatteTexture_MoveMips(LatteTexture* texture, MPTR physMipAddress)
+{
+	LatteTexture* moved = LatteTexture_CreateTexture(texture->dim, texture->physAddress, physMipAddress, texture->format, texture->width, texture->height, texture->depth, texture->pitch, texture->mipLevels, texture->swizzle, texture->tileMode, texture->isDepth)->baseTexture;
+	bool isFirstLevelFromGPU = false;
+	for (sint32 slice = 0; slice < texture->depth && texture->isUpdatedOnGPU; slice++)
+		isFirstLevelFromGPU |= texture->sliceMipInfo[texture->GetSliceMipArrayIndex(slice, 0)].lastDynamicUpdate != 0;
+	if (isFirstLevelFromGPU)
+	{
+		LatteTexture_copyData(texture, moved, 1, texture->depth);
+		LatteTC_FlagSliceAsGPUUpdated(moved, 0, 0);
+	}
+	LatteTexture_Delete(texture);
+	LatteTexture_GatherTextureRelations(moved);
+	LatteTexture_UpdateTextureFromDynamicChanges(moved);
+	LatteTexture_DeleteAbsorbedSubtextures(moved);
+	return moved;
 }
 
 // create new texture representation
@@ -1313,7 +1394,10 @@ LatteTextureView* LatteTC_GetTextureSliceViewOrTryCreate(MPTR srcImagePtr, MPTR 
 void LatteTexture_UpdateDataToLatest(LatteTexture* texture)
 {
 	if (LatteTC_HasTextureChanged(texture))
+	{
+		LatteTC_ReportReload("memory changed, target or copy", texture, texture->swizzle, texture->physMipAddress);
 		LatteTexture_ReloadData(texture);
+	}
 
 	if (texture->reloadFromDynamicTextures)
 	{

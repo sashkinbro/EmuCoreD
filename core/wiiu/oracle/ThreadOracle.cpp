@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Guest threads under the real scheduler, on all three cores: mutexes and conditions that everybody wants at once, and
+// who gets the CPU when two threads are equally important. A development tool for the device's shell, never part of the app.
+#include "Oracle.h"
+
+#include "Cafe/HW/Espresso/PPCState.h"
+#include "Cafe/HW/Espresso/Recompiler/PPCRecompiler.h"
+#include "Cafe/HW/MMU/MMU.h"
+#include "Cafe/OS/RPL/PPCCallable.h"
+#include "Cafe/OS/RPL/rpl.h"
+#include "Cafe/OS/RPL/rpl_structs.h"
+#include "Cafe/OS/libs/coreinit/coreinit_Alarm.h"
+#include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
+
+#include <chrono>
+#include <cstring>
+#include <thread>
+
+void PPCTimer_start();
+extern std::vector<RPLModule*> s_rplModuleList;
+
+std::atomic_bool g_emucoredPaused{false}; // the bridge has it in the app
+
+namespace oracle
+{
+	namespace
+	{
+		using Clock = std::chrono::steady_clock;
+		using namespace coreinit;
+
+		constexpr uint32 kThreads = 0x20000000, kThreadSize = 0x1000, kStacks = 0x22000000, kStackSize = 0x4000, kMaxThreads = 0x1000;
+		constexpr uint32 kObjects = 0x21800000, kCodeSpace = 0x02000000, kCodeSize = 0x400000;
+		constexpr uint32 kPriority = 16;
+
+		template<typename T>
+		T* At(uint32 address) { return (T*)memory_getPointerFromVirtualOffset(address); }
+
+		std::atomic<uint32> s_finished, s_errors;
+		uint32 s_nextThread = 0, s_nextCode = 0;
+
+		// a new thread for every run: the system still has the old ones in its lists
+		OSThread_t* MakeThread(uint32 entry, uint32 core, uint32 argument, uint32 pointer = 0)
+		{
+			const uint32 index = s_nextThread++;
+			if (index >= kMaxThreads)
+			{
+				printf("no room for more threads, take a smaller count\n");
+				exit(2);
+			}
+			OSThread_t* thread = At<OSThread_t>(kThreads + index * kThreadSize);
+			memset((void*)thread, 0, sizeof(OSThread_t));
+			OSCreateThreadType(thread, entry, (sint32)argument, pointer ? At<void>(pointer) : nullptr, At<void>(kStacks + (index + 1) * kStackSize), kStackSize, kPriority, 1 << core, OSThread_t::THREAD_TYPE::TYPE_APP);
+			return thread;
+		}
+
+		uint32 PlaceCode(const std::vector<uint32>& code)
+		{
+			const uint32 address = kCodeSpace + 0x1000 + s_nextCode;
+			s_nextCode += (uint32)code.size() * 4 + 64;
+			for (uint32 i = 0; i < code.size(); i++)
+				memory_writeU32(address + i * 4, code[i]);
+			return address;
+		}
+
+		template<typename F>
+		bool WaitFor(F&& done, std::chrono::milliseconds limit)
+		{
+			const auto end = Clock::now() + limit;
+			while (!done())
+			{
+				if (Clock::now() > end)
+					return false;
+				std::this_thread::sleep_for(std::chrono::microseconds(200));
+			}
+			return true;
+		}
+
+		// ---- One mutex, six threads. The numbers behind it have to stay equal, and nobody may wait forever ----
+		struct Contest
+		{
+			OSMutex mutex;
+			OSCond cond;
+			uint32 first, second, turn;
+		};
+		uint32 s_rounds;
+
+		Contest& TheContest() { return *At<Contest>(kObjects); }
+
+		void Contender(PPCInterpreter_t* hCPU)
+		{
+			const uint32 me = hCPU->gpr[3];
+			Contest& contest = TheContest();
+			for (uint32 i = 0; i < s_rounds; i++)
+			{
+				if (i % 7 == me)
+				{
+					if (!OSTryLockMutex(&contest.mutex))
+						OSLockMutex(&contest.mutex);
+				}
+				else
+					OSLockMutex(&contest.mutex);
+				if (contest.first != contest.second || contest.mutex.lockCount != 1)
+					s_errors++;
+				contest.first++;
+				if (i % 3 == 0) // locked twice
+				{
+					OSLockMutex(&contest.mutex);
+					if (contest.mutex.lockCount != 2)
+						s_errors++;
+					OSUnlockMutex(&contest.mutex);
+				}
+				contest.second++;
+				OSUnlockMutex(&contest.mutex);
+			}
+			s_finished++;
+			OSExitThread(0);
+		}
+
+		// ---- Three threads pass a turn around with a condition, which gives the mutex away and takes it back ----
+		void Passer(PPCInterpreter_t* hCPU)
+		{
+			const uint32 me = hCPU->gpr[3];
+			Contest& contest = TheContest();
+			for (uint32 i = 0; i < s_rounds; i++)
+			{
+				OSLockMutex(&contest.mutex);
+				while (contest.turn % 3 != me)
+					OSWaitCond(&contest.cond, &contest.mutex);
+				if (contest.first != contest.second || contest.mutex.lockCount != 1)
+					s_errors++;
+				contest.first++, contest.turn++, contest.second++;
+				OSSignalCond(&contest.cond);
+				OSUnlockMutex(&contest.mutex);
+			}
+			s_finished++;
+			OSExitThread(0);
+		}
+
+		int RunContest(const char* name, uint32 entry, uint32 threads, uint32 runs, uint32 rounds)
+		{
+			uint32 wrong = 0;
+			s_rounds = rounds;
+			const auto start = Clock::now();
+			for (uint32 run = 0; run < runs; run++)
+			{
+				Contest& contest = TheContest();
+				OSInitMutex(&contest.mutex);
+				OSInitCond(&contest.cond);
+				contest.first = contest.second = contest.turn = 0;
+				s_finished = s_errors = 0;
+				std::vector<OSThread_t*> all;
+				for (uint32 i = 0; i < threads; i++)
+					all.push_back(MakeThread(entry, i % 3, i));
+				for (OSThread_t* thread : all)
+					OSResumeThread(thread);
+				const bool done = WaitFor([&] { return s_finished == threads; }, std::chrono::seconds(20));
+				if (done && s_errors == 0 && contest.first == threads * rounds && contest.second == contest.first)
+					continue;
+				wrong++;
+				printf("  %s, run %u: %u of %u threads finished, %u of %u rounds, %u broken; owner %08x, locked %d times\n", name, run, s_finished.load(), threads, contest.first,
+					threads * rounds, s_errors.load(), contest.mutex.owner.GetMPTR(), (sint32)contest.mutex.lockCount);
+				if (!done)
+					break; // the threads still hang on the mutex
+			}
+			const double us = std::chrono::duration<double, std::micro>(Clock::now() - start).count() / ((double)runs * threads * rounds);
+			printf("%s %-10s %u runs, %u wrong, %.2f us each\n", wrong ? "DIFFERENT" : "same     ", name, runs, wrong, us);
+			fflush(stdout);
+			return wrong ? 1 : 0;
+		}
+
+		// ---- Two threads of equal priority on one core ----
+		constexpr uint32 kFlag = kObjects + 0x1000; // +0: the second has run, +4: the first has begun, +8: the first is through
+		std::atomic<sint64> s_secondRan;
+		std::atomic<uint32> s_firstWasThrough;
+
+		void Second(PPCInterpreter_t* hCPU)
+		{
+			s_firstWasThrough = memory_readU32(kFlag + 8);
+			s_secondRan = Clock::now().time_since_epoch().count();
+			memory_writeU32(kFlag, 1);
+			s_finished++;
+			OSExitThread(0);
+		}
+
+		// How long the second waits for its turn while the first runs <code>
+		int RunEqual(const char* name, uint32 code, uint32 runs, bool waits)
+		{
+			double longest = 0, sum = 0;
+			uint32 wrong = 0;
+			for (uint32 run = 0; run < runs; run++)
+			{
+				for (uint32 i = 0; i < 4; i++)
+					memory_writeU32(kFlag + i * 4, 0);
+				s_finished = 0, s_secondRan = 0;
+				OSThread_t* first = MakeThread(code, 2, 0, kFlag);
+				OSThread_t* second = MakeThread(RPLLoader_MakePPCCallable<Second>(), 2, 0);
+				OSResumeThread(first);
+				bool done = WaitFor([&] { return memory_readU32(kFlag + 4) != 0; }, std::chrono::seconds(5));
+				const sint64 start = Clock::now().time_since_epoch().count();
+				OSResumeThread(second);
+				done = done && WaitFor([&] { return s_finished == 1 && memory_readU32(kFlag + 8) != 0; }, std::chrono::seconds(20));
+				const double ms = std::chrono::duration<double, std::milli>(Clock::duration(s_secondRan - start)).count();
+				sum += ms, longest = std::max(longest, ms);
+				// a thread that waits in circles gives way soon, one that works is never interrupted by an equal one
+				const bool good = done && (waits ? ms < 50 : s_firstWasThrough != 0);
+				if (good)
+					continue;
+				if (wrong++ < 3)
+					printf("  %s, run %u: %s, the second ran after %.2f ms, %s\n", name, run, done ? "done" : "never done", ms, s_firstWasThrough ? "after the first" : "in between");
+				if (!done)
+					break;
+			}
+			printf("%s %-10s %u runs, %u wrong, the second waits %.2f ms, at most %.2f\n", wrong ? "DIFFERENT" : "same     ", name, runs, wrong, sum / runs, longest);
+			fflush(stdout);
+			return wrong ? 1 : 0;
+		}
+	} // namespace
+
+	int RunThreads(const Settings& settings)
+	{
+		memory_init();
+		memory_mapForCurrentTitle();
+		PPCRecompiler_init();
+		PPCRecompiler_allocateRange(kCodeSpace, kCodeSize);
+		ppcCyclesSince2000 = ESPRESSO_CORE_CLOCK; // any time will do
+		PPCTimer_start();
+		RPLLoader_InitState();
+		RPLLoader_LoadCoreinit();
+		static RPLModule s_game{}; // the default threads want to see a loaded game
+		s_rplModuleList.push_back(&s_game);
+		InitializeThread();
+		InitializeAlarm();
+		OSSchedulerBegin(3);
+
+		// r4 = kFlag, r3 = 0
+		constexpr uint32 kSync = 0x7C0004AC, kBlr = 0x4E800020;
+		const uint32 waiting = PlaceCode({
+			0x38A00001, // li r5, 1
+			0x90A40004, // stw r5, 4(r4)
+			0x80C40000, // lwz r6, 0(r4)
+			0x28060000, // cmplwi r6, 0
+			0x4182FFF8, // beq -8
+			kSync,
+			0x90A40008, // stw r5, 8(r4)
+			0x38600000, kBlr});
+		// the rounds take about 80 ms: longer than any slice, shorter than the 200 ms after which every thread gives way
+		const uint32 working = PlaceCode({
+			0x38A00001, 0x90A40004,
+			0x3CE00900, // lis r7, 0x0900
+			0x39000000, // li r8, 0
+			0x39080001, // addi r8, r8, 1
+			0x7C083840, // cmplw r8, r7
+			0x4082FFF8, // bne -8
+			0x90A40008, 0x38600000, kBlr});
+		// nothing but the counter register changes
+		const uint32 counting = PlaceCode({
+			0x38A00001, 0x90A40004,
+			0x3CE000C0, 0x7CE903A6, // mtctr r7
+			0x42000000, // bdnz 0
+			0x90A40008, 0x38600000, kBlr});
+
+		const uint32 runs = settings.count ? settings.count : 20;
+		const auto wanted = [&](std::string_view name) { return settings.filter.empty() || name.find(settings.filter) != std::string_view::npos; };
+		int result = 0;
+		if (wanted("mutex"))
+			result |= RunContest("mutex", RPLLoader_MakePPCCallable<Contender>(), 6, runs, 20000);
+		if (wanted("condition"))
+			result |= RunContest("condition", RPLLoader_MakePPCCallable<Passer>(), 3, runs, 3000);
+		if (wanted("waiting"))
+			result |= RunEqual("waiting", waiting, runs, true);
+		if (wanted("working"))
+			result |= RunEqual("working", working, 5, false);
+		if (wanted("counting"))
+			result |= RunEqual("counting", counting, 5, false);
+		return result;
+	}
+} // namespace oracle

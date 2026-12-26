@@ -10,6 +10,9 @@
 #include "Cafe/HW/Latte/Core/LatteIndices.h"
 #include "bridge/GpuState.h"
 #include "bridge/StateStream.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include "Common/FileStream.h"
+#include "config/ActiveSettings.h"
 
 void LatteTexture_GatherTextureRelations(LatteTexture* texture);
 void EmuCoreD_ShownPicturesState(StateStream& stream);
@@ -362,6 +365,38 @@ void VulkanRenderer::EmuCoreD_FinishAll()
 	draw_endRenderPass(PerfLog::RenderPassEnd::Readback);
 	SubmitCommandBuffer();
 	WaitDeviceIdle();
+}
+
+// Diagnostics: with log_textures in perf/tuning.txt and a file perf/dump_textures, every packed texture of the last frames is
+// written to perf/tex/ as the GPU has it
+void EmuCoreD_DumpTexturesOnRequest()
+{
+	static const bool s_on = PerfLog::Tunable("log_textures", 0) != 0;
+	std::error_code error;
+	if (!s_on || LatteGPUState.frameCounter % 60 != 0 || !fs::remove(ActiveSettings::GetUserDataPath("perf/dump_textures"), error))
+		return;
+	fs::create_directories(ActiveSettings::GetUserDataPath("perf/tex"), error);
+	PictureBuffer buffer;
+	uint32 count = 0;
+	for (LatteTexture* texture : LatteTexture::GetAllTextures())
+	{
+		if (!texture || texture->isHostOnlyCopy || !texture->IsCompressedFormat() || LatteGPUState.frameCounter - texture->lastAccessFrameCount > 5)
+			continue;
+		sint32 width, height;
+		texture->GetEffectiveSize(width, height, 0);
+		VkDeviceSize size = 0;
+		const auto regions = RegionsOf((LatteTextureVk*)texture, width, height, size);
+		const uint8* data = regions.empty() ? nullptr : buffer.Get(size);
+		if (!data)
+			continue;
+		CopyPicture((LatteTextureVk*)texture, regions, width, height, buffer.Buffer(), false);
+		std::unique_ptr<FileStream> file(FileStream::createFile2(ActiveSettings::GetUserDataPath("perf/tex/{:08x}_{:08x}_{:04x}_{}x{}x{}_m{}_t{}_s{:x}_p{}_{}_v{}.bin", texture->physAddress, texture->physMipAddress, (uint32)texture->format,
+			texture->width, texture->height, texture->depth, texture->mipLevels, (uint32)texture->tileMode, texture->swizzle, texture->pitch, texture->isUpdatedOnGPU ? "gpu" : "ram", (uint32)((LatteTextureVk*)texture)->GetFormat())));
+		if (file)
+			file->writeData(data, (sint32)size);
+		count++;
+	}
+	ecdLog_log(LogType::Force, "Textures written: {}", count);
 }
 
 bool EmuCoreD_GpuCanBeSaved(std::string* why)

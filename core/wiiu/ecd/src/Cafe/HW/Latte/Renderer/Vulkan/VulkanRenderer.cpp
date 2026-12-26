@@ -5709,7 +5709,10 @@ void VulkanRenderer::streamout_flushReadbacks()
 	}
 	// the data is already in guest byte order (it mirrors the buffer cache)
 	for (const XfbReadback& r : m_xfbReadbacks)
+	{
+		LatteTC_ReportOverwrite("streamout", r.physAddress, r.size);
 		memcpy(memory_getPointerFromPhysicalOffset(r.physAddress), m_xfbReadbackPtr + r.bufferOffset, r.size);
+	}
 	m_xfbReadbacks.clear();
 	m_xfbReadbackWriteIndex = 0;
 }

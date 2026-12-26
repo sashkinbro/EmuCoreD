@@ -4,27 +4,21 @@
 #include "Cafe/OS/common/OSCommon.h"
 #include "GX2.h"
 #include "GX2_Resource.h"
+#include "GX2_TilingAperture.h"
 #include "Cafe/HW/Latte/LatteAddrLib/LatteAddrLib.h"
-#include "Cafe/HW/Latte/Core/LatteTextureLoader.h"
 #include "bridge/SavedValues.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 
-void LatteTextureLoader_begin(LatteTextureLoaderCtx* textureLoader, uint32 sliceIndex, uint32 mipIndex, MPTR physImagePtr, MPTR physMipPtr, Latte::E_GX2SURFFMT format, Latte::E_DIM dim, uint32 width, uint32 height, uint32 depth, uint32 mipLevels, uint32 pitch, Latte::E_HWTILEMODE tileMode, uint32 swizzle);
+// GX2_Surface_Copy.cpp
+void gx2SurfaceCopySoftware(
+	uint8* inputData, sint32 surfSrcHeight, sint32 srcPitch, sint32 srcDepth, uint32 srcSlice, uint32 srcSwizzle, uint32 srcHwTileMode,
+	uint8* outputData, sint32 surfDstHeight, sint32 dstPitch, sint32 dstDepth, uint32 dstSlice, uint32 dstSwizzle, uint32 dstHwTileMode,
+	uint32 copyWidth, uint32 copyHeight, uint32 copyBpp);
 
 #define GX2_MAX_ACTIVE_TILING_APERTURES	(32)
 
 namespace GX2
 {
-	struct TilingAperture
-	{
-		uint32 addr;
-		uint32 size;
-		uint32 endianMode;
-		// surface info
-		GX2Surface surface;
-		uint32 mipLevel;
-		uint32 sliceIndex;
-	};
-
 	std::mutex s_apertureMtx;
 	TilingAperture s_tilingApertures[GX2_MAX_ACTIVE_TILING_APERTURES];
 	uint32 s_apertureUseMask{0};
@@ -77,316 +71,50 @@ namespace GX2
 		return std::nullopt;
 	}
 
-	template<typename copyType, int count, bool isWrite>
-	static void copyValue(uint8* outputBlockData, uint8* inputBlockData)
-	{
-		if (isWrite)
-		{
-			*(copyType*)outputBlockData = *(copyType*)inputBlockData;
-			if (count >= 2)
-				((copyType*)outputBlockData)[1] = ((copyType*)inputBlockData)[1];
-			if (count >= 3)
-				((copyType*)outputBlockData)[2] = ((copyType*)inputBlockData)[2];
-			if (count >= 4)
-				((copyType*)outputBlockData)[3] = ((copyType*)inputBlockData)[3];
-		}
-		else
-		{
-			*(copyType*)inputBlockData = *(copyType*)outputBlockData;
-			if (count >= 2)
-				((copyType*)inputBlockData)[1] = ((copyType*)outputBlockData)[1];
-			if (count >= 3)
-				((copyType*)inputBlockData)[2] = ((copyType*)outputBlockData)[2];
-			if (count >= 4)
-				((copyType*)inputBlockData)[3] = ((copyType*)outputBlockData)[3];
-		}
-	}
-
-	template<int bpp, bool isWrite, int surfaceTileMode>
-	static void ApertureRetileTexture(TilingAperture* tilingAperture, uint8* inputData, uint8* outputData, sint32 texelWidth, sint32 texelHeight, sint32 surfaceSlice, sint32 surfacePitch, sint32 surfaceHeight, sint32 surfaceDepth, LatteAddrLib::CachedSurfaceAddrInfo* cachedInfo)
-	{
-		for (sint32 y = 0; y < texelHeight; y++)
-		{
-			uint32 srcOffset;
-			uint8* inputBlockData;
-			if (bpp != 8)
-			{
-				srcOffset = (0 + y*surfacePitch)*(bpp / 8);
-				inputBlockData = inputData + srcOffset;
-			}
-			for (sint32 x = 0; x < texelWidth; x++)
-			{
-				// calculate address of input block
-				sint32 texelX = x;
-				sint32 texelY = y;
-				if (bpp == 8)
-				{
-					texelX ^= 8;
-					texelY ^= 2;
-					srcOffset = (texelX + texelY*surfacePitch)*(bpp / 8);
-					inputBlockData = inputData + srcOffset;
-				}
-				// calculate address of output block
-				uint32 dstBitPos = 0;
-				uint32 dstOffset = 0;
-				if (surfaceTileMode == 4)
-					dstOffset = ComputeSurfaceAddrFromCoordMacroTiledCached_tm04_sample1(x, y, cachedInfo);
-				else if (surfaceTileMode == 2 || surfaceTileMode == 3)
-				{
-					dstOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordMicroTiled(x, y, cachedInfo->slice, cachedInfo->bpp, cachedInfo->pitch, cachedInfo->height, (Latte::E_HWTILEMODE)cachedInfo->tileMode, false);
-				}
-				else if (surfaceTileMode == 1 || surfaceTileMode == 0)
-				{
-					dstOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordLinear(x, y, cachedInfo->slice, 0, cachedInfo->bpp, cachedInfo->pitch, cachedInfo->height, cachedInfo->depth);
-				}
-				else
-					dstOffset = LatteAddrLib::ComputeSurfaceAddrFromCoordMacroTiledCached(x, y, cachedInfo);
-				uint8* outputBlockData = outputData + dstOffset;
-				if (bpp == 32)
-					copyValue<uint32, 1, isWrite>(outputBlockData, inputBlockData);
-				else if (bpp == 16)
-					copyValue<uint16, 1, isWrite>(outputBlockData, inputBlockData);
-				else if (bpp == 8)
-					copyValue<uint8, 1, isWrite>(outputBlockData, inputBlockData);
-				else if (bpp == 64)
-					copyValue<uint64, 1, isWrite>(outputBlockData, inputBlockData);
-				else if (bpp == 128)
-					copyValue<uint64, 2, isWrite>(outputBlockData, inputBlockData);
-				else
-				{
-					ecd_assert_unimplemented();
-				}
-				if (bpp != 8)
-				{
-					inputBlockData += (bpp / 8);
-				}
-			}
-		}
-	}
-
-	template<int bpp, bool isWrite>
-	static void ApertureRetileTexture_tm04_sample1(TilingAperture* tilingAperture, uint8* inputData, uint8* outputData, sint32 texelWidth, sint32 texelHeight, sint32 surfaceSlice, sint32 surfacePitch, sint32 surfaceHeight, sint32 surfaceDepth, LatteAddrLib::CachedSurfaceAddrInfo* cachedInfo)
-	{
-		uint16* tableBase = cachedInfo->microTilePixelIndexTable + ((cachedInfo->slice & 7) << 6);
-		for (sint32 y = 0; y < texelHeight; y++)
-		{
-			uint32 srcOffset;
-			uint8* inputBlockData;
-			if (bpp != 8)
-			{
-				srcOffset = (0 + y*surfacePitch)*(bpp / 8);
-				inputBlockData = inputData + srcOffset;
-			}
-			for (sint32 bx = 0; bx < texelWidth; bx += 8)
-			{
-				uint16* pixelOffsets = tableBase + ((y&7) << 3);
-				uint32 baseOffset = ComputeSurfaceAddrFromCoordMacroTiledCached_tm04_sample1(bx, y, cachedInfo);
-				for (sint32 x = bx; x < bx+8; x++)
-				{
-					// calculate address of input block
-					if (bpp == 8)
-					{
-						sint32 texelX = x;
-						sint32 texelY = y;
-						texelX ^= 8;
-						texelY ^= 2;
-						srcOffset = (texelX + texelY*surfacePitch)*(bpp / 8);
-						inputBlockData = inputData + srcOffset;
-					}
-					// calculate address of output block
-					uint32 dstBitPos = 0;
-					uint32 pixelIndex = *pixelOffsets;
-					pixelOffsets++;
-					uint32 pixelOffset = pixelIndex * (bpp/8);
-					uint32 elemOffset = pixelOffset;
-					if ((bpp * 8) > 256)
-					{
-						// separate group bytes, for small formats this step is not necessary since elemOffset is never over 0xFF (maximum is 8*8*bpp)
-						elemOffset = (elemOffset & 0xFF) | ((elemOffset&~0xFF) << 3);
-					}
-					sint32 offset = baseOffset + elemOffset;
-
-					uint8* outputBlockData = outputData + offset;
-					if (bpp == 32)
-						copyValue<uint32, 1, isWrite>(outputBlockData, inputBlockData);
-					else if (bpp == 16)
-						copyValue<uint16, 1, isWrite>(outputBlockData, inputBlockData);
-					else if (bpp == 8)
-						copyValue<uint8, 1, isWrite>(outputBlockData, inputBlockData);
-					else if (bpp == 64)
-						copyValue<uint64, 1, isWrite>(outputBlockData, inputBlockData);
-					else if (bpp == 128)
-						copyValue<uint64, 2, isWrite>(outputBlockData, inputBlockData);
-					else
-					{
-						ecd_assert_unimplemented();
-					}
-					if (bpp != 8)
-					{
-						inputBlockData += (bpp / 8);
-					}
-				}
-			}
-			// copy remaining partial block
-			for (sint32 x = (texelWidth&~7); x < texelWidth; x++)
-			{
-				// calculate address of input block
-				sint32 texelX = x;
-				sint32 texelY = y;
-				if (bpp == 8)
-				{
-					texelX ^= 8;
-					texelY ^= 2;
-					srcOffset = (texelX + texelY*surfacePitch)*(bpp / 8);
-					inputBlockData = inputData + srcOffset;
-				}
-				// calculate address of output block
-				uint32 dstBitPos = 0;
-				uint32 dstOffset = 0;
-				dstOffset = ComputeSurfaceAddrFromCoordMacroTiledCached_tm04_sample1(x, y, cachedInfo);
-
-				uint8* outputBlockData = outputData + dstOffset;
-				if (bpp == 32)
-					copyValue<uint32, 1, isWrite>(outputBlockData, inputBlockData);
-				else if (bpp == 16)
-					copyValue<uint16, 1, isWrite>(outputBlockData, inputBlockData);
-				else if (bpp == 8)
-					copyValue<uint8, 1, isWrite>(outputBlockData, inputBlockData);
-				else if (bpp == 64)
-					copyValue<uint64, 1, isWrite>(outputBlockData, inputBlockData);
-				else if (bpp == 128)
-					copyValue<uint64, 2, isWrite>(outputBlockData, inputBlockData);
-				else
-				{
-					ecd_assert_unimplemented();
-				}
-				if (bpp != 8)
-				{
-					inputBlockData += (bpp / 8);
-				}
-			}
-		}
-	}
-
-	template<int bpp, bool isWrite>
-	static void ApertureRetileTextureWrapper(TilingAperture* tilingAperture, uint8* inputData, uint8* outputData, sint32 texelWidth, sint32 texelHeight, sint32 surfaceSlice, sint32 surfaceTileMode, sint32 surfacePitch, sint32 surfaceHeight, sint32 surfaceDepth, LatteAddrLib::CachedSurfaceAddrInfo* cachedInfo)
-	{
-		if (surfaceTileMode == 0)
-			ApertureRetileTexture<bpp, isWrite, 0>(tilingAperture, inputData, outputData, texelWidth, texelHeight, surfaceSlice, surfacePitch, surfaceHeight, surfaceDepth, cachedInfo);
-		else if (surfaceTileMode == 1)
-			ApertureRetileTexture<bpp, isWrite, 1>(tilingAperture, inputData, outputData, texelWidth, texelHeight, surfaceSlice, surfacePitch, surfaceHeight, surfaceDepth, cachedInfo);
-		else if (surfaceTileMode == 2)
-			ApertureRetileTexture<bpp, isWrite, 2>(tilingAperture, inputData, outputData, texelWidth, texelHeight, surfaceSlice, surfacePitch, surfaceHeight, surfaceDepth, cachedInfo);
-		else if (surfaceTileMode == 3)
-			ApertureRetileTexture<bpp, isWrite, 3>(tilingAperture, inputData, outputData, texelWidth, texelHeight, surfaceSlice, surfacePitch, surfaceHeight, surfaceDepth, cachedInfo);
-		else if (surfaceTileMode == 4)
-			ApertureRetileTexture<bpp, isWrite, 4>(tilingAperture, inputData, outputData, texelWidth, texelHeight, surfaceSlice, surfacePitch, surfaceHeight, surfaceDepth, cachedInfo);
-		else if (surfaceTileMode == 7)
-			ApertureRetileTexture<bpp, isWrite, 7>(tilingAperture, inputData, outputData, texelWidth, texelHeight, surfaceSlice, surfacePitch, surfaceHeight, surfaceDepth, cachedInfo);
-		else
-		{
-			ecd_assert_unimplemented();
-		}
-	}
-
 	void GX2TilingAperture_RetileTextureAsync(TilingAperture* tilingAperture, bool doWrite)
 	{
-		//uint64 timerTilingStart = benchmarkTimer_start();
-
-		Latte::E_GX2SURFFMT surfaceFormat = tilingAperture->surface.format;
-		uint32 surfaceSlice = tilingAperture->sliceIndex;
+		GX2Surface& surface = tilingAperture->surface;
+		const uint32 mipLevel = tilingAperture->mipLevel;
 		LatteAddrLib::AddrSurfaceInfo_OUT surfaceInfo = {0};
-		GX2::GX2CalculateSurfaceInfo(&tilingAperture->surface, tilingAperture->mipLevel, &surfaceInfo);
-		uint32 surfacePitch = surfaceInfo.pitch;
-		uint32 surfaceSwizzle = tilingAperture->surface.swizzle;
-		uint32 surfacePipeSwizzle = (surfaceSwizzle>>8)&1;
-		uint32 surfaceBankSwizzle = ((surfaceSwizzle>>9)&3);
-		Latte::E_HWTILEMODE surfaceTileMode = surfaceInfo.hwTileMode;
-		uint32 surfaceDepth = std::max<uint32>(surfaceInfo.depth, 1);
-		sint32 width = std::max<uint32>((uint32)tilingAperture->surface.width >> tilingAperture->mipLevel, 1);
-		sint32 height = std::max<uint32>((uint32)tilingAperture->surface.height >> tilingAperture->mipLevel, 1);
-
-		Latte::E_DIM surfaceDim = tilingAperture->surface.dim;
-		uint32 surfaceMipSwizzle = 0; // todo
-		uint32 mipLevels = tilingAperture->surface.numLevels;
-		// get texture info
-		uint8* inputData = (uint8*)memory_getPointerFromVirtualOffset(tilingAperture->addr);
-		uint8* outputData;
-		if( tilingAperture->mipLevel == 0 )
-			outputData = (uint8*)memory_getPointerFromVirtualOffset(tilingAperture->surface.imagePtr);
-		else if( tilingAperture->mipLevel == 1 )
-			outputData = (uint8*)memory_getPointerFromVirtualOffset(tilingAperture->surface.mipPtr);
-		else
-			outputData = (uint8*)memory_getPointerFromVirtualOffset(tilingAperture->surface.mipPtr + tilingAperture->surface.mipOffset[tilingAperture->mipLevel-1]);
-
-		sint32 stepX = 1;
-		sint32 stepY = 1;
-		bool isCompressed = false;
-		if( Latte::IsCompressedFormat(surfaceFormat) )
+		GX2::GX2CalculateSurfaceInfo(&surface, mipLevel, &surfaceInfo);
+		const uint32 depth = std::max<uint32>(surfaceInfo.depth, 1), swizzle = surface.swizzle;
+		uint32 width = std::max<uint32>((uint32)surface.width >> mipLevel, 1);
+		uint32 height = std::max<uint32>((uint32)surface.height >> mipLevel, 1);
+		if (Latte::IsCompressedFormat(surface.format))
 		{
-			isCompressed = true;
-			stepX = 4;
-			stepY = 4;
+			width = (width + 3) / 4;
+			height = (height + 3) / 4;
 		}
-		uint32 bpp = surfaceInfo.bpp;
+		MPTR tiledAddress = surface.imagePtr;
+		if (mipLevel > 0)
+			tiledAddress = surface.mipPtr + (mipLevel > 1 ? (uint32)surface.mipOffset[mipLevel - 1] : 0);
+		uint8* tiled = (uint8*)memory_getPointerFromVirtualOffset(tiledAddress);
+		uint8* aperture = (uint8*)memory_getPointerFromVirtualOffset(tilingAperture->addr);
 
-		LatteAddrLib::CachedSurfaceAddrInfo computeAddrInfo = { 0 };
-
-		SetupCachedSurfaceAddrInfo(&computeAddrInfo, surfaceSlice, 0, bpp, surfacePitch, surfaceInfo.height, surfaceInfo.depth, 1 * 1, surfaceTileMode, false, surfacePipeSwizzle, surfaceBankSwizzle);
-
-		// init info for swizzle encoder/decoder
-		LatteTextureLoaderCtx textureLoaderCtx{};
-		LatteTextureLoader_begin(&textureLoaderCtx, surfaceSlice, 0, tilingAperture->surface.imagePtr, tilingAperture->surface.mipPtr, surfaceFormat, surfaceDim, width, height, surfaceDepth, mipLevels, surfacePitch, surfaceTileMode, surfaceSwizzle);
-
-		textureLoaderCtx.decodedTexelCountX = surfacePitch;
-		textureLoaderCtx.decodedTexelCountY = isCompressed ? (height + 3) / 4 : height;
-
-		if( doWrite )
-		{
-			if (surfaceTileMode == Latte::E_HWTILEMODE::TM_2D_TILED_THIN1 && bpp == 32 && isCompressed == false)
-			{
-				optimizedDecodeLoops<uint32, 1, true, false>(&textureLoaderCtx, inputData);
-			}
-			else if (bpp == 8)
-				ApertureRetileTextureWrapper<8, true>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
-			else if (bpp == 16)
-				ApertureRetileTextureWrapper<16, true>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
-			else if (bpp == 32)
-				ApertureRetileTextureWrapper<32, true>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
-			else if (bpp == 64)
-				ApertureRetileTextureWrapper<64, true>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
-			else if (bpp == 128)
-				ApertureRetileTextureWrapper<128, true>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
+		const auto copy = [&](uint8* linear) {
+			constexpr uint32 LINEAR = 0;
+			if (doWrite)
+				gx2SurfaceCopySoftware(linear, surfaceInfo.height, surfaceInfo.pitch, 1, 0, 0, LINEAR, tiled, surfaceInfo.height, surfaceInfo.pitch, depth, tilingAperture->sliceIndex, swizzle, (uint32)surfaceInfo.hwTileMode, width, height, surfaceInfo.bpp);
 			else
-			{
-				ecd_assert_unimplemented();
-			}
-		}
-		else
+				gx2SurfaceCopySoftware(tiled, surfaceInfo.height, surfaceInfo.pitch, depth, tilingAperture->sliceIndex, swizzle, (uint32)surfaceInfo.hwTileMode, linear, surfaceInfo.height, surfaceInfo.pitch, 1, 0, 0, LINEAR, width, height, surfaceInfo.bpp);
+		};
+		if (surfaceInfo.bpp != 8)
 		{
-			if (surfaceTileMode == Latte::E_HWTILEMODE::TM_2D_TILED_THIN1 && bpp == 32 && isCompressed == false)
-			{
-				optimizedDecodeLoops<uint32, 1, false, false>(&textureLoaderCtx, inputData);
-			}
-			else if (bpp == 8)
-				ApertureRetileTextureWrapper<8, false>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
-			else if (bpp == 16)
-				ApertureRetileTextureWrapper<16, false>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
-			else if (bpp == 32)
-				ApertureRetileTextureWrapper<32, false>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
-			else if (bpp == 64)
-				ApertureRetileTextureWrapper<64, false>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
-			else if (bpp == 128)
-				ApertureRetileTextureWrapper<128, false>(tilingAperture, inputData, outputData, width / stepX, height / stepY, surfaceSlice, (uint32)surfaceTileMode, surfacePitch, surfaceInfo.height, surfaceDepth, &computeAddrInfo);
-			else
-			{
-				ecd_assert_unimplemented();
-			}
+			copy(aperture);
+			return;
 		}
-
-		//double benchmarkTime = benchmarkTimer_stop(timerTilingStart);
-		//ecdLog_logDebug(LogType::Force, "TilingAperture res {:04}x{:04} fmt {:04x} tm {:02x} mip {} isWrite {}", (uint32)tilingAperture->surface.width, (uint32)tilingAperture->surface.height, (uint32)tilingAperture->surface.format, (uint32)tilingAperture->surface.tileMode, tilingAperture->mipLevel, doWrite?1:0);
-		//ecdLog_logDebug(LogType::Force, "Tiling took {:.4}ms", benchmarkTime);
+		// bytes lie in the aperture in another order
+		std::vector<uint8> linear(surfaceInfo.pitch * surfaceInfo.height);
+		const auto forEachPixel = [&](auto&& func) {
+			for (uint32 y = 0; y < height; y++)
+				for (uint32 x = 0; x < width; x++)
+					func(linear[y * surfaceInfo.pitch + x], aperture[(y ^ 2) * surfaceInfo.pitch + (x ^ 8)]);
+		};
+		if (doWrite)
+			forEachPixel([](uint8& pixel, uint8& inAperture) { pixel = inAperture; });
+		copy(linear.data());
+		if (!doWrite)
+			forEachPixel([](uint8& pixel, uint8& inAperture) { inAperture = pixel; });
 	}
 
 	void GX2TilingAperture_RetileTexture(TilingAperture* tilingAperture, bool doWrite)
@@ -462,6 +190,10 @@ namespace GX2
 		*apertureMemOut = MEMPTR<void>(tilingAddress);
 		// load texture data into tiling area
 		_l.unlock();
+		static const bool s_log = PerfLog::Tunable("log_apertures", 0) != 0; // diagnostics
+		if (s_log)
+			ecdLog_log(LogType::Force, "Aperture {} opened: {:08x} mips {:08x} {}x{} fmt {:04x} tm {} level {} slice {} swizzle {:x} at {:08x}+{:x} endian {}", *handle, (uint32)surface->imagePtr, (uint32)surface->mipPtr, (uint32)surface->width, (uint32)surface->height,
+				(uint32)surfaceFormat, (uint32)surface->tileMode.value(), mipLevel, sliceIndex, (uint32)surface->swizzle, tilingAddress, tilingSize, endianMode);
 		GX2TilingAperture_RetileTexture(&apertureEntry, false);
 	}
 

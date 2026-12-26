@@ -1,6 +1,7 @@
 #include "Cafe/OS/common/OSCommon.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Time.h"
 #include "Cafe/HW/Latte/Core/LatteBufferCache.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 
 #define DMAE_ENDIAN_NONE	0
 #define DMAE_ENDIAN_16		1
@@ -21,6 +22,9 @@ void dmae_setRetiredTimestamp(uint64 timestamp)
 
 void dmaeExport_DMAECopyMem(PPCInterpreter_t* hCPU)
 {
+	static sint64 s_logLeft = PerfLog::Tunable("log_dma", 0); // diagnostics
+	if (s_logLeft > 0 && s_logLeft-- > 0)
+		ecdLog_log(LogType::Force, "DMA {:08x} -> {:08x} {} words endian {}", hCPU->gpr[4], hCPU->gpr[3], hCPU->gpr[5], hCPU->gpr[6]);
 	if( hCPU->gpr[6] == DMAE_ENDIAN_NONE )
 	{
 		// don't change endianness

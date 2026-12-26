@@ -102,6 +102,9 @@ namespace coreinit
 		uint32 selectedCore;
 		// for quick saves
 		uint64 turnStartNs = 0; // when a turn began that has already outlasted a time slice, see __OSKeepsItsTurn
+		uint64 circleSinceNs = 0; // since when the registers below are the same at the end of every slice, see __OSGoesInCircles
+		uint32 circleRegisters[32]{};
+		uint32 circleLR = 0, circleCTR = 0;
 		bool contextIsAll = true; // between two time slices: its OSContext in the game's memory says everything about it
 		sint32 condLockCount = 0; // inside OSWaitCond or OSFastCond_Wait: how often it had locked the mutex
 	};
@@ -1254,6 +1257,52 @@ namespace coreinit
 				__OSDescribeThread(thread, hCPU->instructionPointer, hCPU->spr.LR));
 	}
 
+	// slice_probe: a thread that never stopped gives way. Who is it, and who had to wait for it?
+	static void __OSReportGivenTurn(OSHostThread* hostThread)
+	{
+		std::string text = __OSDescribeThread(hostThread->m_thread, hostThread->ppcInstance.instructionPointer, hostThread->ppcInstance.spr.LR);
+		for (auto& [thread, host] : s_threadToFiber)
+		{
+			const OSThread_t::THREAD_STATE state = thread->state;
+			if (state == OSThread_t::THREAD_STATE::STATE_READY || state == OSThread_t::THREAD_STATE::STATE_RUNNING || state == OSThread_t::THREAD_STATE::STATE_WAITING)
+				text += fmt::format("\n  state {} affinity {} {}", (uint32)state, (uint32)thread->context.affinity, __OSDescribeThread(thread, thread->context.srr0, _swapEndianU32(thread->context.lr)));
+			else
+				continue;
+			uint32 stack = _swapEndianU32(thread->context.gpr[1]); // who called whom
+			for (int i = 0; i < 12 && stack >= thread->stackEnd.GetMPTR() && stack < thread->stackBase.GetMPTR(); i++)
+			{
+				stack = memory_readU32(stack);
+				if (stack < thread->stackEnd.GetMPTR() || stack >= thread->stackBase.GetMPTR())
+					break;
+				text += fmt::format(" < {:08x}", memory_readU32(stack + 4));
+			}
+			if (state == OSThread_t::THREAD_STATE::STATE_RUNNING)
+				for (int i = 3; i < 32; i++)
+					text += fmt::format(" r{}={:08x}", i, _swapEndianU32(thread->context.gpr[i]));
+		}
+		ecdLog_log(LogType::Force, "SliceProbe: core {} endless wait of {}", PPCInterpreter_getCoreIndex(&hostThread->ppcInstance), text);
+	}
+
+	// An endless wait shows long before the 200 ms of __OSKeepsItsTurn: the thread goes round in a few instructions and its registers are the same at the
+	// end of every slice. The garbage collector of Mass Effect 3 waits like that for the main thread to empty its buffer.
+	static bool __OSGoesInCircles(OSHostThread* hostThread, uint64 now)
+	{
+		static const uint64 s_ns = (uint64)PerfLog::Tunable("circle_us", 500) * 1000; // 0 = never
+		PPCInterpreter_t& cpu = hostThread->ppcInstance;
+		if (s_ns == 0 || g_coreRunQueueThreadCount[PPCInterpreter_getCoreIndex(&cpu)].isZero())
+			return false;
+		// r0, r11 and r12 only carry values from one instruction to the next
+		const bool same = hostThread->circleLR == cpu.spr.LR && hostThread->circleCTR == cpu.spr.CTR && memcmp(hostThread->circleRegisters + 1, cpu.gpr + 1, 10 * sizeof(uint32)) == 0 &&
+			memcmp(hostThread->circleRegisters + 13, cpu.gpr + 13, 19 * sizeof(uint32)) == 0;
+		if (same && hostThread->circleSinceNs != 0)
+			return now - hostThread->circleSinceNs >= s_ns;
+		hostThread->circleLR = cpu.spr.LR;
+		hostThread->circleCTR = cpu.spr.CTR; // a delay loop only counts there
+		memcpy(hostThread->circleRegisters, cpu.gpr, sizeof(hostThread->circleRegisters));
+		hostThread->circleSinceNs = now;
+		return false;
+	}
+
 	// The console's system never takes the CPU from a thread for another one of the same priority: it runs until it waits,
 	// yields or a more important thread is ready. Our time slices end all the time, to look at alarms and the like, and the
 	// thread then stays the first of its priority. Going to the end of the queue instead let threads of equal priority cut
@@ -1274,15 +1323,17 @@ namespace coreinit
 		// skippedCycles: the slice was cut short to give the turn away (PPCInterpreter_relinquishTimeslice)
 		if (reason != SwitchReason::SliceEnded || s_equalTurns || hostThread->ppcInstance.skippedCycles != 0)
 		{
-			hostThread->turnStartNs = 0;
+			hostThread->turnStartNs = hostThread->circleSinceNs = 0;
 			return false;
 		}
 		const uint64 now = PerfHint::NowNs();
 		if (hostThread->turnStartNs == 0)
 			hostThread->turnStartNs = now;
-		if (now - hostThread->turnStartNs < 200'000'000)
+		if (now - hostThread->turnStartNs < 200'000'000 && !__OSGoesInCircles(hostThread, now))
 			return true;
-		hostThread->turnStartNs = 0;
+		if (__OSSliceProbeNs() != 0) [[unlikely]]
+			__OSReportGivenTurn(hostThread);
+		hostThread->turnStartNs = hostThread->circleSinceNs = 0;
 		return false;
 	}
 

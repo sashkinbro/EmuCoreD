@@ -155,6 +155,8 @@ struct IMLSegment
 	// enterable segments
 	bool isEnterable{}; // this segment can be entered from outside the recompiler (no preloaded registers necessary)
 	uint32 enterPPCAddress{}; // used if isEnterable is true
+	bool isAfterCall{}; // enterable only because the function called before it returns there
+	bool isResumeEntry{}; // enterable only to go on with a loop after its time slice has ended there
 	// register allocator info
 	PPCSegmentRegisterAllocatorInfo_t raInfo{};
 	// segment state API

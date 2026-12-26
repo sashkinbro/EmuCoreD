@@ -4,6 +4,7 @@
 #include "Cafe/HW/Latte/Core/LatteShader.h"
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
 #include "Cafe/HW/Latte/Core/LatteSurfaceCopy.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 
@@ -18,6 +19,16 @@ void gx2SurfaceCopySoftware(
 	uint8* inputData, sint32 surfSrcHeight, sint32 srcPitch, sint32 srcDepth, uint32 srcSlice, uint32 srcSwizzle, uint32 srcHwTileMode,
 	uint8* outputData, sint32 surfDstHeight, sint32 dstPitch, sint32 dstDepth, uint32 dstSlice, uint32 dstSwizzle, uint32 dstHwTileMode,
 	uint32 copyWidth, uint32 copyHeight, uint32 copyBpp);
+
+static std::pair<MPTR, uint32> LatteSurfaceCopy_MemoryOf(const LatteSurfaceCopyParam& surface)
+{
+	const sint32 texelsPerBlock = Latte::IsCompressedFormat(surface.surfaceFormat) ? 4 : 1;
+	uint32 address, size;
+	sint32 subSlice;
+	LatteAddrLib::CalculateMipAndSliceAddr(surface.physDataAddr, MPTR_NULL, surface.surfaceFormat, surface.pitch * texelsPerBlock, surface.heightInTexels * texelsPerBlock, surface.sliceIndex + 1,
+		surface.sliceIndex > 0 ? Latte::E_DIM::DIM_2D_ARRAY : Latte::E_DIM::DIM_2D, Latte::MakeHWTileMode(surface.tilemode), surface.swizzle, 0, 0, surface.sliceIndex, &address, &size, &subSlice);
+	return {address, size};
+}
 
 void LatteSurfaceCopy_CopyInRAM(const LatteSurfaceCopyParam& src, const LatteSurfaceCopyParam& dst, const LatteSurfaceCopyRect& rect)
 {
@@ -35,6 +46,8 @@ void LatteSurfaceCopy_CopyInRAM(const LatteSurfaceCopyParam& src, const LatteSur
 	gx2SurfaceCopySoftware((uint8*)MEMPTR<void>(src.physDataAddr).GetPtr(), src.heightInTexels, src.pitch, 1, src.sliceIndex, src.swizzle, (uint32)src.tilemode,
 		(uint8*)MEMPTR<void>(dst.physDataAddr).GetPtr(), dst.heightInTexels, dst.pitch, 1, dst.sliceIndex, dst.swizzle, (uint32)dst.tilemode,
 		copyWidth, copyHeight, dstBpp);
+	const auto [address, size] = LatteSurfaceCopy_MemoryOf(dst);
+	LatteTexture_MemoryWritten(address, size);
 }
 
 bool FrameMap_Enabled(); void FrameMap_Note(const std::string& text); // VulkanRendererCore.cpp, perf/tuning.txt frame_map
@@ -45,6 +58,17 @@ void LatteSurfaceCopy_copySurfaceNew(const LatteSurfaceCopyParam& src, const Lat
 		FrameMap_Note(fmt::format("COPY {:08x} fmt {:04x} tm {} dim {} pitch {} h {} slice {} -> {:08x} fmt {:04x} tm {} dim {} pitch {} h {} slice {} rect {}x{}",
 		src.physDataAddr, (uint32)src.surfaceFormat, (uint32)src.tilemode, (uint32)src.dim, src.pitch, src.heightInTexels, src.sliceIndex,
 		dst.physDataAddr, (uint32)dst.surfaceFormat, (uint32)dst.tilemode, (uint32)dst.dim, dst.pitch, dst.heightInTexels, dst.sliceIndex, rect.width, rect.height));
+	static sint64 s_logLeft = PerfLog::Tunable("log_surface_copies", 0); // diagnostics
+	static const bool s_logPacked = PerfLog::Tunable("log_packed_copies", 0) != 0; // only the packed formats, which are never render targets
+	if (s_logLeft > 0 && (!s_logPacked || Latte::IsCompressedFormat(dst.surfaceFormat)))
+	{
+		s_logLeft--;
+		LatteTextureView* view = LatteTextureViewLookupCache::lookupSliceMinSize(src.physDataAddr, rect.width, rect.height, src.pitch, 0, src.sliceIndex, src.surfaceFormat);
+		ecdLog_log(LogType::Force, "SurfaceCopy frame {} {:08x} fmt {:04x} tm {} dim {} pitch {} h {} slice {} swz {:x} -> {:08x} fmt {:04x} tm {} dim {} pitch {} h {} slice {} swz {:x} rect {}x{} source {}", LatteGPUState.frameCounter,
+			src.physDataAddr, (uint32)src.surfaceFormat, (uint32)src.tilemode, (uint32)src.dim, src.pitch, src.heightInTexels, src.sliceIndex, src.swizzle,
+			dst.physDataAddr, (uint32)dst.surfaceFormat, (uint32)dst.tilemode, (uint32)dst.dim, dst.pitch, dst.heightInTexels, dst.sliceIndex, dst.swizzle, rect.width, rect.height,
+			!view ? "unknown" : view->baseTexture->isUpdatedOnGPU ? "GPU" : "RAM");
+	}
 	ecd_assert_debug(rect.x == 0 && rect.y == 0); // origin offset not yet supported
 
 	ecd_assert_debug((rect.x + rect.width) <= dst.pitch * (Latte::IsCompressedFormat(dst.surfaceFormat)?4:1));
@@ -67,6 +91,22 @@ void LatteSurfaceCopy_copySurfaceNew(const LatteSurfaceCopyParam& src, const Lat
 	{
 		LatteSurfaceCopy_CopyInRAM(src, dst, rect);
 		return;
+	}
+
+	// Games that stream textures copy their levels one by one. If the host GPU copied some of them and the others were copied
+	// in memory, a texture would later get a part of its levels from the wrong side. So the copy is made in memory, as long as
+	// the memory has the newest data. The host GPU cannot draw into packed formats, what it drew there before is gone
+	static const bool s_inMemory = PerfLog::Tunable("copy_in_memory", 1) != 0;
+	if (s_inMemory && dst.tilemode != Latte::E_GX2TILEMODE::TM_LINEAR_SPECIAL && Latte::IsCompressedFormat(src.surfaceFormat) == Latte::IsCompressedFormat(dst.surfaceFormat) && src.aa == 0 && dst.aa == 0)
+	{
+		const auto [srcAddress, srcSize] = LatteSurfaceCopy_MemoryOf(src);
+		const auto [dstAddress, dstSize] = LatteSurfaceCopy_MemoryOf(dst);
+		if (Latte::IsCompressedFormat(dst.surfaceFormat) ? !LatteTexture_IsNewestOnGPU(srcAddress, srcSize) :
+			!LatteTexture_IsRenderTargetMemory(srcAddress, srcSize) && !LatteTexture_IsRenderTargetMemory(dstAddress, dstSize))
+		{
+			LatteSurfaceCopy_CopyInRAM(src, dst, rect);
+			return;
+		}
 	}
 
 	if (src.tilemode == Latte::E_GX2TILEMODE::TM_LINEAR_SPECIAL)
@@ -153,7 +193,8 @@ void LatteSurfaceCopy_copySurfaceNew(const LatteSurfaceCopyParam& src, const Lat
 			EmuCoreD_CopyRescaled(sourceTexture, sourceView->firstMip, 0, 0, realSrcSlice, destinationTexture, destinationView->firstMip, 0, 0, destinationView->firstSlice, rect.width, rect.height, 1);
 			LatteTexture_MarkDynamicTextureAsChanged(destinationTexture->baseView, destinationView->firstSlice, destinationView->firstMip, LatteTexture_getNextUpdateEventCounter());
 		}
-		LatteTC_ResetTextureChangeTracker(destinationTexture);
+		LatteTC_ResetTextureChangeTracker(destinationTexture, true);
+		destinationTexture->lastRenderTargetSwizzle = dst.swizzle & 0x700; // the texture has these bits when it is used
 		// flag texture as updated
 		destinationTexture->lastUpdateEventCounter = LatteTexture_getNextUpdateEventCounter();
 		LatteTC_FlagSliceAsGPUUpdated(destinationTexture, destinationView->firstSlice, destinationView->firstMip);

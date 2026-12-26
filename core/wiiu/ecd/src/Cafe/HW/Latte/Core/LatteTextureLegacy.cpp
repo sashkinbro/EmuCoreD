@@ -34,6 +34,11 @@ void LatteTextureLoader_UpdateTextureSliceData(LatteTexture* tex, uint32 sliceIn
 void LatteTexture_ReloadData(LatteTexture* tex)
 {
 	tex->reloadCount++;
+	const bool onlyMemory = std::exchange(tex->reloadOnlyMemory, false);
+	auto loadSlice = [&](sint32 slice, sint32 mip) {
+		if (!onlyMemory || tex->sliceMipInfo[tex->GetSliceMipArrayIndex(slice, mip)].lastDynamicUpdate == 0)
+			LatteTextureLoader_UpdateTextureSliceData(tex, slice, mip, tex->physAddress, tex->physMipAddress, tex->dim, tex->width, tex->height, tex->depth, tex->mipLevels, tex->pitch, tex->tileMode, tex->swizzle, true);
+	};
 	for(sint32 mip=0; mip<tex->mipLevels; mip++)
 	{
 		if(tex->dim == Latte::E_DIM::DIM_2D_ARRAY ||
@@ -41,27 +46,27 @@ void LatteTexture_ReloadData(LatteTexture* tex)
 		{
 			sint32 numSlices = std::max(tex->depth, 1);
 			for(sint32 s=0; s<numSlices; s++)
-				LatteTextureLoader_UpdateTextureSliceData(tex, s, mip, tex->physAddress, tex->physMipAddress, tex->dim, tex->width, tex->height, tex->depth, tex->mipLevels, tex->pitch, tex->tileMode, tex->swizzle, true);
+				loadSlice(s, mip);
 		}
 		else if( tex->dim == Latte::E_DIM::DIM_CUBEMAP )
 		{
 			ecd_assert_debug((tex->depth % 6) == 0);
 			sint32 numFullCubeMaps = tex->depth/6; // number of cubemaps (if numFullCubeMaps is >1 then this texture is a cubemap array)
 			for(sint32 s=0; s<numFullCubeMaps*6; s++)
-				LatteTextureLoader_UpdateTextureSliceData(tex, s, mip, tex->physAddress, tex->physMipAddress, tex->dim, tex->width, tex->height, tex->depth, tex->mipLevels, tex->pitch, tex->tileMode, tex->swizzle, true);
+				loadSlice(s, mip);
 		}
 		else if( tex->dim == Latte::E_DIM::DIM_3D )
 		{
 			sint32 mipDepth = std::max(tex->depth>>mip, 1);
 			for(sint32 s=0; s<mipDepth; s++)
 			{
-				LatteTextureLoader_UpdateTextureSliceData(tex, s, mip, tex->physAddress, tex->physMipAddress, tex->dim, tex->width, tex->height, tex->depth, tex->mipLevels, tex->pitch, tex->tileMode, tex->swizzle, true);
+				loadSlice(s, mip);
 			}
 		}
 		else
 		{
 			// load slice 0
-			LatteTextureLoader_UpdateTextureSliceData(tex, 0, mip, tex->physAddress, tex->physMipAddress, tex->dim, tex->width, tex->height, tex->depth, tex->mipLevels, tex->pitch, tex->tileMode, tex->swizzle, true);
+			loadSlice(0, mip);
 		}
 	}
 	tex->lastUpdateEventCounter = LatteTexture_getNextUpdateEventCounter();
@@ -101,6 +106,19 @@ Latte::E_GX2SURFFMT LatteTexture_ReconstructGX2Format(const Latte::LATTE_SQ_TEX_
 		gx2Format |= Latte::E_GX2SURFFMT::FMT_BIT_SIGNED;
 
 	return gx2Format;
+}
+
+// Two units of one draw could use the same first level with different smaller ones, each of them would make the texture anew
+// and have the units set again
+static bool LatteTexture_MayMoveMips()
+{
+	static uint32 s_draw = 0, s_count = 0;
+	if (s_draw != LatteGPUState.drawCallCounter)
+	{
+		s_draw = LatteGPUState.drawCallCounter;
+		s_count = 0;
+	}
+	return s_count++ < 64;
 }
 
 void LatteTexture_updateTexturesForStage(LatteDecompilerShader* shaderContext, uint32 glBackendBaseTexUnit, _LatteRegisterSetTextureUnit* texRegBase)
@@ -193,6 +211,18 @@ void LatteTexture_updateTexturesForStage(LatteDecompilerShader* shaderContext, u
 		}
 
 
+		if ((viewFirstMip + viewNumMips) > 1 && physMipAddr != MPTR_NULL && textureView->baseTexture->swizzle == swizzle && textureView->baseTexture->physMipAddress != physMipAddr && LatteTexture_MayMoveMips())
+		{
+			LatteTexture_MoveMips(textureView->baseTexture, physMipAddr);
+			textureView = LatteTexture_CreateMapping(physAddr, physMipAddr, width, height, depth, pitch, tileMode, swizzle, viewFirstMip, viewNumMips, viewFirstSlice, viewNumSlices, format, dim, dim, isDepthSampler);
+			LatteGPUState.repeatTextureInitialization = true;
+			if (textureView == nullptr)
+			{
+				g_renderer->texture_setLatteTexture(nullptr, textureIndex + glBackendBaseTexUnit);
+				continue;
+			}
+		}
+
 		g_renderer->texture_setLatteTexture(textureView, textureIndex + glBackendBaseTexUnit);
 		// update if data changed
 		bool swizzleChanged = false;
@@ -220,6 +250,7 @@ void LatteTexture_updateTexturesForStage(LatteDecompilerShader* shaderContext, u
 		if (LatteTC_HasTextureChanged(textureView->baseTexture) || swizzleChanged)
 		{
 			debug_printf("Reload texture 0x%08x res %dx%d memRange %08x-%08x SwizzleChange: %s\n", textureView->baseTexture->physAddress, textureView->baseTexture->width, textureView->baseTexture->height, textureView->baseTexture->texDataPtrLow, textureView->baseTexture->texDataPtrHigh, swizzleChanged ? "yes" : "no");
+			LatteTC_ReportReload(swizzleChanged ? "mips or swizzle" : "memory changed", textureView->baseTexture, swizzle, physMipAddr);
 			// update swizzle / changed mip address
 			if (swizzleChanged)
 			{

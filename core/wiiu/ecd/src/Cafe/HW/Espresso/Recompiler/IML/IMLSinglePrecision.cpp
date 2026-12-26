@@ -11,6 +11,10 @@
 //
 // One operation on singles gives the same bits as the operation on doubles followed by the rounding, because a double has
 // more than twice the digits (2 * 24 + 2 <= 53). For multiply-add it is closer to the console: rounded once, not twice.
+//
+// A loop can also be entered at its start, when the time slice has ended there before. The guest state then holds what the
+// loop itself has left, so what is single on all other ways is single there as well, and that entry only narrows it. Without
+// this nothing would be known to be single in any loop.
 #include "Cafe/HW/Espresso/Interpreter/PPCInterpreterInternal.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "../PPCRecompiler.h"
@@ -55,6 +59,7 @@ namespace
 			if (!IsWorthIt())
 				return;
 			IMLOptimizer_ComputeRegisterNeeds(m_context, m_needs); // also numbers the segments
+			FindTrustedEntries();
 			for (sint32 slot = 0; slot < SLOT_COUNT; slot++)
 			{
 				if (m_wide[slot].IsValid())
@@ -109,6 +114,45 @@ namespace
 			return false;
 		}
 
+		// The entries behind which a loop goes on. The start of a loop may also be the target of a jump table, which nobody
+		// sees here, or be reached by nothing else: then its entry is one like any other
+		void FindTrustedEntries()
+		{
+			static const bool s_on = PerfLog::Tunable("jit_loop_singles", 1) != 0;
+			m_isTrustedEntry.assign(m_segments.size(), false);
+			if (!s_on)
+				return;
+			std::vector<const IMLSegment*> open;
+			std::vector<bool> isReached(m_segments.size(), false);
+			for (const IMLSegment* seg : m_segments)
+			{
+				if (!seg->imlList.empty())
+				{
+					const IMLInstruction& last = seg->imlList.back();
+					if (last.type == IMLType::MACRO && last.operation == IMLOperation::MACRO_B_TO_REG && last.op_macro.param == 0 && last.op_macro.param2 == 0)
+						return;
+				}
+				if (seg->isResumeEntry || (!seg->isEnterable && !seg->list_prevSegments.empty()))
+					continue;
+				isReached[seg->momentaryIndex] = true;
+				open.push_back(seg);
+			}
+			while (!open.empty())
+			{
+				const IMLSegment* seg = open.back();
+				open.pop_back();
+				for (const IMLSegment* next : {seg->nextSegmentBranchNotTaken, seg->nextSegmentBranchTaken})
+				{
+					if (!next || isReached[next->momentaryIndex])
+						continue;
+					isReached[next->momentaryIndex] = true;
+					open.push_back(next);
+				}
+			}
+			for (const IMLSegment* seg : m_segments)
+				m_isTrustedEntry[seg->momentaryIndex] = seg->isResumeEntry && seg->nextSegmentBranchTaken && isReached[seg->nextSegmentBranchTaken->momentaryIndex];
+		}
+
 		sint32 SlotOf(IMLReg reg) const
 		{
 			if (!reg.IsValid() || reg.GetBaseFormat() != IMLRegFormat::F64 || reg.GetRegID() >= m_slotOf.size())
@@ -132,6 +176,8 @@ namespace
 						in = {~SlotBits(0), ~SlotBits(0), ~SlotBits(0)};
 						for (const IMLSegment* prev : seg->list_prevSegments)
 						{
+							if (m_isTrustedEntry[prev->momentaryIndex])
+								continue;
 							const State& out = m_out[prev->momentaryIndex];
 							in.single &= out.single;
 							in.wide &= out.wide;
@@ -198,6 +244,19 @@ namespace
 					return;
 				const State& in = m_in[next->momentaryIndex];
 				widen(~in.single, m_needs.atStart, next->momentaryIndex);
+				if (m_isTrustedEntry[seg.momentaryIndex])
+				{
+					for (sint32 slot = 0; slot < GUEST_SLOTS; slot++)
+					{
+						// where ps1 is like ps0, the loop reads ps0 for both
+						const bool forPs1 = (slot & 1) == 0 && (in.likePs0 & Bit(slot + 1)) && IsNeeded(next, slot + 1);
+						const bool isLikePs0 = (slot & 1) != 0 && (in.likePs0 & Bit(slot));
+						if ((in.single & Bit(slot)) == 0 || isLikePs0 || !(IsNeeded(next, slot) || forPs1))
+							continue;
+						Emit().make_fpr_r_r(IMLOperation::OP_FPR_ROUND_TO_SINGLE_PRECISION_BOTTOM, m_narrow[slot], m_wide[IsNeeded(next, slot) ? slot : slot + 1]); // only what is needed is in the guest state
+					}
+					return;
+				}
 				const SlotBits alone = in.single & ~in.likePs0 & m_state.likePs0;
 				for (sint32 slot = 1; alone >> slot; slot += 2)
 				{
@@ -209,6 +268,11 @@ namespace
 				widen(~SlotBits(0), m_needs.atEnd, seg.momentaryIndex);
 			connect(seg.nextSegmentBranchNotTaken);
 			connect(seg.nextSegmentBranchTaken);
+		}
+
+		bool IsNeeded(const IMLSegment* next, sint32 slot) const
+		{
+			return m_wide[slot].IsValid() && m_needs.atStart.Has(next->momentaryIndex, m_wide[slot].GetRegID());
 		}
 
 		bool IsSingle(IMLReg reg) const
@@ -511,7 +575,7 @@ namespace
 		IMLRegisterNeeds m_needs;
 		std::vector<State> m_in, m_out;
 		State m_state{};
-		std::vector<bool> m_isVisited;
+		std::vector<bool> m_isVisited, m_isTrustedEntry;
 		bool m_isRewriting{};
 		std::vector<IMLInstruction> m_new;
 		IMLInstruction m_scratch, m_scratchInst;

@@ -773,104 +773,164 @@ void IMLOptimizer_ExpandCRReads(ppcImlGenContext_t& ppcImlGenContext)
 	}
 }
 
-// Every block of the guest code counts its own cycles. Blocks are short, so a block that is only reached from one other
-// block leaves its count to that one, if it is certain to run or only a few instructions long. The game cannot tell a few
-// cycles more or less: a system function takes a flat 500 of them.
+// Every block of the guest code counts its own cycles, which is one instruction out of twenty. Here the counts move to the few
+// places that the code cannot go on forever without: the entry of a function counts for everything it can reach, also behind
+// the calls it makes, the head of a loop for one round, and the way out of a loop for what follows. Where the code branches,
+// the average of both sides is taken. The game cannot tell a few cycles more or less: a system function takes a flat 500.
 void IMLOptimizer_JoinCycleCounts(ppcImlGenContext_t& ppcImlGenContext)
 {
-	constexpr uint32 FEW_CYCLES = 8;
-	const auto countOf = [](IMLSegment* seg) -> IMLInstruction* {
-		// at the head of the segment, only registers are loaded before it
-		for (IMLInstruction& inst : seg->imlList)
-		{
-			if (inst.type == IMLType::MACRO && inst.operation == IMLOperation::MACRO_COUNT_CYCLES)
-				return &inst;
-			if (inst.type != IMLType::R_NAME && inst.type != IMLType::NAME_R && inst.type != IMLType::NO_OP)
-				break;
-		}
-		return nullptr;
-	};
-	const auto join = [](IMLInstruction& earlierCount, IMLInstruction& count) {
-		earlierCount.op_macro.param += count.op_macro.param;
-		count.make_no_op();
-	};
-	const auto joinAbove = [&](IMLSegment* seg, IMLInstruction& count) {
-		bool isCertain = true;
-		IMLInstruction* earlierCount = nullptr;
-		while (!earlierCount && !seg->isEnterable && seg->list_prevSegments.size() == 1)
-		{
-			IMLSegment* const before = seg->list_prevSegments[0];
-			if (before->momentaryIndex >= seg->momentaryIndex || before->nextSegmentIsUncertain)
-				break;
-			isCertain = isCertain && (!before->nextSegmentBranchTaken || !before->nextSegmentBranchNotTaken);
-			earlierCount = countOf(before);
-			seg = before;
-		}
-		if (earlierCount && (isCertain || count.op_macro.param <= FEW_CYCLES))
-			join(*earlierCount, count);
-	};
+	constexpr size_t MAX_LOOP_WORK = 4'000'000; // loops * blocks, for the few functions that are huge
 	auto& segments = ppcImlGenContext.segmentList2;
 	ppcImlGenContext.UpdateSegmentIndices();
-	for (size_t i = segments.size(); i-- > 0;)
+	const size_t count = segments.size();
+	constexpr uint32 NONE = UINT32_MAX;
+
+	std::unordered_map<uint32, uint32> afterCall; // by guest address
+	for (size_t i = 0; i < count; i++)
+	{
+		if (segments[i]->isEnterable && segments[i]->isAfterCall)
+			afterCall.emplace(segments[i]->enterPPCAddress, (uint32)i);
+	}
+	// where each block goes on, a call goes on behind it
+	std::vector<std::array<uint32, 2>> next(count, {NONE, NONE});
+	std::vector<std::vector<uint32>> previous(count);
+	std::vector<uint32> cycles(count, 0);
+	for (size_t i = 0; i < count; i++)
 	{
 		IMLSegment* seg = segments[i];
-		IMLInstruction* count = countOf(seg);
-		if (!count)
-			continue;
-		joinAbove(seg, *count);
+		if (seg->nextSegmentBranchNotTaken)
+			next[i][0] = seg->nextSegmentBranchNotTaken->momentaryIndex;
+		if (seg->nextSegmentBranchTaken)
+			next[i][1] = seg->nextSegmentBranchTaken->momentaryIndex;
+		for (const IMLInstruction& inst : seg->imlList)
+		{
+			if (inst.type != IMLType::MACRO)
+				continue;
+			if (inst.operation == IMLOperation::MACRO_COUNT_CYCLES)
+				cycles[i] += inst.op_macro.param;
+			uint32 returnAddress = 0;
+			if (inst.operation == IMLOperation::MACRO_BL)
+				returnAddress = inst.op_macro.param + 4;
+			else if (inst.operation == IMLOperation::MACRO_B_TO_REG)
+				returnAddress = inst.op_macro.param;
+			if (const auto it = afterCall.find(returnAddress); returnAddress && it != afterCall.end())
+				next[i][0] = it->second;
+		}
+		for (uint32 to : next[i])
+		{
+			if (to != NONE)
+				previous[to].push_back((uint32)i);
+		}
 	}
 
-	// Where the paths of an if meet again, the block runs exactly as often as the one before the if. This follows both
-	// paths upwards until they meet: only forward branches, and no path may leave on the way
-	constexpr size_t MAX_BLOCKS = 12;
-	for (size_t i = segments.size(); i-- > 0;)
+	std::vector<uint8> counts(count, 0);
+	for (size_t i = 0; i < count; i++)
 	{
-		IMLSegment* const seg = segments[i];
-		if (seg->isEnterable || seg->list_prevSegments.size() < 2)
-			continue;
-		IMLInstruction* const count = countOf(seg);
-		if (!count)
-			continue;
-		boost::container::small_vector<IMLSegment*, MAX_BLOCKS + 1> between, open;
-		open.push_back(seg);
-		IMLSegment* head = nullptr; // the lowest block above all of those in between
-		bool isPossible = true;
-		// always take the block that comes last in the code: when it is the only one left, all paths go through it
-		while (isPossible)
+		if (segments[i]->isEnterable && !segments[i]->isAfterCall && !segments[i]->isResumeEntry)
+			counts[i] = 1;
+		for (uint32 to : next[i])
 		{
-			const auto it = std::max_element(open.begin(), open.end(), [](const IMLSegment* a, const IMLSegment* b) { return a->momentaryIndex < b->momentaryIndex; });
-			IMLSegment* const block = *it;
-			if (block != seg && open.size() == 1)
+			if (to != NONE && to <= i) // every round trip has a way back like this
+				counts[to] = 2;
+		}
+	}
+	size_t loopWork = 0;
+	std::vector<uint8> isInLoop;
+	std::vector<uint32> open;
+	for (size_t head = 0; head < count; head++)
+	{
+		if (counts[head] != 2)
+			continue;
+		loopWork += count;
+		if (loopWork > MAX_LOOP_WORK)
+			return;
+		isInLoop.assign(count, 0);
+		isInLoop[head] = 1;
+		open.clear();
+		for (uint32 from : previous[head])
+		{
+			if (from >= head && !isInLoop[from])
+				isInLoop[from] = 1, open.push_back(from);
+		}
+		while (!open.empty())
+		{
+			const uint32 at = open.back();
+			open.pop_back();
+			for (uint32 from : previous[at])
 			{
-				head = block;
-				break;
-			}
-			open.erase(it);
-			between.push_back(block);
-			if (between.size() > MAX_BLOCKS || (block != seg && block->isEnterable) || block->list_prevSegments.empty())
-				isPossible = false;
-			for (IMLSegment* prev : block->list_prevSegments)
-			{
-				if (prev->momentaryIndex >= block->momentaryIndex || prev->nextSegmentIsUncertain)
-					isPossible = false;
-				if (std::find(open.begin(), open.end(), prev) == open.end())
-					open.push_back(prev);
+				if (!isInLoop[from])
+					isInLoop[from] = 1, open.push_back(from);
 			}
 		}
-		if (!isPossible || !head)
+		for (size_t i = 0; i < count; i++)
+		{
+			for (uint32 to : next[i])
+			{
+				if (isInLoop[i] && to != NONE && !isInLoop[to] && counts[to] == 0)
+					counts[to] = 1;
+			}
+		}
+	}
+	// what none of them reaches counts for itself
+	std::vector<uint8> isReached(count, 0);
+	const auto reachFrom = [&](size_t start) {
+		open.assign(1, (uint32)start);
+		isReached[start] = 1;
+		while (!open.empty())
+		{
+			const uint32 at = open.back();
+			open.pop_back();
+			for (uint32 to : next[at])
+			{
+				if (to != NONE && !isReached[to])
+					isReached[to] = 1, open.push_back(to);
+			}
+		}
+	};
+	for (size_t i = 0; i < count; i++)
+	{
+		if (counts[i] && !isReached[i])
+			reachFrom(i);
+	}
+	for (size_t i = 0; i < count; i++)
+	{
+		if (!isReached[i])
+			counts[i] = 1, reachFrom(i);
+	}
+
+	// from the end to the start: all ways that remain lead forward
+	std::vector<uint32> total(count, 0);
+	for (size_t i = count; i-- > 0;)
+	{
+		uint32 sides = 0, sum = 0;
+		for (uint32 to : next[i])
+		{
+			if (to == NONE)
+				continue;
+			sides++;
+			if (!counts[to])
+				sum += total[to];
+		}
+		total[i] = cycles[i] + (sides ? (sum + sides - 1) / sides : 0);
+	}
+	for (size_t i = 0; i < count; i++)
+	{
+		auto& list = segments[i]->imlList;
+		IMLInstruction* place = nullptr;
+		for (IMLInstruction& inst : list)
+		{
+			if (inst.type != IMLType::MACRO || inst.operation != IMLOperation::MACRO_COUNT_CYCLES)
+				continue;
+			if (counts[i] && total[i] && !place)
+				place = &inst;
+			else
+				inst.make_no_op();
+		}
+		if (!counts[i] || !total[i])
 			continue;
-		const auto staysInside = [&](IMLSegment* block) {
-			for (const IMLSegment* next : {block->GetBranchTaken(), block->GetBranchNotTaken()})
-				if (next && std::find(between.begin(), between.end(), next) == between.end())
-					return false;
-			return true;
-		};
-		if (!staysInside(head) || !std::all_of(between.begin() + 1, between.end(), staysInside))
-			continue;
-		if (IMLInstruction* const earlierCount = countOf(head))
-			join(*earlierCount, *count);
-		else
-			joinAbove(head, *count);
+		if (!place)
+			place = &*list.insert(list.begin(), IMLInstruction{});
+		place->make_macro(IMLOperation::MACRO_COUNT_CYCLES, total[i], 0, 0, IMLREG_INVALID);
 	}
 }
 

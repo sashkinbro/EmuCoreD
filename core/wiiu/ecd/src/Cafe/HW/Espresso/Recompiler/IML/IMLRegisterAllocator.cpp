@@ -1813,8 +1813,11 @@ void PPCRecRA_checkAndTryExtendRange(IMLRegisterAllocatorContext& ctx, IMLSegmen
 	ecd_assert_debug(instructionsUntilEndOfSeg >= 0);
 	// perf/tuning.txt ra_extend: how far ahead (in IML instructions) a next use may be for the range to
 	// stay in a register across segment boundaries instead of being stored and reloaded
+	// ra_extend_fpr: the same for floats, of which the host has more registers than the code needs
 	static const sint32 s_extendDistance = (sint32)PerfLog::Tunable("ra_extend", 45);
-	sint32 remainingScanDist = s_extendDistance - instructionsUntilEndOfSeg;
+	static const sint32 s_extendDistanceFpr = (sint32)PerfLog::Tunable("ra_extend_fpr", 45);
+	const bool isFloat = ctx.GetBaseFormatByRegId(regID) == IMLRegFormat::F64;
+	sint32 remainingScanDist = (isFloat ? s_extendDistanceFpr : s_extendDistance) - instructionsUntilEndOfSeg;
 	if (remainingScanDist <= 0)
 		return; // can't reach end
 
@@ -1926,11 +1929,62 @@ void IMLRA_ExtendAbstractRangesOutOfLoops(IMLRegisterAllocatorContext& ctx)
 	}
 }
 
-void IMLRA_ProcessFlowAndCalculateLivenessRanges(IMLRegisterAllocatorContext& ctx)
+// A value that only one side of a branch still needs, because the other side overwrites it first: the register stays with it
+// into that side, and the data flow analysis then stores it there instead of before the branch. The sides are often the end of
+// a time slice or an early way out, which run rarely.
+static void IMLRA_ExtendWrittenRangesPastBranches(IMLRegisterAllocatorContext& ctx, const IMLRegisterNeeds& needs)
+{
+	static const sint32 s_mode = (sint32)PerfLog::Tunable("jit_sink", 3); // 1 floats, 2 the rest
+	if (s_mode == 0)
+		return;
+	const auto& segments = ctx.deprGenContext->segmentList2;
+	static thread_local IMLRASegmentRegisterBits written; // here or in a segment before, and still in the register
+	written.Init(segments.size(), (size_t)ctx.deprGenContext->GetMaxRegId() + 1);
+	std::vector<IMLRegID> toExtend;
+	for (IMLSegment* seg : segments)
+	{
+		const size_t index = seg->momentaryIndex;
+		for (const IMLInstruction& inst : seg->imlList)
+		{
+			IMLUsedRegisters used;
+			inst.CheckRegisterUsage(&used);
+			used.ForEachWrittenGPR([&](IMLReg reg) { written.Set(index, reg.GetRegID()); });
+		}
+		IMLSegment* const next[2] = {seg->nextSegmentBranchNotTaken, seg->nextSegmentBranchTaken};
+		toExtend.clear();
+		for (const auto& [regId, range] : ctx.GetSegmentAbstractRangeMap(seg))
+		{
+			if (ctx.abstractRangeFromStart.Has(index, regId))
+			{
+				for (const IMLSegment* prev : seg->list_prevSegments)
+				{
+					if (written.Has(prev->momentaryIndex, regId))
+						written.Set(index, regId);
+				}
+			}
+			if (!next[0] || !next[1] || next[0] == next[1] || range.usageEnd == RA_INTER_RANGE_END || !written.Has(index, regId))
+				continue;
+			if ((s_mode & (ctx.GetBaseFormatByRegId(regId) == IMLRegFormat::F64 ? 1 : 2)) != 0)
+				toExtend.push_back(regId);
+		}
+		for (const IMLRegID regId : toExtend)
+		{
+			const bool isNeeded = needs.atStart.Has(next[0]->momentaryIndex, regId);
+			if (isNeeded == needs.atStart.Has(next[1]->momentaryIndex, regId))
+				continue;
+			IMLSegment* side = isNeeded ? next[0] : next[1];
+			if (side != seg && side->list_prevSegments.size() == 1 && side->loopDepth <= seg->loopDepth)
+				IMLRA_extendAbstractRangeToBeginningOfSegment(ctx, side, regId);
+		}
+	}
+}
+
+void IMLRA_ProcessFlowAndCalculateLivenessRanges(IMLRegisterAllocatorContext& ctx, const IMLRegisterNeeds& needs)
 {
 	IMLRA_MergeCloseAbstractRanges(ctx);
 	// extra pass to move register loads and stores out of loops
 	IMLRA_ExtendAbstractRangesOutOfLoops(ctx);
+	IMLRA_ExtendWrittenRangesPastBranches(ctx, needs);
 	// calculate liveness ranges
 	for (auto& segIt : ctx.deprGenContext->segmentList2)
 		IMLRA_ConvertAbstractToLivenessRanges(ctx, segIt);
@@ -2080,11 +2134,9 @@ static void IMLRA_AnalyzeRangeDataFlow(const IMLRegisterNeeds& needs, raLiveness
 	}
 }
 
-void IMLRA_AnalyzeRangeDataFlow(ppcImlGenContext_t* ppcImlGenContext)
+void IMLRA_AnalyzeRangeDataFlow(ppcImlGenContext_t* ppcImlGenContext, const IMLRegisterNeeds& needs)
 {
 	// this function is called after _AssignRegisters(), which means that all liveness ranges are already final and must not be modified anymore
-	static thread_local IMLRegisterNeeds needs; // this keeps the memory
-	IMLOptimizer_ComputeRegisterNeeds(*ppcImlGenContext, needs);
 	// track read/write dependencies per segment
 	for (auto& seg : ppcImlGenContext->segmentList2)
 	{
@@ -2395,14 +2447,16 @@ bool IMLRegisterAllocator_AllocateRegisters(ppcImlGenContext_t* ppcImlGenContext
 	ppcImlGenContext->UpdateSegmentIndices(); // update momentaryIndex of each segment
 	ctx.perSegmentAbstractRanges.resize(ppcImlGenContext->segmentList2.size());
 	IMLRA_CalculateLivenessRanges(ctx);
-	IMLRA_ProcessFlowAndCalculateLivenessRanges(ctx);
+	static thread_local IMLRegisterNeeds needs; // this keeps the memory. No instruction changes until the moves are made
+	IMLOptimizer_ComputeRegisterNeeds(*ppcImlGenContext, needs);
+	IMLRA_ProcessFlowAndCalculateLivenessRanges(ctx, needs);
 	if (!IMLRA_AssignRegisters(ctx, ppcImlGenContext))
 	{
 		IMLRA_DeleteAllRanges(ppcImlGenContext);
 		return false;
 	}
 	DbgVerifyAllRanges(ctx);
-	IMLRA_AnalyzeRangeDataFlow(ppcImlGenContext);
+	IMLRA_AnalyzeRangeDataFlow(ppcImlGenContext, needs);
 	IMLRA_GenerateMoveInstructions(ctx);
 
 	IMLRA_DeleteAllRanges(ppcImlGenContext);

@@ -3,6 +3,7 @@
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Common/cpu_features.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #if defined(__aarch64__)
 #include <arm_neon.h>
 #endif
@@ -222,6 +223,15 @@ uint64 _botwLargeTexHax = 0;
 
 bool LatteTC_HasTextureChanged(LatteTexture* hostTexture, bool force)
 {
+	if (hostTexture->isMemoryWritten)
+	{
+		// known for sure, see LatteTexture_MemoryWritten. What the GPU drew into other parts of the texture stays
+		hostTexture->isMemoryWritten = false;
+		hostTexture->reloadOnlyMemory = true;
+		hostTexture->lastDataUpdateFrameCounter = LatteGPUState.frameCounter;
+		hostTexture->texDataHash2 = LatteTexture_CalculateTextureDataHash(hostTexture);
+		return true;
+	}
 	if (hostTexture->forceInvalidate)
 	{
 		force = true;
@@ -282,6 +292,32 @@ void LatteTC_ResetTextureChangeTracker(LatteTexture* hostTexture, bool force)
 		return;
 	hostTexture->lastDataUpdateFrameCounter = LatteGPUState.frameCounter;
 	LatteTC_HasTextureChanged(hostTexture, true);
+}
+
+// log_overwrites=<n> (diagnostics): the GPU is about to write into the game's memory. Which textures of the game lie there?
+void LatteTC_ReportOverwrite(const char* what, MPTR address, uint32 size)
+{
+	static sint64 s_left = PerfLog::Tunable("log_overwrites", 0);
+	if (s_left <= 0)
+		return;
+	for (LatteTexture* texture : LatteTexture::GetAllTextures())
+	{
+		if (!texture || texture->isUpdatedOnGPU || texture->texDataPtrLow >= address + size || texture->texDataPtrHigh <= address || s_left-- <= 0)
+			continue;
+		ecdLog_log(LogType::Force, "Overwrite: {} {:08x}+{:x} hits texture {:08x}-{:08x} {}x{} fmt {:04x} tm {} last used {} frames ago", what, address, size, texture->texDataPtrLow, texture->texDataPtrHigh, texture->width, texture->height,
+			(uint32)texture->format, (uint32)texture->tileMode, LatteGPUState.frameCounter - texture->lastAccessFrameCount);
+	}
+}
+
+// log_textures=<n> (diagnostics): a picture that the GPU made is replaced by what lies in the game's memory
+void LatteTC_ReportReload(const char* why, LatteTexture* texture, uint32 newSwizzle, MPTR newMipAddress)
+{
+	static sint64 s_left = PerfLog::Tunable("log_textures", 0);
+	if (s_left <= 0 || !texture->isUpdatedOnGPU)
+		return;
+	s_left--;
+	ecdLog_log(LogType::Force, "Reload over GPU data ({}{}): frame {} {:08x} {}x{}x{} fmt {:04x} tm {} mips {} at {:08x} -> {:08x} swizzle {:x} -> {:x} render target swizzle {:x}, written {}, updated {}, now {}", why, texture->reloadOnlyMemory ? ", copy in memory" : "", LatteGPUState.frameCounter, texture->physAddress, texture->width, texture->height, texture->depth,
+		(uint32)texture->format, (uint32)texture->tileMode, texture->mipLevels, texture->physMipAddress, newMipAddress, texture->swizzle, newSwizzle, texture->lastRenderTargetSwizzle, texture->lastWriteEventCounter, texture->lastUpdateEventCounter, LatteTexture_getNextUpdateEventCounter());
 }
 
 /*
@@ -395,6 +431,7 @@ bool LatteTC_CleanupCheckTexture(LatteTexture* texture, uint32 currentTick)
 }
 
 void LatteTexture_RefreshInfoCache();
+void EmuCoreD_DumpTexturesOnRequest(); // bridge/GpuState.cpp
 
 /*
  * Scans for unused textures and deletes them
@@ -427,6 +464,7 @@ void LatteTC_CleanupUnusedTextures()
 		}
 	}
 	LatteTexture_RefreshInfoCache(); // find a better place to call this from?
+	EmuCoreD_DumpTexturesOnRequest();
 }
 
 std::vector<LatteTexture*> LatteTC_GetDeleteableTextures()

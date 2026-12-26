@@ -277,6 +277,16 @@ namespace coreinit
 		return true;
 	}
 
+	// The next owner may already be at it when the scheduler lock is still held here: it must not get the mutex before the
+	// lock count and the list are done, or a late zero wipes out its own count and the mutex can never be returned.
+	static void SetMutexFree(OSMutex* mutex)
+	{
+		if (IsAligned(mutex))
+			MutexOwner(mutex).store(uint32be(0));
+		else
+			mutex->owner = nullptr;
+	}
+
 	void EmuCoreD_ForgetMutexWaiters()
 	{
 		for (auto& count : s_mutexWaiters)
@@ -428,7 +438,7 @@ namespace coreinit
 		if (mutex->lockCount == 0)
 		{
 			currentThread->mutexQueue.removeMutex(mutex);
-			mutex->owner = nullptr;
+			SetMutexFree(mutex);
 			// give back the priority the waiters of this mutex lent (before waking one, so the reschedule sees it)
 			__OSUpdateThreadEffectivePriority(currentThread);
 			if (!mutex->threadQueue.isEmpty())
@@ -478,7 +488,7 @@ namespace coreinit
 		// unlock mutex
 		mutex->lockCount = 0;
 		currentThread->mutexQueue.removeMutex(mutex);
-		mutex->owner = nullptr;
+		SetMutexFree(mutex);
 		__OSUpdateThreadEffectivePriority(currentThread); // the waiters of this mutex no longer lend their priority
 		if (!mutex->threadQueue.isEmpty())
 			mutex->threadQueue.wakeupEntireWaitQueue(false);

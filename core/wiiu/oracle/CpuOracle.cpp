@@ -183,10 +183,11 @@ namespace oracle
 			for (size_t i = 0; i < code.size(); i++)
 				memory_writeU32(address + (uint32)i * 4, code[i]);
 		}
+		uint32 s_steps; // instructions of the last run
 		bool RunInterpreter(uint32 maxSteps = 200000)
 		{
 			PPCRecompiler_Disable();
-			uint32 steps = 0;
+			uint32& steps = s_steps = 0;
 			// a shortened program can jump anywhere
 			while (s_cpu->instructionPointer != kExit && s_cpu->instructionPointer - kCode < kCodeSize && ++steps < maxSteps)
 				PPCInterpreterSlim_executeInstruction(s_cpu);
@@ -207,16 +208,19 @@ namespace oracle
 			return entry == PPCRecompiler_leaveRecompilerCode_visited || entry == PPCRecompiler_leaveRecompilerCode_unvisited ? nullptr : entry;
 		}
 		uint32 s_refusedOpcode;
+		uint64 s_countedCycles; // by the last run
 		// Everything the recompiler refuses is done by the interpreter, as in a game.
 		bool RunRecompiler(uint32& interpreted, sint32 quantum = 0x3FFFFFFF, uint32 maxRounds = 200000)
 		{
 			interpreted = 0;
+			s_countedCycles = 0;
 			for (uint32 round = 0; s_cpu->instructionPointer != kExit && round < maxRounds; round++)
 			{
 				s_cpu->remainingCycles = quantum;
 				if (auto entry = Translate(s_cpu->instructionPointer))
 				{
 					PPCRecompiler_enterRecompilerCode((uint64)entry, (uint64)s_cpu);
+					s_countedCycles += (uint64)((sint64)quantum - s_cpu->remainingCycles);
 					continue;
 				}
 				if (!interpreted++)
@@ -299,6 +303,13 @@ namespace oracle
 
 		enum class Outcome { Same, Different, Refused, Endless };
 		sint32 s_quantum = 0x3FFFFFFF;
+		// Time slices end by the cycles that recompiled code counts, one for each instruction on average. Only the sums over
+		// many programs have to agree, the way through a single one may be far from the average
+		struct CycleTotals
+		{
+			uint64 instructions, counted;
+		};
+		CycleTotals s_cycles;
 		Outcome Try(const std::vector<uint32>& code, const State& before, std::string* difference = nullptr)
 		{
 			static State interpreter, recompiler;
@@ -316,6 +327,11 @@ namespace oracle
 				return Outcome::Different;
 			}
 			Capture(recompiler);
+			if (!interpreted)
+			{
+				s_cycles.instructions += s_steps;
+				s_cycles.counted += s_countedCycles;
+			}
 			const auto text = Difference(interpreter, recompiler, before);
 			if (difference)
 				*difference = text;
@@ -670,6 +686,7 @@ namespace oracle
 			static State before;
 			uint32 different = 0, endless = 0, fallback = 0, cases = settings.count ? settings.count : 4000;
 			s_quantum = quantum;
+			s_cycles = {};
 			for (uint32 i = 0; i < cases; i++)
 			{
 				const uint64 seed = settings.seed * 1000003 + i;
@@ -687,8 +704,15 @@ namespace oracle
 			}
 			s_quantum = 0x3FFFFFFF;
 			printf("%s %-10s %u programs, %u differ, %u partly interpreted, %u without end\n", different ? "DIFFERENT" : "same     ", name, cases, different, fallback, endless);
+			bool isCountWrong = false;
+			if (s_cycles.instructions)
+			{
+				const double ratio = (double)s_cycles.counted / (double)s_cycles.instructions;
+				isCountWrong = ratio < 0.5 || ratio > 2.0;
+				printf("%s %-10s counts %.2f cycles for each instruction\n", isCountWrong ? "DIFFERENT" : "same     ", name, ratio);
+			}
 			fflush(stdout);
-			return different != 0;
+			return different != 0 || isCountWrong;
 		}
 
 		// ---- Speed ----

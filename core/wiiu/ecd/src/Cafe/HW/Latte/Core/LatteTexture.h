@@ -155,6 +155,8 @@ public:
 	bool enableReadback{ false }; // if true, texture will be mirrored back to CPU RAM under specific circumstances
 	// invalidation
 	bool forceInvalidate{};
+	bool isMemoryWritten{}; // a copy in the game's memory wrote over data of this texture: it has to be loaded again before it is used
+	bool reloadOnlyMemory{}; // the next LatteTexture_ReloadData leaves the levels that the GPU drew
 	// cache control
 	bool reloadFromDynamicTextures{};
 	// last update (dynamic)
@@ -365,6 +367,10 @@ void LatteTexture_RegisterTextureMemoryOccupancy(LatteTexture* texture);
 void LatteTexture_UnregisterTextureMemoryOccupancy(LatteTexture* texture);
 
 void LatteTexture_Invalidate(uint32 physAddr, uint32 size);
+void LatteTexture_MemoryWritten(MPTR address, uint32 size);
+bool LatteTexture_IsNewestOnGPU(MPTR address, uint32 size);
+bool LatteTexture_IsRenderTargetMemory(MPTR address, uint32 size);
+LatteTexture* LatteTexture_MoveMips(LatteTexture* texture, MPTR physMipAddress);
 
 void LatteTexture_DeleteTextureRelations(LatteTexture* texture);
 void LatteTexture_DeleteDataOverlapTracking(LatteTexture* texture);
