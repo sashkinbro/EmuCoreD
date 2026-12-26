@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 EmuCore Team
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 package com.sbro.emucored.data
 
 internal fun PerGameSettings.resolveAgainst(defaultProfile: PerGameSettings): PerGameSettings {

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 SBRO
+// SPDX-FileCopyrightText: 2026 EmuCore Team
 // SPDX-License-Identifier: LicenseRef-EmuCoreD-Proprietary
 //
 // Generated from the vendored ECD core's own configuration:

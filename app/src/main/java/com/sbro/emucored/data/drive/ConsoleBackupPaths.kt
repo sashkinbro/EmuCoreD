@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 EmuCore Team
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 package com.sbro.emucored.data.drive
 
 /** User saves only. ROMs, firmware, keys, caches and the Wii's system files are excluded. */

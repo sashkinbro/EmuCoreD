@@ -1,4 +1,7 @@
-﻿package com.sbro.emucored.data
+// SPDX-FileCopyrightText: 2026 EmuCore Team
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package com.sbro.emucored.data
 
 import android.content.Context
 import android.net.Uri

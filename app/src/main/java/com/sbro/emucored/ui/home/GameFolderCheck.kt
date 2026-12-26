@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 EmuCore Team
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 package com.sbro.emucored.ui.home
 
 /** The folders the user added, split into those the app can open now and those it has lost. */

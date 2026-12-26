@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 EmuCore Team
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 package com.sbro.emucored.ui.cheats
 
 /** UI-thread selection epochs bind asynchronous results to the request that started them. */
