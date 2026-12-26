@@ -287,6 +287,7 @@ fun NintendoShellScreen(
             preserveEGLContextOnPause = true
             isFocusable = true
             isFocusableInTouchMode = true
+            defaultFocusHighlightEnabled = false
             keepScreenOn = loadPrefsState().keepScreenOn
             setRenderer(surfaceRenderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
