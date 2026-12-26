@@ -271,9 +271,10 @@ std::optional<std::vector<uint8>> zlibDecompress(const std::vector<uint8>& compr
 	return decompressed;
 }
 
-uint64 GetBigCoreMask()
+// the capacity of every CPU (or its highest clock where the kernel doesn't tell the capacity), empty if some are unknown
+static const std::vector<uint64>& GetCpuCapacities()
 {
-	static const uint64 s_mask = []() -> uint64 {
+	static const std::vector<uint64> s_capacities = []() -> std::vector<uint64> {
 		std::vector<uint64> capacity;
 		bool fromFreq = false;
 		for (int cpu = 0; cpu < 64; cpu++)
@@ -289,10 +290,19 @@ uint64 GetBigCoreMask()
 			if (!f || !(f >> value))
 				break;
 			if (!fromFreq && !capacity.empty())
-				return 0; // capacity for some CPUs only: don't guess
+				return {}; // capacity for some CPUs only: don't guess
 			fromFreq = true;
 			capacity.emplace_back(value);
 		}
+		return capacity;
+	}();
+	return s_capacities;
+}
+
+uint64 GetBigCoreMask()
+{
+	static const uint64 s_mask = []() -> uint64 {
+		const std::vector<uint64>& capacity = GetCpuCapacities();
 		if (capacity.size() < 2)
 			return 0;
 		const uint64 largest = *std::max_element(capacity.begin(), capacity.end());
@@ -315,25 +325,7 @@ uint64 GetBigCoreMask()
 uint64 GetSaveBatteryCoreMask()
 {
 	static const uint64 s_mask = []() -> uint64 {
-		std::vector<uint64> capacity;
-		bool fromFreq = false;
-		for (int cpu = 0; cpu < 64; cpu++)
-		{
-			uint64 value = 0;
-			std::ifstream c(fmt::format("/sys/devices/system/cpu/cpu{}/cpu_capacity", cpu));
-			if (!fromFreq && c && (c >> value))
-			{
-				capacity.emplace_back(value);
-				continue;
-			}
-			std::ifstream f(fmt::format("/sys/devices/system/cpu/cpu{}/cpufreq/cpuinfo_max_freq", cpu));
-			if (!f || !(f >> value))
-				break;
-			if (!fromFreq && !capacity.empty())
-				return 0;
-			fromFreq = true;
-			capacity.emplace_back(value);
-		}
+		const std::vector<uint64>& capacity = GetCpuCapacities();
 		if (capacity.size() < 5)
 			return 0;
 		const uint64 smallest = *std::min_element(capacity.begin(), capacity.end());
@@ -354,6 +346,28 @@ uint64 GetSaveBatteryCoreMask()
 		return count >= 4 ? mask : 0;
 	}();
 	return s_mask;
+}
+
+uint64 GetSpareFastestCpuMask()
+{
+	const std::vector<uint64>& capacity = GetCpuCapacities();
+	if (capacity.size() < 5)
+		return 0;
+	const uint64 largest = *std::max_element(capacity.begin(), capacity.end());
+	int fastest = 0, others = 0;
+	size_t last = 0;
+	for (size_t cpu = 0; cpu < capacity.size(); cpu++)
+	{
+		if (capacity[cpu] == largest)
+		{
+			fastest++;
+			last = cpu;
+		}
+		else if (capacity[cpu] * 2 >= largest)
+			others++;
+	}
+	// the other two guest cores have to fit next to them
+	return (fastest == 2 || fastest == 3) && others >= 2 ? 1ull << last : 0;
 }
 
 bool PinCurrentThreadToCpuMask(uint64 mask)

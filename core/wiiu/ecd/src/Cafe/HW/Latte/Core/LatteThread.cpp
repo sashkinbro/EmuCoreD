@@ -1,4 +1,5 @@
 #include "util/helpers/PerformanceHint.h"
+#include "util/helpers/FastCore.h"
 #include "Cafe/OS/libs/TCL/TCL.h"
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
 #include "Cafe/OS/libs/gx2/GX2.h" // todo - remove dependency
@@ -137,6 +138,7 @@ int Latte_ThreadEntry()
 			mask = GetBigCoreMask();
 		if (mask && PinCurrentThreadToCpuMask(mask))
 			ecdLog_log(LogType::Force, "LatteThread: pinned to CPU mask {:#x}", mask);
+		FastCore::Start(mask, !saveBattery && PerfLog::Tunable("cpu_mask_latte", 0) == 0);
 	}
 	RaiseCurrentThreadPriority((int)PerfLog::Tunable("core_nice", -6));
 	PerfHint::RegisterCurrentThread(PerfHint::Role::Gpu);

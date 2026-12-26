@@ -23,6 +23,7 @@ add_library(EcdUtil
   helpers/fspinlock.h
   helpers/helpers.cpp
   helpers/PerformanceHint.cpp
+  helpers/FastCore.cpp
   helpers/helpers.h
   helpers/MapAdaptor.h
   helpers/MemoryPool.h

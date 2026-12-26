@@ -228,6 +228,9 @@ uint64 GetBigCoreMask();
 // returns the mask of the non-prime performance cores (>= 4 cores, all >= 50% of prime capacity) for save_battery mode;
 // returns 0 on big.LITTLE or homogeneous SoCs so little cores are never selected
 uint64 GetSaveBatteryCoreMask();
+// The last CPU of the fastest cluster, when that cluster has two or three CPUs next to a slower but not little one: room for
+// a second busy thread there. 0 on other chips
+uint64 GetSpareFastestCpuMask();
 
 inline uint64 MakeU64(uint32 high, uint32 low)
 {

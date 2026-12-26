@@ -4,13 +4,22 @@
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "Cafe/HW/Latte/Core/Latte.h"
 #include "util/helpers/PerformanceHint.h"
+#include "util/helpers/FastCore.h"
+#include "Cafe/HW/Latte/Core/LatteQueryObject.h"
 
 performanceMonitor_t performanceMonitor{};
 
 void LattePerformanceMonitor_frameEnd()
 {
 	PerfLog::FramePresented();
+	static const bool s_queryLog = PerfLog::Tunable("query_log", 0) != 0;
+	if (s_queryLog)
+	{
+		auto& q = g_queryStats;
+		ecdLog_log(LogType::Force, "QRY {} begun {} seen {} hidden {} | uncounted {} leftout {} | game: seen {} hidden {} notready {}", LatteGPUState.frameCounter, q.begun.exchange(0), q.seen.exchange(0), q.hidden.exchange(0), q.uncounted.exchange(0), q.leftOut.exchange(0), q.gotSeen.exchange(0), q.gotHidden.exchange(0), q.gotNotReady.exchange(0));
+	}
 	PerfHint::FramePresented(LatteGPUState.sharedArea ? (uint32)LatteGPUState.sharedArea->swapInterval : 1);
+	FastCore::FramePresented(LatteGPUState.sharedArea ? (uint32)LatteGPUState.sharedArea->swapInterval : 1);
 	// per-frame stats
 	performanceMonitor.gpuTime_shaderCreate.frameFinished();
 	performanceMonitor.gpuTime_frameTime.frameFinished();
