@@ -1,4 +1,4 @@
-﻿// SPDX-FileCopyrightText: 2026 EmuCore Team
+// SPDX-FileCopyrightText: 2026 EmuCore Team
 // SPDX-License-Identifier: LicenseRef-EmuCoreD-Proprietary
 package com.sbro.emucored.ui.emulation
 
