@@ -10,6 +10,24 @@ void PPCRecompiler_optimizePSQLoadAndStore(struct ppcImlGenContext_t* ppcImlGenC
 
 void IMLOptimizer_StandardOptimizationPass(ppcImlGenContext_t& ppcImlGenContext);
 void IMLOptimizer_OptimizeSinglePrecisionStores(ppcImlGenContext_t& ppcImlGenContext);
+void IMLOptimizer_MarkBranchCompares(ppcImlGenContext_t& ppcImlGenContext);
+void IMLOptimizer_PairStateAccesses(ppcImlGenContext_t& ppcImlGenContext); // after register allocation
+
+// At the edge of a function the condition bits outside of cr2-cr4, the carry and CTR hold nothing for the other side, so they
+// are neither computed nor written back. The volatile general purpose and float registers are left alone: Watch Dogs
+// crashes without them, its compiler knows which ones a function really changes.
+// perf/tuning.txt jit_abi=0 turns it off, jit_abi_poison=1 writes junk there instead, to find a game that counts on one.
+bool IMLAbi_IsOn();
+bool IMLAbi_IsDeadAtReturn(IMLName name);
+bool IMLAbi_IsDeadAtCall(IMLName name);
+
+// per segment (momentaryIndex): the registers whose value is read in it or later, and those which are read after it
+struct IMLRegisterNeeds
+{
+	IMLRASegmentRegisterBits atStart;
+	IMLRASegmentRegisterBits atEnd;
+};
+void IMLOptimizer_ComputeRegisterNeeds(ppcImlGenContext_t& ppcImlGenContext, IMLRegisterNeeds& needs);
 
 // debug
 void IMLDebug_DisassembleInstruction(const IMLInstruction& inst, std::string& disassemblyLineOut);

@@ -486,6 +486,7 @@ struct IMLInstruction
 			IMLReg regA;
 			IMLReg regB;
 			IMLCondition cond;
+			bool onlyForBranch;
 		}op_fpr_compare;
 		struct
 		{
@@ -493,6 +494,7 @@ struct IMLInstruction
 			IMLReg regA;
 			IMLReg regB;
 			IMLCondition cond;
+			bool onlyForBranch; // the branch at the end of the segment is the only reader of regR
 		}op_compare;
 		struct
 		{
@@ -500,6 +502,7 @@ struct IMLInstruction
 			IMLReg regA;
 			sint32 immS32;
 			IMLCondition cond;
+			bool onlyForBranch;
 		}op_compare_s32;
 		struct
 		{
@@ -655,6 +658,7 @@ struct IMLInstruction
 		this->op_compare.regA = regA;
 		this->op_compare.regB = regB;
 		this->op_compare.cond = cond;
+		this->op_compare.onlyForBranch = false;
 	}
 
 	void make_compare_s32(IMLReg regA, sint32 immS32, IMLReg regR, IMLCondition cond)
@@ -665,6 +669,7 @@ struct IMLInstruction
 		this->op_compare_s32.regA = regA;
 		this->op_compare_s32.immS32 = immS32;
 		this->op_compare_s32.cond = cond;
+		this->op_compare_s32.onlyForBranch = false;
 	}
 
 	void make_conditional_jump(IMLReg regBool, bool mustBeTrue)
@@ -786,6 +791,7 @@ struct IMLInstruction
 		this->op_fpr_compare.regA = regA;
 		this->op_fpr_compare.regB = regB;
 		this->op_fpr_compare.cond = cond;
+		this->op_fpr_compare.onlyForBranch = false;
 	}
 
 	void make_fpr_r(IMLOperation operation, IMLReg registerResult)

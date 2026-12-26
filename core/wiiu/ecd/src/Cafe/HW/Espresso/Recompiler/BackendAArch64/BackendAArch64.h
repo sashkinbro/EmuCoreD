@@ -12,6 +12,9 @@ void PPCRecompilerAArch64Gen_generateRecompilerInterfaceFunctions();
 // runs; that register is then not handed to the register allocator. perf/tuning.txt jit_cycles_reg=0 turns it off.
 bool PPCRecompilerAArch64_cyclesInRegister();
 
+// true when both registers can be loaded or stored by one instruction, in either order
+bool PPCRecompilerAArch64_canPair(IMLName a, IMLName b);
+
 // architecture specific constants
 namespace IMLArchAArch64
 {

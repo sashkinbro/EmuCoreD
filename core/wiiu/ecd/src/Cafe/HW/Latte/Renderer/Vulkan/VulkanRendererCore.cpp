@@ -48,6 +48,18 @@ uint64 VulkanRenderer::draw_calculateMinimalGraphicsPipelineHash(const LatteFetc
 	return stateHash;
 }
 
+// nothing after the vertex and geometry shaders matters for a draw without a rasterizer
+static uint64 draw_streamoutOnlyPipelineHash(uint64 stateHash, const LatteFetchShader* fetchShader, const VKRObjectRenderPass* renderPassObj, const LatteContextRegister& lcr)
+{
+	stateHash = std::rotl<uint64>(stateHash, 13) + 0x57E4A0077ull;
+	stateHash += renderPassObj->m_hashForPipeline;
+	if (fetchShader->stepRateRegMask & 1)
+		stateHash += 0xcac61ffbull * lcr.GetRawView()[Latte::REGADDR::VGT_INSTANCE_STEP_RATE_0];
+	if (fetchShader->stepRateRegMask & 2)
+		stateHash += 0x9c181711ull * lcr.GetRawView()[Latte::REGADDR::VGT_INSTANCE_STEP_RATE_1];
+	return stateHash;
+}
+
 uint64 VulkanRenderer::draw_calculateGraphicsPipelineHash(const LatteFetchShader* fetchShader, const LatteDecompilerShader* vertexShader, const LatteDecompilerShader* geometryShader, const LatteDecompilerShader* pixelShader, const VKRObjectRenderPass* renderPassObj, const LatteContextRegister& lcr)
 {
 	// note: vertexShader references a fetchShader (vertexShader->fetchShader) but it's not necessarily the one that is currently active
@@ -75,6 +87,9 @@ uint64 VulkanRenderer::draw_calculateGraphicsPipelineHash(const LatteFetchShader
 
 	if (geometryShader)
 		stateHash += geometryShader->baseHash;
+
+	if (!pixelShader && LatteSHRC_IsStreamoutOnly(lcr))
+		return draw_streamoutOnlyPipelineHash(stateHash, fetchShader, renderPassObj, lcr);
 
 	stateHash = std::rotl<uint64>(stateHash, 13);
 
@@ -274,10 +289,15 @@ PipelineInfo* VulkanRenderer::draw_createGraphicsPipeline(uint32 indexCount)
 	// diagnostics (perf/tuning.txt log_pipelines=1): each new pipeline's shaders, to find the one a GPU hang starts with
 	static const bool s_logPipelines = PerfLog::Tunable("log_pipelines", 0) != 0;
 	if (s_logPipelines)
-		ecdLog_log(LogType::Force, "new pipeline {:016x}: vs {:016x}_{:016x} gs {:016x} ps {:016x}_{:016x} prim {} draws {}", pipelineHash,
+		ecdLog_log(LogType::Force, "new pipeline {:016x}: vs {:016x}_{:016x} gs {:016x} ps {:016x}_{:016x} prim {} draws {} so {} kill {} vport {} rp {:x} clip {:x} cb {:x}/{:x} db {:x} poly {:x}", pipelineHash,
 			vertexShader ? vertexShader->baseHash : 0, vertexShader ? vertexShader->auxHash : 0, geometryShader ? geometryShader->baseHash : 0,
 			pixelShader ? pixelShader->baseHash : 0, pixelShader ? pixelShader->auxHash : 0,
-			(uint32)LatteGPUState.contextNew.VGT_PRIMITIVE_TYPE.get_PRIMITIVE_MODE(), indexCount);
+			(uint32)LatteGPUState.contextNew.VGT_PRIMITIVE_TYPE.get_PRIMITIVE_MODE(), indexCount,
+			LatteGPUState.contextRegister[mmVGT_STRMOUT_EN], LatteGPUState.contextNew.PA_CL_CLIP_CNTL.get_DX_RASTERIZATION_KILL(),
+			LatteGPUState.contextNew.PA_CL_VTE_CNTL.get_VPORT_X_OFFSET_ENA(), cachedFboVk->GetRenderPassObj()->m_hashForPipeline,
+			LatteGPUState.contextRegister[Latte::REGADDR::PA_CL_CLIP_CNTL], LatteGPUState.contextRegister[Latte::REGADDR::CB_COLOR_CONTROL],
+			LatteGPUState.contextRegister[Latte::REGADDR::CB_TARGET_MASK], LatteGPUState.contextRegister[Latte::REGADDR::DB_DEPTH_CONTROL],
+			LatteGPUState.contextNew.PA_SU_SC_MODE_CNTL.getRawValue());
 
 	// init pipeline compiler
 	PipelineCompiler* pipelineCompiler = new PipelineCompiler();
@@ -1908,6 +1928,12 @@ void VulkanRenderer::draw_beginSequence()
 		ecd_assert_debug(false);
 		return;
 	}
+
+	// streamout_only=0 in perf/tuning.txt: as before, with the pixel shader and the targets of the draw before
+	static const bool s_streamoutOnly = PerfLog::Tunable("streamout_only", 1) != 0;
+	if (streamoutEnable && s_streamoutOnly && LatteSHRC_IsStreamoutOnly(LatteGPUState.contextNew) &&
+		LatteGPUState.contextNew.GetSpecialStateValues()[5] == 0 && LatteGPUState.contextNew.GetSpecialStateValues()[8] == 0)
+		LatteSHRC_BeginStreamoutOnly();
 
 	// update render target and texture state
 	LatteGPUState.requiresTextureBarrier = false;

@@ -4,7 +4,9 @@
 #include "Oracle.h"
 
 #include "Cafe/HW/Espresso/PPCState.h"
+#include "Cafe/HW/Espresso/Interpreter/PPCInterpreterInternal.h"
 #include "Cafe/HW/Espresso/Recompiler/PPCRecompiler.h"
+#include "Cafe/HW/Espresso/Recompiler/IML/IML.h"
 #include "Cafe/HW/MMU/MMU.h"
 #include "util/MemMapper/MemMapper.h"
 
@@ -233,6 +235,8 @@ namespace oracle
 		{
 			std::string out;
 			auto add = [&](const std::string& s) { if (out.size() < 1200) out += "    " + s + "\n"; };
+			// registers without a value after a return are left out, see IMLAbi_IsOn. jit_abi=0 compares them all
+			const auto unused = [](uint32 name) { return IMLAbi_IsDeadAtReturn(name); };
 			for (int i = 0; i < 32; i++)
 				if (a.gpr[i] != b.gpr[i])
 					add(fmt::format("r{}: interpreter {:08x} recompiler {:08x} (was {:08x})", i, a.gpr[i], b.gpr[i], before.gpr[i]));
@@ -249,9 +253,9 @@ namespace oracle
 					add(fmt::format("f{}.ps{}: interpreter {:016x} ({}) recompiler {:016x} ({}) (was {:016x})", i, k, x, std::bit_cast<double>(x), y, std::bit_cast<double>(y), before.fpr[i][k]));
 				}
 			for (int i = 0; i < 32; i++)
-				if (a.cr[i] != b.cr[i] && (i != 3 || s_startWithOverflow))
+				if (a.cr[i] != b.cr[i] && !unused(PPCREC_NAME_CR + i) && (i != 3 || s_startWithOverflow))
 					add(fmt::format("cr{}.{}: interpreter {} recompiler {}", i / 4, &"lt\0gt\0eq\0so"[(i % 4) * 3], a.cr[i], b.cr[i]));
-			if (a.ca != b.ca)
+			if (a.ca != b.ca && !unused(PPCREC_NAME_XER_CA))
 				add(fmt::format("xer.ca: interpreter {} recompiler {}", a.ca, b.ca));
 			if (a.so != b.so || a.ov != b.ov)
 				add(fmt::format("xer.so/ov: interpreter {}/{} recompiler {}/{}", a.so, a.ov, b.so, b.ov));
@@ -259,7 +263,7 @@ namespace oracle
 				add(fmt::format("xer: interpreter {:08x} recompiler {:08x}", a.xer, b.xer));
 			if (a.lr != b.lr)
 				add(fmt::format("lr: interpreter {:08x} recompiler {:08x}", a.lr, b.lr));
-			if (a.ctr != b.ctr)
+			if (a.ctr != b.ctr && !unused(PPCREC_NAME_SPR0 + SPR_CTR))
 				add(fmt::format("ctr: interpreter {:08x} recompiler {:08x}", a.ctr, b.ctr));
 			for (uint32 i = 0; i < kDataSize; i += 4)
 			{
@@ -997,8 +1001,10 @@ namespace oracle
 			bad += SuiteRandom("memory", settings, integers | kMemory, false, 0x3FFFFFFF);
 			bad += SuiteRandom("float", settings, kFloat | kInteger | kCompare, false, 0x3FFFFFFF);
 			bad += SuiteRandom("paired", settings, kPaired | kQuantized | kFloat, false, 0x3FFFFFFF);
-			bad += SuiteRandom("calls", settings, ~0u, true, 0x3FFFFFFF);
-			bad += SuiteRandom("quantum", settings, ~0u, true, 25);
+			// random functions hand values to each other in any register, which the calling convention does not allow
+			const bool calls = !IMLAbi_IsOn();
+			bad += SuiteRandom(calls ? "calls" : "everything", settings, ~0u, calls, 0x3FFFFFFF);
+			bad += SuiteRandom("quantum", settings, ~0u, calls, 25);
 		}
 		printf("%s\n", bad ? "DIFFERENCES FOUND" : "NO DIFFERENCES");
 		return bad ? 1 : 0;

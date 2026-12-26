@@ -413,7 +413,13 @@ bool PPCRecompiler_ApplyIMLPasses(ppcImlGenContext_t& ppcImlGenContext)
 
 	IMLOptimizer_OptimizeSinglePrecisionStores(ppcImlGenContext);
 
+	IMLOptimizer_MarkBranchCompares(ppcImlGenContext);
+
 	PPCRecompiler_NativeRegisterAllocatorPass(ppcImlGenContext);
+
+	static const bool s_pairs = PerfLog::Tunable("jit_pairs", 1) != 0;
+	if (s_pairs)
+		IMLOptimizer_PairStateAccesses(ppcImlGenContext);
 
 	return true;
 }

@@ -58,6 +58,11 @@ public:
 		length = 0;
 	}
 
+	void truncate(uint32 newLength)
+	{
+		length = std::min(length, newLength);
+	}
+
 	uint32 getLen() const
 	{
 		return length;

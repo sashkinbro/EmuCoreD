@@ -514,7 +514,7 @@ bool LatteMRT::UpdateCurrentFBO()
 	LatteDecompilerShader* pixelShader = LatteSHRC_GetActivePixelShader();
 	uint8 colorBufferMask = GetActiveColorBufferMask(pixelShader, LatteGPUState.contextNew);
 	const bool depthIdle = EmuCoreD_IdleDepth(LatteGPUState.contextNew);
-	bool depthBufferMask = GetActiveDepthBufferMask(LatteGPUState.contextNew) || (depthIdle && EmuCoreD_IdleMode() != 2);
+	bool depthBufferMask = !LatteSHRC_InStreamoutOnly() && (GetActiveDepthBufferMask(LatteGPUState.contextNew) || (depthIdle && EmuCoreD_IdleMode() != 2));
 
 	bool hasResizedTexture = false; // set to true if any of the color buffers or the depth buffer reference a resized texture (via graphic pack texture rules)
 	sLatteRenderTargetState.renderTargetIsResized = false;

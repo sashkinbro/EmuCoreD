@@ -1818,6 +1818,17 @@ void IMLRA_AnalyzeSubrangeDataDependency(raLivenessRange* subrange)
 		subrange->_noLoad = true;
 }
 
+// true if the value that the register holds when this range ends is read later, from its place in the guest state
+static bool IMLRA_IsValueNeededAfter(const IMLRegisterNeeds& needs, raLivenessRange* subrange)
+{
+	for (raLivenessRange* other = IMLRA_GetSubrange(subrange->imlSegment, subrange->GetVirtualRegister()); other; other = other->link_sameVirtualRegister.next)
+	{
+		if (other != subrange && other->interval.start > subrange->interval.start)
+			return true;
+	}
+	return needs.atEnd.Has(subrange->imlSegment->momentaryIndex, subrange->GetVirtualRegister());
+}
+
 struct subrangeEndingInfo_t
 {
 	raLivenessRange* subrangeList[SUBRANGE_LIST_SIZE];
@@ -1826,7 +1837,7 @@ struct subrangeEndingInfo_t
 	bool hasUndefinedEndings;
 };
 
-void _findSubrangeWriteEndings(raLivenessRange* subrange, uint32 iterationIndex, sint32 depth, subrangeEndingInfo_t* info)
+void _findSubrangeWriteEndings(const IMLRegisterNeeds& needs, raLivenessRange* subrange, uint32 iterationIndex, sint32 depth, subrangeEndingInfo_t* info)
 {
 	if (depth >= 30)
 	{
@@ -1842,6 +1853,8 @@ void _findSubrangeWriteEndings(raLivenessRange* subrange, uint32 iterationIndex,
 	if (!subrange->interval.ExtendsIntoNextSegment())
 	{
 		// ending segment
+		if (!subrange->hasStore && !IMLRA_IsValueNeededAfter(needs, subrange))
+			return; // nobody reads it again
 		if (info->subrangeCount >= SUBRANGE_LIST_SIZE)
 		{
 			info->hasUndefinedEndings = true;
@@ -1860,27 +1873,27 @@ void _findSubrangeWriteEndings(raLivenessRange* subrange, uint32 iterationIndex,
 	{
 		if (subrange->subrangeBranchNotTaken == nullptr)
 		{
-			info->hasUndefinedEndings = true;
+			info->hasUndefinedEndings |= needs.atStart.Has(imlSegment->nextSegmentBranchNotTaken->momentaryIndex, subrange->GetVirtualRegister());
 		}
 		else
 		{
-			_findSubrangeWriteEndings(subrange->subrangeBranchNotTaken, iterationIndex, depth + 1, info);
+			_findSubrangeWriteEndings(needs, subrange->subrangeBranchNotTaken, iterationIndex, depth + 1, info);
 		}
 	}
 	if (imlSegment->nextSegmentBranchTaken)
 	{
 		if (subrange->subrangeBranchTaken == nullptr)
 		{
-			info->hasUndefinedEndings = true;
+			info->hasUndefinedEndings |= needs.atStart.Has(imlSegment->nextSegmentBranchTaken->momentaryIndex, subrange->GetVirtualRegister());
 		}
 		else
 		{
-			_findSubrangeWriteEndings(subrange->subrangeBranchTaken, iterationIndex, depth + 1, info);
+			_findSubrangeWriteEndings(needs, subrange->subrangeBranchTaken, iterationIndex, depth + 1, info);
 		}
 	}
 }
 
-static void IMLRA_AnalyzeRangeDataFlow(raLivenessRange* subrange)
+static void IMLRA_AnalyzeRangeDataFlow(const IMLRegisterNeeds& needs, raLivenessRange* subrange)
 {
 	if (!subrange->interval.ExtendsIntoNextSegment())
 		return;
@@ -1890,7 +1903,7 @@ static void IMLRA_AnalyzeRangeDataFlow(raLivenessRange* subrange)
 		subrangeEndingInfo_t writeEndingInfo;
 		writeEndingInfo.subrangeCount = 0;
 		writeEndingInfo.hasUndefinedEndings = false;
-		_findSubrangeWriteEndings(subrange, IMLRA_GetNextIterationIndex(), 0, &writeEndingInfo);
+		_findSubrangeWriteEndings(needs, subrange, IMLRA_GetNextIterationIndex(), 0, &writeEndingInfo);
 		if (writeEndingInfo.hasUndefinedEndings == false)
 		{
 			// get cost of delaying store into endings
@@ -1927,6 +1940,8 @@ static void IMLRA_AnalyzeRangeDataFlow(raLivenessRange* subrange)
 void IMLRA_AnalyzeRangeDataFlow(ppcImlGenContext_t* ppcImlGenContext)
 {
 	// this function is called after _AssignRegisters(), which means that all liveness ranges are already final and must not be modified anymore
+	static IMLRegisterNeeds needs; // one thread recompiles, this keeps the memory
+	IMLOptimizer_ComputeRegisterNeeds(*ppcImlGenContext, needs);
 	// track read/write dependencies per segment
 	for (auto& seg : ppcImlGenContext->segmentList2)
 	{
@@ -1934,6 +1949,8 @@ void IMLRA_AnalyzeRangeDataFlow(ppcImlGenContext_t* ppcImlGenContext)
 		while (subrange)
 		{
 			IMLRA_AnalyzeSubrangeDataDependency(subrange);
+			if (subrange->hasStore && !IMLRA_IsValueNeededAfter(needs, subrange))
+				subrange->hasStore = false;
 			subrange = subrange->link_allSegmentRanges.next;
 		}
 	}
@@ -1943,7 +1960,7 @@ void IMLRA_AnalyzeRangeDataFlow(ppcImlGenContext_t* ppcImlGenContext)
 		raLivenessRange* subrange = seg->raInfo.linkedList_allSubranges;
 		while (subrange)
 		{
-			IMLRA_AnalyzeRangeDataFlow(subrange);
+			IMLRA_AnalyzeRangeDataFlow(needs, subrange);
 			subrange = subrange->link_allSegmentRanges.next;
 		}
 	}

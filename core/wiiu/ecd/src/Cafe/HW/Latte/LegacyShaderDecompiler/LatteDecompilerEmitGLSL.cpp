@@ -14,7 +14,6 @@
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "config/ActiveSettings.h"
 #include "util/helpers/StringBuf.h"
-#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 
 #include <bitset>
 #include <boost/container/small_vector.hpp>
@@ -866,22 +865,27 @@ void _emitCodeToReadRelativeGPR(LatteDecompilerShaderContext* shaderContext, Lat
 	if( registerType != requiredType )
 		_emitTypeConversionPrefix(shaderContext, registerType, requiredType);
 
-	// generated code looks like this:
-	// result = ((lookupIndex==0)?GPR5:(lookupIndex==1)?GPR6:(lookupIndex==2)?GPR7:...:(lookupIndex==122)?GPR127:0)
+	// generated code looks like this, without branches (see _emitSelectBegin):
+	// result = mix(mix(mix(0, GPR5, lookupIndex==0), GPR6, lookupIndex==1), GPR7, lookupIndex==2)
+	// only registers which are potentially written take part
+	const auto isUsed = [&](sint32 i) { return (shaderContext->analyzer.gprUseMask[i / 8] & (1 << (i % 8))) != 0; };
 	src->add("(");
-	for(sint32 i=gprBaseIndex; i<LATTE_NUM_GPR; i++)
+	for (sint32 i = gprBaseIndex; i < LATTE_NUM_GPR; i++)
 	{
-		// only emit access code for registers which are potentially written
-		if((shaderContext->analyzer.gprUseMask[i / 8] & (1 << (i % 8))) == 0 )
+		if (isUsed(i))
+			src->add("mix(");
+	}
+	src->add(registerType == LATTE_DECOMPILER_DTYPE_FLOAT ? "0.0" : "0");
+	for (sint32 i = gprBaseIndex; i < LATTE_NUM_GPR; i++)
+	{
+		if (!isUsed(i))
 			continue;
-		src->addFmt("({}=={})?", indexAccessCode, i-gprBaseIndex);
-		// code to access gpr
-		uint32 gprIndex = i;
+		src->add(", ");
 		src->add(_getRegisterVarName(shaderContext, i));
 		_appendChannelAccess(src, aluInstruction->sourceOperand[operandIndex].chan);
-		src->add(":");
+		src->addFmt(", {}=={})", indexAccessCode, i - gprBaseIndex);
 	}
-	src->add(registerType == LATTE_DECOMPILER_DTYPE_FLOAT ? "0.0)" : "0)");
+	src->add(")");
 	if( registerType != requiredType )
 		_emitTypeConversionSuffix(shaderContext, registerType, requiredType);
 }
@@ -1775,6 +1779,19 @@ void _emitALUOP2InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 	}
 }
 
+// Conditional moves: writes "mix(src2, src1, ", the caller adds the condition and ")". The ?: operator becomes a
+// branch with three blocks in SPIR-V, mix() a single OpSelect: the two physics shaders of Watch Dogs went from
+// 71000 blocks to 500.
+static void _emitSelectBegin(LatteDecompilerShaderContext* shaderContext, LatteDecompilerALUInstruction* aluInstruction, sint32 valueType)
+{
+	StringBuf* src = shaderContext->shaderSource;
+	src->add("mix(");
+	_emitOperandInputCode(shaderContext, aluInstruction, 2, valueType);
+	src->add(", ");
+	_emitOperandInputCode(shaderContext, aluInstruction, 1, valueType);
+	src->add(", ");
+}
+
 void _emitALUOP3InstructionCode(LatteDecompilerShaderContext* shaderContext, LatteDecompilerCFInstruction* cfInstruction, LatteDecompilerALUInstruction* aluInstruction)
 {
 	StringBuf* src = shaderContext->shaderSource;
@@ -1859,8 +1876,9 @@ void _emitALUOP3InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 		bool requiresFloatResult = (aluInstruction->sourceOperand[1].neg != 0) || (aluInstruction->sourceOperand[2].neg != 0);
 		_emitInstructionOutputVariableName(shaderContext, aluInstruction);
 		src->add(" = ");
-		_emitTypeConversionPrefix(shaderContext, requiresFloatResult?LATTE_DECOMPILER_DTYPE_FLOAT:LATTE_DECOMPILER_DTYPE_SIGNED_INT, outputType);
-		src->add("((");
+		const sint32 valueType = requiresFloatResult ? LATTE_DECOMPILER_DTYPE_FLOAT : LATTE_DECOMPILER_DTYPE_SIGNED_INT;
+		_emitTypeConversionPrefix(shaderContext, valueType, outputType);
+		_emitSelectBegin(shaderContext, aluInstruction, valueType);
 		_emitOperandInputCode(shaderContext, aluInstruction, 0, LATTE_DECOMPILER_DTYPE_SIGNED_INT);
 		if (aluInstruction->opcode == ALU_OP3_INST_CNDE_INT)
 			src->add(" == ");
@@ -1868,13 +1886,8 @@ void _emitALUOP3InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 			src->add(" > ");
 		else if (aluInstruction->opcode == ALU_OP3_INST_CMOVGE_INT)
 			src->add(" >= ");
-		src->add("0)?(");
-
-		_emitOperandInputCode(shaderContext, aluInstruction, 1, requiresFloatResult?LATTE_DECOMPILER_DTYPE_FLOAT:LATTE_DECOMPILER_DTYPE_SIGNED_INT);
-		src->add("):(");
-		_emitOperandInputCode(shaderContext, aluInstruction, 2, requiresFloatResult?LATTE_DECOMPILER_DTYPE_FLOAT:LATTE_DECOMPILER_DTYPE_SIGNED_INT);
-		src->add("))");
-		_emitTypeConversionSuffix(shaderContext, requiresFloatResult?LATTE_DECOMPILER_DTYPE_FLOAT:LATTE_DECOMPILER_DTYPE_SIGNED_INT, outputType);
+		src->add("0)");
+		_emitTypeConversionSuffix(shaderContext, valueType, outputType);
 		src->add(";" _CRLF);
 	}
 	else if( aluInstruction->opcode == ALU_OP3_INST_CMOVGE ||
@@ -1884,7 +1897,7 @@ void _emitALUOP3InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 		_emitInstructionOutputVariableName(shaderContext, aluInstruction);
 		src->add(" = ");
 		_emitTypeConversionPrefix(shaderContext, LATTE_DECOMPILER_DTYPE_SIGNED_INT, outputType);
-		src->add("((");
+		_emitSelectBegin(shaderContext, aluInstruction, LATTE_DECOMPILER_DTYPE_SIGNED_INT);
 		_emitOperandInputCode(shaderContext, aluInstruction, 0, LATTE_DECOMPILER_DTYPE_FLOAT);
 		if (aluInstruction->opcode == ALU_OP3_INST_CMOVE)
 			src->add(" == ");
@@ -1892,11 +1905,7 @@ void _emitALUOP3InstructionCode(LatteDecompilerShaderContext* shaderContext, Lat
 			src->add(" >= ");
 		else if (aluInstruction->opcode == ALU_OP3_INST_CMOVGT)
 			src->add(" > ");
-		src->add("0.0)?(");
-		_emitOperandInputCode(shaderContext, aluInstruction, 1, LATTE_DECOMPILER_DTYPE_SIGNED_INT);
-		src->add("):(");
-		_emitOperandInputCode(shaderContext, aluInstruction, 2, LATTE_DECOMPILER_DTYPE_SIGNED_INT);
-		src->add("))");
+		src->add("0.0)");
 		_emitTypeConversionSuffix(shaderContext, LATTE_DECOMPILER_DTYPE_SIGNED_INT, outputType);
 		src->add(";" _CRLF);
 	}
@@ -4189,12 +4198,121 @@ void LatteDecompiler_emitAttributeImport(LatteDecompilerShaderContext* shaderCon
 	src->add(");" _CRLF);
 }
 
+// The code above names registers as vectors, R5i.x. A driver takes such a vector apart again before it can do anything
+// with it, and for long shaders that is where nearly all of its time goes: 15.5 s against 3.7 s on an Adreno 840 for
+// one of Watch Dogs. So every channel is a variable of its own, R5ix. perf/tuning.txt scalar_regs=0 keeps the vectors.
+#define SCALAR_REGISTERS_MARK "// registers as scalars"
+
+static bool _useScalarRegisters(LatteDecompilerShaderContext* shaderContext)
+{
+	static const bool s_scalar = PerfLog::Tunable("scalar_regs", 1) != 0;
+	return s_scalar && !shaderContext->typeTracker.useArrayGPRs && shaderContext->typeTracker.genIntReg != shaderContext->typeTracker.genFloatReg;
+}
+
+// Rewrites everything from <begin> on:
+//   R5i.x            R5ix
+//   R5i.xy  R5i      ivec2(R5ix, R5iy)  ivec4(R5ix, ...)
+//   R5i.xz = value;  {gprParts.xy = value; R5ix = gprParts.x; R5iz = gprParts.y;}
+static void _splitRegisters(StringBuf* src, uint32 begin, bool isInt)
+{
+	const std::string code(src->c_str() + begin, src->getLen() - begin);
+	std::string out;
+	out.reserve(code.size() + code.size() / 8);
+	std::string partsToStore; // of the statement being copied
+	const char* channelNames = "xyzw";
+	const auto isDigit = [](char ch) { return ch >= '0' && ch <= '9'; };
+	const auto isIdentifier = [&](char ch) { return isDigit(ch) || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_'; };
+	const char typeSuffix = isInt ? 'i' : 'f';
+
+	size_t pos = 0;
+	while (pos < code.size())
+	{
+		const char ch = code[pos];
+		if (ch == '/' && code[pos + 1] == '/')
+		{
+			const size_t lineEnd = std::min(code.find('\n', pos), code.size());
+			out.append(code, pos, lineEnd - pos);
+			pos = lineEnd;
+			continue;
+		}
+		if (ch == ';')
+		{
+			out.push_back(ch);
+			pos++;
+			if (!partsToStore.empty())
+			{
+				out.append(partsToStore);
+				out.push_back('}');
+				partsToStore.clear();
+			}
+			continue;
+		}
+		if (!isIdentifier(ch))
+		{
+			out.push_back(ch);
+			pos++;
+			continue;
+		}
+		size_t end = pos;
+		while (end < code.size() && isIdentifier(code[end]))
+			end++;
+		const std::string_view name(code.data() + pos, end - pos);
+		bool isRegister = name.size() >= 3 && name.front() == 'R' && name.back() == typeSuffix;
+		for (size_t i = 1; isRegister && i + 1 < name.size(); i++)
+			isRegister = isDigit(name[i]);
+		isRegister = isRegister || (name.size() == 5 && name.starts_with("temp") && name.back() == typeSuffix);
+		pos = end;
+		if (!isRegister)
+		{
+			out.append(name);
+			continue;
+		}
+		std::string_view channels = channelNames;
+		if (code[pos] == '.')
+		{
+			end = pos + 1;
+			while (end < code.size() && isIdentifier(code[end]))
+				end++;
+			channels = std::string_view(code.data() + pos + 1, end - pos - 1);
+			pos = end;
+		}
+		if (channels.size() == 1)
+		{
+			out.append(name);
+			out.append(channels);
+			continue;
+		}
+		size_t next = pos;
+		while (code[next] == ' ')
+			next++;
+		if (code[next] == '=' && code[next + 1] != '=')
+		{
+			out.append("{gprParts.");
+			out.append(channelNames, channels.size());
+			for (size_t i = 0; i < channels.size(); i++)
+				partsToStore += fmt::format(" {}{} = gprParts.{};", name, channels[i], channelNames[i]);
+			continue;
+		}
+		out.append(fmt::format("{}vec{}(", isInt ? "i" : "", channels.size()));
+		for (size_t i = 0; i < channels.size(); i++)
+		{
+			if (i != 0)
+				out.append(", ");
+			out.append(name);
+			out.push_back(channels[i]);
+		}
+		out.push_back(')');
+	}
+	src->truncate(begin);
+	src->add(std::string_view(out));
+}
+
 void LatteDecompiler_emitGLSLShader(LatteDecompilerShaderContext* shaderContext, LatteDecompilerShader* shader)
 {
 	StringBuf* src = new StringBuf(1024*1024*12); // reserve 12MB for generated source (we resize-to-fit at the end)
 	shaderContext->shaderSource = src;
 	// GLSL shader header
-	src->add("#version 430" _CRLF); // 430 is required for shader storage (Vulkan alternative TF path)
+	src->add("#version 450" _CRLF); // 430 is required for shader storage (Vulkan alternative TF path), 450 for mix() with integers
 	src->add("#extension GL_ARB_texture_gather : enable" _CRLF);
 	src->add("#extension GL_ARB_separate_shader_objects : enable" _CRLF);
 
@@ -4226,6 +4344,17 @@ void LatteDecompiler_emitGLSLShader(LatteDecompilerShaderContext* shaderContext,
 	}
 
 	// variable definition
+	const uint32 mainStart = src->getLen();
+	const bool scalarRegisters = _useScalarRegisters(shaderContext);
+	const char* scalarType = shaderContext->typeTracker.genIntReg ? "int" : "float";
+	const char* scalarSuffix = shaderContext->typeTracker.genIntReg ? "i" : "f";
+	const char* scalarZero = shaderContext->typeTracker.genIntReg ? "0" : "0.0";
+	if (scalarRegisters)
+	{
+		src->add(SCALAR_REGISTERS_MARK _CRLF);
+		src->addFmt("{0} temp{1}x = {2}, temp{1}y = {2}, temp{1}z = {2}, temp{1}w = {2};" _CRLF, scalarType, scalarSuffix, scalarZero);
+		src->addFmt("{}vec4 gprParts;" _CRLF, shaderContext->typeTracker.genIntReg ? "i" : "");
+	}
 	if (shaderContext->typeTracker.useArrayGPRs == false)
 	{
 		// each register is a separate variable
@@ -4233,7 +4362,9 @@ void LatteDecompiler_emitGLSLShader(LatteDecompilerShaderContext* shaderContext,
 		{
 			if (shaderContext->analyzer.usesRelativeGPRRead || (shaderContext->analyzer.gprUseMask[i / 8] & (1 << (i & 7))) != 0)
 			{
-				if (shaderContext->typeTracker.genIntReg)
+				if (scalarRegisters)
+					src->addFmt("{0} R{1}{2}x = {3}, R{1}{2}y = {3}, R{1}{2}z = {3}, R{1}{2}w = {3};" _CRLF, scalarType, i, scalarSuffix, scalarZero);
+				else if (shaderContext->typeTracker.genIntReg)
 					src->addFmt("ivec4 R{}i = ivec4(0);" _CRLF, i);
 				else if (shaderContext->typeTracker.genFloatReg)
 					src->addFmt("vec4 R{}f = vec4(0.0);" _CRLF, i);
@@ -4273,13 +4404,15 @@ void LatteDecompiler_emitGLSLShader(LatteDecompilerShaderContext* shaderContext,
 	{
 		src->addFmt("int PV0ix = 0, PV0iy = 0, PV0iz = 0, PV0iw = 0, PV1ix = 0, PV1iy = 0, PV1iz = 0, PV1iw = 0;" _CRLF);
 		src->addFmt("int PS0i = 0, PS1i = 0;" _CRLF);
-		src->addFmt("ivec4 tempi = ivec4(0);" _CRLF);
+		if (!scalarRegisters)
+			src->addFmt("ivec4 tempi = ivec4(0);" _CRLF);
 	}
 	if (shaderContext->typeTracker.genFloatReg)
 	{
 		src->addFmt("float PV0fx = 0.0, PV0fy = 0.0, PV0fz = 0.0, PV0fw = 0.0, PV1fx = 0.0, PV1fy = 0.0, PV1fz = 0.0, PV1fw = 0.0;" _CRLF);
 		src->addFmt("float PS0f = 0.0, PS1f = 0.0;" _CRLF);
-		src->addFmt("vec4 tempf = vec4(0.0);" _CRLF);
+		if (!scalarRegisters)
+			src->addFmt("vec4 tempf = vec4(0.0);" _CRLF);
 	}
 	if (shaderContext->analyzer.hasGradientLookup)
 	{
@@ -4473,6 +4606,8 @@ void LatteDecompiler_emitGLSLShader(LatteDecompilerShaderContext* shaderContext,
 	}
 	// end of shader main
 	src->add("}" _CRLF);
+	if (scalarRegisters)
+		_splitRegisters(src, mainStart, shaderContext->typeTracker.genIntReg);
 	src->shrink_to_fit();
 	shader->strBuf_shaderSource = src;
 }

@@ -295,6 +295,31 @@ void RendererShaderVk::ReportCompileFailure(const char* stage, const char* infoL
 	PerfLog::SessionFile(fmt::format("shader_failed_{:016x}_{:016x}.glsl", m_baseHash, m_auxHash), m_glslCode);
 }
 
+// The files are named by the hash of the game's shader. This tells what the generator made of it at the time.
+static uint64 SpirvVariantKey(const std::string& glsl)
+{
+	uint64 key = 0;
+	if (glsl.find("uf_loopCount") != std::string::npos)
+		key ^= 0x4C4F4F5031ull; // entries from before loop counts existed must not be reused
+	if (glsl.find("invariant precise vec4 gl_Position") != std::string::npos)
+		key ^= 0x4558504F5331ull;
+	if (glsl.find("finalPos.z = finalPos.z * 2.0") != std::string::npos)
+		key ^= 0x57494E444F5731ull;
+	if (glsl.find("relW0") != std::string::npos)
+		key ^= 0x52454C5731ull; // nor entries from before indexed GPR writes became a switch (array form crashes the Qualcomm compiler)
+	if (glsl.find("uint keep = ") != std::string::npos)
+		key ^= 0x4E414E4231ull; // nor entries with the float multiply when it is done on the bits (Turnip on Adreno 8xx)
+	if (glsl.find("out XfbBlock") != std::string::npos)
+		key ^= 0x5846424E31ull; // nor entries with streamout as storage buffer writes (now transform feedback, m_xfbNative)
+	if (glsl.find("mix(") != std::string::npos)
+		key ^= 0x53454C4543543031ull; // nor entries with a branch for every conditional move
+	if (glsl.find("return mix(a * b") != std::string::npos)
+		key ^= 0x4D554C53454C31ull;
+	if (glsl.find("// registers as scalars") != std::string::npos)
+		key ^= 0x5343414C415231ull; // nor entries with registers as vectors
+	return key;
+}
+
 void RendererShaderVk::CompileInternal(bool isRenderThread)
 {
 	// performance log: time from here to the end of the compile, whichever path it takes
@@ -330,18 +355,7 @@ void RendererShaderVk::CompileInternal(bool isRenderThread)
 		ecd_assert_debug(m_baseHash != 0);
 		uint64 h1, h2;
 		GenerateShaderPrecompiledCacheFilename(m_type, m_baseHash, m_auxHash, h1, h2);
-		if (m_glslCode.find("uf_loopCount") != std::string::npos)
-			h2 ^= 0x4C4F4F5031ull; // entries from before loop counts existed must not be reused
-		if (m_glslCode.find("invariant precise vec4 gl_Position") != std::string::npos)
-			h2 ^= 0x4558504F5331ull;
-		if (m_glslCode.find("finalPos.z = finalPos.z * 2.0") != std::string::npos)
-			h2 ^= 0x57494E444F5731ull;
-		if (m_glslCode.find("relW0") != std::string::npos)
-			h2 ^= 0x52454C5731ull; // nor entries from before indexed GPR writes became a switch (array form crashes the Qualcomm compiler)
-		if (m_glslCode.find("uint keep = ") != std::string::npos)
-			h2 ^= 0x4E414E4231ull; // nor entries with the float multiply when it is done on the bits (Turnip on Adreno 8xx)
-		if (m_glslCode.find("out XfbBlock") != std::string::npos)
-			h2 ^= 0x5846424E31ull; // nor entries with streamout as storage buffer writes (now transform feedback, m_xfbNative)
+		h2 ^= SpirvVariantKey(m_glslCode);
 		std::vector<uint8> cacheFileData;
 		if (s_spirvCache->GetFile({ h1, h2 }, cacheFileData))
 		{
@@ -451,18 +465,7 @@ void RendererShaderVk::CompileInternal(bool isRenderThread)
 	{
 		uint64 h1, h2;
 		GenerateShaderPrecompiledCacheFilename(m_type, m_baseHash, m_auxHash, h1, h2);
-		if (m_glslCode.find("uf_loopCount") != std::string::npos)
-			h2 ^= 0x4C4F4F5031ull;
-		if (m_glslCode.find("invariant precise vec4 gl_Position") != std::string::npos)
-			h2 ^= 0x4558504F5331ull;
-		if (m_glslCode.find("finalPos.z = finalPos.z * 2.0") != std::string::npos)
-			h2 ^= 0x57494E444F5731ull;
-		if (m_glslCode.find("relW0") != std::string::npos)
-			h2 ^= 0x52454C5731ull;
-		if (m_glslCode.find("uint keep = ") != std::string::npos)
-			h2 ^= 0x4E414E4231ull;
-		if (m_glslCode.find("out XfbBlock") != std::string::npos)
-			h2 ^= 0x5846424E31ull;
+		h2 ^= SpirvVariantKey(m_glslCode);
 		s_spirvCache->AddFile({ h1, h2 }, (const uint8*)spirvBuffer.data(), spirvBuffer.size() * sizeof(uint32));
 	}
 	if (useContentKey)

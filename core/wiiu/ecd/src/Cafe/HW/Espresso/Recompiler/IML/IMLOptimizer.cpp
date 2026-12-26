@@ -1,5 +1,6 @@
 #include "Cafe/HW/Espresso/Interpreter/PPCInterpreterInternal.h"
 #include "Cafe/HW/Espresso/Recompiler/IML/IML.h"
+#include "Cafe/HW/Espresso/Recompiler/BackendAArch64/BackendAArch64.h"
 #include "Cafe/HW/Espresso/Recompiler/IML/IMLInstruction.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 
@@ -258,16 +259,60 @@ bool PPCRecompiler_isUGQRValueKnown(ppcImlGenContext_t* ppcImlGenContext, sint32
 	return true;
 }
 
+bool IMLAbi_IsOn()
+{
+	static const bool s_on = PerfLog::Tunable("jit_abi", 1) != 0;
+	return s_on;
+}
+
+static bool IMLAbi_IsVolatileFlag(IMLName name)
+{
+	if (name == PPCREC_NAME_XER_CA || name == PPCREC_NAME_SPR0 + SPR_CTR)
+		return true;
+	const uint32 crField = (name - PPCREC_NAME_CR) / 4;
+	return name >= PPCREC_NAME_CR && name <= PPCREC_NAME_CR_LAST && (crField < 2 || crField > 4);
+}
+
+// used within one PowerPC instruction only
+static bool IMLAbi_IsTemporary(IMLName name)
+{
+	return (name >= PPCREC_NAME_TEMPORARY && name < PPCREC_NAME_R0) || (name >= PPCREC_NAME_TEMPORARY_FPR0 && name < PPCREC_NAME_XER_CA);
+}
+
+bool IMLAbi_IsDeadAtReturn(IMLName name)
+{
+	return IMLAbi_IsOn() && IMLAbi_IsVolatileFlag(name);
+}
+
+bool IMLAbi_IsDeadAtCall(IMLName name)
+{
+	if (name >= PPCREC_NAME_CR + 4 && name < PPCREC_NAME_CR + 8) // tells functions with variable arguments about floats
+		return false;
+	if (name == PPCREC_NAME_SPR0 + SPR_CTR) // holds the target of a call through a pointer
+		return false;
+	return IMLAbi_IsOn() && IMLAbi_IsVolatileFlag(name);
+}
+
 // analyses register dependencies across the entire function
 // per segment this will generate information about which registers need to be preserved and which ones don't (e.g. are overwritten)
 class IMLOptimizerRegIOAnalysis
 {
   public:
-	// constructor with segment pointer list as span
-	IMLOptimizerRegIOAnalysis(std::span<IMLSegment*> segmentList, uint32 maxRegId) : m_segmentList(segmentList), m_maxRegId(maxRegId)
+	IMLOptimizerRegIOAnalysis(ppcImlGenContext_t& ppcImlGenContext) : m_segmentList(ppcImlGenContext.segmentList2), m_maxRegId(ppcImlGenContext.GetMaxRegId())
 	{
-		m_regWritten.Init(segmentList.size(), (size_t)maxRegId + 1);
-		m_regNeeded.Init(segmentList.size(), (size_t)maxRegId + 1);
+		m_regWritten.Init(m_segmentList.size(), (size_t)m_maxRegId + 1);
+		m_regNeeded.Init(m_segmentList.size(), (size_t)m_maxRegId + 1);
+		m_neededAtExit.Init(EXIT_KIND_COUNT, (size_t)m_maxRegId + 1);
+		for (const auto& [name, reg] : ppcImlGenContext.mappedRegs)
+		{
+			if (IMLAbi_IsOn() && IMLAbi_IsTemporary(name))
+				continue;
+			m_neededAtExit.Set(EXIT_OTHER, reg.GetRegID());
+			if (!IMLAbi_IsDeadAtReturn(name))
+				m_neededAtExit.Set(EXIT_RETURN, reg.GetRegID());
+			if (!IMLAbi_IsDeadAtCall(name))
+				m_neededAtExit.Set(EXIT_CALL, reg.GetRegID());
+		}
 	}
 
 	// calculate which registers are imported (read-before-written) per segment
@@ -294,15 +339,18 @@ class IMLOptimizerRegIOAnalysis
 			}
 			index++;
 		}
-		// for every exit segment, import all registers
+		// for every exit segment, import the registers which the code outside may read
 		for(auto& seg : m_segmentList)
 		{
 			if (!seg->nextSegmentIsUncertain)
 				continue;
 			if(seg->deadCodeEliminationHintSeg)
 				continue;
-			for(uint32 i=0; i<=m_maxRegId; i++)
-				m_regNeeded.Set(seg->momentaryIndex, i);
+			const uint64* exitNeeds = m_neededAtExit.Row(GetExitKind(*seg));
+			const uint64* written = m_regWritten.Row(seg->momentaryIndex);
+			uint64* needed = m_regNeeded.Row(seg->momentaryIndex);
+			for (size_t w = 0; w < m_regNeeded.WordCount(); w++)
+				needed[w] |= exitNeeds[w] & ~written[w];
 		}
 		// broadcast dependencies across segment chains. Backwards, because that is the way they travel
 		std::vector<uint8> needsUpdate(m_segmentList.size(), 1);
@@ -359,9 +407,9 @@ class IMLOptimizerRegIOAnalysis
 			}
 			else
 			{
-				// add all regs
-				for(uint32 i = 0; i <= m_maxRegId; i++)
-					regsNeeded.Set(0, i);
+				const uint64* exitNeeds = m_neededAtExit.Row(GetExitKind(seg));
+				for(size_t w = 0; w < regsNeeded.WordCount(); w++)
+					regsNeeded.Row(0)[w] |= exitNeeds[w];
 			}
 			return;
 		}
@@ -371,9 +419,29 @@ class IMLOptimizerRegIOAnalysis
 			addNeededBy(seg.nextSegmentBranchNotTaken);
 	}
 
+	const uint64* GetRegistersNeededAtStartOfSegment(const IMLSegment& seg) const
+	{
+		return m_regNeeded.Row(seg.momentaryIndex);
+	}
+
   private:
+	enum ExitKind { EXIT_OTHER, EXIT_RETURN, EXIT_CALL, EXIT_KIND_COUNT };
+
+	static ExitKind GetExitKind(IMLSegment& seg)
+	{
+		const IMLInstruction* inst = seg.imlList.empty() ? nullptr : seg.GetLastInstruction();
+		if (!inst || inst->type != IMLType::MACRO)
+			return EXIT_OTHER;
+		if (inst->operation == IMLOperation::MACRO_BL || (inst->operation == IMLOperation::MACRO_B_TO_REG && inst->op_macro.param != 0))
+			return EXIT_CALL;
+		if (inst->operation == IMLOperation::MACRO_B_TO_REG && inst->op_macro.param2 != 0)
+			return EXIT_RETURN;
+		return EXIT_OTHER;
+	}
+
 	std::span<IMLSegment*> m_segmentList;
 	uint32 m_maxRegId;
+	IMLRASegmentRegisterBits m_neededAtExit; // a row for each ExitKind
 
 	IMLRASegmentRegisterBits m_regWritten; // registers which are modified in the segment
 	IMLRASegmentRegisterBits m_regNeeded; // registers whose value at the start of the segment is read in it or in a later one
@@ -555,11 +623,129 @@ void IMLOptimizer_StandardOptimizationPassForSegment(IMLOptimizerRegIOAnalysis& 
 
 void IMLOptimizer_StandardOptimizationPass(ppcImlGenContext_t& ppcImlGenContext)
 {
-	IMLOptimizerRegIOAnalysis regIoAnalysis(ppcImlGenContext.segmentList2, ppcImlGenContext.GetMaxRegId());
+	IMLOptimizerRegIOAnalysis regIoAnalysis(ppcImlGenContext);
 	regIoAnalysis.ComputeDepedencies();
 	for (IMLSegment* segIt : ppcImlGenContext.segmentList2)
 	{
 		IMLOptimizer_StandardOptimizationPassForSegment(regIoAnalysis, *segIt);
+	}
+}
+
+void IMLOptimizer_ComputeRegisterNeeds(ppcImlGenContext_t& ppcImlGenContext, IMLRegisterNeeds& needs)
+{
+	const auto& segments = ppcImlGenContext.segmentList2;
+	const size_t regCount = (size_t)ppcImlGenContext.GetMaxRegId() + 1;
+	IMLOptimizerRegIOAnalysis regIoAnalysis(ppcImlGenContext);
+	regIoAnalysis.ComputeDepedencies();
+	needs.atStart.Init(segments.size(), regCount);
+	needs.atEnd.Init(segments.size(), regCount);
+	IMLRASegmentRegisterBits atEnd;
+	for (size_t i = 0; i < segments.size(); i++)
+	{
+		std::copy_n(regIoAnalysis.GetRegistersNeededAtStartOfSegment(*segments[i]), needs.atStart.WordCount(), needs.atStart.Row(i));
+		regIoAnalysis.GetRegistersNeededAtEndOfSegment(*segments[i], atEnd);
+		std::copy_n(atEnd.Row(0), needs.atEnd.WordCount(), needs.atEnd.Row(i));
+	}
+}
+
+// Finds the compares whose result only decides the branch at the end of their segment. The backend then branches on the
+// flags and need not write the result anywhere.
+void IMLOptimizer_MarkBranchCompares(ppcImlGenContext_t& ppcImlGenContext)
+{
+	IMLOptimizerRegIOAnalysis regIoAnalysis(ppcImlGenContext);
+	regIoAnalysis.ComputeDepedencies();
+	IMLRASegmentRegisterBits atEnd;
+	for (IMLSegment* seg : ppcImlGenContext.segmentList2)
+	{
+		if (seg->imlList.empty() || seg->GetLastInstruction()->type != IMLType::CONDITIONAL_JUMP)
+			continue;
+		const IMLRegID regBool = seg->GetLastInstruction()->op_conditional_jump.registerBool.GetRegID();
+		regIoAnalysis.GetRegistersNeededAtEndOfSegment(*seg, atEnd);
+		if (atEnd.Has(0, regBool))
+			continue;
+		for (size_t i = seg->imlList.size() - 1; i-- > 0;)
+		{
+			IMLInstruction& inst = seg->imlList[i];
+			IMLUsedRegisters used;
+			inst.CheckRegisterUsage(&used);
+			bool isRead = false, isWritten = false;
+			used.ForEachReadGPR([&](IMLReg reg) { isRead |= reg.GetRegID() == regBool; });
+			used.ForEachWrittenGPR([&](IMLReg reg) { isWritten |= reg.GetRegID() == regBool; });
+			if (isWritten && inst.type == IMLType::COMPARE)
+				inst.op_compare.onlyForBranch = true;
+			else if (isWritten && inst.type == IMLType::COMPARE_S32)
+				inst.op_compare_s32.onlyForBranch = true;
+			else if (isWritten && inst.type == IMLType::FPR_COMPARE)
+				inst.op_fpr_compare.onlyForBranch = true;
+			if (isRead || isWritten)
+				break;
+		}
+	}
+}
+
+// Moves loads and stores of the guest state next to the one of the neighbouring register where nothing stands in the way,
+// so that the backend can do both with one instruction.
+void IMLOptimizer_PairStateAccesses(ppcImlGenContext_t& ppcImlGenContext)
+{
+	constexpr size_t MAX_DISTANCE = 32;
+	const auto isBarrier = [](const IMLInstruction& inst) {
+		return inst.type == IMLType::CALL_IMM || inst.type == IMLType::ATOMIC_CMP_STORE || inst.type == IMLType::JUMP || inst.type == IMLType::CONDITIONAL_JUMP ||
+			inst.type == IMLType::CJUMP_CYCLE_CHECK || (inst.type == IMLType::MACRO && inst.operation != IMLOperation::MACRO_COUNT_CYCLES);
+	};
+	const auto isStateAccess = [](const IMLInstruction& inst) { return inst.type == IMLType::R_NAME || inst.type == IMLType::NAME_R; };
+	std::vector<uint8> paired;
+	for (IMLSegment* seg : ppcImlGenContext.segmentList2)
+	{
+		auto& list = seg->imlList;
+		paired.assign(list.size(), 0);
+		for (size_t i = 0; i + 1 < list.size(); i++)
+		{
+			const IMLInstruction first = list[i];
+			if (!isStateAccess(first) || paired[i])
+				continue;
+			const bool isStore = first.type == IMLType::NAME_R;
+			uint64 touched = 0; // by the instructions in between, one bit for each physical register
+			uint64 written = 0;
+			boost::container::small_vector<IMLName, 16> stored, accessed;
+			for (size_t j = i + 1; j < list.size() && j <= i + MAX_DISTANCE; j++)
+			{
+				const IMLInstruction inst = list[j];
+				if (isBarrier(inst))
+					break;
+				if (inst.type == first.type && !paired[j] && PPCRecompilerAArch64_canPair(first.op_r_name.name, inst.op_r_name.name))
+				{
+					const uint64 regBit = uint64(1) << inst.op_r_name.regR.GetRegID();
+					if (isStore)
+					{
+						// the first one waits until here
+						if ((written >> first.op_r_name.regR.GetRegID() & 1) == 0 && std::find(accessed.begin(), accessed.end(), first.op_r_name.name) == accessed.end())
+						{
+							std::rotate(list.begin() + i, list.begin() + i + 1, list.begin() + j);
+							std::rotate(paired.begin() + i, paired.begin() + i + 1, paired.begin() + j);
+							paired[j - 1] = paired[j] = 1;
+							if (j > i + 1)
+								i--; // something else is at this place now
+							break;
+						}
+					}
+					else if ((touched & regBit) == 0 && inst.op_r_name.regR != first.op_r_name.regR && std::find(stored.begin(), stored.end(), inst.op_r_name.name) == stored.end())
+					{
+						std::rotate(list.begin() + i + 1, list.begin() + j, list.begin() + j + 1);
+						std::rotate(paired.begin() + i + 1, paired.begin() + j, paired.begin() + j + 1);
+						paired[i] = paired[i + 1] = 1;
+						break;
+					}
+				}
+				IMLUsedRegisters used;
+				inst.CheckRegisterUsage(&used);
+				used.ForEachAccessedGPR([&](IMLReg reg, bool) { touched |= uint64(1) << reg.GetRegID(); });
+				used.ForEachWrittenGPR([&](IMLReg reg) { written |= uint64(1) << reg.GetRegID(); });
+				if (isStateAccess(inst))
+					accessed.push_back(inst.op_r_name.name);
+				if (inst.type == IMLType::NAME_R)
+					stored.push_back(inst.op_r_name.name);
+			}
+		}
 	}
 }
 

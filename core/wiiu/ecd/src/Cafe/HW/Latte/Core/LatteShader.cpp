@@ -1231,8 +1231,28 @@ void LatteSHRC_CleanupShaderStateCache()
 	}
 }
 
+static bool s_streamoutOnly = false;
+
+bool LatteSHRC_IsStreamoutOnly(const LatteContextRegister& lcr)
+{
+	// without the viewport offset GX2SetSpecialState(0, true) is meant, which still writes depth
+	return lcr.GetRawView()[mmVGT_STRMOUT_EN] != 0 && lcr.PA_CL_CLIP_CNTL.get_DX_RASTERIZATION_KILL() && lcr.PA_CL_VTE_CNTL.get_VPORT_X_OFFSET_ENA();
+}
+
+void LatteSHRC_BeginStreamoutOnly()
+{
+	s_streamoutOnly = true;
+	_activePixelShader = nullptr;
+}
+
+bool LatteSHRC_InStreamoutOnly()
+{
+	return s_streamoutOnly;
+}
+
 void LatteSHRC_UpdateActiveShaders()
 {
+	s_streamoutOnly = false;
 	// check if geometry shader is used
 	auto gsMode = LatteGPUState.contextNew.VGT_GS_MODE.get_MODE();
 

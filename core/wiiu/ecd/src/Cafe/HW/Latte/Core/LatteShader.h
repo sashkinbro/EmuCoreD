@@ -17,6 +17,14 @@ LatteDecompilerShader* LatteSHRC_GetActiveVertexShader();
 LatteDecompilerShader* LatteSHRC_GetActiveGeometryShader();
 LatteDecompilerShader* LatteSHRC_GetActivePixelShader();
 
+// Draws that only write streamout buffers: the rasterizer is off, so neither the pixel shader nor the color and depth buffers
+// that happen to be set take part. Watch Dogs computes with two such vertex shaders wherever it is in the frame. Every pixel
+// shader left over from the draw before them made another pipeline, each half a second to a second of waiting: 176 of them
+// until the first street
+bool LatteSHRC_IsStreamoutOnly(const struct LatteContextRegister& lcr);
+void LatteSHRC_BeginStreamoutOnly();	// after LatteSHRC_UpdateActiveShaders: no pixel shader and no targets until the next call
+bool LatteSHRC_InStreamoutOnly();
+
 LatteDecompilerShader* LatteSHRC_FindVertexShader(uint64 baseHash, uint64 auxHash);
 LatteDecompilerShader* LatteSHRC_FindGeometryShader(uint64 baseHash, uint64 auxHash);
 LatteDecompilerShader* LatteSHRC_FindPixelShader(uint64 baseHash, uint64 auxHash);

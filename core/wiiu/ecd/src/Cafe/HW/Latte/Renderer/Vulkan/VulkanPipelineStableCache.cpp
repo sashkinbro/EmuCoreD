@@ -181,12 +181,12 @@ void __getDepthBufferVkFormat(const LatteContextRegister& lcr, VkFormat& dbForma
 }
 
 // create placeholder renderpass for cached pipeline
-VKRObjectRenderPass* __CreateTemporaryRenderPass(const LatteDecompilerShader* pixelShader, const LatteContextRegister& lcr)
+VKRObjectRenderPass* __CreateTemporaryRenderPass(const LatteDecompilerShader* pixelShader, const LatteContextRegister& lcr, bool noTargets)
 {
 	VKRObjectRenderPass::AttachmentInfo_t attachmentInfo;
 
 	uint8 cbMask = LatteMRT::GetActiveColorBufferMask(pixelShader, lcr);
-	bool dbMask = LatteMRT::GetActiveDepthBufferMask(lcr);
+	bool dbMask = !noTargets && LatteMRT::GetActiveDepthBufferMask(lcr);
 
 	for (int i = 0; i < 8; ++i)
 	{
@@ -277,7 +277,9 @@ void VulkanPipelineStableCache::LoadPipelineFromCache(std::span<uint8> fileData)
 		}
 	}
 	// find pixel shader
-	if (cachedPipeline->psHash.isPresent)
+	static const bool s_streamoutOnly = PerfLog::Tunable("streamout_only", 1) != 0;
+	const bool streamoutOnly = s_streamoutOnly && LatteSHRC_IsStreamoutOnly(*lcr);
+	if (cachedPipeline->psHash.isPresent && !streamoutOnly)
 	{
 		pixelShader = LatteSHRC_FindPixelShader(cachedPipeline->psHash.baseHash, cachedPipeline->psHash.auxHash);
 		if (!pixelShader)
@@ -288,13 +290,29 @@ void VulkanPipelineStableCache::LoadPipelineFromCache(std::span<uint8> fileData)
 		}
 	}
 	// create temporary renderpass
-	if (!pixelShader)
+	if (!vertexShader || (!pixelShader && !streamoutOnly))
 	{
 		ecd_assert_debug(false);
 		cleanupEarly();
 		return;
 	}
-	auto renderPass = __CreateTemporaryRenderPass(pixelShader, *lcr);
+	auto renderPass = __CreateTemporaryRenderPass(pixelShader, *lcr, streamoutOnly);
+	if (streamoutOnly)
+	{
+		// caches from before these draws dropped the pixel shader hold the same pipeline many times: one is enough
+		const uint64 stateHash = VulkanRenderer::draw_calculateGraphicsPipelineHash(vertexShader->compatibleFetchShader, vertexShader, geometryShader, nullptr, renderPass, *lcr);
+		m_pipelineIsCachedLock.lock();
+		const bool isNew = m_pipelineIsCached.emplace(vertexShader->baseHash, stateHash).second;
+		m_pipelineIsCachedLock.unlock();
+		if (!isNew)
+		{
+			cleanupEarly();
+			s_spinlockSharedInternal.lock();
+			VulkanRenderer::GetInstance()->ReleaseDestructibleObject(renderPass);
+			s_spinlockSharedInternal.unlock();
+			return;
+		}
+	}
 	// create pipeline info
 	m_pipelineIsCachedLock.lock();
 	PipelineInfo* pipelineInfo = new PipelineInfo(0, 0, vertexShader->compatibleFetchShader, vertexShader, pixelShader, geometryShader);

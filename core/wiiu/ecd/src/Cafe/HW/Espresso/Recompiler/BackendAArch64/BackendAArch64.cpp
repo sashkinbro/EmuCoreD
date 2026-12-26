@@ -11,6 +11,7 @@
 #include <sys/mman.h>
 
 #include "../PPCRecompiler.h"
+#include "../IML/IML.h"
 #include "Common/precompiled.h"
 #include "Common/cpu_features.h"
 #include "HW/Espresso/Interpreter/PPCInterpreterInternal.h"
@@ -217,6 +218,9 @@ using JumpInfo = std::variant<
 	ConditionalRegJumpInfo,
 	NegativeRegValueJumpInfo>;
 
+template<std::derived_from<RReg> T>
+T gpReg(const IMLReg& imlReg);
+
 struct AArch64GenContext_t : CodeGenerator
 {
 	explicit AArch64GenContext_t(Allocator* allocator = nullptr);
@@ -225,6 +229,7 @@ struct AArch64GenContext_t : CodeGenerator
 
 	void r_name(IMLInstruction* imlInstruction);
 	void name_r(IMLInstruction* imlInstruction);
+	bool statePair(const IMLInstruction& first, const IMLInstruction& second);
 	bool r_s32(IMLInstruction* imlInstruction);
 	bool r_r(IMLInstruction* imlInstruction);
 	bool r_r_s32(IMLInstruction* imlInstruction, const IMLInstruction* nextInstruction = nullptr);
@@ -233,14 +238,14 @@ struct AArch64GenContext_t : CodeGenerator
 	bool r_r_r_carry(IMLInstruction* imlInstruction);
 	void compare(IMLInstruction* imlInstruction);
 	void compare_s32(IMLInstruction* imlInstruction);
-	bool load(IMLInstruction* imlInstruction, bool indexed);
-	bool store(IMLInstruction* imlInstruction, bool indexed);
+	bool load(IMLInstruction* imlInstruction);
+	bool store(IMLInstruction* imlInstruction);
 	void reservation_entry(const WReg& eaReg);
 	void atomic_cmp_store(IMLInstruction* imlInstruction);
 	bool macro(IMLInstruction* imlInstruction);
 	void call_imm(IMLInstruction* imlInstruction);
-	bool fpr_load(IMLInstruction* imlInstruction, bool indexed);
-	bool fpr_store(IMLInstruction* imlInstruction, bool indexed);
+	bool fpr_load(IMLInstruction* imlInstruction);
+	bool fpr_store(IMLInstruction* imlInstruction);
 	void fpr_r_r(IMLInstruction* imlInstruction);
 	void fpr_r_r_r(IMLInstruction* imlInstruction);
 	void fpr_r_r_r_r(IMLInstruction* imlInstruction);
@@ -249,6 +254,7 @@ struct AArch64GenContext_t : CodeGenerator
 	void cjump(IMLInstruction* imlInstruction, IMLSegment* imlSegment);
 	void jump(IMLSegment* imlSegment);
 	void callThrough(const XReg& target, uint32 guestReturnAddress);
+	void poisonDeadRegisters(bool atCall);
 	void jumpToFunction(uint32 target, uint32 guestReturnAddress);
 	std::vector<EmuCoreDLinks::Site> m_linkSites;
 	std::map<uint32, IMLSegment*> m_entrySegments;      // by guest address
@@ -425,6 +431,165 @@ struct AArch64GenContext_t : CodeGenerator
 		return TEMP_GPR1.WReg;
 	}
 
+	// Neighbouring accesses through one guest register, the fields of a structure, share TEMP_GPR1 = MEM_BASE_REG + register
+	// and need no address calculation of their own. perf/tuning.txt jit_share_base=0 turns it off.
+	static constexpr uint32 NO_BASE = UINT32_MAX;
+	uint32 m_sharedBase = NO_BASE; // host register with the guest address
+	size_t m_sharedBaseSince = 0;  // code offset
+	const IMLInstruction* m_segmentEnd = nullptr;
+
+	static bool isGuestAccess(const IMLInstruction& inst)
+	{
+		return inst.type == IMLType::LOAD || inst.type == IMLType::STORE || inst.type == IMLType::FPR_LOAD || inst.type == IMLType::FPR_STORE ||
+			inst.type == IMLType::LOAD_INDEXED || inst.type == IMLType::STORE_INDEXED || inst.type == IMLType::FPR_LOAD_INDEXED || inst.type == IMLType::FPR_STORE_INDEXED;
+	}
+
+	static bool isIndexed(const IMLInstruction& inst)
+	{
+		return inst.type == IMLType::LOAD_INDEXED || inst.type == IMLType::STORE_INDEXED || inst.type == IMLType::FPR_LOAD_INDEXED || inst.type == IMLType::FPR_STORE_INDEXED;
+	}
+
+	static uint32 accessSize(const IMLInstruction& inst)
+	{
+		if (inst.type == IMLType::FPR_LOAD)
+			return inst.op_storeLoad.mode == PPCREC_FPR_LD_MODE_DOUBLE ? 8 : 4;
+		if (inst.type == IMLType::FPR_STORE)
+			return inst.op_storeLoad.mode == PPCREC_FPR_ST_MODE_DOUBLE ? 8 : 4;
+		return inst.op_storeLoad.copyWidth / 8;
+	}
+
+	// an access that has to add something to the register, which the instruction itself can do
+	static bool canShareBase(const IMLInstruction& inst)
+	{
+		if (!isGuestAccess(inst) || isIndexed(inst))
+			return false;
+		const sint32 offset = inst.op_storeLoad.immS32;
+		const sint32 size = (sint32)accessSize(inst);
+		return offset > 0 && offset % size == 0 && offset / size <= 4095;
+	}
+
+	bool isBaseWorthSharing(const IMLInstruction& access) const
+	{
+		const IMLReg base = access.op_storeLoad.registerMem;
+		const IMLInstruction* end = std::min(m_segmentEnd, &access + 16);
+		for (const IMLInstruction* inst = &access; inst < end; inst++)
+		{
+			if (inst != &access)
+			{
+				if (canShareBase(*inst) && inst->op_storeLoad.registerMem == base)
+					return true;
+				if (inst->type == IMLType::MACRO || inst->type == IMLType::CALL_IMM || inst->type == IMLType::ATOMIC_CMP_STORE)
+					return false;
+				if (isGuestAccess(*inst) && inst->op_storeLoad.immS32 != 0)
+					return false; // needs TEMP_GPR1 itself
+			}
+			IMLUsedRegisters used;
+			inst->CheckRegisterUsage(&used);
+			bool changesBase = false;
+			used.ForEachWrittenGPR([&](IMLReg reg) { changesBase |= reg.GetRegID() == base.GetRegID(); });
+			if (changesBase)
+				return false;
+		}
+		return false;
+	}
+
+	// whether a host instruction may write the general purpose register. Says yes when in doubt
+	static bool mayWriteGpr(uint32 code, uint32 reg)
+	{
+		const uint32 group = code >> 25 & 0xF;
+		const bool isTarget = (code & 31) == reg;
+		if ((group & 7) == 7) // SIMD and float: only conversions and moves to general purpose registers
+			return isTarget && ((code & 0x1F20FC00) == 0x1E200000 || (code & 0x9FE0FC00) == 0x0E003C00 || (code & 0x1F200000) == 0x1E000000);
+		if ((group & 5) == 4) // loads and stores
+		{
+			const uint32 kind = code >> 27 & 7;
+			const bool isFloat = code >> 26 & 1;
+			if (kind == 7)
+			{
+				const bool isAtomic = (code & 0x01200C00) == 0x00200000;
+				return isTarget && !isFloat && (isAtomic || (code >> 22 & 3) != 0);
+			}
+			if (kind == 5)
+				return !isFloat && (code >> 22 & 1) && (isTarget || (code >> 10 & 31) == reg);
+			return true;
+		}
+		if ((group & 0xE) == 0xA) // branches
+			return (code & 0xFC000000) == 0x94000000 || (code & 0xFFFFFC1F) == 0xD63F0000;
+		return isTarget;
+	}
+
+	void checkSharedBase(const IMLInstruction& inst, size_t codeStart)
+	{
+		if (m_sharedBase == NO_BASE)
+			return;
+		if ((inst.type == IMLType::MACRO && inst.operation != IMLOperation::MACRO_COUNT_CYCLES) || inst.type == IMLType::CALL_IMM || inst.type == IMLType::ATOMIC_CMP_STORE)
+		{
+			m_sharedBase = NO_BASE;
+			return;
+		}
+		const uint8* code = getCode<const uint8*>();
+		for (size_t i = std::max(codeStart, m_sharedBaseSince); i < getSize(); i += 4)
+		{
+			uint32 word;
+			memcpy(&word, code + i, 4);
+			if (mayWriteGpr(word, TEMP_GPR_1_ID) || mayWriteGpr(word, m_sharedBase))
+			{
+				m_sharedBase = NO_BASE;
+				return;
+			}
+		}
+	}
+
+	// calls access(address) with the host address of a guest memory access
+	template<typename TAccess>
+	void accessGuest(const IMLInstruction& inst, TAccess&& access)
+	{
+		static const bool s_share = PerfLog::Tunable("jit_share_base", 1) != 0;
+		const WReg base = gpReg<WReg>(inst.op_storeLoad.registerMem);
+		const sint32 offset = inst.op_storeLoad.immS32;
+		if (s_share && canShareBase(inst))
+		{
+			if (m_sharedBase != base.getIdx() && isBaseWorthSharing(inst))
+			{
+				add(TEMP_GPR1.XReg, MEM_BASE_REG, base, ExtMod::UXTW);
+				m_sharedBase = base.getIdx();
+				m_sharedBaseSince = getSize();
+			}
+			if (m_sharedBase == base.getIdx())
+			{
+				access(AdrUimm(TEMP_GPR1.XReg, offset));
+				return;
+			}
+		}
+		const bool indexed = isIndexed(inst);
+		const WReg index = indexed ? gpReg<WReg>(inst.op_storeLoad.registerMem2) : base;
+		access(AdrExt(MEM_BASE_REG, guestAddress(base, offset, index, indexed), ExtMod::UXTW));
+	}
+
+	// Whether the branch at the end of the segment can use the flags of this compare, with nothing in between that needs
+	// its result or changes the flags. Then the result need not exist in a register.
+	bool isResultInFlagsEnough(const IMLInstruction& compare, IMLReg result) const
+	{
+		static const bool s_enabled = PerfLog::Tunable("jit_branch_compares", 1) != 0;
+		if (!s_enabled || !flagBranchEnabled() || !flagsBoolFind(result.GetRegID()))
+			return false;
+		for (const IMLInstruction* inst = &compare + 1; inst < m_segmentEnd; inst++)
+		{
+			if (inst->type == IMLType::CONDITIONAL_JUMP)
+				return inst->op_conditional_jump.registerBool.GetRegID() == result.GetRegID();
+			if (inst->type != IMLType::R_NAME && inst->type != IMLType::NAME_R && inst->type != IMLType::NO_OP && inst->type != IMLType::LOAD && inst->type != IMLType::STORE &&
+				inst->type != IMLType::FPR_LOAD && !(inst->type == IMLType::R_R && inst->operation == IMLOperation::OP_ASSIGN))
+				return false;
+			IMLUsedRegisters used;
+			inst->CheckRegisterUsage(&used);
+			bool usesResult = false;
+			used.ForEachAccessedGPR([&](IMLReg reg, bool) { usesResult |= reg.GetRegID() == result.GetRegID(); });
+			if (usesResult)
+				return false;
+		}
+		return false;
+	}
+
 	void prepareJump(JumpInfo&& jumpInfo)
 	{
 		jumps.emplace_back(getSize(), jumpInfo);
@@ -464,6 +629,7 @@ struct AArch64GenContext_t : CodeGenerator
 		m_lastCmp.end = SIZE_MAX; // a segment can be entered by a jump: flags are unknown there
 		m_lastFprCmp.end = SIZE_MAX;
 		m_flagsBoolCount = 0;
+		m_sharedBase = NO_BASE;
 	}
 
 	bool processAllJumps()
@@ -873,6 +1039,63 @@ void AArch64GenContext_t::name_r(IMLInstruction* imlInstruction)
 	{
 		ecd_assert_suspicious();
 	}
+}
+
+// place and size of a register in the guest state, if LDP and STP can do something with it
+static bool statePlace(IMLName name, uint32& offset, uint32& size)
+{
+	if (name >= PPCREC_NAME_R0 && name < PPCREC_NAME_R0 + 32)
+	{
+		size = sizeof(uint32);
+		offset = offsetof(PPCInterpreter_t, gpr) + size * (name - PPCREC_NAME_R0);
+		return true;
+	}
+	if (name >= PPCREC_NAME_FPR_HALF && name < PPCREC_NAME_FPR_HALF + 64)
+	{
+		size = sizeof(double);
+		offset = offsetof(PPCInterpreter_t, fpr) + size * (name - PPCREC_NAME_FPR_HALF);
+		return true;
+	}
+	return false;
+}
+
+bool PPCRecompilerAArch64_canPair(IMLName a, IMLName b)
+{
+	uint32 offsetA, offsetB, sizeA, sizeB;
+	if (!statePlace(a, offsetA, sizeA) || !statePlace(b, offsetB, sizeB) || sizeA != sizeB)
+		return false;
+	const uint32 low = std::min(offsetA, offsetB), high = std::max(offsetA, offsetB);
+	return high - low == sizeA && low % sizeA == 0 && low / sizeA <= 63;
+}
+
+// both registers of two IML instructions in a row, if they are neighbours
+bool AArch64GenContext_t::statePair(const IMLInstruction& first, const IMLInstruction& second)
+{
+	const bool isLoad = first.type == IMLType::R_NAME;
+	if (second.type != first.type || !PPCRecompilerAArch64_canPair(first.op_r_name.name, second.op_r_name.name))
+		return false;
+	const bool inOrder = first.op_r_name.name < second.op_r_name.name;
+	const auto& low = inOrder ? first.op_r_name : second.op_r_name;
+	const auto& high = inOrder ? second.op_r_name : first.op_r_name;
+	if (isLoad && low.regR == high.regR)
+		return false;
+	uint32 offset, size;
+	statePlace(low.name, offset, size);
+	const AdrImm adr(HCPU_REG, (sint32)offset);
+	if (low.regR.GetBaseFormat() == IMLRegFormat::F64)
+	{
+		if (isLoad)
+			ldp(fpReg<DReg>(low.regR), fpReg<DReg>(high.regR), adr);
+		else
+			stp(fpReg<DReg>(low.regR), fpReg<DReg>(high.regR), adr);
+		return true;
+	}
+	const WReg lowReg = aliasAs<WReg>(gpReg<XReg>(low.regR)), highReg = aliasAs<WReg>(gpReg<XReg>(high.regR));
+	if (isLoad)
+		ldp(lowReg, highReg, adr);
+	else
+		stp(lowReg, highReg, adr);
+	return true;
 }
 
 bool AArch64GenContext_t::r_r(IMLInstruction* imlInstruction)
@@ -1386,8 +1609,9 @@ void AArch64GenContext_t::compare(IMLInstruction* imlInstruction)
 	bool flagsReused = m_lastCmp.end == getSize() && !m_lastCmp.isImm && m_lastCmp.a == regA.getIdx() && m_lastCmp.b == regB.getIdx();
 	if (!flagsReused)
 		cmp(regA, regB);
-	cset(regR, cond);
 	flagsBoolSet(regR.getIdx(), cond, flagsReused);
+	if (!imlInstruction->op_compare.onlyForBranch || !isResultInFlagsEnough(*imlInstruction, imlInstruction->op_compare.regR))
+		cset(regR, cond);
 	if (regR.getIdx() != regA.getIdx() && regR.getIdx() != regB.getIdx())
 		m_lastCmp = {getSize(), regA.getIdx(), regB.getIdx(), 0, false, false};
 	else
@@ -1406,8 +1630,9 @@ void AArch64GenContext_t::compare_s32(IMLInstruction* imlInstruction)
 	const bool signedZeroOnly = flagsReused && m_lastCmp.signedZeroOnly;
 	if (!flagsReused)
 		cmpImm32(regA, imm, TEMP_GPR1.WReg);
-	cset(regR, cond);
 	flagsBoolSet(regR.getIdx(), cond, flagsReused);
+	if (!imlInstruction->op_compare_s32.onlyForBranch || !isResultInFlagsEnough(*imlInstruction, imlInstruction->op_compare_s32.regR))
+		cset(regR, cond);
 	if (regR.getIdx() != regA.getIdx())
 		m_lastCmp = {getSize(), regA.getIdx(), 0, imm, true, signedZeroOnly};
 	else
@@ -1519,12 +1744,36 @@ void AArch64GenContext_t::jumpToFunction(uint32 target, uint32 guestReturnAddres
 	});
 }
 
+// perf/tuning.txt jit_abi_poison=1: see IMLAbi_IsDeadAtReturn
+void AArch64GenContext_t::poisonDeadRegisters(bool atCall)
+{
+	static const bool s_poison = PerfLog::Tunable("jit_abi_poison", 0) != 0;
+	if (!s_poison)
+		return;
+	const auto isDead = atCall ? IMLAbi_IsDeadAtCall : IMLAbi_IsDeadAtReturn;
+	mov(TEMP_GPR1.WReg, 1);
+	for (uint32 i = 0; i < 32; i++)
+	{
+		if (isDead(PPCREC_NAME_CR + i))
+			strb(TEMP_GPR1.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, cr) + i));
+	}
+	if (isDead(PPCREC_NAME_XER_CA))
+		strb(TEMP_GPR1.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, xer_ca)));
+	if (isDead(PPCREC_NAME_SPR0 + SPR_CTR))
+	{
+		mov(TEMP_GPR1.WReg, 0x7ff8dead);
+		str(TEMP_GPR1.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, spr.CTR)));
+	}
+}
+
 bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 {
 	if (imlInstruction->operation == IMLOperation::MACRO_B_TO_REG)
 	{
 		WReg branchDstReg = gpReg<WReg>(imlInstruction->op_macro.paramReg);
 
+		if (imlInstruction->op_macro.param || imlInstruction->op_macro.param2)
+			poisonDeadRegisters(imlInstruction->op_macro.param != 0);
 		mov(TEMP_GPR1.WReg, offsetof(PPCRecompilerInstanceData_t, ppcRecompilerDirectJumpTable));
 		add(TEMP_GPR1.WReg, TEMP_GPR1.WReg, branchDstReg, ShMod::LSL, 1);
 		ldr(TEMP_GPR1.XReg, AdrExt(PPC_REC_INSTANCE_REG, TEMP_GPR1.WReg, ExtMod::UXTW));
@@ -1541,6 +1790,7 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 	{
 		uint32 newLR = imlInstruction->op_macro.param + 4;
 
+		poisonDeadRegisters(true);
 		mov(TEMP_GPR1.WReg, newLR);
 		str(TEMP_GPR1.WReg, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, spr.LR)));
 
@@ -1678,55 +1928,47 @@ bool AArch64GenContext_t::macro(IMLInstruction* imlInstruction)
 	return false;
 }
 
-bool AArch64GenContext_t::load(IMLInstruction* imlInstruction, bool indexed)
+bool AArch64GenContext_t::load(IMLInstruction* imlInstruction)
 {
 	ecd_assert_debug(imlInstruction->op_storeLoad.registerData.GetRegFormat() == IMLRegFormat::I32);
 	ecd_assert_debug(imlInstruction->op_storeLoad.registerMem.GetRegFormat() == IMLRegFormat::I32);
-	if (indexed)
+	if (isIndexed(*imlInstruction))
 		ecd_assert_debug(imlInstruction->op_storeLoad.registerMem2.GetRegFormat() == IMLRegFormat::I32);
 
-	sint32 memOffset = imlInstruction->op_storeLoad.immS32;
-	bool signExtend = imlInstruction->op_storeLoad.flags2.signExtend;
-	bool switchEndian = imlInstruction->op_storeLoad.flags2.swapEndian;
-	WReg memReg = gpReg<WReg>(imlInstruction->op_storeLoad.registerMem);
-	WReg dataReg = gpReg<WReg>(imlInstruction->op_storeLoad.registerData);
+	const bool signExtend = imlInstruction->op_storeLoad.flags2.signExtend;
+	const bool switchEndian = imlInstruction->op_storeLoad.flags2.swapEndian;
+	const WReg dataReg = gpReg<WReg>(imlInstruction->op_storeLoad.registerData);
 
-	auto adr = AdrExt(MEM_BASE_REG, guestAddress(memReg, memOffset, indexed ? gpReg<WReg>(imlInstruction->op_storeLoad.registerMem2) : memReg, indexed), ExtMod::UXTW);
 	if (imlInstruction->op_storeLoad.copyWidth == 32)
 	{
-		ldr(dataReg, adr);
+		accessGuest(*imlInstruction, [&](const auto& adr) { ldr(dataReg, adr); });
 		if (switchEndian)
 			rev(dataReg, dataReg);
 	}
 	else if (imlInstruction->op_storeLoad.copyWidth == 16)
 	{
-		if (switchEndian)
-		{
-			ldrh(dataReg, adr);
-			if (signExtend)
-			{
-				rev(dataReg, dataReg);
-				asr(dataReg, dataReg, 16);
-			}
-			else
-			{
-				rev16(dataReg, dataReg);
-			}
-		}
-		else
-		{
-			if (signExtend)
+		accessGuest(*imlInstruction, [&](const auto& adr) {
+			if (signExtend && !switchEndian)
 				ldrsh(dataReg, adr);
 			else
 				ldrh(dataReg, adr);
+		});
+		if (switchEndian && signExtend)
+		{
+			rev(dataReg, dataReg);
+			asr(dataReg, dataReg, 16);
 		}
+		else if (switchEndian)
+			rev16(dataReg, dataReg);
 	}
 	else if (imlInstruction->op_storeLoad.copyWidth == 8)
 	{
-		if (signExtend)
-			ldrsb(dataReg, adr);
-		else
-			ldrb(dataReg, adr);
+		accessGuest(*imlInstruction, [&](const auto& adr) {
+			if (signExtend)
+				ldrsb(dataReg, adr);
+			else
+				ldrb(dataReg, adr);
+		});
 	}
 	else
 	{
@@ -1735,46 +1977,32 @@ bool AArch64GenContext_t::load(IMLInstruction* imlInstruction, bool indexed)
 	return true;
 }
 
-bool AArch64GenContext_t::store(IMLInstruction* imlInstruction, bool indexed)
+bool AArch64GenContext_t::store(IMLInstruction* imlInstruction)
 {
 	ecd_assert_debug(imlInstruction->op_storeLoad.registerData.GetRegFormat() == IMLRegFormat::I32);
 	ecd_assert_debug(imlInstruction->op_storeLoad.registerMem.GetRegFormat() == IMLRegFormat::I32);
-	if (indexed)
+	if (isIndexed(*imlInstruction))
 		ecd_assert_debug(imlInstruction->op_storeLoad.registerMem2.GetRegFormat() == IMLRegFormat::I32);
 
-	WReg dataReg = gpReg<WReg>(imlInstruction->op_storeLoad.registerData);
-	WReg memReg = gpReg<WReg>(imlInstruction->op_storeLoad.registerMem);
-	sint32 memOffset = imlInstruction->op_storeLoad.immS32;
-	bool swapEndian = imlInstruction->op_storeLoad.flags2.swapEndian;
+	const WReg dataReg = gpReg<WReg>(imlInstruction->op_storeLoad.registerData);
+	const bool swapEndian = imlInstruction->op_storeLoad.flags2.swapEndian;
+	const WReg storedReg = swapEndian && imlInstruction->op_storeLoad.copyWidth != 8 ? TEMP_GPR2.WReg : dataReg;
 
-	AdrExt adr = AdrExt(MEM_BASE_REG, guestAddress(memReg, memOffset, indexed ? gpReg<WReg>(imlInstruction->op_storeLoad.registerMem2) : memReg, indexed), ExtMod::UXTW);
 	if (imlInstruction->op_storeLoad.copyWidth == 32)
 	{
 		if (swapEndian)
-		{
-			rev(TEMP_GPR2.WReg, dataReg);
-			str(TEMP_GPR2.WReg, adr);
-		}
-		else
-		{
-			str(dataReg, adr);
-		}
+			rev(storedReg, dataReg);
+		accessGuest(*imlInstruction, [&](const auto& adr) { str(storedReg, adr); });
 	}
 	else if (imlInstruction->op_storeLoad.copyWidth == 16)
 	{
 		if (swapEndian)
-		{
-			rev16(TEMP_GPR2.WReg, dataReg);
-			strh(TEMP_GPR2.WReg, adr);
-		}
-		else
-		{
-			strh(dataReg, adr);
-		}
+			rev16(storedReg, dataReg);
+		accessGuest(*imlInstruction, [&](const auto& adr) { strh(storedReg, adr); });
 	}
 	else if (imlInstruction->op_storeLoad.copyWidth == 8)
 	{
-		strb(dataReg, adr);
+		accessGuest(*imlInstruction, [&](const auto& adr) { strb(storedReg, adr); });
 	}
 	else
 	{
@@ -1889,38 +2117,26 @@ void AArch64GenContext_t::atomic_cmp_store(IMLInstruction* imlInstruction)
 	cset(outReg, Cond::EQ);
 }
 
-bool AArch64GenContext_t::fpr_load(IMLInstruction* imlInstruction, bool indexed)
+bool AArch64GenContext_t::fpr_load(IMLInstruction* imlInstruction)
 {
 	const IMLReg& dataReg = imlInstruction->op_storeLoad.registerData;
 	SReg dataSReg = fpReg<SReg>(dataReg);
 	DReg dataDReg = fpReg<DReg>(dataReg);
-	WReg realRegisterMem = gpReg<WReg>(imlInstruction->op_storeLoad.registerMem);
-	WReg indexReg = indexed ? gpReg<WReg>(imlInstruction->op_storeLoad.registerMem2) : wzr;
-	sint32 adrOffset = imlInstruction->op_storeLoad.immS32;
-	uint8 mode = imlInstruction->op_storeLoad.mode;
+	const uint8 mode = imlInstruction->op_storeLoad.mode;
+	const VReg8B dataBytes(dataSReg.getIdx());
 
+	// the byte order is changed in the float register, a detour through a general purpose register takes longer
 	if (mode == PPCREC_FPR_LD_MODE_SINGLE)
 	{
-		WReg guestAdr = guestAddress(realRegisterMem, adrOffset, indexReg, indexed);
-		ldr(TEMP_GPR2.WReg, AdrExt(MEM_BASE_REG, guestAdr, ExtMod::UXTW));
-		rev(TEMP_GPR2.WReg, TEMP_GPR2.WReg);
-		fmov(dataSReg, TEMP_GPR2.WReg);
-
-		if (imlInstruction->op_storeLoad.flags2.notExpanded)
-		{
-			// leave value as single
-		}
-		else
-		{
+		accessGuest(*imlInstruction, [&](const auto& adr) { ldr(dataSReg, adr); });
+		rev32(dataBytes, dataBytes);
+		if (!imlInstruction->op_storeLoad.flags2.notExpanded)
 			fcvt(dataDReg, dataSReg);
-		}
 	}
 	else if (mode == PPCREC_FPR_LD_MODE_DOUBLE)
 	{
-		WReg guestAdr = guestAddress(realRegisterMem, adrOffset, indexReg, indexed);
-		ldr(TEMP_GPR2.XReg, AdrExt(MEM_BASE_REG, guestAdr, ExtMod::UXTW));
-		rev(TEMP_GPR2.XReg, TEMP_GPR2.XReg);
-		fmov(dataDReg, TEMP_GPR2.XReg);
+		accessGuest(*imlInstruction, [&](const auto& adr) { ldr(dataDReg, adr); });
+		rev64(dataBytes, dataBytes);
 	}
 	else
 	{
@@ -1930,14 +2146,16 @@ bool AArch64GenContext_t::fpr_load(IMLInstruction* imlInstruction, bool indexed)
 }
 
 // store to memory
-bool AArch64GenContext_t::fpr_store(IMLInstruction* imlInstruction, bool indexed)
+bool AArch64GenContext_t::fpr_store(IMLInstruction* imlInstruction)
 {
 	const IMLReg& dataImlReg = imlInstruction->op_storeLoad.registerData;
 	DReg dataDReg = fpReg<DReg>(dataImlReg);
 	SReg dataSReg = fpReg<SReg>(dataImlReg);
-	WReg memReg = gpReg<WReg>(imlInstruction->op_storeLoad.registerMem);
-	WReg indexReg = indexed ? gpReg<WReg>(imlInstruction->op_storeLoad.registerMem2) : wzr;
-	sint32 memOffset = imlInstruction->op_storeLoad.immS32;
+	const VReg8B dataBytes(dataDReg.getIdx());
+	const VReg8B swappedBytes(TEMP_FPR.SReg.getIdx());
+	const auto storeSwappedSingle = [&] {
+		accessGuest(*imlInstruction, [&](const auto& adr) { str(TEMP_FPR.SReg, adr); });
+	};
 	uint8 mode = imlInstruction->op_storeLoad.mode;
 
 	if (mode == PPCREC_FPR_ST_MODE_SINGLE || mode == PPCREC_FPR_ST_MODE_SINGLE_FTZ)
@@ -1945,12 +2163,14 @@ bool AArch64GenContext_t::fpr_store(IMLInstruction* imlInstruction, bool indexed
 		if (imlInstruction->op_storeLoad.flags2.notExpanded)
 		{
 			// value is already in single format
-			fmov(TEMP_GPR2.WReg, dataSReg);
+			rev32(swappedBytes, dataBytes);
+			storeSwappedSingle();
 		}
 		else if (mode == PPCREC_FPR_ST_MODE_SINGLE_FTZ)
 		{
 			fcvt(TEMP_FPR.SReg, dataDReg);
-			fmov(TEMP_GPR2.WReg, TEMP_FPR.SReg);
+			rev32(swappedBytes, swappedBytes);
+			storeSwappedSingle();
 		}
 		else
 		{
@@ -1979,24 +2199,20 @@ bool AArch64GenContext_t::fpr_store(IMLInstruction* imlInstruction, bool indexed
 				orr(TEMP_GPR2.WReg, TEMP_GPR1.WReg, TEMP_GPR2.WReg, ShMod::LSL, 31);
 				b(done);
 			});
+			rev(TEMP_GPR2.WReg, TEMP_GPR2.WReg);
+			m_sharedBase = NO_BASE; // TEMP_GPR1 is different now
+			accessGuest(*imlInstruction, [&](const auto& adr) { str(TEMP_GPR2.WReg, adr); });
 		}
-		WReg guestAdr = guestAddress(memReg, memOffset, indexReg, indexed);
-		rev(TEMP_GPR2.WReg, TEMP_GPR2.WReg);
-		str(TEMP_GPR2.WReg, AdrExt(MEM_BASE_REG, guestAdr, ExtMod::UXTW));
 	}
 	else if (mode == PPCREC_FPR_ST_MODE_DOUBLE)
 	{
-		WReg guestAdr = guestAddress(memReg, memOffset, indexReg, indexed);
-		fmov(TEMP_GPR2.XReg, dataDReg);
-		rev(TEMP_GPR2.XReg, TEMP_GPR2.XReg);
-		str(TEMP_GPR2.XReg, AdrExt(MEM_BASE_REG, guestAdr, ExtMod::UXTW));
+		rev64(swappedBytes, dataBytes);
+		accessGuest(*imlInstruction, [&](const auto& adr) { str(TEMP_FPR.DReg, adr); });
 	}
 	else if (mode == PPCREC_FPR_ST_MODE_UI32_FROM_PS0)
 	{
-		WReg guestAdr = guestAddress(memReg, memOffset, indexReg, indexed);
-		fmov(TEMP_GPR2.WReg, dataSReg);
-		rev(TEMP_GPR2.WReg, TEMP_GPR2.WReg);
-		str(TEMP_GPR2.WReg, AdrExt(MEM_BASE_REG, guestAdr, ExtMod::UXTW));
+		rev32(swappedBytes, dataBytes);
+		storeSwappedSingle();
 	}
 	else
 	{
@@ -2250,10 +2466,12 @@ void AArch64GenContext_t::fpr_compare(IMLInstruction* imlInstruction)
 	bool flagsReused = s_fprCmpReuse && m_lastFprCmp.end == getSize() && m_lastFprCmp.a == regA.getIdx() && m_lastFprCmp.b == regB.getIdx();
 	if (!flagsReused)
 		fcmp(regA, regB);
-	cset(regR, cond);
+	if (s_fprCmpReuse)
+		flagsBoolSet(regR.getIdx(), cond, flagsReused);
+	if (!s_fprCmpReuse || !imlInstruction->op_fpr_compare.onlyForBranch || !isResultInFlagsEnough(*imlInstruction, imlInstruction->op_fpr_compare.regR))
+		cset(regR, cond);
 	if (s_fprCmpReuse)
 	{
-		flagsBoolSet(regR.getIdx(), cond, flagsReused);
 		m_lastFprCmp = {getSize(), regA.getIdx(), regB.getIdx()};
 	}
 	else
@@ -2325,6 +2543,9 @@ static bool PPCRecompiler_generateAArch64CodeWithJumpSlots(struct PPCRecFunction
 		segIt->x64Offset = aarch64GenContext.getSize();
 
 		aarch64GenContext.storeSegmentStart(segIt);
+		aarch64GenContext.m_segmentEnd = segIt->imlList.data() + segIt->imlList.size();
+		const IMLInstruction* previousInstruction = nullptr;
+		size_t previousCodeStart = aarch64GenContext.getSize();
 
 		for (size_t i = 0; i < segIt->imlList.size(); i++)
 		{
@@ -2335,7 +2556,16 @@ static bool PPCRecompiler_generateAArch64CodeWithJumpSlots(struct PPCRecFunction
 				aarch64GenContext.m_lastFprCmp.end = SIZE_MAX;
 				aarch64GenContext.flagsBoolTrackBefore(imlInstruction);
 			}
-			if (imlInstruction->type == IMLType::R_NAME)
+			aarch64GenContext.checkSharedBase(previousInstruction ? *previousInstruction : *imlInstruction, previousCodeStart);
+			previousInstruction = imlInstruction;
+			previousCodeStart = aarch64GenContext.getSize();
+			if ((imlInstruction->type == IMLType::R_NAME || imlInstruction->type == IMLType::NAME_R) && i + 1 < segIt->imlList.size() &&
+				aarch64GenContext.statePair(*imlInstruction, imlInstruction[1]))
+			{
+				i++;
+				aarch64GenContext.flagsBoolTrackBefore(imlInstruction + 1);
+			}
+			else if (imlInstruction->type == IMLType::R_NAME)
 			{
 				aarch64GenContext.r_name(imlInstruction);
 			}
@@ -2402,22 +2632,22 @@ static bool PPCRecompiler_generateAArch64CodeWithJumpSlots(struct PPCRecFunction
 			}
 			else if (imlInstruction->type == IMLType::LOAD)
 			{
-				if (!aarch64GenContext.load(imlInstruction, false))
+				if (!aarch64GenContext.load(imlInstruction))
 					codeGenerationFailed = true;
 			}
 			else if (imlInstruction->type == IMLType::LOAD_INDEXED)
 			{
-				if (!aarch64GenContext.load(imlInstruction, true))
+				if (!aarch64GenContext.load(imlInstruction))
 					codeGenerationFailed = true;
 			}
 			else if (imlInstruction->type == IMLType::STORE)
 			{
-				if (!aarch64GenContext.store(imlInstruction, false))
+				if (!aarch64GenContext.store(imlInstruction))
 					codeGenerationFailed = true;
 			}
 			else if (imlInstruction->type == IMLType::STORE_INDEXED)
 			{
-				if (!aarch64GenContext.store(imlInstruction, true))
+				if (!aarch64GenContext.store(imlInstruction))
 					codeGenerationFailed = true;
 			}
 			else if (imlInstruction->type == IMLType::ATOMIC_CMP_STORE)
@@ -2434,22 +2664,22 @@ static bool PPCRecompiler_generateAArch64CodeWithJumpSlots(struct PPCRecFunction
 			}
 			else if (imlInstruction->type == IMLType::FPR_LOAD)
 			{
-				if (!aarch64GenContext.fpr_load(imlInstruction, false))
+				if (!aarch64GenContext.fpr_load(imlInstruction))
 					codeGenerationFailed = true;
 			}
 			else if (imlInstruction->type == IMLType::FPR_LOAD_INDEXED)
 			{
-				if (!aarch64GenContext.fpr_load(imlInstruction, true))
+				if (!aarch64GenContext.fpr_load(imlInstruction))
 					codeGenerationFailed = true;
 			}
 			else if (imlInstruction->type == IMLType::FPR_STORE)
 			{
-				if (!aarch64GenContext.fpr_store(imlInstruction, false))
+				if (!aarch64GenContext.fpr_store(imlInstruction))
 					codeGenerationFailed = true;
 			}
 			else if (imlInstruction->type == IMLType::FPR_STORE_INDEXED)
 			{
-				if (!aarch64GenContext.fpr_store(imlInstruction, true))
+				if (!aarch64GenContext.fpr_store(imlInstruction))
 					codeGenerationFailed = true;
 			}
 			else if (imlInstruction->type == IMLType::FPR_R_R)

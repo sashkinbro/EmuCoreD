@@ -1962,18 +1962,6 @@ void LatteBufferCache_invalidate(MPTR physAddress, uint32 size)
 	}
 }
 
-// optimized version of LatteBufferCache_invalidate() if physAddress points to the beginning of a page
-void LatteBufferCache_invalidatePage(MPTR physAddress)
-{
-	ecd_assert_debug((physAddress & CACHE_PAGE_SIZE_M1) == 0);
-	BufferCacheNode* node = g_gpuBufferCache.GetRange(physAddress);
-	if (node)
-	{
-		ecd_assert_debug(physAddress >= node->GetRangeBegin() && physAddress < node->GetRangeEnd());
-		node->invalidate(physAddress, physAddress+CACHE_PAGE_SIZE);
-	}
-}
-
 void LatteBufferCache_processDeallocations()
 {
 	BufferCacheNode::ProcessDeallocations();
@@ -1996,79 +1984,93 @@ void LatteBufferCache_getStats(uint32& heapSize, uint32& allocationSize, uint32&
 	g_gpuBufferHeap->getStats(heapSize, allocationSize, allocNum);
 }
 
-class SparseBitset
+// Pages of the guest's memory which the game reported as changed, one bit each. Any thread marks them without a lock and
+// without a search, 64 pages at once; the render thread takes them. Above the pages stand three levels that tell which
+// words below have a bit, so taking a few pages of the whole 4 GB costs a few steps.
+class EmuCoreDChangedPages
 {
-	static inline constexpr size_t TABLE_MASK = 0xFF;
+	static constexpr uint32 PAGE_COUNT = (uint32)(0x100000000ull / CACHE_PAGE_SIZE);
+	static constexpr uint32 WORDS = PAGE_COUNT / 64, GROUPS = WORDS / 64, TOPS = GROUPS / 64;
+	static_assert(TOPS <= 64);
 
-public:
-	bool Empty() const
+  public:
+	bool Empty() const { return m_root.load(std::memory_order_relaxed) == 0; }
+
+	void Mark(uint32 firstPage, uint32 lastPage)
 	{
-		return m_numNonEmptyVectors == 0;
+		for (uint32 word = firstPage / 64; word <= lastPage / 64; word++)
+		{
+			uint64 bits = ~0ull;
+			if (word == firstPage / 64)
+				bits &= ~0ull << (firstPage % 64);
+			if (word == lastPage / 64)
+				bits &= ~0ull >> (63 - lastPage % 64);
+			// always written, even when the bits are there already: that is what makes the changed memory visible to the taker
+			m_words[word].fetch_or(bits);
+			SetBit(m_groups[word / 64], word % 64);
+			SetBit(m_tops[word / 4096], word / 64 % 64);
+			SetBit(m_root, word / 4096);
+		}
 	}
 
-	void Set(uint32 index)
+	// calls callback(first page, page count) for every run of marked pages and takes the marks away
+	template<typename TCallback>
+	void Take(TCallback&& callback)
 	{
-		auto& v = m_bits[index & TABLE_MASK];
-		if (std::find(v.cbegin(), v.cend(), index) != v.end())
-			return;
-		if (v.empty())
-		{
-			m_nonEmptyVectors[m_numNonEmptyVectors] = &v;
-			m_numNonEmptyVectors++;
-		}
-		v.emplace_back(index);
+		uint32 runStart = 0, runEnd = 0;
+		ForEachBit(m_root.exchange(0), [&](uint32 top) {
+			ForEachBit(m_tops[top].exchange(0), [&](uint32 group) {
+				group += top * 64;
+				ForEachBit(m_groups[group].exchange(0), [&](uint32 word) {
+					word += group * 64;
+					uint64 bits = m_words[word].exchange(0);
+					while (bits != 0)
+					{
+						const uint32 first = std::countr_zero(bits), count = std::countr_one(bits >> first);
+						bits &= count == 64 ? 0 : ~(((1ull << count) - 1) << first);
+						const uint32 page = word * 64 + first;
+						if (page != runEnd && runEnd != runStart)
+							callback(runStart, runEnd - runStart);
+						if (page != runEnd)
+							runStart = page;
+						runEnd = page + count;
+					}
+				});
+			});
+		});
+		if (runEnd != runStart)
+			callback(runStart, runEnd - runStart);
+	}
+
+  private:
+	static void SetBit(std::atomic<uint64>& word, uint32 bit)
+	{
+		if ((word.load() >> bit & 1) == 0)
+			word.fetch_or(1ull << bit);
 	}
 
 	template<typename TFunc>
-	void ForAllAndClear(TFunc callbackFunc)
+	static void ForEachBit(uint64 bits, TFunc&& func)
 	{
-		auto vCurrent = m_nonEmptyVectors + 0;
-		auto vEnd = m_nonEmptyVectors + m_numNonEmptyVectors;
-		while (vCurrent < vEnd)
-		{
-			std::vector<uint32>* vec = *vCurrent;
-			vCurrent++;
-			for (const auto& it : *vec)
-				callbackFunc(it);
-			vec->clear();
-		}
-		m_numNonEmptyVectors = 0;
+		for (; bits != 0; bits &= bits - 1)
+			func((uint32)std::countr_zero(bits));
 	}
 
-	void Clear()
-	{
-		auto vCurrent = m_nonEmptyVectors + 0;
-		auto vEnd = m_nonEmptyVectors + m_numNonEmptyVectors;
-		while (vCurrent < vEnd)
-		{
-			std::vector<uint32>* vec = *vCurrent;
-			vCurrent++;
-			vec->clear();
-		}
-		m_numNonEmptyVectors = 0;
-	}
-
-private:
-	std::vector<uint32> m_bits[TABLE_MASK + 1];
-	std::vector<uint32>* m_nonEmptyVectors[TABLE_MASK + 1];
-	size_t m_numNonEmptyVectors{ 0 };
+	std::atomic<uint64> m_root{};
+	std::atomic<uint64> m_tops[TOPS]{};
+	std::atomic<uint64> m_groups[GROUPS]{};
+	std::atomic<uint64> m_words[WORDS]{};
 };
 
-FSpinlock g_spinlockDCFlushQueue;
-SparseBitset* s_DCFlushQueue = new SparseBitset();
-SparseBitset* s_DCFlushQueueAlternate = new SparseBitset();
+static EmuCoreDChangedPages s_changedPages;
 
 void LatteBufferCache_notifyDCFlush(MPTR address, uint32 size)
 {
-	if (address == 0 || size == 0xFFFFFFFF)
+	if (address == 0 || size == 0 || size == 0xFFFFFFFF)
 		return; // global flushes are ignored for now
-
-	uint32 firstPage = address / CACHE_PAGE_SIZE;
-	uint32 lastPage = (address + size - 1) / CACHE_PAGE_SIZE;
-	g_spinlockDCFlushQueue.lock();
-	for (uint32 i = firstPage; i <= lastPage; i++)
-		s_DCFlushQueue->Set(i);
-	g_spinlockDCFlushQueue.unlock();
+	const uint32 last = address + size - 1;
+	if (last >= address)
+		s_changedPages.Mark(address / CACHE_PAGE_SIZE, last / CACHE_PAGE_SIZE);
 }
 
 // The game's memory is another one now, and the GPU has nothing left to do
@@ -2077,20 +2079,17 @@ void LatteBufferCache_ForgetAll()
 	BufferCacheNode::ProcessDeallocations();
 	BufferCacheNode::DrainDeferredFrees();
 	BufferCacheNode::UnloadAll();
-	g_spinlockDCFlushQueue.lock();
-	s_DCFlushQueue->Clear();
-	s_DCFlushQueueAlternate->Clear();
-	g_spinlockDCFlushQueue.unlock();
+	s_changedPages.Take([](uint32, uint32) {});
 }
 
 void LatteBufferCache_processDCFlushQueue()
 {
-	if (s_DCFlushQueue->Empty()) // quick check to avoid locking if there is no work to do
+	if (s_changedPages.Empty())
 		return;
-	g_spinlockDCFlushQueue.lock();
-	std::swap(s_DCFlushQueue, s_DCFlushQueueAlternate);
-	g_spinlockDCFlushQueue.unlock();
-	s_DCFlushQueueAlternate->ForAllAndClear([](uint32 index) {LatteBufferCache_invalidatePage(index * CACHE_PAGE_SIZE); });
+	s_changedPages.Take([](uint32 page, uint32 count) {
+		const MPTR begin = page * CACHE_PAGE_SIZE;
+		LatteBufferCache_invalidate(begin, std::min(count, (0xFFFFF000 - std::min(begin, 0xFFFFF000)) / CACHE_PAGE_SIZE) * CACHE_PAGE_SIZE);
+	});
 }
 
 void LatteBufferCache_notifySwapTVScanBuffer()

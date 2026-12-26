@@ -44,6 +44,10 @@ are not compared:
 - `doubles=any` numbers wider than a single as input of single-precision instructions
 - `so=any` programs that start with the summary overflow flag set
 - `estimates=any` random programs with `fres`, `frsqrte`, `ps_res` and `ps_rsqrte`, which are known to differ
+
+By default the flags and CTR, which the calling convention leaves without a value after a return, are neither compared nor
+passed between functions. Run the suites once more with `jit_abi=0`, which treats every register as needed everywhere.
+
 The core's switches are read from `perf/tuning.txt` beside the program, for example `jit_return_pairs=0`.
 
 Known to differ: `fres` and `frsqrte` in `ops`, and every program that uses them. The recompiler gives the exact result, or with
