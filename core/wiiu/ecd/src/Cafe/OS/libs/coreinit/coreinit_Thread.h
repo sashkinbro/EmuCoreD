@@ -115,6 +115,7 @@ namespace coreinit
 		}
 
 		void addThread(OSThread_t* thread, OSThreadLink* threadLink);
+		void addThreadInFront(OSThread_t* thread, OSThreadLink* threadLink);
 		void addThreadByPriority(OSThread_t* thread, OSThreadLink* threadLink);
 		void removeThread(OSThread_t* thread, OSThreadLink* threadLink);
 
@@ -628,7 +629,14 @@ namespace coreinit
 	bool OSIsSchedulerActive();
 
 	// internal
-	void __OSAddReadyThreadToRunQueue(OSThread_t* thread);
+	enum class SwitchReason
+	{
+		Yield,		// the thread gives its turn away or waits
+		SliceEnded,	// only its time slice is over
+		Overtaken,	// it woke up a thread that goes first
+	};
+	void __OSThreadSwitchToNext(SwitchReason reason);
+	void __OSAddReadyThreadToRunQueue(OSThread_t* thread, bool inFront = false);
 	bool __OSCoreShouldSwitchToThread(OSThread_t* currentThread, OSThread_t* newThread, bool sharedPriorityAndAffinityWorkaround);
 	void __OSQueueThreadDeallocation(OSThread_t* thread);
 

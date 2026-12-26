@@ -62,6 +62,19 @@ namespace coreinit
 		_debugCheckChain(thread, threadLink);
 	}
 
+	void OSThreadQueueInternal::addThreadInFront(OSThread_t* thread, OSThreadLink* threadLink)
+	{
+		ecd_assert_debug(__OSHasSchedulerLock());
+		threadLink->prev = nullptr;
+		threadLink->next = head;
+		if (head.IsNull())
+			tail = thread;
+		else
+			_getThreadLink(head.GetPtr(), getLinkOffset(thread, threadLink))->prev = thread;
+		head = thread;
+		_debugCheckChain(thread, threadLink);
+	}
+
 	void OSThreadQueueInternal::addThreadByPriority(OSThread_t* thread, OSThreadLink* threadLink)
 	{
 		ecd_assert_debug(tail.IsNull() == head.IsNull()); // either must be set or none at all

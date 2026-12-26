@@ -31,25 +31,25 @@ void PPCCore_deboostQuantum(sint32 numCycles)
 	hCPU->remainingCycles -= numCycles;
 }
 
-namespace coreinit
-{
-	void __OSThreadSwitchToNext();
-}
-
-void PPCCore_switchToScheduler()
+static void _PPCCore_switchToScheduler(coreinit::SwitchReason reason)
 {
 	ecd_assert_debug(__OSHasSchedulerLock() == false); // scheduler lock must not be hold past thread time slice
 	ecd_assert_debug(PPCInterpreter_getCurrentInstance()->coreInterruptMask != 0 || CafeSystem::GetForegroundTitleId() == 0x000500001019e600);
 	__OSLockScheduler();
-	coreinit::__OSThreadSwitchToNext();
+	coreinit::__OSThreadSwitchToNext(reason);
 	__OSUnlockScheduler();
+}
+
+void PPCCore_switchToScheduler()
+{
+	_PPCCore_switchToScheduler(coreinit::SwitchReason::Yield);
 }
 
 void PPCCore_switchToSchedulerWithLock()
 {
 	ecd_assert_debug(__OSHasSchedulerLock() == true); // scheduler lock must be hold
 	ecd_assert_debug(PPCInterpreter_getCurrentInstance()->coreInterruptMask != 0 || CafeSystem::GetForegroundTitleId() == 0x000500001019e600);
-	coreinit::__OSThreadSwitchToNext();
+	coreinit::__OSThreadSwitchToNext(coreinit::SwitchReason::Overtaken);
 }
 
 void _PPCCore_callbackExit(PPCInterpreter_t* hCPU)
@@ -95,7 +95,7 @@ PPCInterpreter_t* PPCCore_executeCallbackInternal(uint32 functionMPTR)
 			hCPU->skippedCycles = 0;
 			break;
 		}
-		coreinit::OSYieldThread();
+		_PPCCore_switchToScheduler(coreinit::SwitchReason::SliceEnded);
 	}
 	hCPU->callbackDepth--;
 	// save area

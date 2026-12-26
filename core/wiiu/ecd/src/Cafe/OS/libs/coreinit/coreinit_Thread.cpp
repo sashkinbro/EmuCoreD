@@ -55,7 +55,7 @@ namespace coreinit
 #else
 	void __OSFiberThreadEntry(void* thread);
 #endif
-	void __OSAddReadyThreadToRunQueue(OSThread_t* thread);
+	void __OSAddReadyThreadToRunQueue(OSThread_t* thread, bool inFront);
 	void __OSRemoveThreadFromRunQueues(OSThread_t* thread);
 };
 
@@ -100,6 +100,7 @@ namespace coreinit
 		PPCInterpreter_t ppcInstance;
 		uint32 selectedCore;
 		// for quick saves
+		uint64 turnStartNs = 0; // when a turn began that has already outlasted a time slice, see __OSKeepsItsTurn
 		bool contextIsAll = true; // between two time slices: its OSContext in the game's memory says everything about it
 		sint32 condLockCount = 0; // inside OSWaitCond or OSFastCond_Wait: how often it had locked the mutex
 	};
@@ -813,7 +814,8 @@ namespace coreinit
 	}
 
 	// adds the thread to each core's run queue if in runable state
-	void __OSAddReadyThreadToRunQueue(OSThread_t* thread)
+	// inFront: before the threads of the same priority, for one that never gave its turn away
+	void __OSAddReadyThreadToRunQueue(OSThread_t* thread, bool inFront)
 	{
         ecd_assert_debug(MMU_IsInPPCMemorySpace(thread));
         ecd_assert_debug(thread->IsValidMagic());
@@ -830,7 +832,10 @@ namespace coreinit
 			// check affinity
 			if(!thread->context.hasCoreAffinitySet(i))
 				continue;
-			g_coreRunQueue.GetPtr()[i].addThread(thread, thread->linkRun + i);
+			if (inFront)
+				g_coreRunQueue.GetPtr()[i].addThreadInFront(thread, thread->linkRun + i);
+			else
+				g_coreRunQueue.GetPtr()[i].addThread(thread, thread->linkRun + i);
 			thread->currentRunQueue[i] = (g_coreRunQueue.GetPtr() + i);
 			g_coreRunQueueThreadCount[i].increment();
 			if (i == 1)
@@ -1249,12 +1254,44 @@ namespace coreinit
 				__OSDescribeThread(thread, hCPU->instructionPointer, hCPU->spr.LR));
 	}
 
-	void __OSStoreThread(OSThread_t* thread, PPCInterpreter_t* hCPU)
+	// The console's system never takes the CPU from a thread for another one of the same priority: it runs until it waits,
+	// yields or a more important thread is ready. Our time slices end all the time, to look at alarms and the like, and the
+	// thread then stays the first of its priority. Going to the end of the queue instead let threads of equal priority cut
+	// into each other where games don't expect it: Watch Dogs closed its intro video while another thread decoded it.
+	// A thread that never stops for 200 ms does let the others run, that is an endless wait only an emulator can end up in.
+	// perf/tuning.txt equal_turns=1: equal threads take turns every time slice, as before
+	static bool __OSKeepsItsTurn(OSHostThread* hostThread, SwitchReason reason)
+	{
+		static const bool s_equalTurns = PerfLog::Tunable("equal_turns", 0) != 0;
+		if (reason == SwitchReason::Overtaken && !s_equalTurns)
+		{
+			// by a more important thread, not by an equal one (see __OSCoreShouldSwitchToThread)
+			const uint32 coreIndex = PPCInterpreter_getCoreIndex(&hostThread->ppcInstance);
+			for (OSThread_t* t = g_coreRunQueue.GetPtr()[coreIndex].head.GetPtr(); t; t = t->linkRun[coreIndex].next.GetPtr())
+				if (t->effectivePriority < hostThread->m_thread->effectivePriority)
+					return true;
+		}
+		// skippedCycles: the slice was cut short to give the turn away (PPCInterpreter_relinquishTimeslice)
+		if (reason != SwitchReason::SliceEnded || s_equalTurns || hostThread->ppcInstance.skippedCycles != 0)
+		{
+			hostThread->turnStartNs = 0;
+			return false;
+		}
+		const uint64 now = PerfHint::NowNs();
+		if (hostThread->turnStartNs == 0)
+			hostThread->turnStartNs = now;
+		if (now - hostThread->turnStartNs < 200'000'000)
+			return true;
+		hostThread->turnStartNs = 0;
+		return false;
+	}
+
+	void __OSStoreThread(OSThread_t* thread, PPCInterpreter_t* hCPU, bool keepTurn)
 	{
 		if (thread->state == OSThread_t::THREAD_STATE::STATE_RUNNING)
 		{
 			thread->state = OSThread_t::THREAD_STATE::STATE_READY;
-			__OSAddReadyThreadToRunQueue(thread);
+			__OSAddReadyThreadToRunQueue(thread, keepTurn);
 		}
 		else if (thread->state == OSThread_t::THREAD_STATE::STATE_MORIBUND || thread->state == OSThread_t::THREAD_STATE::STATE_NONE || thread->state == OSThread_t::THREAD_STATE::STATE_WAITING)
 		{
@@ -1608,7 +1645,7 @@ namespace coreinit
 		}
 	}
 
-	void __OSThreadSwitchToNext()
+	void __OSThreadSwitchToNext(SwitchReason reason)
 	{
 		ecd_assert_debug(__OSHasSchedulerLock());
 
@@ -1619,7 +1656,7 @@ namespace coreinit
 		//	debug_printf("Core %d store thread %08x (t = %d)\n", hostThread->ppcInstance.sprNew.UPIR, memory_getVirtualOffsetFromPointer(hostThread->thread), __OSAssignedCoreIndex());
 
 		// store context of current thread
-		__OSStoreThread(OSGetCurrentThread(), &hostThread->ppcInstance);
+		__OSStoreThread(OSGetCurrentThread(), &hostThread->ppcInstance, __OSKeepsItsTurn(hostThread, reason));
 		ecd_assert_debug(PPCInterpreter_getCurrentInstance() == nullptr);
 
 		if (!sSchedulerActive.load(std::memory_order::relaxed))
@@ -1703,7 +1740,7 @@ namespace coreinit
 			// reschedule
 			__OSLockScheduler();
 			hostThread->contextIsAll = true;
-			__OSThreadSwitchToNext();
+			__OSThreadSwitchToNext(SwitchReason::SliceEnded);
 			__OSUnlockScheduler();
 		}
 	}
