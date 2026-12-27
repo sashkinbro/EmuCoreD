@@ -42,6 +42,10 @@ object CoreOptionHelp {
         ecd_run_ahead_frames ecd_video_filter
     """)
 
+    private val virtualBoy = keys("""
+        colour_mode colour_packs colour_palette colour_gradient colour_tint view_mode low_battery
+    """)
+
     fun resourceName(platform: ConsolePlatform, key: String): String? {
         val available = when (platform) {
             ConsolePlatform.NDS, ConsolePlatform.N3DS -> emptySet()
@@ -54,9 +58,10 @@ object CoreOptionHelp {
             ConsolePlatform.GBC -> frame + runAhead + handheld + "color_correction"
             ConsolePlatform.NES -> frame + runAhead + "unlimited_sprites"
             ConsolePlatform.SNES -> frame + snes
+            ConsolePlatform.VB -> frame + runAhead + virtualBoy
         }
         if (key !in available) return null
-        val variant = if (platform == ConsolePlatform.WIIU && key != "audio_enabled") "wiiu_$key" else if (key == "aspect_ratio") {
+        val variant = if (platform == ConsolePlatform.WIIU && key != "audio_enabled") "wiiu_$key" else if (key in virtualBoy) "vb_$key" else if (key == "aspect_ratio") {
             if (platform == ConsolePlatform.GAMECUBE || platform == ConsolePlatform.WII) "aspect_ratio_gcwii"
             else "aspect_ratio_frame"
         } else if (key == runAhead) "ecd_run_ahead_frames" else key

@@ -19,6 +19,8 @@ import java.util.zip.ZipInputStream
 internal object GameCodeReader {
     // A Super Nintendo header with a copier header before it ends here.
     private const val CARTRIDGE_BYTES = 0x10200
+    /** The header of a Virtual Boy game is at the end of the cartridge. */
+    private const val VB_HEADER_BYTES = 0x220
 
     fun read(context: Context, path: String, platform: GamePlatform, libraryPaths: List<String>): String? = runCatching {
         when (platform) {
@@ -26,6 +28,7 @@ internal object GameCodeReader {
             // The core reads it for the library; it is busy with the game now.
             GamePlatform.WIIU, GamePlatform.N3DS, GamePlatform.NDS -> fromLibrary(context, path, platform, libraryPaths)
             GamePlatform.NES -> null
+            GamePlatform.VB -> cartridge(platform, open(context, path)?.use { it.readLast(VB_HEADER_BYTES) } ?: return null)
             else -> cartridge(platform, open(context, path)?.use { it.readUpTo(CARTRIDGE_BYTES) } ?: return null)
         }
     }.getOrNull()
@@ -45,6 +48,7 @@ internal object GameCodeReader {
             rom.code(0x13F)?.takeIf { it[0] in "ABHKV" }?.let { "CGB-$it" } else null
         GamePlatform.N64 -> n64(rom)?.let { "NUS-$it" }
         GamePlatform.SNES -> snes(rom)?.let { "SNS-$it" }
+        GamePlatform.VB -> rom.code(rom.size - 0x205)?.takeIf { it[0] == 'V' }?.let { "VUE-$it" }
         else -> null
     }
 
@@ -71,7 +75,7 @@ internal object GameCodeReader {
     private fun ByteArray.at(index: Int): Int = if (index in indices) this[index].toInt() and 0xFF else -1
 
     private fun ByteArray.code(index: Int): String? {
-        if (index + 4 > size) return null
+        if (index < 0 || index + 4 > size) return null
         return String(this, index, 4, Charsets.ISO_8859_1).takeIf { code -> code.all { it in 'A'..'Z' || it in '0'..'9' } }
     }
 
@@ -89,6 +93,16 @@ internal object GameCodeReader {
             filled += count
         }
         return bytes.copyOf(filled)
+    }
+
+    internal fun InputStream.readLast(length: Int): ByteArray {
+        var last = ByteArray(0)
+        val buffer = ByteArray(0x10000)
+        while (true) {
+            val count = read(buffer)
+            if (count < 0) return last
+            last = (last + buffer.copyOf(count)).let { it.copyOfRange(maxOf(0, it.size - length), it.size) }
+        }
     }
 
     private fun open(context: Context, path: String): InputStream? {

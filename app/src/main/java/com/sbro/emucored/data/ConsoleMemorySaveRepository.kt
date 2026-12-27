@@ -41,7 +41,7 @@ object ConsoleMemorySaveRepository {
         val filesDir = context.filesDir
         val items = ArrayList<ConsoleMemorySaveItem>()
 
-        // 1. Unified console cartridge battery saves (NES, SNES, GB, GBC, GBA, N64)
+        // 1. Unified console cartridge battery saves (NES, SNES, GB, GBC, GBA, N64, Virtual Boy)
         val consolesDir = File(filesDir, "consoles")
         val excludedPrefixes = listOf(
             File(consolesDir, "states").canonicalPath,
@@ -221,6 +221,7 @@ object ConsoleMemorySaveRepository {
             "/gamecube/" in norm || "/gc/" in norm -> "gamecube" to "GC"
             "/wiiu/" in norm -> "wiiu" to "Wii U"
             "/wii/" in norm -> "wii" to "WII"
+            "/vb/" in norm -> "vb" to "VB"
             "/3ds/" in norm -> "3ds" to "3DS"
             else -> "nintendo" to "SAV"
         }

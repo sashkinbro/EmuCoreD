@@ -125,7 +125,7 @@ fun buildOverlayCanvasLayout(
         .let {
             when {
                 dsMode -> it.copy(visible = false)
-                consolePolicy.platform == com.sbro.emucored.core.platform.ConsolePlatform.N64 -> it.copy(surfaceOnly = false)
+                consolePolicy.rightButtons -> it.copy(surfaceOnly = false)
                 else -> it
             }
         }
@@ -683,7 +683,7 @@ fun buildOverlayCanvasLayout(
             centerButtons.filter { consolePolicy.supportsControl(it.id) && (previewMode || it.visible) }
         },
         leftStick = if (dsMode || !consolePolicy.leftAnalog) null else leftStick.takeIf { previewMode || it.visible },
-        rightStick = if (dsMode || !consolePolicy.rightAnalog) null else rightStick.takeIf { previewMode || it.visible },
+        rightStick = if (dsMode || !consolePolicy.supportsControl("right_stick")) null else rightStick.takeIf { previewMode || it.visible },
         toggleDpad = if (dsMode || !consolePolicy.supportsControl("dpad_toggle")) null else toggleDpad.takeIf { it.visible }
     )
 }

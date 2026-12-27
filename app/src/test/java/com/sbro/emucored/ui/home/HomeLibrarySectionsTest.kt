@@ -26,13 +26,14 @@ class HomeLibrarySectionsTest {
             game("Mario", GamePlatform.NES),
             game("Zelda", GamePlatform.SNES),
             game("Metroid", GamePlatform.NES),
+            game("Invented", GamePlatform.VB),
             game("Pokemon", GamePlatform.GB)
         )
 
         val sections = buildHomeLibrarySections(games, HomeSortOption.PLATFORM)
 
         assertEquals(
-            listOf(GamePlatform.GB, GamePlatform.NES, GamePlatform.SNES),
+            listOf(GamePlatform.GB, GamePlatform.NES, GamePlatform.SNES, GamePlatform.VB),
             sections.map { it.platform }
         )
         assertEquals(listOf("Pokemon"), sections[0].games.map { it.title })

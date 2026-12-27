@@ -15,6 +15,13 @@ class KeyboardMouseConsolePolicyTest {
         assertEquals(listOf(0), (0..2).filter(policy::supportsAim))
     }
 
+    @Test fun virtualBoyKeysReachTheSecondDpad() {
+        val policy = KeyboardMouseConsolePolicy(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.VB))
+        for (id in listOf("a", "l", "r", "dpad_up", "right_stick_up", "right_stick_down", "right_stick_left", "right_stick_right"))
+            assertTrue(id, policy.supportsAction(id))
+        for (id in listOf("x", "zl", "left_stick_up", "swap_screens")) assertFalse(id, policy.supportsAction(id))
+    }
+
     @Test fun wiiAttachmentsExposeOnlyTheirActualAxesAndButtons() {
         val remote = KeyboardMouseConsolePolicy(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "remote"))
         val nunchuk = KeyboardMouseConsolePolicy(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "nunchuk"))

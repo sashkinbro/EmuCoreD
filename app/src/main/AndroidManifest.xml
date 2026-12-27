@@ -161,6 +161,10 @@
                 <data android:scheme="file" android:pathPattern=".*\\.SWC" />
                 <data android:scheme="file" android:pathPattern=".*\\.fig" />
                 <data android:scheme="file" android:pathPattern=".*\\.FIG" />
+                <data android:scheme="file" android:pathPattern=".*\\.vb" />
+                <data android:scheme="file" android:pathPattern=".*\\.VB" />
+                <data android:scheme="file" android:pathPattern=".*\\.vboy" />
+                <data android:scheme="file" android:pathPattern=".*\\.VBOY" />
                 <data android:scheme="file" android:pathPattern=".*\\.gcm" />
                 <data android:scheme="file" android:pathPattern=".*\\.GCM" />
                 <data android:scheme="file" android:pathPattern=".*\\.iso" />

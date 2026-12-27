@@ -53,6 +53,15 @@ internal object OriginalConsolePrograms {
             put(0x7fdc, 0xcb, 0xed, 0x34, 0x12)
             put(0x7ffc, 0, 0x80)
         }
+        ConsolePlatform.VB -> ByteArray(65536).apply {
+            // The background in the brightest shade, the display and the drawing on, then loop.
+            val video = listOf(0x24 to 32, 0x26 to 64, 0x28 to 32, 0x70 to 3, 0x22 to 0x302, 0x42 to 2)
+            val code = mutableListOf(0xbc20, 6) // movhi 6, r0, r1
+            for ((register, value) in video) code += listOf(0xa040, value, 0xd441, 0xf800 + register) // movea, st.h
+            code += listOf(0xa800, 0) // jr to itself
+            code.forEachIndexed { index, half -> put(0xff00 + index * 2, half, half shr 8) }
+            put(0xfff0, 0xff, 0xab, 0x10, 0xff) // The first instruction of the console: jr to the code.
+        }
         else -> error("No framebuffer fixture for $platform")
     }
     private fun gcWii(wii: Boolean): ByteArray {

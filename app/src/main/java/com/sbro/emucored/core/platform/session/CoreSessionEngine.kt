@@ -33,7 +33,9 @@ enum class EngineButton {
     L3, R3, MIC,
     /** Moving a Wii Remote or its Nunchuk, as buttons. New ones go last: the cores know a button by its place here. */
     SWING_UP, SWING_DOWN, SWING_LEFT, SWING_RIGHT, SWING_FORWARD, NUNCHUK_SHAKE,
-    TILT_FORWARD, TILT_BACK, TILT_LEFT, TILT_RIGHT
+    TILT_FORWARD, TILT_BACK, TILT_LEFT, TILT_RIGHT,
+    /** The second D-pad of a Virtual Boy controller. */
+    RIGHT_UP, RIGHT_DOWN, RIGHT_LEFT, RIGHT_RIGHT
 }
 
 /**

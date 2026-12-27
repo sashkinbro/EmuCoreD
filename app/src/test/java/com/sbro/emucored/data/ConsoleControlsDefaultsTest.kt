@@ -23,6 +23,7 @@ class ConsoleControlsDefaultsTest {
             ConsolePlatform.GB to basic, ConsolePlatform.GBC to basic, ConsolePlatform.NES to basic,
             ConsolePlatform.GBA to basic + setOf("l", "r"),
             ConsolePlatform.SNES to basic + setOf("x", "y", "l", "r"),
+            ConsolePlatform.VB to basic + setOf("l", "r", "right_stick"),
             ConsolePlatform.NDS to basic - "dpad_cluster" +
                 setOf("x", "y", "l", "r", "zr", "dpad_up", "dpad_down", "dpad_left", "dpad_right"),
             ConsolePlatform.N64 to basic - "select" + setOf("l", "r", "zl", "left_stick", "right_stick"),
@@ -120,7 +121,7 @@ class ConsoleControlsDefaultsTest {
         val stored = ConsoleControlsScope.all.associate { scope ->
             scope.key to ConsoleControlsProfile(ConsoleControlsDefaults.layout(scope), combo)
         }
-        assertEquals(14, stored.size)
+        assertEquals(15, stored.size)
         assertEquals(stored, ConsoleControlsProfiles.decode(ConsoleControlsProfiles.encode(stored)))
         assertTrue(ConsoleControlsProfiles.decode("not json").isEmpty())
     }

@@ -165,9 +165,9 @@ object PadKeys {
         com.sbro.emucored.ui.common.ConsoleOverlayPolicy.forPlatform(platform).leftAnalog
 
     fun hasRightStick(platform: com.sbro.emucored.core.platform.ConsolePlatform): Boolean =
-        com.sbro.emucored.ui.common.ConsoleOverlayPolicy.forPlatform(platform).rightAnalog
+        com.sbro.emucored.ui.common.ConsoleOverlayPolicy.forPlatform(platform).supportsControl("right_stick")
 
-    /** Stick directions a console has (empty for the handhelds and 8/16-bit consoles). */
+    /** Stick directions a console has (empty for the handhelds and 8/16-bit consoles); on a Virtual Boy the second D-pad. */
     fun sticksFor(platform: com.sbro.emucored.core.platform.ConsolePlatform): List<Int> =
         (if (hasLeftStick(platform)) LEFT_STICK else emptyList()) +
             (if (hasRightStick(platform)) RIGHT_STICK else emptyList())

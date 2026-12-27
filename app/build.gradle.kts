@@ -187,6 +187,7 @@ dependencies {
     implementation(project(":core-snes"))
     implementation(project(":core-n64"))
     implementation(project(":core-wiiu"))
+    implementation(project(":core-vb"))
     implementation(project(":native-ui:android"))
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)

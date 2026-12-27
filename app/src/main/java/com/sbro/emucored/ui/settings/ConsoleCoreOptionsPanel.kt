@@ -198,6 +198,13 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
     "motion" -> R.string.core_option_wiiu_motion
     "motion_stick" -> R.string.core_option_wiiu_motion_stick
     "rumble" -> R.string.core_option_wiiu_rumble
+    "colour_mode" -> R.string.core_option_vb_colours
+    "colour_packs" -> R.string.core_option_vb_colour_packs
+    "colour_palette" -> R.string.core_option_vb_palette
+    "colour_gradient" -> R.string.core_option_vb_gradient
+    "colour_tint" -> R.string.core_option_vb_tint
+    "view_mode" -> R.string.core_option_vb_view
+    "low_battery" -> R.string.core_option_vb_low_battery
     else -> error("Missing core option title: ${option.key}")
 })
 
@@ -295,6 +302,47 @@ private fun coreOptionChoiceValue(value: String): String = when (value) {
     "detect" -> stringResource(R.string.core_option_detect)
     "remove" -> stringResource(R.string.core_option_remove)
     "ignore" -> stringResource(R.string.core_option_ignore)
+    "game" -> stringResource(R.string.core_option_vb_colours_game)
+    "multicolor" -> stringResource(R.string.core_option_vb_palette)
+    "gradient" -> stringResource(R.string.core_option_vb_gradient)
+    "tint" -> stringResource(R.string.core_option_vb_tint)
+    "left" -> stringResource(R.string.core_option_vb_left_eye)
+    "right" -> stringResource(R.string.core_option_vb_right_eye)
+    "side_by_side" -> stringResource(R.string.settings_core_choice_layout_side_by_side)
+    "side_by_side_tv" -> stringResource(R.string.core_option_vb_side_by_side_tv)
+    "cross_eyed" -> stringResource(R.string.core_option_vb_cross_eyed)
+    "top_bottom" -> stringResource(R.string.core_option_vb_top_bottom)
+    "top_bottom_tv" -> stringResource(R.string.core_option_vb_top_bottom_tv)
+    "red_cyan" -> stringResource(R.string.core_option_vb_red_cyan)
+    "green_magenta" -> stringResource(R.string.core_option_vb_green_magenta)
+    "amber_blue" -> stringResource(R.string.core_option_vb_amber_blue)
+    "arcade" -> stringResource(R.string.core_option_vb_arcade)
+    "neon" -> stringResource(R.string.core_option_vb_neon)
+    "candy" -> stringResource(R.string.core_option_vb_candy)
+    "fire_leaf" -> stringResource(R.string.core_option_vb_fire_leaf)
+    "tropical" -> stringResource(R.string.core_option_vb_tropical)
+    "retro_pc" -> stringResource(R.string.core_option_vb_retro_pc)
+    "jade" -> stringResource(R.string.core_option_vb_jade)
+    "ocean" -> stringResource(R.string.core_option_vb_ocean)
+    "sunset" -> stringResource(R.string.core_option_vb_sunset)
+    "ember" -> stringResource(R.string.core_option_vb_ember)
+    "frost" -> stringResource(R.string.core_option_vb_frost)
+    "toxic" -> stringResource(R.string.core_option_vb_toxic)
+    "lcd_light" -> stringResource(R.string.core_option_vb_lcd_light)
+    "lcd_dark" -> stringResource(R.string.core_option_vb_lcd_dark)
+    "super_warm" -> stringResource(R.string.core_option_vb_warm)
+    "paper" -> stringResource(R.string.core_option_vb_paper)
+    "red" -> stringResource(R.string.core_option_vb_red)
+    "orange" -> stringResource(R.string.core_option_vb_orange)
+    "yellow" -> stringResource(R.string.core_option_vb_yellow)
+    "lime" -> stringResource(R.string.core_option_vb_lime)
+    "green" -> stringResource(R.string.core_option_vb_green)
+    "mint" -> stringResource(R.string.core_option_vb_mint)
+    "sky" -> stringResource(R.string.core_option_vb_sky)
+    "cyan" -> stringResource(R.string.core_option_vb_cyan)
+    "lavender" -> stringResource(R.string.core_option_vb_lavender)
+    "white" -> stringResource(R.string.core_option_vb_white)
+    "coral" -> stringResource(R.string.core_option_vb_coral)
     "None", "OFF" -> stringResource(R.string.settings_core_choice_disabled)
     else -> value
 }

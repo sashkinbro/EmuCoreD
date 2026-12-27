@@ -10,7 +10,8 @@ class ConsolePlatformTest {
             21 to ConsolePlatform.GAMECUBE, 5 to ConsolePlatform.WII, 41 to ConsolePlatform.WIIU,
             24 to ConsolePlatform.GBA, 33 to ConsolePlatform.GB, 22 to ConsolePlatform.GBC,
             18 to ConsolePlatform.NES, 99 to ConsolePlatform.NES,
-            19 to ConsolePlatform.SNES, 58 to ConsolePlatform.SNES)
+            19 to ConsolePlatform.SNES, 58 to ConsolePlatform.SNES,
+            87 to ConsolePlatform.VB)
         expected.forEach { (id, platform) ->
             assertEquals("Catalog $id belongs to the wrong family", platform, ConsolePlatform.fromCatalogPlatformId(id))
             assertTrue(id in platform.catalogPlatformIds)
@@ -22,7 +23,7 @@ class ConsolePlatformTest {
     }
 
     @Test fun stableIdsCoverAllIntegratedConsoles() {
-        assertEquals(setOf("3ds", "nds", "n64", "gamecube", "wii", "wiiu", "gba", "gb", "gbc", "nes", "snes"),
+        assertEquals(setOf("3ds", "nds", "n64", "gamecube", "wii", "wiiu", "gba", "gb", "gbc", "nes", "snes", "vb"),
             ConsolePlatform.entries.map { it.id }.toSet())
         assertEquals(ConsolePlatform.entries.toSet(),
             ConsolePlatform.entries.filter { it.isLaunchable }.toSet())
@@ -38,7 +39,8 @@ class ConsolePlatformTest {
         assertEquals(CoreId.ECD_GB, ConsolePlatform.GB.core)
         assertEquals(CoreId.ECD_GB, ConsolePlatform.GBC.core)
         assertEquals(CoreId.ECD_GBA, ConsolePlatform.GBA.core)
-        assertEquals(11, ConsolePlatform.entries.map { it.catalogPlatformId }.toSet().size)
+        assertEquals(CoreId.ECD_VB, ConsolePlatform.VB.core)
+        assertEquals(12, ConsolePlatform.entries.map { it.catalogPlatformId }.toSet().size)
     }
 
     @Test fun fileCandidatesAreCaseInsensitiveAndDoNotGuessAmbiguousDiscIdentity() {
@@ -51,6 +53,7 @@ class ConsolePlatformTest {
         assertEquals(setOf("nes"), ConsolePlatform.candidatesForFileName("Contra.NES").map { it.id }.toSet())
         assertEquals(setOf("snes"), ConsolePlatform.candidatesForFileName("Game.SFC").map { it.id }.toSet())
         assertEquals(setOf("snes"), ConsolePlatform.candidatesForFileName("Game.smc").map { it.id }.toSet())
+        assertEquals(setOf("vb"), ConsolePlatform.candidatesForFileName("Game.VB").map { it.id }.toSet())
         assertEquals(setOf(ConsolePlatform.GAMECUBE, ConsolePlatform.WII),
             ConsolePlatform.candidatesForFileName("Game.iso"))
         assertEquals(setOf(ConsolePlatform.GAMECUBE, ConsolePlatform.WII),

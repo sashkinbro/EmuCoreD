@@ -60,6 +60,8 @@ fun consoleInputLabel(policy: ConsoleOverlayPolicy, actionId: String): String =
     if (policy.isShake(actionId)) stringResource(R.string.wii_shake)
     else if (policy.isBlow(actionId)) stringResource(R.string.ds_blow)
     else if (policy.platform == ConsolePlatform.WIIU && actionId == GamepadManager.ACTION_TOGGLE_SECOND_SCREEN) "GamePad"
+    else if (policy.rightDpad && actionId.startsWith("right_stick_"))
+        "${stringResource(R.string.settings_control_label_right_dpad)} ${policy.moveArrow(actionId)}"
     else wiiMoveLabel(policy, actionId) ?: policy.mappingLabel(actionId) ?: gamepadActionLabel(actionId)
 
 /** Moving the Wii Remote or the Nunchuk by a button, or null for anything else. */

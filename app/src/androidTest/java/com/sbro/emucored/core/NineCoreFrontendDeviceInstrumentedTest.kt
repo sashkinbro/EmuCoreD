@@ -129,11 +129,11 @@ class NineCoreFrontendDeviceInstrumentedTest {
                 val view = createWindow()
                 attach(view)
                 val firstTour = listOf(GamePlatform.N3DS, GamePlatform.NDS, GamePlatform.N64, GamePlatform.GBA,
-                    GamePlatform.GB, GamePlatform.GBC, GamePlatform.NES, GamePlatform.SNES,
+                    GamePlatform.GB, GamePlatform.GBC, GamePlatform.NES, GamePlatform.SNES, GamePlatform.VB,
                     GamePlatform.GAMECUBE, GamePlatform.WII)
                 // A second ordering covers reverse and shared-engine handoffs,
                 // without claiming that this is all 72 possible directed edges.
-                val secondTour = listOf(GamePlatform.GAMECUBE, GamePlatform.WII, GamePlatform.SNES,
+                val secondTour = listOf(GamePlatform.GAMECUBE, GamePlatform.WII, GamePlatform.VB, GamePlatform.SNES,
                     GamePlatform.GBC, GamePlatform.GB, GamePlatform.NES, GamePlatform.GBA,
                     GamePlatform.N64, GamePlatform.NDS, GamePlatform.N3DS)
                 val tour = if (args.getString("gpuDriverArchive") != null) {

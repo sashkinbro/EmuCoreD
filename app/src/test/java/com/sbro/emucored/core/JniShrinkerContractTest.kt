@@ -1,5 +1,7 @@
 package com.sbro.emucored.core
 
+import com.sbro.emucored.core.platform.ConsolePlatform
+import com.sbro.emucored.core.platform.CoreOptionSchema
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
@@ -29,6 +31,28 @@ class JniShrinkerContractTest {
         ).map { it.groupValues[1] }.toSet()
         assertTrue("Expected the actual DS JNI surface", declared.isNotEmpty())
         assertEquals("A renamed/removed Kotlin method must update the native symbol too", declared, exported)
+    }
+
+    @Test fun virtualBoyDeclarationsMatchItsBridge() {
+        val declared = Regex("""external\s+fun\s+(\w+)\s*\(""").findAll(
+            source("app/src/main/java/com/sbro/emucored/core/vb/EcdVbSessionEngine.kt")
+        ).map { it.groupValues[1] }.toSet()
+        val exported = Regex("""(?m)^JNI\(\w+,\s*(\w+)\)""").findAll(source("core/vb/bridge/session.cpp"))
+            .map { it.groupValues[1] }.toSet()
+        assertTrue(declared.isNotEmpty())
+        assertEquals(declared, exported)
+        assertTrue(rules.contains("com.sbro.emucored.core.vb.EcdVbSessionEngine"))
+    }
+
+    @Test fun theBridgeKnowsEveryVirtualBoyChoice() {
+        val bridge = source("core/vb/bridge/picture.cpp") + source("core/vb/bridge/session.cpp")
+        for (option in CoreOptionSchema.options(ConsolePlatform.VB)) {
+            // The ones every frame core has are taken by the shared engine or the shared output.
+            if (!option.key.startsWith("colour_") && option.key !in setOf("view_mode", "low_battery")) continue
+            assertTrue(option.key, "\"${option.key}\"" in bridge)
+            for (value in option.values - setOf("true", "false"))
+                assertTrue("${option.key}=$value", "\"$value\"" in bridge)
+        }
     }
 
     @Test fun appClassesResolvedByNativeFindClassKeepTheirFieldsConstructorsAndCallbacks() {

@@ -5,7 +5,7 @@ import org.junit.Test
 
 class LibraryPlatformSelectionTest {
     @Test fun everyConsoleFilterSurvivesLoadingAndSeparatesIdenticalTitles() {
-        val platforms = listOf("N3DS", "NDS", "GAMECUBE", "WII", "GBA", "GB", "GBC", "NES", "SNES")
+        val platforms = listOf("N3DS", "NDS", "GAMECUBE", "WII", "GBA", "GB", "GBC", "NES", "SNES", "VB")
             .map(GamePlatform::valueOf)
         val games = platforms.reversed().map { game(it, "/games/${it.name}/shared") }
         for (platform in platforms) {

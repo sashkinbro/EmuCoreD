@@ -13,7 +13,7 @@ class ConsoleGameFormatsTest {
             assertEquals(SetupValidator.DocumentEntryKind.GAME_FILE,
                 SetupValidator.classifyDocumentEntry("application/octet-stream", name))
         }
-        assertEquals(11, ConsolePlatform.entries.size)
+        assertEquals(12, ConsolePlatform.entries.size)
     }
 
     @Test fun compressedCiaUsesInstallerAndCompressedCartridgeRemainsThreeDs() {
@@ -28,6 +28,8 @@ class ConsoleGameFormatsTest {
         assertEquals(setOf(ConsolePlatform.N3DS, ConsolePlatform.GAMECUBE, ConsolePlatform.WII),
             ConsoleGameFormats.candidatesForFileName("original.ELF"))
         assertEquals(setOf(ConsolePlatform.WIIU), ConsoleGameFormats.candidatesForFileName("Game.WUX"))
+        for (name in listOf("Game.VB", "game.vboy"))
+            assertEquals(setOf(ConsolePlatform.VB), ConsoleGameFormats.candidatesForFileName(name))
         assertFalse(ConsoleGameFormats.isSupportedName("game.zip"))
         assertEquals(SetupValidator.DocumentEntryKind.GAME_FILE,
             SetupValidator.classifyDocumentEntry("application/zip", "game.zip"))

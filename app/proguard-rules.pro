@@ -35,6 +35,7 @@
 -keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.gb.EcdGbSessionEngine { native <methods>; }
 -keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.nes.EcdNesSessionEngine { native <methods>; }
 -keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.snes.EcdSnesSessionEngine { native <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.vb.EcdVbSessionEngine { native <methods>; }
 -keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.n64.EcdN64Native { native <methods>; }
 -keepclasseswithmembers,includedescriptorclasses class com.sbro.emucored.core.gcwii.EcdGcWiiNative { native <methods>; }
 # Android audio/microphone callbacks are looked up by name in AndroidServices.cpp.

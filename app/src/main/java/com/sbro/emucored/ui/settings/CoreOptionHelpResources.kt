@@ -128,6 +128,13 @@ internal val coreOptionHelpResources = mapOf(
     "core_option_help_ecd_coprocessor_prefer_hle" to R.string.core_option_help_ecd_coprocessor_prefer_hle,
     "core_option_help_ecd_run_ahead_frames" to R.string.core_option_help_ecd_run_ahead_frames,
     "core_option_help_ecd_video_filter" to R.string.core_option_help_ecd_video_filter,
+    "core_option_help_vb_colour_mode" to R.string.core_option_help_vb_colour_mode,
+    "core_option_help_vb_colour_packs" to R.string.core_option_help_vb_colour_packs,
+    "core_option_help_vb_colour_palette" to R.string.core_option_help_vb_colour_palette,
+    "core_option_help_vb_colour_gradient" to R.string.core_option_help_vb_colour_gradient,
+    "core_option_help_vb_colour_tint" to R.string.core_option_help_vb_colour_tint,
+    "core_option_help_vb_view_mode" to R.string.core_option_help_vb_view_mode,
+    "core_option_help_vb_low_battery" to R.string.core_option_help_vb_low_battery,
 )
 
 internal fun coreOptionHelpResource(platform: ConsolePlatform, key: String): Int? =

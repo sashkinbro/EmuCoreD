@@ -18,6 +18,11 @@ class CoreCheatCodeTest {
         assertFalse(CoreCheatFormats.accepts(CoreId.ECD_GB, CoreCheatCode("gb-gameshark", "01ZZ15DA")))
         assertFalse(CoreCheatFormats.accepts(CoreId.ECD_SNES, CoreCheatCode("snes-game-genie", "C2B7-6D0Z")))
         assertFalse(CoreCheatFormats.accepts(CoreId.ECD_NDS, CoreCheatCode("nds-action-replay", "02000000")))
+        for (code in listOf("05001234:7F", "07FFFFFE:0063", "06000010:DEADBEEF"))
+            assertTrue(code, CoreCheatFormats.accepts(CoreId.ECD_VB, CoreCheatCode("vb-raw", code)))
+        for (code in listOf("05001234:7", "05001234:123456", "04001234:7F", "5001234:7F", "05001234 7F"))
+            assertFalse(code, CoreCheatFormats.accepts(CoreId.ECD_VB, CoreCheatCode("vb-raw", code)))
+        assertFalse(CoreCheatFormats.accepts(CoreId.ECD_NES, CoreCheatCode("vb-raw", "05001234:7F")))
         assertTrue(CoreCheatFormats.accepts(CoreId.ECD_NES, CoreCheatCode("nes-raw-address-value", "0033:09")))
     }
 }

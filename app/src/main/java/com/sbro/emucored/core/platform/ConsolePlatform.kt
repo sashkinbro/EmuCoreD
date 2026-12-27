@@ -5,9 +5,10 @@ package com.sbro.emucored.core.platform
 
 import com.sbro.emucored.data.GamePlatform
 
-enum class CoreId(private val oldName: String) {
+enum class CoreId(private val oldName: String? = null) {
     ECD_N3DS("AZAHAR"), ECD_NDS("MELONDS"), ECD_GCWII("DOLPHIN"), ECD_GBA("MGBA"), ECD_GB("SAMEBOY"),
-    ECD_NES("NESTOPIA"), ECD_SNES("BSNES"), ECD_N64("MUPEN64"), ECD_WIIU("CEMU");
+    ECD_NES("NESTOPIA"), ECD_SNES("BSNES"), ECD_N64("MUPEN64"), ECD_WIIU("CEMU"),
+    ECD_VB;
 
     /** Save states written before the ECD names carry the old one. */
     fun isNamed(value: String): Boolean = value == name || value == oldName
@@ -31,7 +32,8 @@ enum class ConsolePlatform(
     GB("gb", CoreId.ECD_GB, 33, true),
     GBC("gbc", CoreId.ECD_GB, 22, true),
     NES("nes", CoreId.ECD_NES, 18, true, setOf(18, 99)),
-    SNES("snes", CoreId.ECD_SNES, 19, true, setOf(19, 58));
+    SNES("snes", CoreId.ECD_SNES, 19, true, setOf(19, 58)),
+    VB("vb", CoreId.ECD_VB, 87, true);
 
     companion object {
         fun fromId(id: String?): ConsolePlatform? = entries.firstOrNull { it.id == id }

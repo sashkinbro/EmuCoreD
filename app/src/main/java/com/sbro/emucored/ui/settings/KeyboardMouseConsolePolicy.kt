@@ -15,7 +15,7 @@ internal class KeyboardMouseConsolePolicy(val overlay: ConsoleOverlayPolicy) {
         id == "toggle_second_screen" -> overlay.platform in setOf(ConsolePlatform.N3DS, ConsolePlatform.WIIU)
         id == "swap_screens" -> overlay.platform in setOf(ConsolePlatform.NDS, ConsolePlatform.N3DS, ConsolePlatform.WIIU)
         id.startsWith("left_stick_") -> overlay.leftAnalog
-        id.startsWith("right_stick_") -> overlay.rightAnalog
+        id.startsWith("right_stick_") -> overlay.rightAnalog || overlay.rightDpad
         else -> overlay.supportsAction(id)
     }
 

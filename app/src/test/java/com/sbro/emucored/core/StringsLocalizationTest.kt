@@ -1,5 +1,6 @@
 package com.sbro.emucored.core
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -65,6 +66,18 @@ class StringsLocalizationTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `every virtual boy text exists in every locale`() {
+        val names = Regex("name=\"(console_vb|settings_control_label_right_dpad|core_option(?:_help)?_vb_\\w+)\">([^<]+)<")
+        fun texts(dir: File) = names.findAll(File(dir, "strings.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
+        val resDir = resolveResDir()
+        val english = texts(File(resDir, "values"))
+        assertTrue(english.keys.containsAll(listOf("console_vb", "settings_control_label_right_dpad")))
+        val locales = resDir.listFiles { file -> file.name.startsWith("values-") && File(file, "strings.xml").isFile }.orEmpty()
+        assertTrue("Expected at least 17 translations", locales.size >= 17)
+        locales.forEach { dir -> assertEquals(dir.name, english.keys, texts(dir).keys) }
     }
 
     private fun resolveResDir(): File {

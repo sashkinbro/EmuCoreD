@@ -720,7 +720,7 @@ private fun ControlsEditorScreenContent(
     }
     val selectedIsGroup = selectedControlId?.let { it in ControlGroupIds } == true
     val selectedIsStick = selectedControlId == "left_stick" ||
-        (selectedControlId == "right_stick" && consolePolicy.platform != com.sbro.emucored.core.platform.ConsolePlatform.N64)
+        (selectedControlId == "right_stick" && !consolePolicy.rightButtons)
     val selectedStickSurfaceMode = selectedIsStick && (selectedLayout?.surfaceOnly == true)
     val selectedStandardTitle = selectedControlId
         ?.takeUnless { it in ControlGroupIds || it.toCustomControlIdOrNull() != null }
@@ -2109,13 +2109,13 @@ private fun controlTitle(controlId: String, consolePolicy: ConsoleOverlayPolicy)
         "right_stick_down" -> stringResource(R.string.settings_gamepad_action_right_stick_down)
         "right_stick_left" -> stringResource(R.string.settings_gamepad_action_right_stick_left)
         "right_stick_right" -> stringResource(R.string.settings_gamepad_action_right_stick_right)
-        "dpad_cluster" -> stringResource(R.string.settings_control_label_extra_dpad)
+        "dpad_cluster" -> stringResource(if (consolePolicy.rightDpad) R.string.settings_control_group_dpad else R.string.settings_control_label_extra_dpad)
         "left_stick" -> stringResource(R.string.settings_control_label_left_stick)
         "x" -> stringResource(R.string.settings_gamepad_action_x)
         "y" -> stringResource(R.string.settings_gamepad_action_y)
         "a" -> stringResource(R.string.settings_gamepad_action_a)
         "b" -> stringResource(R.string.settings_gamepad_action_b)
-        "right_stick" -> stringResource(R.string.settings_control_label_right_stick)
+        "right_stick" -> stringResource(if (consolePolicy.rightDpad) R.string.settings_control_label_right_dpad else R.string.settings_control_label_right_stick)
         "select" -> stringResource(R.string.settings_gamepad_action_select)
         "left_input_toggle" -> stringResource(R.string.settings_gamepad_action_left_input_toggle)
         "start" -> stringResource(R.string.settings_gamepad_action_start)
@@ -2328,7 +2328,7 @@ private fun PreviewLayout(
         }
 
         fun stickSurfaceMode(controlId: String): Boolean {
-            if (controlId == "right_stick" && consolePolicy.platform == com.sbro.emucored.core.platform.ConsolePlatform.N64) return false
+            if (controlId == "right_stick" && consolePolicy.rightButtons) return false
             return (
                 controlLayouts[controlId]
                     ?: AppPreferences.defaultOverlayControlLayouts(state.stickScale)[controlId]
@@ -2650,8 +2650,9 @@ private fun PreviewLayout(
                 selected = selectedControlId == spec.id,
                 surfaceOnly = stickSurfaceMode(spec.id),
                 panelWidth = stickPanelWidth(spec),
-                panelX = if (consolePolicy.platform == com.sbro.emucored.core.platform.ConsolePlatform.N64) spec.x else stickPanelX(spec),
+                panelX = if (consolePolicy.rightButtons) spec.x else stickPanelX(spec),
                 n64CButtons = consolePolicy.platform == com.sbro.emucored.core.platform.ConsolePlatform.N64,
+                rightDpad = consolePolicy.rightDpad,
                 baseZIndex = if (spec.visible) 2f else 0.5f,
                 onSelectControl = selectControl,
                 onMoveControlBy = { id, delta -> moveStick(id, spec, delta) },
@@ -2994,6 +2995,7 @@ private fun PreviewCanvasStick(
     selected: Boolean,
     surfaceOnly: Boolean = false,
     n64CButtons: Boolean = false,
+    rightDpad: Boolean = false,
     panelWidth: Dp = spec.size,
     panelX: Dp = spec.x,
     baseZIndex: Float = 2f,
@@ -3020,6 +3022,12 @@ private fun PreviewCanvasStick(
                 size = spec.size, alpha = if (spec.visible) spec.opacity / 100f else 0.38f,
                 selected = selected, interactive = false, visualStyle = visualStyle,
                 pressEffect = pressEffect
+            )
+        } else if (rightDpad) {
+            VectorDpadCluster(
+                size = spec.size, alpha = if (spec.visible) spec.opacity / 100f else 0.38f,
+                selected = selected, interactive = false, visualStyle = visualStyle,
+                pressEffect = pressEffect, previewOutline = true
             )
         } else VectorAnalogStick(
             analogSize = spec.size,

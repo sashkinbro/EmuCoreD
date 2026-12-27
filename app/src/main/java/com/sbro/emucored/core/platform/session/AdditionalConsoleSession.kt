@@ -35,6 +35,7 @@ object AdditionalConsoleSession {
     private var image: ConsoleImageAccess.Image? = null
     private val pad = ConsolePadState()
     private val sticks = ConsoleStickState()
+    private val rightPad = RightPadDirections()
     @Volatile private var startingJob: Job? = null
     @Volatile private var request: EngineLaunchRequest? = null
     /** Why the last [start] returned false; null after a successful one. */
@@ -60,6 +61,7 @@ object AdditionalConsoleSession {
         startFailure = null
         pad.reset()
         sticks.reset()
+        rightPad.reset()
         try {
             val opensDocuments = launch.platform.core == CoreId.ECD_GCWII || launch.platform.core == CoreId.ECD_WIIU
             val document = if (opensDocuments &&
@@ -137,7 +139,10 @@ object AdditionalConsoleSession {
     }
     fun setPadAnalog(player: Int, lx: Int, ly: Int, rx: Int, ry: Int) {
         val guest = host.session?.takeIf { it.isRunning } ?: return
-        sticks.update(player, lx, ly, rx, ry) { p, x, y, secondary -> guest.setAnalog(p, x, y, secondary) }
+        sticks.update(player, lx, ly, rx, ry) { p, x, y, secondary ->
+            if (secondary && guest.platform == ConsolePlatform.VB) rightPad.update(p, x, y, guest::setButton)
+            else guest.setAnalog(p, x, y, secondary)
+        }
     }
     fun setTrigger(player: Int, right: Boolean, pull: Float) { host.session?.setTrigger(player, right, pull) }
     fun setTimeControl(mode: Int, fastForwardSpeed: Float) {

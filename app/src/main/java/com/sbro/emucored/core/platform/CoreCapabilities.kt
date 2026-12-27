@@ -45,6 +45,9 @@ class CoreCapabilities private constructor(
         private val gba = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions + setOf("l", "r"))
         private val gameBoy = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions)
         private val snes = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions + setOf("x", "y", "l", "r"))
+        // The right stick stands for the second D-pad of its controller.
+        private val virtualBoy = CoreCapabilities(listOf(13), 13, false, false, 1, emptyMap(), basicActions +
+            setOf("l", "r", "right_stick_up", "right_stick_down", "right_stick_left", "right_stick_right"))
         private val n64 = CoreCapabilities(listOf(12), 12, false, true, 1, mapOf(12 to MAX_SCALE),
             // Its Select slot is the C-left button, which has no other place on a gamepad.
             basicActions + analogActions + setOf("x", "y", "l", "r", "zl", "zr", "z"))
@@ -59,6 +62,7 @@ class CoreCapabilities private constructor(
             ConsolePlatform.GBA -> gba
             ConsolePlatform.GB, ConsolePlatform.GBC, ConsolePlatform.NES -> gameBoy
             ConsolePlatform.SNES -> snes
+            ConsolePlatform.VB -> virtualBoy
         }
     }
 }

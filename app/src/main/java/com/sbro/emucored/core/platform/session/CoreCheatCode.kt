@@ -19,7 +19,8 @@ object CoreCheatFormats {
         CoreId.ECD_GBA to setOf("gba-codebreaker", "gba-action-replay", "gba-gameshark"),
         CoreId.ECD_GB to setOf("gb-game-genie", "gb-gameshark"),
         CoreId.ECD_NES to setOf("nes-game-genie", "nes-raw-address-value"),
-        CoreId.ECD_SNES to setOf("snes-game-genie", "snes-pro-action-replay", "snes-raw-address-value")
+        CoreId.ECD_SNES to setOf("snes-game-genie", "snes-pro-action-replay", "snes-raw-address-value"),
+        CoreId.ECD_VB to setOf("vb-raw")
     )
     fun supportsCore(core: CoreId): Boolean = formats[core]?.isNotEmpty() == true
     fun supports(core: CoreId, format: String): Boolean = format in formats[core].orEmpty()
@@ -39,6 +40,8 @@ object CoreCheatFormats {
             "snes-game-genie" -> "[0-9A-F]{4}-[0-9A-F]{4}"
             "snes-pro-action-replay" -> "[0-9A-F]{8}"
             "snes-raw-address-value" -> "[0-9A-F]{6}:[0-9A-F]{2}"
+            // Work RAM, save RAM or ROM, and one, two or four bytes for it.
+            "vb-raw" -> "0[5-7][0-9A-F]{6}:([0-9A-F]{2}|[0-9A-F]{4}|[0-9A-F]{8})"
             else -> return false
         }
         val regex=Regex(pattern)

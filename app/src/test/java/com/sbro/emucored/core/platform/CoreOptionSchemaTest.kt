@@ -68,6 +68,19 @@ class CoreOptionSchemaTest {
         assertTrue(CoreOptionSchema.options(ConsolePlatform.NDS).isEmpty())
     }
 
+    @Test fun virtualBoyStartsWithOneEyeAndTheColoursOfTheGame() {
+        val vb = CoreOptionSchema.resolve(ConsolePlatform.VB)
+        assertEquals("left", vb["view_mode"])
+        assertEquals("game", vb["colour_mode"])
+        assertEquals("true", vb["colour_packs"])
+        assertEquals("red", vb["colour_tint"])
+        assertEquals("false", vb["low_battery"])
+        val options = CoreOptionSchema.options(ConsolePlatform.VB).associateBy { it.key }
+        assertTrue(options.getValue("view_mode").values.containsAll(listOf("right", "side_by_side", "red_cyan")))
+        assertFalse(options.getValue("colour_mode").accepts("palette"))
+        assertTrue(options.values.none { it.restartRequired && it.key.startsWith("colour_") })
+    }
+
     @Test fun handheldEnginesExposeTheirActualVideoAudioAndCpuOptions() {
         val gba = CoreOptionSchema.options(ConsolePlatform.GBA).associateBy { it.key }
         assertTrue(gba.keys.containsAll(setOf("frameskip", "volume", "idle_optimization", "allow_opposing_directions")))

@@ -26,6 +26,12 @@ class PhysicalGamepadConsolePolicyTest {
         val gameCube = KeyboardMouseConsolePolicy(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.GAMECUBE))
         assertTrue(gameCube.supportsAction("fast_forward"))
     }
+    @Test fun virtualBoyRightStickIsBindableAsTheSecondDpad() {
+        val policy = KeyboardMouseConsolePolicy(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.VB))
+        val actions = GamepadManager.mappableButtonActions().map { it.id }.filter(policy::supportsAction)
+        assertTrue(actions.containsAll(listOf("up", "down", "left", "right").map { "right_stick_$it" }))
+        assertFalse(actions.any { it.startsWith("left_stick_") })
+    }
     @Test fun selectedWiiAttachmentChangesAvailableBindingsAndPhysicalLabels() {
         val actions = listOf("a", "x", "select", "start", "l", "r", "zl", "zr", "home", "left_stick_up", "right_stick_up")
         val classic = KeyboardMouseConsolePolicy(ConsoleOverlayPolicy.forPlatform(ConsolePlatform.WII, "classic"))

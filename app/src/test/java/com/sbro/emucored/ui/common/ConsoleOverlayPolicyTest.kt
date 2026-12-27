@@ -23,6 +23,21 @@ class ConsoleOverlayPolicyTest {
         }
     }
 
+    @Test fun virtualBoyHasASecondDpadWhereOthersHaveAStick() {
+        val policy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.VB)
+        val all = listOf("a", "b", "x", "y", "select", "start", "l", "r", "zl", "zr", "home", "touch", "dpad_up")
+        assertEquals(setOf("a", "b", "select", "start", "l", "r", "dpad_up"), all.filter(policy::supportsAction).toSet())
+        assertFalse(policy.leftAnalog || policy.rightAnalog || policy.guestTouch)
+        assertTrue(policy.rightDpad && policy.rightButtons)
+        assertTrue(policy.supportsControl("right_stick"))
+        assertFalse(policy.supportsControl("left_stick"))
+        for (platform in ConsolePlatform.entries - ConsolePlatform.VB) {
+            val other = ConsoleOverlayPolicy.forPlatform(platform)
+            assertFalse(platform.name, other.rightDpad)
+            assertEquals(platform.name, platform == ConsolePlatform.N64, other.rightButtons)
+        }
+    }
+
     @Test fun gameCubeUsesSelectTransportForZAndDoesNotDuplicateTriggers() {
         val policy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.GAMECUBE)
         assertEquals("Z", policy.buttonLabel("select"))

@@ -5,7 +5,7 @@ package com.sbro.emucored.data.drive
 
 /** User saves only. ROMs, firmware, keys, caches and the Wii's system files are excluded. */
 internal object ConsoleBackupPaths {
-    internal val framePlatforms = setOf("n64", "gba", "gb", "gbc", "nes", "snes")
+    internal val framePlatforms = setOf("n64", "gba", "gb", "gbc", "nes", "snes", "vb")
     private val platforms = framePlatforms + setOf("gamecube", "wii")
     private val hash = Regex("[0-9a-f]{64}")
     private val dsState = Regex("slot(\\d{1,2})\\.dss(?:\\.png|\\.json)?")

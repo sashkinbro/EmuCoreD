@@ -19,7 +19,8 @@ enum class GamePlatform {
     GB,
     GBC,
     NES,
-    SNES;
+    SNES,
+    VB;
 
     val console: ConsolePlatform get() = ConsolePlatform.valueOf(name)
 
@@ -37,7 +38,7 @@ enum class GamePlatform {
         fun isSupportedName(name: String): Boolean = ConsolePlatform.candidatesForFileName(name).isNotEmpty()
 
         internal fun isSupportedArchiveEntry(name: String): Boolean =
-            fromFileName(name) in setOf(GBA, GB, GBC, NES, SNES)
+            fromFileName(name) in setOf(GBA, GB, GBC, NES, SNES, VB)
 
         fun remember(path: String, platform: GamePlatform) { discovered[path] = platform }
 

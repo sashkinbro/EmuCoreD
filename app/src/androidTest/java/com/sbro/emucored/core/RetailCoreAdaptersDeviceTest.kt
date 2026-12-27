@@ -41,6 +41,7 @@ class RetailCoreAdaptersDeviceTest {
     @Test(timeout = 180_000) fun gameBoyColor() = exercise(ConsolePlatform.GBC)
     @Test(timeout = 180_000) fun nes() = exercise(ConsolePlatform.NES)
     @Test(timeout = 180_000) fun snes() = exercise(ConsolePlatform.SNES)
+    @Test(timeout = 180_000) fun virtualBoy() = exercise(ConsolePlatform.VB)
 
     private fun exercise(platform: ConsolePlatform) = runBlocking {
         val directory = InstrumentationRegistry.getArguments().getString("retailCoreRomDir").orEmpty()
@@ -103,7 +104,7 @@ class RetailCoreAdaptersDeviceTest {
     }
 
     @Test(timeout = 240_000)
-    fun allSevenConsolesReplaceOneAnotherInOneHost() = runBlocking {
+    fun allEightConsolesReplaceOneAnotherInOneHost() = runBlocking {
         val directory = InstrumentationRegistry.getArguments().getString("retailCoreRomDir").orEmpty()
         assumeTrue("Supply owned retailCoreRomDir samples", directory.isNotBlank())
         testStorageContext().use { context ->
@@ -113,7 +114,7 @@ class RetailCoreAdaptersDeviceTest {
             try {
                 val order = listOf(ConsolePlatform.GBA, ConsolePlatform.GAMECUBE, ConsolePlatform.GB,
                     ConsolePlatform.WII, ConsolePlatform.GBC, ConsolePlatform.NES, ConsolePlatform.SNES,
-                    ConsolePlatform.GBA)
+                    ConsolePlatform.VB, ConsolePlatform.GBA)
                 for (platform in order) {
                     val extension = when (platform) {
                         ConsolePlatform.GAMECUBE, ConsolePlatform.WII -> "rvz"

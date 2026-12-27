@@ -13,36 +13,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ConsoleOverlayCanvasLayoutTest {
-    @Test fun n64CButtonsIgnoreSavedAnalogSurfaceWidth() {
-        val policy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.N64)
-        val defaults = ConsoleControlsDefaults.layout(ConsoleControlsScope(ConsolePlatform.N64)).controlLayouts
-        val baseline = layout(policy, defaults).rightStick!!
-        val staleAnalogSettings = defaults + ("right_stick" to defaults.getValue("right_stick")
-            .copy(surfaceOnly = true, widthScale = 240))
-        val actual = layout(policy, staleAnalogSettings).rightStick!!
-        assertEquals(baseline.x.value, actual.x.value, 0.01f)
-        assertEquals(baseline.y.value, actual.y.value, 0.01f)
-        assertEquals(baseline.size.value, actual.size.value, 0.01f)
+    @Test fun buttonsInTheStickSlotIgnoreSavedAnalogSurfaceWidth() {
+        for (platform in listOf(ConsolePlatform.N64, ConsolePlatform.VB)) {
+            val policy = ConsoleOverlayPolicy.forPlatform(platform)
+            val defaults = ConsoleControlsDefaults.layout(ConsoleControlsScope(platform)).controlLayouts
+            val baseline = layout(policy, defaults).rightStick!!
+            val staleAnalogSettings = defaults + ("right_stick" to defaults.getValue("right_stick")
+                .copy(surfaceOnly = true, widthScale = 240))
+            val actual = layout(policy, staleAnalogSettings).rightStick!!
+            assertEquals(baseline.x.value, actual.x.value, 0.01f)
+            assertEquals(baseline.y.value, actual.y.value, 0.01f)
+            assertEquals(baseline.size.value, actual.size.value, 0.01f)
+        }
     }
-    @Test fun n64FactoryControlsFitWithoutOverlappingInPortraitAndLandscape() {
-        val policy = ConsoleOverlayPolicy.forPlatform(ConsolePlatform.N64)
-        val controls = ConsoleControlsDefaults.layout(ConsoleControlsScope(ConsolePlatform.N64)).controlLayouts
-        for ((width, height) in listOf(360 to 800, 800 to 360, 1200 to 800, 800 to 1200)) {
-            val canvas = layout(policy, controls, width = width, height = height)
-            data class Rect(val name: String, val x: Float, val y: Float, val w: Float, val h: Float)
-            val rects = canvas.allButtons.filter { it.visible }.map {
-                Rect(it.id, it.x.value, it.y.value, it.width.value, it.height.value)
-            }.toMutableList()
-            canvas.leftStick?.let { rects += Rect(it.id, it.x.value, it.y.value, it.size.value, it.size.value) }
-            canvas.rightStick?.let { rects += Rect("C", it.x.value, it.y.value, it.size.value, it.size.value) }
-            canvas.dpadCluster?.let { rects += Rect(it.id, it.x.value, it.y.value, it.size.value, it.size.value) }
-            for (a in rects) {
-                assertTrue("$width x $height ${a.name} outside canvas: $a",
-                    a.x >= -0.01f && a.y >= -0.01f && a.x + a.w <= width + 0.01f && a.y + a.h <= height + 0.01f)
-                for (b in rects.drop(rects.indexOf(a) + 1)) {
-                    val overlapX = minOf(a.x + a.w, b.x + b.w) - maxOf(a.x, b.x)
-                    val overlapY = minOf(a.y + a.h, b.y + b.h) - maxOf(a.y, b.y)
-                    assertFalse("$width x $height overlap: ${a.name} and ${b.name}", overlapX > 0.01f && overlapY > 0.01f)
+    @Test fun factoryControlsWithButtonsInTheStickSlotFitWithoutOverlapping() {
+        for (platform in listOf(ConsolePlatform.N64, ConsolePlatform.VB)) {
+            val policy = ConsoleOverlayPolicy.forPlatform(platform)
+            val controls = ConsoleControlsDefaults.layout(ConsoleControlsScope(platform)).controlLayouts
+            for ((width, height) in listOf(360 to 800, 800 to 360, 1200 to 800, 800 to 1200)) {
+                val canvas = layout(policy, controls, width = width, height = height)
+                data class Rect(val name: String, val x: Float, val y: Float, val w: Float, val h: Float)
+                val rects = canvas.allButtons.filter { it.visible }.map {
+                    Rect(it.id, it.x.value, it.y.value, it.width.value, it.height.value)
+                }.toMutableList()
+                canvas.leftStick?.let { rects += Rect(it.id, it.x.value, it.y.value, it.size.value, it.size.value) }
+                canvas.rightStick?.let { rects += Rect("right", it.x.value, it.y.value, it.size.value, it.size.value) }
+                canvas.dpadCluster?.let { rects += Rect(it.id, it.x.value, it.y.value, it.size.value, it.size.value) }
+                for (a in rects) {
+                    assertTrue("$platform $width x $height ${a.name} outside canvas: $a",
+                        a.x >= -0.01f && a.y >= -0.01f && a.x + a.w <= width + 0.01f && a.y + a.h <= height + 0.01f)
+                    for (b in rects.drop(rects.indexOf(a) + 1)) {
+                        val overlapX = minOf(a.x + a.w, b.x + b.w) - maxOf(a.x, b.x)
+                        val overlapY = minOf(a.y + a.h, b.y + b.h) - maxOf(a.y, b.y)
+                        assertFalse("$platform $width x $height overlap: ${a.name} and ${b.name}", overlapX > 0.01f && overlapY > 0.01f)
+                    }
                 }
             }
         }
@@ -66,7 +70,7 @@ class ConsoleOverlayCanvasLayoutTest {
             val policy = ConsoleOverlayPolicy.forPlatform(scope.platform, scope.wiiProfile)
             val layout = layout(policy, ConsoleControlsDefaults.layout(scope).controlLayouts)
             assertEquals("${scope.key} left stick", policy.leftAnalog, layout.leftStick != null)
-            assertEquals("${scope.key} right stick", policy.rightAnalog, layout.rightStick != null)
+            assertEquals("${scope.key} right stick", policy.supportsControl("right_stick"), layout.rightStick != null)
         }
     }
 
@@ -85,7 +89,7 @@ class ConsoleOverlayCanvasLayoutTest {
             val layout = layout(policy, controls, preview, width)
             assertTrue("$platform", layout.allButtons.all { policy.supportsControl(it.id) })
             if (!policy.leftAnalog) assertNull(layout.leftStick)
-            if (!policy.rightAnalog) assertNull(layout.rightStick)
+            if (!policy.supportsControl("right_stick")) assertNull(layout.rightStick)
         }
         assertEquals(stored, controls)
     }

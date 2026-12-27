@@ -50,6 +50,7 @@ class ConsoleSaveStateIntegrityTest {
                 .putLong(0x3245544154534345).putLong(42).putLong(-4707893471835605763L).putLong(100).put(payload).array()
             file.writeBytes(state)
             assertTrue(SaveStateFileIntegrity.validate(file, GamePlatform.N64))
+            assertTrue(SaveStateFileIntegrity.validate(file, GamePlatform.VB))
             for (at in listOf(32, 77, 131)) {
                 file.writeBytes(state.copyOf().also { it[at] = (it[at].toInt() xor 16).toByte() })
                 assertFalse(SaveStateFileIntegrity.validate(file, GamePlatform.N64))

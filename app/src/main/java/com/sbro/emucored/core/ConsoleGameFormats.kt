@@ -28,6 +28,7 @@ object ConsoleGameFormats {
         ConsolePlatform.GBC -> Profile(setOf("gbc", "cgb"))
         ConsolePlatform.NES -> Profile(setOf("nes", "unf", "unif", "fds"))
         ConsolePlatform.SNES -> Profile(setOf("sfc", "smc", "swc", "fig"))
+        ConsolePlatform.VB -> Profile(setOf("vb", "vboy"))
     }
 
     private val byExtension: Map<String, Set<ConsolePlatform>> by lazy {

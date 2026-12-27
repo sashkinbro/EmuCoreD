@@ -32,7 +32,8 @@ class CoreCapabilitiesTest {
             assertTrue(capabilities.supportsAnalogControls)
             assertFalse(capabilities.supportsScreenSwap)
         }
-        listOf(ConsolePlatform.GBA, ConsolePlatform.GB, ConsolePlatform.GBC, ConsolePlatform.NES, ConsolePlatform.SNES).forEach { platform ->
+        listOf(ConsolePlatform.GBA, ConsolePlatform.GB, ConsolePlatform.GBC, ConsolePlatform.NES, ConsolePlatform.SNES,
+            ConsolePlatform.VB).forEach { platform ->
             val capabilities = CoreCapabilities.forPlatform(platform)
             assertEquals(listOf(13), capabilities.rendererIds)
             assertFalse(capabilities.supportsAnalogControls)
@@ -40,6 +41,14 @@ class CoreCapabilitiesTest {
             assertFalse(capabilities.supportsMappedAction("swap_screens"))
             assertTrue(capabilities.supportsMappedAction("a"))
         }
+    }
+
+    @Test fun virtualBoyMapsItsSecondDpadAndNoStick() {
+        val vb = CoreCapabilities.forPlatform(ConsolePlatform.VB)
+        assertEquals(1, vb.screenCount)
+        listOf("a", "b", "l", "r", "start", "select", "dpad_left", "right_stick_up", "right_stick_down", "right_stick_left", "right_stick_right")
+            .forEach { assertTrue(it, vb.supportsMappedAction(it)) }
+        listOf("x", "y", "zl", "zr", "home", "left_stick_up").forEach { assertFalse(it, vb.supportsMappedAction(it)) }
     }
 
     @Test fun unsupportedRendererCannotAcquireAnUpscalingCapability() {

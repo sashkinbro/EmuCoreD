@@ -26,6 +26,10 @@ data class ConsoleOverlayPolicy private constructor(
         (platform != ConsolePlatform.WII || wiiProfile != "remote")
     // A Wii Remote uses the secondary analog input for its IR pointer.
     val rightAnalog: Boolean = capabilities.supportsAnalogControls
+    /** The second D-pad of the controller, which takes the place and the keys of a right stick. */
+    val rightDpad: Boolean = platform == ConsolePlatform.VB
+    /** Buttons stand where other consoles have the right stick: these, or the C buttons of an N64. */
+    val rightButtons: Boolean = rightDpad || platform == ConsolePlatform.N64
     val guestTouch: Boolean = platform in setOf(ConsolePlatform.NDS, ConsolePlatform.N3DS, ConsolePlatform.WIIU) ||
         wiiRemote
 
@@ -74,7 +78,7 @@ data class ConsoleOverlayPolicy private constructor(
 
     fun supportsControl(id: String): Boolean = when (id) {
         "left_stick" -> leftAnalog
-        "right_stick" -> rightAnalog
+        "right_stick" -> rightAnalog || rightDpad
         "dpad_cluster" -> true
         "dpad_toggle" -> leftAnalog || rightAnalog
         else -> supportsAction(id)

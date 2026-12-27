@@ -139,7 +139,7 @@ private val PREVIEW_BY_HELP_TEXT: List<KindPreview> = listOf(
 private val CUSTOM_PREVIEWS: List<Pair<Int, CustomPreview>> by lazy {
     controlsPreviews + audioAppPreviews + graphicsFixPreviews +
         extraInputPreviews + extraAppPreviews + dualScreenPreviews + miscPreviews +
-        gcWiiPreviews + gcWiiSysPreviews + wiiUPreviews + retroPreviews + handheldPreviews + dAppPreviews
+        gcWiiPreviews + gcWiiSysPreviews + wiiUPreviews + retroPreviews + vbPreviews + handheldPreviews + dAppPreviews
 }
 
 /** The preview for a help dialog, found by its (already localized) description text. */

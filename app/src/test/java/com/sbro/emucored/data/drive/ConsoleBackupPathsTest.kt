@@ -14,6 +14,7 @@ class ConsoleBackupPathsTest {
         listOf("console-states/wii/$hash/wii_${hash}_slot0.ecs",
             "console-states/gba/$hash/gba_${hash}_slot10.ecs.png",
             "console-data/gb/$hash/battery.sav", "console-data/nes/$hash/battery.sav.fds.ups",
+            "console-states/vb/$hash/vb_${hash}_slot1.ecs", "console-data/vb/$hash/battery.sav",
             "console-data/snes/$hash/game.srm", "ds-states/Contra_4/slot1.dss.json",
             "ds-saves/Contra_4.sav", "console-gcwii/GC/MemoryCardA.USA.raw",
             "console-gcwii/GC/USA/Card A/01-GAME.gci", "console-gcwii/Wii/title/00010000/524d4745/data/save.bin")

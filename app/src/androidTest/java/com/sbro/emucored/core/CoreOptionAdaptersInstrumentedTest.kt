@@ -6,6 +6,7 @@ import com.sbro.emucored.core.gb.EcdGbSessionEngine
 import com.sbro.emucored.core.gba.EcdGbaSessionEngine
 import com.sbro.emucored.core.nes.EcdNesSessionEngine
 import com.sbro.emucored.core.snes.EcdSnesSessionEngine
+import com.sbro.emucored.core.vb.EcdVbSessionEngine
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.CoreOptionSchema
 import com.sbro.emucored.core.platform.session.CoreSessionEngine
@@ -31,7 +32,8 @@ class CoreOptionAdaptersInstrumentedTest {
                 ConsolePlatform.GB to { EcdGbSessionEngine() },
                 ConsolePlatform.GBC to { EcdGbSessionEngine() },
                 ConsolePlatform.NES to { EcdNesSessionEngine() },
-                ConsolePlatform.SNES to { EcdSnesSessionEngine() }
+                ConsolePlatform.SNES to { EcdSnesSessionEngine() },
+                ConsolePlatform.VB to { EcdVbSessionEngine() }
             )
             for ((platform, create) in engines) {
                 val rom = File(context.cacheDir, "options.${platform.id}").apply {

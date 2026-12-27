@@ -44,4 +44,5 @@ internal fun consolePlatformLabelId(platform: ConsolePlatform): Int = when (plat
     ConsolePlatform.GBC -> R.string.console_gbc
     ConsolePlatform.NES -> R.string.console_nes
     ConsolePlatform.SNES -> R.string.console_snes
+    ConsolePlatform.VB -> R.string.console_vb
 }

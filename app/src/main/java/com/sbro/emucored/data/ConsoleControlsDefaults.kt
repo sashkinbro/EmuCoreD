@@ -33,6 +33,8 @@ object ConsoleControlsDefaults {
             ConsolePlatform.GB, ConsolePlatform.GBC, ConsolePlatform.NES -> basic
             ConsolePlatform.GBA -> basic + setOf("l", "r")
             ConsolePlatform.SNES -> basic + setOf("x", "y", "l", "r")
+            // The right stick is drawn as the second D-pad.
+            ConsolePlatform.VB -> basic + setOf("l", "r", "right_stick")
             ConsolePlatform.NDS -> basic - "dpad_cluster" +
                 setOf("x", "y", "l", "r", "zr", "dpad_up", "dpad_down", "dpad_left", "dpad_right")
             ConsolePlatform.N64 -> basic - "select" + setOf("l", "r", "zl", "left_stick", "right_stick")

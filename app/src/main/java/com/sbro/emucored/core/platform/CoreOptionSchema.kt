@@ -36,6 +36,19 @@ object CoreOptionSchema {
         option("highpass_filter", SettingsCategory.Audio, "accurate", "off", "accurate", "remove_dc"),
         CoreOptionDefinition("interference_volume", SettingsCategory.Audio, "0", (0..100).map(Int::toString))
     )
+    /** The console has shades of one colour: the names of the colours and pictures as the core knows them. */
+    private val virtualBoy = listOf(
+        option("colour_mode", SettingsCategory.Graphics, "game", "game", "auto", "multicolor", "gradient", "tint"),
+        toggle("colour_packs", SettingsCategory.Graphics),
+        option("colour_palette", SettingsCategory.Graphics, "arcade", "arcade", "neon", "candy", "fire_leaf", "tropical", "retro_pc",
+            "jade", "ocean", "sunset", "ember", "frost", "toxic", "lcd_light", "lcd_dark", "super_warm", "paper"),
+        option("colour_gradient", SettingsCategory.Graphics, "jade", "jade", "ocean", "sunset", "ember", "frost", "toxic"),
+        option("colour_tint", SettingsCategory.Graphics, "red", "red", "orange", "yellow", "lime", "green", "mint", "sky", "cyan",
+            "lavender", "white", "coral"),
+        option("view_mode", SettingsCategory.Graphics, "left", "left", "right", "side_by_side", "side_by_side_tv", "cross_eyed",
+            "top_bottom", "top_bottom_tv", "red_cyan", "green_magenta", "amber_blue"),
+        toggle("low_battery", SettingsCategory.Emulation, default = false)
+    )
     // Matches the pinned ECD Config bindings. Boot-only entries are restarted by the host.
     private val gcWii = listOf(
         option("graphics_backend", SettingsCategory.Graphics, "vulkan", "vulkan", "opengl", restart = true),
@@ -149,6 +162,7 @@ object CoreOptionSchema {
         ConsolePlatform.GB -> frame + runAhead + handheldAudio + option("palette", SettingsCategory.Graphics, "dmg", "dmg", "grey", "pocket", "light")
         ConsolePlatform.GBC -> frame + runAhead + handheldAudio + toggle("color_correction", SettingsCategory.Graphics)
         ConsolePlatform.NES -> frame + runAhead + toggle("unlimited_sprites", SettingsCategory.Graphics, default = false)
+        ConsolePlatform.VB -> virtualBoy + frame + runAhead
         ConsolePlatform.SNES -> frame + listOf(
             option("ecd_ppu_fast", SettingsCategory.Emulation, "ON", "ON", "OFF", restart = true),
             option("ecd_dsp_fast", SettingsCategory.Audio, "ON", "ON", "OFF", restart = true),

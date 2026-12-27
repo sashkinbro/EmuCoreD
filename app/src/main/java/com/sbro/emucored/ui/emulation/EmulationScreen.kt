@@ -2912,6 +2912,7 @@ private class HeldDirections {
     var extraDpad: Set<OverlayDpadDirection> = emptySet()
     var toggleDpad: Set<OverlayDpadDirection> = emptySet()
     var n64C: Set<OverlayDpadDirection> = emptySet()
+    var rightDpad: Set<OverlayDpadDirection> = emptySet()
 }
 
 @Composable
@@ -3144,6 +3145,23 @@ internal fun OnScreenControls(
             held.n64C = next
         }
 
+        fun rightDpadKeyFor(direction: OverlayDpadDirection): Int = when (direction) {
+            OverlayDpadDirection.Up -> PadKey.RIGHT_STICK_UP
+            OverlayDpadDirection.Down -> PadKey.RIGHT_STICK_DOWN
+            OverlayDpadDirection.Left -> PadKey.RIGHT_STICK_LEFT
+            OverlayDpadDirection.Right -> PadKey.RIGHT_STICK_RIGHT
+        }
+
+        fun updateRightDpadDirections(next: Set<OverlayDpadDirection>) {
+            val released = held.rightDpad - next
+            val pressed = next - held.rightDpad
+            released.forEach { currentOnPadInput(rightDpadKeyFor(it), 0, false) }
+            pressed.forEach { currentOnPadInput(rightDpadKeyFor(it), 255, true) }
+            if (pressed.isNotEmpty()) performTouchHaptic(ButtonPhase.PRESS)
+            else if (released.isNotEmpty()) performTouchHaptic(ButtonPhase.RELEASE)
+            held.rightDpad = next
+        }
+
         DisposableEffect(Unit) {
             onDispose {
                 held.extraDpad.forEach { direction ->
@@ -3151,6 +3169,9 @@ internal fun OnScreenControls(
                 }
                 held.toggleDpad.forEach { direction ->
                     currentOnPadInput(dpadKeyFor(direction), 0, false)
+                }
+                held.rightDpad.forEach { direction ->
+                    currentOnPadInput(rightDpadKeyFor(direction), 0, false)
                 }
             }
         }
@@ -3354,6 +3375,13 @@ internal fun OnScreenControls(
                     size = stick.size, alpha = stick.opacity / 100f,
                     visualStyle = visualStyle, pressEffect = pressEffect,
                     onDirectionsChange = ::updateN64CDirections,
+                    modifier = Modifier.offset { IntOffset(stick.x.roundToPx(), stick.y.roundToPx()) }
+                )
+            } else if (consolePolicy.rightDpad) {
+                VectorDpadCluster(
+                    size = stick.size, alpha = stick.opacity / 100f,
+                    visualStyle = visualStyle, pressEffect = pressEffect,
+                    onDirectionsChange = ::updateRightDpadDirections,
                     modifier = Modifier.offset { IntOffset(stick.x.roundToPx(), stick.y.roundToPx()) }
                 )
             } else {

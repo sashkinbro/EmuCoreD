@@ -1,6 +1,8 @@
 package com.sbro.emucored.core
 
 import com.sbro.emucored.data.GamePlatform
+import java.io.ByteArrayInputStream
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -40,6 +42,26 @@ class GameCodeReaderTest {
             rom(0x10200, 0x7FB2 to "RI  ".toByteArray(), 0x7FDA to bytes(0x33), 0x7FDC to sums)))
         assertNull(GameCodeReader.cartridge(GamePlatform.SNES, rom(0x10200, 0x7FB0 + 0x2C to sums)))
         assertNull(GameCodeReader.cartridge(GamePlatform.SNES, ByteArray(0x10200)))
+    }
+
+    @Test fun virtualBoyHeaderIsAtTheEndOfTheCartridge() {
+        for (size in listOf(0x400, 0x20000)) {
+            val game = rom(size, size - 0x220 to "INVENTED GAME       ".toByteArray(), size - 0x207 to "01VABE".toByteArray())
+            assertEquals("VUE-VABE", GameCodeReader.cartridge(GamePlatform.VB, game))
+            // Only the tail of the file is kept, however it is cut into reads.
+            val tail = with(GameCodeReader) { SlowStream(game).readLast(0x220) }
+            assertArrayEquals(game.copyOfRange(size - 0x220, size), tail)
+            assertEquals("VUE-VABE", GameCodeReader.cartridge(GamePlatform.VB, tail))
+        }
+        assertNull(GameCodeReader.cartridge(GamePlatform.VB, rom(0x400, 0x400 - 0x205 to "ABCE".toByteArray())))
+        assertNull(GameCodeReader.cartridge(GamePlatform.VB, ByteArray(0x400)))
+        assertNull(GameCodeReader.cartridge(GamePlatform.VB, ByteArray(16)))
+        assertEquals(16, with(GameCodeReader) { ByteArray(16).inputStream().readLast(0x220) }.size)
+    }
+
+    /** Gives fewer bytes than asked for, as a file from another app may. */
+    private class SlowStream(bytes: ByteArray) : ByteArrayInputStream(bytes) {
+        override fun read(b: ByteArray): Int = read(b, 0, minOf(b.size, 777))
     }
 
     @Test fun nesHasNone() = assertNull(GameCodeReader.cartridge(GamePlatform.NES, ByteArray(0x200)))

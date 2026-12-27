@@ -20,6 +20,7 @@ import com.sbro.emucored.core.gb.EcdGbSessionEngine
 import com.sbro.emucored.core.gba.EcdGbaSessionEngine
 import com.sbro.emucored.core.nes.EcdNesSessionEngine
 import com.sbro.emucored.core.snes.EcdSnesSessionEngine
+import com.sbro.emucored.core.vb.EcdVbSessionEngine
 import com.sbro.emucored.core.gcwii.EcdGcWiiSessionEngine
 import com.sbro.emucored.core.platform.ConsolePlatform
 import com.sbro.emucored.core.platform.session.*
@@ -52,11 +53,12 @@ class FrameCoreAdaptersDeviceTest {
         ConsolePlatform.GB, ConsolePlatform.GBC -> EcdGbSessionEngine()
         ConsolePlatform.NES -> EcdNesSessionEngine()
         ConsolePlatform.SNES -> EcdSnesSessionEngine()
+        ConsolePlatform.VB -> EcdVbSessionEngine()
         else -> error("Unsupported fixture $platform")
     }
 
     @Test(timeout = 240_000)
-    fun allFiveConsoleAdaptersRenderRestoreRebindAndReopenInOneProcess() = runBlocking {
+    fun allFrameConsoleAdaptersRenderRestoreRebindAndReopenInOneProcess() = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("frameCoreAdapters") == "true")
         testStorageContext().use { context ->
             compose.setContent {
@@ -77,14 +79,16 @@ class FrameCoreAdaptersDeviceTest {
                 }
             }
             val consoles = listOf(ConsolePlatform.GBA, ConsolePlatform.GB, ConsolePlatform.GBC,
-                ConsolePlatform.NES, ConsolePlatform.SNES)
+                ConsolePlatform.NES, ConsolePlatform.SNES, ConsolePlatform.VB)
             for (platform in consoles + consoles.reversed()) {
                 assertTrue("$platform window unavailable", ready.await(10, TimeUnit.SECONDS))
                 val rom = File(context.cacheDir, "original.${platform.id}").apply {
                     writeBytes(OriginalConsolePrograms.forPlatform(platform))
                 }
                 val request = EngineLaunchRequest(context, platform, rom.path, "stable-${platform.id}", context.filesDir,
-                    options = mapOf("audio_enabled" to "false"), startPaused = true)
+                    // The red of a Virtual Boy is a choice the app makes from this option.
+                    options = mapOf("audio_enabled" to "false") +
+                        if (platform == ConsolePlatform.VB) mapOf("colour_mode" to "game") else emptyMap(), startPaused = true)
                 val core = engine(platform)
                 try {
                     core.attachSurface(view.holder.surface, 640, 480)
@@ -241,7 +245,7 @@ class FrameCoreAdaptersDeviceTest {
     fun immediatelyStoppedPausedCoresReleaseNativeOwnershipBeforeReopening() = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("frameCoreAdapters") == "true")
         testStorageContext().use { context ->
-            for (platform in listOf(ConsolePlatform.GBA, ConsolePlatform.GB, ConsolePlatform.GBC, ConsolePlatform.NES, ConsolePlatform.SNES)) {
+            for (platform in listOf(ConsolePlatform.GBA, ConsolePlatform.GB, ConsolePlatform.GBC, ConsolePlatform.NES, ConsolePlatform.SNES, ConsolePlatform.VB)) {
                 val rom = File(context.cacheDir, "original.${platform.id}").apply { writeBytes(OriginalConsolePrograms.forPlatform(platform)) }
                 repeat(3) {
                     val core = engine(platform)
@@ -288,7 +292,7 @@ class FrameCoreAdaptersDeviceTest {
                     assertTrue("$platform middle bar green", Color.green(color) > Color.red(color) + 70)
                     assertTrue("$platform right bar blue", Color.blue(blue) > Color.green(blue) + 70)
                 }
-                ConsolePlatform.GBA, ConsolePlatform.SNES -> assertTrue("$platform must show red, got ${Integer.toHexString(color)}", Color.red(color) > 200 && Color.green(color) < 60 && Color.blue(color) < 60)
+                ConsolePlatform.GBA, ConsolePlatform.SNES, ConsolePlatform.VB -> assertTrue("$platform must show red, got ${Integer.toHexString(color)}", Color.red(color) > 200 && Color.green(color) < 60 && Color.blue(color) < 60)
                 ConsolePlatform.NES -> assertTrue("NES must show blue, got ${Integer.toHexString(color)}", Color.blue(color) > Color.red(color) + 60)
                 ConsolePlatform.GB, ConsolePlatform.GBC -> assertTrue("$platform must show white, got ${Integer.toHexString(color)}", Color.red(color) > 180 && Color.green(color) > 180 && Color.blue(color) > 180)
                 else -> error("No pixel contract")

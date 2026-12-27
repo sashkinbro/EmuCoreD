@@ -42,7 +42,9 @@ class CoreFoldersTest {
 
     @Test fun everyCoreAnswersToItsOldNameOnlyForItself() {
         val old = listOf("AZAHAR", "MELONDS", "DOLPHIN", "MGBA", "SAMEBOY", "NESTOPIA", "BSNES", "MUPEN64", "CEMU")
-        assertEquals(old.size, CoreId.entries.size)
+        // Cores after these were ECD from their first day.
+        assertEquals(listOf(CoreId.ECD_VB), CoreId.entries.drop(old.size))
+        assertTrue(CoreId.ECD_VB.isNamed("ECD_VB"))
         CoreId.entries.zip(old).forEach { (core, name) ->
             assertTrue(core.isNamed(name) && core.isNamed(core.name))
             assertEquals(1, CoreId.entries.count { it.isNamed(name) })
