@@ -14,6 +14,9 @@ GBA      mGBA                          https://github.com/mgba-emu/mgba         
 GB       SameBoy                       https://github.com/LIJI32/SameBoy                       MIT (Expat)
 NES      Nestopia JG                   https://gitlab.com/jgemu/nestopia                       GPL-2.0-or-later
 SNES     bsnes                         https://github.com/bsnes-emu/bsnes                      GPL-3.0-or-later
+VB       Beetle VB, based on Mednafen  https://github.com/libretro/beetle-vb-libretro          GPL-2.0-or-later, as a whole GPL-3.0
+         Blip_Buffer, inside it                                                                LGPL-2.1-or-later
+         VBoyColor, colours            https://github.com/yuk27/VBoyColor                      GPL-3.0
 
 Achievements: rcheevos, https://github.com/RetroAchievements/rcheevos (MIT)
 Fonts: SIL Open Font License 1.1, see the OFL files

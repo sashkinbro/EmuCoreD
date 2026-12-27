@@ -5,7 +5,7 @@
 [![Join the EmuCoreD Discord](https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.com/invite/c5EBeNRpz2)
 [![Website](https://img.shields.io/badge/Website-emucored.web.app-1f6feb?logo=googlechrome&logoColor=white)](https://emucored.web.app/)
 
-EmuCoreD is a Nintendo library, launcher, and emulator frontend for Android. It supports eleven console families — Nintendo 3DS, Nintendo DS, Nintendo 64, GameCube, Wii, Wii U, Game Boy Advance, Game Boy, Game Boy Color, NES/Famicom, and SNES/Super Famicom — with nine ECD cores of its own line. The cores are part of the app, so no separate core download is needed.
+EmuCoreD is a Nintendo library, launcher, and emulator frontend for Android. It supports twelve console families — Nintendo 3DS, Nintendo DS, Nintendo 64, GameCube, Wii, Wii U, Game Boy Advance, Game Boy, Game Boy Color, NES/Famicom, SNES/Super Famicom, and Virtual Boy — with ten ECD cores of its own line. The cores are part of the app, so no separate core download is needed.
 
 ## Supported Consoles
 
@@ -20,6 +20,7 @@ EmuCoreD is a Nintendo library, launcher, and emulator frontend for Android. It 
 | Game Boy and Game Boy Color | ECD GB |
 | NES / Famicom | ECD NES |
 | SNES / Super Famicom | ECD SNES |
+| Virtual Boy | ECD VB |
 
 Official website: [https://emucored.web.app/](https://emucored.web.app/)
 
@@ -29,11 +30,11 @@ The project is under active development. Use your own legally obtained games.
 
 ## Highlights
 
-- Eleven supported console families with nine ECD cores for ARM64 devices
+- Twelve supported console families with ten ECD cores for ARM64 devices
 - Vulkan, OpenGL ES, and software rendering where supported, with internal resolution up to 10x where the core supports it
 - Unified game library with platform filters, metadata and title-ID extraction, IGDB cover art, search, and per-game settings
 - GameCube and Wii disc support, including ISO, RVZ, WIA, GCZ, CISO, WBFS, and related formats
-- ZIP archive scanning and launch for supported GBA, GB, GBC, NES, and SNES games; individual entries keep separate library and save identities
+- ZIP archive scanning and launch for supported GBA, GB, GBC, NES, SNES, and Virtual Boy games; individual entries keep separate library and save identities
 - A custom Vulkan driver catalog and file installation for compatible Adreno devices when using supported 3DS, DS, GameCube, Wii, and Wii U Vulkan renderers
 - Home screen with shelves, recently played titles, and quick resume
 - Screen layout controls for the dual-screen 3DS and DS displays, and the Wii U GamePad picture on a second screen
@@ -54,7 +55,7 @@ This repository contains the Android application, its Kotlin UI, the JNI fronten
 - Kotlin + Jetpack Compose
 - Android DataStore and Room
 - JNI bridge to native C++ built with CMake and the Android NDK
-- Nine ECD cores in C++ driven by the app's own frontend
+- Ten ECD cores in C++ driven by the app's own frontend
 - Vulkan and OpenGL ES rendering paths with a shader chain runtime
 - RetroAchievements integration through rcheevos
 - Optional Discord Social SDK integration
@@ -106,12 +107,12 @@ Discord support is built when a compatible Discord Social SDK directory is suppl
 - `app/src/main/cpp` Native bridge and core integration
 - `app/src/main/res` Android resources and translations
 - `core/` All ECD cores, see [core/README.md](core/README.md)
-- `core/n3ds`, `core/nds`, `core/n64`, `core/gcwii`, `core/wiiu`, `core/gba`, `core/gb`, `core/nes`, `core/snes` One core each: the engine in `ecd/`, our native side in `bridge/`, the Gradle module in `android/`
+- `core/n3ds`, `core/nds`, `core/n64`, `core/gcwii`, `core/wiiu`, `core/gba`, `core/gb`, `core/nes`, `core/snes`, `core/vb` One core each: the engine in `ecd/`, our native side in `bridge/`, the Gradle module in `android/`
 - `core/common` Native code shared by the cores
 - `core/tests` Checks that run on a device
 - `IGDB/` Local catalog tooling (not part of the app build)
 
-All eleven console families are integrated into the app and launchable.
+All twelve console families are integrated into the app and launchable.
 
 ## Supported Content
 
@@ -126,8 +127,9 @@ All eleven console families are integrated into the app and launchable.
 - **Game Boy Color:** `.gbc` and `.cgb`.
 - **NES/Famicom:** `.nes`, `.unf`, `.unif`, and `.fds`.
 - **SNES/Super Famicom:** `.sfc`, `.smc`, `.swc`, and `.fig`.
+- **Virtual Boy:** `.vb` and `.vboy`. The picture is for one eye by default, and the core options offer both eyes side by side and coloured glasses. A game with a colour pack in the app is shown in colour, any other in the red of the console.
 
-ZIP archives are supported for GBA, GB, GBC, NES, and SNES game entries; support for ZIP archives does not extend to every console or archive format. Compatibility and performance vary by game, device, renderer, and driver stack. No games, save data, or account credentials are included here.
+ZIP archives are supported for GBA, GB, GBC, NES, SNES, and Virtual Boy game entries; support for ZIP archives does not extend to every console or archive format. Compatibility and performance vary by game, device, renderer, and driver stack. No games, save data, or account credentials are included here.
 
 ## Content Catalogs
 
@@ -156,7 +158,7 @@ If you want to support ongoing development:
 
 The root [LICENSE.TXT](LICENSE.TXT) is the GNU GPL, version 2 or later. A file that names another license is under that one; every core keeps its license texts and copyright lines in its folder.
 
-EmuCoreD is independent of Nintendo, IGDB, Discord, RetroAchievements, and the projects listed below. Nintendo 3DS, Nintendo DS, Nintendo 64, GameCube, Wii, Wii U, Game Boy Advance, Game Boy, Game Boy Color, NES, and SNES are trademarks of Nintendo. Game artwork and game data belong to their respective owners.
+EmuCoreD is independent of Nintendo, IGDB, Discord, RetroAchievements, and the projects listed below. Nintendo 3DS, Nintendo DS, Nintendo 64, GameCube, Wii, Wii U, Game Boy Advance, Game Boy, Game Boy Color, NES, SNES, and Virtual Boy are trademarks of Nintendo. Game artwork and game data belong to their respective owners.
 
 ## Where we started
 
@@ -173,5 +175,6 @@ We did not write the ECD cores from nothing. Each one began as a copy of an open
 | GB | [SameBoy](https://github.com/LIJI32/SameBoy) | `ea667ad79a` | MIT (Expat) |
 | NES | [Nestopia JG](https://gitlab.com/jgemu/nestopia) | `953bc5a8f6` | GPL-2.0-or-later |
 | SNES | [bsnes](https://github.com/bsnes-emu/bsnes) | `11fa5e7608` | GPL-3.0-or-later |
+| VB | [Beetle VB](https://github.com/libretro/beetle-vb-libretro), which is based on Mednafen, with colours from [VBoyColor](https://github.com/yuk27/VBoyColor) | `3d8052c`, `9d1e517` | GPL-2.0-or-later, as a whole GPL-3.0, sound buffer LGPL-2.1-or-later |
 
 Achievements use [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT). Thank you to everyone who worked on these projects.
