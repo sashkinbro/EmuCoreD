@@ -53,6 +53,27 @@ inline bool Latte_CanStayInPass(const LatteTargetSet& open, const LatteTargetSet
 	return usesAny;
 }
 
+// A picture in tiles lies in memory in one of eight layouts, given by three bits of its address. A game may use the next one
+// in every frame. What the GPU has drawn in a layout is there when the picture is sampled in the same one; in another it has
+// to be read from memory. A target may be drawn into its image of the exact size (LatteTexture_FindUnpadded), then both have
+// to know the layout. The Amazing Spider-Man 2 lost all its lit things in seven of eight frames, as only the other one did
+constexpr uint32 kLatteLayoutBits = 0x700;
+
+template<typename TImage>
+void Latte_DrawnInLayout(TImage& target, TImage& drawn, uint32 layout)
+{
+	target.lastRenderTargetSwizzle = drawn.lastRenderTargetSwizzle = layout & kLatteLayoutBits;
+}
+
+// False: the picture has to be read from memory
+template<typename TImage>
+bool Latte_HasLayout(TImage& image, uint32 layout)
+{
+	if (image.swizzle != layout && image.lastRenderTargetSwizzle == layout)
+		image.swizzle = layout;
+	return image.swizzle == layout;
+}
+
 // The size of a pass as the game sees it, and as it is drawn. Both are of the first image that is bound: the registers give
 // it in whole tiles, 1088 lines for 1080. With one from the registers and one from the image, a pass that has only a depth
 // buffer was a little lower than the picture drawn after it: Monster Hunter 3 Ultimate had holes in all models

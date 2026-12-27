@@ -1,6 +1,7 @@
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
 #include "Cafe/HW/Latte/Core/Latte.h"
 #include "Cafe/HW/Latte/Core/LatteShader.h"
+#include "Cafe/HW/Latte/Core/LatteOpenTargets.h"
 
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 
@@ -230,16 +231,7 @@ void LatteTexture_updateTexturesForStage(LatteDecompilerShader* shaderContext, u
 		if (textureView->baseTexture->swizzle != swizzle)
 		{
 			debug_printf("BaseSwizzle diff prev %08x new %08x rt %08x tm %d\n", textureView->baseTexture->swizzle, swizzle, textureView->baseTexture->lastRenderTargetSwizzle, textureView->baseTexture->tileMode);
-			if (swizzle == textureView->baseTexture->lastRenderTargetSwizzle)
-			{
-				// last render to texture updated the swizzle and we can assume the texture data is still valid
-				textureView->baseTexture->swizzle = textureView->baseTexture->lastRenderTargetSwizzle;
-			}
-			else
-			{
-				// reload texture
-				swizzleChanged = true;
-			}
+			swizzleChanged = !Latte_HasLayout(*textureView->baseTexture, swizzle);
 		}
 		else if ((viewFirstMip + viewNumMips) > 1 && (textureView->baseTexture->physMipAddress != physMipAddr))
 		{

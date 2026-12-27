@@ -49,6 +49,24 @@ namespace oracle
 			if (alone.drawnHeight != alone.height * picture.scale || both.drawnHeight != both.height * picture.scale || both.height != picture.height || alone.IsResized() != (picture.scale != 1))
 				wrong++;
 		}
+		// A game that takes the next layout of the eight in every frame: what was drawn must never be read from memory again,
+		// in whichever of the two images it is sampled. In a layout that nothing was drawn in it must
+		struct LaidOut { uint32 swizzle, lastRenderTargetSwizzle; };
+		for (uint32 i = 0; i < 1000; i++)
+		{
+			LaidOut whole{below(8) << 8, 0}, exact{below(8) << 8, 0};
+			for (uint32 frame = 0; frame < 24; frame++)
+			{
+				const uint32 layout = (frame * 3 + i) % 8 << 8;
+				const bool twoImages = below(4) != 0;
+				Latte_DrawnInLayout(whole, twoImages ? exact : whole, layout | below(256));
+				if (!Latte_HasLayout(twoImages ? exact : whole, layout) || (twoImages && below(2) && !Latte_HasLayout(whole, layout)))
+					wrong++;
+				LaidOut other{layout, layout};
+				if (Latte_HasLayout(other, (layout + 0x100) & kLatteLayoutBits))
+					wrong++;
+			}
+		}
 		for (uint32 frame = 0; frame < frames; frame++)
 		{
 			Picture direct[kPictures + kDepths], staying[kPictures + kDepths];

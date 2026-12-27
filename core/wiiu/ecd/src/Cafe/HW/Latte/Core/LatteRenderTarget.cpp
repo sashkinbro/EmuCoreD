@@ -299,17 +299,13 @@ LatteTextureView* LatteMRT::GetColorAttachmentTexture(uint32 index, bool createN
 	if (colorBufferView == nullptr)
 	{
 		// create color buffer view
-		colorBufferView = LatteTexture_CreateMapping(colorBufferPhysMem, 0, colorBufferWidth, colorBufferHeight, (viewFirstSlice + viewNumSlices), colorBufferPitch, colorBufferTileMode, colorBufferSwizzle>>8, viewFirstMip, 1, viewFirstSlice, viewNumSlices, (Latte::E_GX2SURFFMT)colorBufferFormat, (viewFirstSlice + viewNumSlices)>1? Latte::E_DIM::DIM_2D_ARRAY: Latte::E_DIM::DIM_2D, Latte::E_DIM::DIM_2D, false, true);
+		colorBufferView = LatteTexture_CreateMapping(colorBufferPhysMem, 0, colorBufferWidth, colorBufferHeight, (viewFirstSlice + viewNumSlices), colorBufferPitch, colorBufferTileMode, colorBufferSwizzle, viewFirstMip, 1, viewFirstSlice, viewNumSlices, (Latte::E_GX2SURFFMT)colorBufferFormat, (viewFirstSlice + viewNumSlices)>1? Latte::E_DIM::DIM_2D_ARRAY: Latte::E_DIM::DIM_2D, Latte::E_DIM::DIM_2D, false, true);
 		LatteGPUState.repeatTextureInitialization = true;
 		checkForTextureChanges = false;
 	}
 
-	if (colorBufferView->baseTexture->swizzle != colorBufferSwizzle)
-	{
-		colorBufferView->baseTexture->lastRenderTargetSwizzle = colorBufferSwizzle;
-	}
-
 	LatteTextureView* unpadded = LatteTexture_FindUnpadded(colorBufferView, LatteGPUState.contextNew.PA_SC_GENERIC_SCISSOR_BR.get_BR_X(), LatteGPUState.contextNew.PA_SC_GENERIC_SCISSOR_BR.get_BR_Y());
+	Latte_DrawnInLayout(*colorBufferView->baseTexture, *unpadded->baseTexture, colorBufferSwizzle);
 	if (unpadded != colorBufferView)
 	{
 		LatteTC_MarkTextureStillInUse(colorBufferView->baseTexture);
@@ -615,7 +611,7 @@ bool LatteMRT::UpdateCurrentFBO()
 			uint32 depthBufferSwizzle = 0;
 			if (Latte::TM_IsMacroTiled(depthBufferTileMode))
 			{
-				depthBufferSwizzle = (depthBufferPhysMem >> 8) & 7;
+				depthBufferSwizzle = depthBufferPhysMem & kLatteLayoutBits;
 				depthBufferPhysMem = depthBufferPhysMem & ~(7 << 8);
 			}
 
@@ -623,6 +619,7 @@ bool LatteMRT::UpdateCurrentFBO()
 			{
 				LatteTextureView* depthBufferView = GetDepthAttachmentTexture(depthBufferPhysMem, depthBufferWidth, depthBufferHeight, depthBufferPitch, depthBufferViewFirstSlice, depthBufferFormat, depthBufferTileMode, depthBufferSwizzle, scissorAccessWidth, scissorAccessHeight);
 				passSize.Add(*depthBufferView->baseTexture, depthBufferView->firstMip);
+				Latte_DrawnInLayout(*depthBufferView->baseTexture, *depthBufferView->baseTexture, depthBufferSwizzle);
 				LatteTC_MarkTextureStillInUse(depthBufferView->baseTexture);
 				// after the drawcall mark the texture as updated
 				sLatteRenderTargetState.rtUpdateList[sLatteRenderTargetState.rtUpdateListCount] = depthBufferView;
@@ -812,12 +809,12 @@ void LatteRenderTarget_itHLEClearColorDepthStencil(uint32 clearMask,
 	uint32 depthBufferSwizzle = 0;
 	if (Latte::TM_IsMacroTiled(colorBufferTilemode))
 	{
-		colorBufferSwizzle = (colorBufferMPTR >> 8) & 7;
+		colorBufferSwizzle = colorBufferMPTR & kLatteLayoutBits;
 		colorBufferMPTR = colorBufferMPTR & ~(7 << 8);
 	}
 	if (Latte::TM_IsMacroTiled(depthBufferTileMode))
 	{
-		depthBufferSwizzle = (depthBufferMPTR >> 8) & 7;
+		depthBufferSwizzle = depthBufferMPTR & kLatteLayoutBits;
 		depthBufferMPTR = depthBufferMPTR & ~(7 << 8);
 	}
 
@@ -846,6 +843,7 @@ void LatteRenderTarget_itHLEClearColorDepthStencil(uint32 clearMask,
 			if (colorView->baseTexture->pitch == colorBufferPitch && colorView->baseTexture->height == colorBufferHeight)
 				targetFound = true;
 
+			Latte_DrawnInLayout(*colorView->baseTexture, *colorView->baseTexture, colorBufferSwizzle);
 			LatteRenderTarget_applyTextureColorClear(colorView->baseTexture, colorBufferViewFirstSlice, colorBufferMipIndex, colorBufferFormat, r, g, b, a, eventCounter);
 
 		}
@@ -876,6 +874,8 @@ void LatteRenderTarget_itHLEClearColorDepthStencil(uint32 clearMask,
 
 			if (texItr->pitch == depthBufferPitch && texItr->height == depthBufferHeight)
 				foundMatchingDepthBuffer = true;
+			if (texItr->isDepth)
+				Latte_DrawnInLayout(*texItr, *texItr, depthBufferSwizzle);
 			if (LatteTexture_MissClear(texItr, hasDepthClear, hasStencilClear, clearDepth, (uint8)clearStencil))
 				continue;
 
