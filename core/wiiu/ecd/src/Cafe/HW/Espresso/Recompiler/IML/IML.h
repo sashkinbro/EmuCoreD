@@ -11,6 +11,7 @@ void PPCRecompiler_optimizePSQLoadAndStore(struct ppcImlGenContext_t* ppcImlGenC
 void IMLOptimizer_StandardOptimizationPass(ppcImlGenContext_t& ppcImlGenContext);
 void IMLOptimizer_OptimizeSinglePrecisionStores(ppcImlGenContext_t& ppcImlGenContext);
 void IMLOptimizer_KeepSingles(ppcImlGenContext_t& ppcImlGenContext); // replaces both passes for float copies and stores
+void IMLOptimizer_OrderSharedAccesses(ppcImlGenContext_t& ppcImlGenContext); // for functions with atomics
 void IMLOptimizer_MarkBranchCompares(ppcImlGenContext_t& ppcImlGenContext);
 void IMLOptimizer_ExpandCRReads(ppcImlGenContext_t& ppcImlGenContext);
 void IMLOptimizer_ReuseRegisters(ppcImlGenContext_t& ppcImlGenContext, uint64 homes);

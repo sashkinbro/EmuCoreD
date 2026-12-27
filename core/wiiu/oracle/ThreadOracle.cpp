@@ -214,6 +214,45 @@ namespace oracle
 			fflush(stdout);
 			return wrong ? 1 : 0;
 		}
+
+		// ---- A job queue without a lock: one core writes the job and then how many there are, another one the other way round ----
+		constexpr uint32 kQueue = kObjects + 0x10000, kJobs = 0x8000; // +0: jobs written, +0x80: jobs taken, +0x100: the jobs
+
+		void ProducerDone(PPCInterpreter_t* hCPU)
+		{
+			s_finished++;
+			OSExitThread(0);
+		}
+
+		void ConsumerDone(PPCInterpreter_t* hCPU)
+		{
+			s_errors = hCPU->gpr[3];
+			s_finished++;
+			OSExitThread(0);
+		}
+
+		int RunQueue(uint32 producer, uint32 consumer, uint32 runs) // the system lists no more than 256 threads
+		{
+			uint32 wrong = 0, empty = 0;
+			for (uint32 run = 0; run < runs; run++)
+			{
+				memset(At<void>(kQueue), 0, 0x100 + kJobs * 4);
+				s_finished = 0, s_errors = 0;
+				OSResumeThread(MakeThread(consumer, 1, kJobs, kQueue));
+				OSResumeThread(MakeThread(producer, 2, kJobs, kQueue));
+				const bool done = WaitFor([&] { return s_finished == 2; }, std::chrono::seconds(20));
+				empty += s_errors;
+				wrong += !done || s_errors != 0;
+				if (!done)
+				{
+					printf("  queue, run %u: %u of 2 threads finished\n", run, s_finished.load());
+					break;
+				}
+			}
+			printf("%s %-10s %u runs, %u wrong, %u empty jobs\n", wrong ? "DIFFERENT" : "same     ", "queue", runs, wrong, empty);
+			fflush(stdout);
+			return wrong ? 1 : 0;
+		}
 	} // namespace
 
 	int RunThreads(const Settings& settings)
@@ -259,6 +298,51 @@ namespace oracle
 			0x42000000, // bdnz 0
 			0x90A40008, 0x38600000, kBlr});
 
+		// r3 = how many jobs, r4 = the queue
+		const auto jumpTo = [](uint32 function) { // lis, ori, mtctr, bctr
+			return std::array<uint32, 4>{0x3D800000 | function >> 16, 0x618C0000 | (function & 0xFFFF), 0x7D8903A6, 0x4E800420};
+		};
+		const auto toProducer = jumpTo(RPLLoader_MakePPCCallable<ProducerDone>()), toConsumer = jumpTo(RPLLoader_MakePPCCallable<ConsumerDone>());
+		const uint32 producer = PlaceCode({
+			0x38A00000, // li r5, 0
+			0x38E40100, // addi r7, r4, 0x100
+			0x54A8103A, // slwi r8, r5, 2
+			0x38A50001, // addi r5, r5, 1
+			0x7CA7412E, // stwx r5, r7, r8		the job
+			0x7D202028, // lwarx r9, 0, r4
+			0x7CA0212D, // stwcx. r5, 0, r4		how many there are
+			0x4082FFF8, // bne -8
+			0x1D652F35, // mulli r11, r5, 12085	some rounds of nothing, so that the cores meet in every way
+			0x556BC6FE, // rlwinm r11, r11, 24, 27, 31
+			0x396B0001, 0x7D6903A6, 0x42000000, // addi r11, r11, 1; mtctr r11; bdnz 0
+			0x7C051840, // cmplw r5, r3
+			0x4082FFD0, // bne -48
+			toProducer[0], toProducer[1], toProducer[2], toProducer[3]});
+		const uint32 consumer = PlaceCode({
+			0x7C661B78, // mr r6, r3
+			0x38600000, // li r3, 0				empty jobs
+			0x38E40100, // addi r7, r4, 0x100
+			0x39440080, // addi r10, r4, 0x80
+			0x80AA0000, // lwz r5, 0(r10)
+			0x81040000, // lwz r8, 0(r4)
+			0x7C054040, // cmplw r5, r8
+			0x4182FFF8, // beq -8				wait for one more
+			0x54A8103A, // slwi r8, r5, 2
+			0x7D27402E, // lwzx r9, r7, r8
+			0x28090000, // cmplwi r9, 0
+			0x40820008, // bne +8
+			0x38630001, // addi r3, r3, 1
+			0x7D005028, // lwarx r8, 0, r10
+			0x39080001, // addi r8, r8, 1
+			0x7D00512D, // stwcx. r8, 0, r10
+			0x4082FFF4, // bne -12
+			0x1D684C1B, // mulli r11, r8, 19483	some rounds of nothing, so that the cores meet in every way
+			0x556BC6FE, // rlwinm r11, r11, 24, 27, 31
+			0x396B0001, 0x7D6903A6, 0x42000000, // addi r11, r11, 1; mtctr r11; bdnz 0
+			0x7C083040, // cmplw r8, r6
+			0x4082FFB4, // bne -76
+			toConsumer[0], toConsumer[1], toConsumer[2], toConsumer[3]});
+
 		const uint32 runs = settings.count ? settings.count : 20;
 		const auto wanted = [&](std::string_view name) { return settings.filter.empty() || name.find(settings.filter) != std::string_view::npos; };
 		int result = 0;
@@ -266,6 +350,8 @@ namespace oracle
 			result |= RunContest("mutex", RPLLoader_MakePPCCallable<Contender>(), 6, runs, 20000);
 		if (wanted("condition"))
 			result |= RunContest("condition", RPLLoader_MakePPCCallable<Passer>(), 3, runs, 3000);
+		if (wanted("queue"))
+			result |= RunQueue(producer, consumer, std::min(runs * 3, 90u));
 		if (wanted("waiting"))
 			result |= RunEqual("waiting", waiting, runs, true);
 		if (wanted("working"))

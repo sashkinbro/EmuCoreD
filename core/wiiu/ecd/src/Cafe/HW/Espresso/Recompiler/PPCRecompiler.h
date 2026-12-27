@@ -70,6 +70,7 @@ struct ppcImlGenContext_t
 	{
 		bool modifiesGQR[8];
 	}tracking;
+	bool hasAtomics{false}; // lwarx or stwcx.
 	// debug helpers
 	uint32 debug_entryPPCAddress{0};
 	// functions translated in the place of their calls

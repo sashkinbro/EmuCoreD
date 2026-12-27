@@ -1798,6 +1798,7 @@ bool PPCRecompilerImlGen_LWARX(ppcImlGenContext_t* ppcImlGenContext, uint32 opco
 	else
 		ppcImlGenContext->emitInst().make_r_r(IMLOperation::OP_ASSIGN, regMemResEA, regB);
 	// load word
+	ppcImlGenContext->hasAtomics = true;
 	if (PPCReservation::IsEnabled())
 		ppcImlGenContext->emitInst().make_macro(IMLOperation::MACRO_RESERVE, 0, 0, 0, regMemResEA);
 	ppcImlGenContext->emitInst().make_r_memory(regD, regMemResEA, 0, 32, false, true);

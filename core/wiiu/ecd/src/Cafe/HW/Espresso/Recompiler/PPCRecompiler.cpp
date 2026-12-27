@@ -532,6 +532,10 @@ bool PPCRecompiler_ApplyIMLPasses(ppcImlGenContext_t& ppcImlGenContext)
 	if (!IMLSingles_IsOn())
 		IMLOptimizer_OptimizeSinglePrecisionStores(ppcImlGenContext);
 
+	static const bool s_orderAtomics = PerfLog::Tunable("guest_barriers", 1) == 1; // 2: only where the game asks for it
+	if (s_orderAtomics && ppcImlGenContext.hasAtomics)
+		IMLOptimizer_OrderSharedAccesses(ppcImlGenContext);
+
 	IMLOptimizer_MarkBranchCompares(ppcImlGenContext);
 
 	uint32 homes;

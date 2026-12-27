@@ -648,6 +648,49 @@ void IMLOptimizer_ComputeRegisterNeeds(ppcImlGenContext_t& ppcImlGenContext, IML
 	}
 }
 
+// The cores of the console show each other their loads and stores in the order of the program, and games rely on it where
+// they pass work around: write the job, then the number of jobs; read the number, then the job. An ARM core may read the
+// job first (Bayonetta called an empty one in one start of eight). Such code lives next to lwarx/stwcx., so only functions
+// with those pay for it. The stack belongs to one thread and is left out. What a loaded address leads to is in order anyway,
+// and so one barrier behind the last load of a segment does: the order matters once a branch has looked at the values.
+void IMLOptimizer_OrderSharedAccesses(ppcImlGenContext_t& ppcImlGenContext)
+{
+	const auto stack = ppcImlGenContext.mappedRegs.find(PPCREC_NAME_R0 + 1);
+	const auto isShared = [&](const IMLInstruction& inst) {
+		return stack == ppcImlGenContext.mappedRegs.end() || inst.op_storeLoad.registerMem.GetRegID() != stack->second.GetRegID();
+	};
+	const auto barrier = [](IMLSegment* seg, size_t index, IMLBarrier kind) {
+		PPCRecompiler_insertInstruction(seg, (sint32)index)->make_macro(IMLOperation::MACRO_BARRIER, (uint32)kind, 0, 0, IMLREG_INVALID);
+	};
+	for (IMLSegment* seg : ppcImlGenContext.segmentList2)
+	{
+		bool isLoadOpen = false, isStoreOpen = true; // a store of the segment before may still be on its way
+		for (size_t i = seg->imlList.size(); i-- > 0 && !isLoadOpen;)
+		{
+			const IMLInstruction& inst = seg->imlList[i];
+			if (inst.type == IMLType::MACRO && inst.operation == IMLOperation::MACRO_BARRIER && (IMLBarrier)inst.op_macro.param != IMLBarrier::Stores)
+				break;
+			if (inst.type != IMLType::LOAD && inst.type != IMLType::LOAD_INDEXED && inst.type != IMLType::FPR_LOAD && inst.type != IMLType::FPR_LOAD_INDEXED)
+				continue;
+			if ((isLoadOpen = isShared(inst)))
+				barrier(seg, i + 1, IMLBarrier::Loads);
+		}
+		for (size_t i = 0; i < seg->imlList.size(); i++)
+		{
+			const IMLInstruction& inst = seg->imlList[i];
+			if (inst.type == IMLType::MACRO && inst.operation == IMLOperation::MACRO_BARRIER && (IMLBarrier)inst.op_macro.param != IMLBarrier::Loads)
+				isStoreOpen = false;
+			if (inst.type != IMLType::STORE && inst.type != IMLType::STORE_INDEXED && inst.type != IMLType::FPR_STORE && inst.type != IMLType::FPR_STORE_INDEXED)
+				continue;
+			if (!isShared(inst))
+				continue;
+			if (isStoreOpen)
+				barrier(seg, i++, IMLBarrier::Stores);
+			isStoreOpen = true;
+		}
+	}
+}
+
 // Finds the compares whose result only decides the branch at the end of their segment. The backend then branches on the
 // flags and need not write the result anywhere.
 void IMLOptimizer_MarkBranchCompares(ppcImlGenContext_t& ppcImlGenContext)
