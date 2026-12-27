@@ -12,7 +12,10 @@ std::vector<uint8_t> testRom(Wait wait);
  *  the light changes (fades, a shade switched off, other light on the left half), a drawing is stopped halfway, or the
  *  processor draws a little over it. */
 std::vector<uint8_t> stillRom();
+/** The same game drawing the same picture again and again. Every seven frames one of the things that a drawing is made from
+ *  changes, the processor writes over a picture, or a drawing is stopped halfway. */
+std::vector<uint8_t> quietRom();
 /** Random instructions and data all over the memory. */
 std::vector<uint8_t> noiseRom(uint32_t seed);
-/** "poll", "flag", "halt", "still", "noise<number>", or the path of a file; empty: cannot be read. */
+/** "poll", "flag", "halt", "still", "quiet", "noise<number>", or the path of a file; empty: cannot be read. */
 std::vector<uint8_t> romByName(const std::string &name);

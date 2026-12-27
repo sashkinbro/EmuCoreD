@@ -47,9 +47,11 @@ void drawTiles(std::vector<uint8_t> &rom, Random &random) {
   }
 }
 
+enum class Kind { Usual, Still, Quiet };
+
 class Game : Assembler {
 public:
-  explicit Game(Wait wait, bool still) : Assembler(at(kCode)), wait_(wait), still_(still) {}
+  Game(Wait wait, Kind kind) : Assembler(at(kCode)), wait_(wait), still_(kind == Kind::Still), quiet_(kind == Kind::Quiet) {}
 
   std::vector<uint16_t> build() {
     set(3, kWork + 0xFF00); // stack
@@ -88,6 +90,8 @@ public:
       scene();
       bind(drawn);
       light();
+    } else if (quiet_) {
+      changes();
     } else {
       parameters();
       sprites();
@@ -103,7 +107,7 @@ public:
 
 private:
   const Wait wait_;
-  const bool still_;
+  const bool still_, quiet_;
 
   // VIP registers from kVip on.
   void vip(int32_t reg, int32_t value) {
@@ -458,6 +462,55 @@ private:
     branch(BNE, again);
   }
   /** Fills in the layers, a different set for each scene. */
+  void toggled(int32_t reg, uint32_t base, int32_t value, int32_t other, Op op = ST_H) {
+    imm(MOVEA, value, 0, 6);
+    const Label even = label();
+    load(LD_W, kFrame, 4, 7);
+    imm(ANDI, 128, 7, 7);
+    branch(BE, even);
+    imm(MOVEA, other, 0, 6);
+    bind(even);
+    set(7, base);
+    store(op, 6, reg, 7);
+  }
+  /** The drawing goes on all the time. Every few frames one thing it is made from changes, to and fro. */
+  void changes() {
+    int32_t frame = 1;
+    const auto step = [&](auto &&what) {
+      const Label end = onlyAt(frame);
+      what();
+      bind(end);
+      frame += 7;
+    };
+    const auto everything = [&] {
+      parameters();
+      sprites();
+      scene();
+    };
+    step(everything);
+    for (const int32_t reg : {0x60, 0x62, 0x64, 0x66}) step([&] { toggled(reg, kVip, 0x1C, 0xB4); });
+    step([&] { for (const int32_t reg : {0x68, 0x6A, 0x6C, 0x6E}) toggled(reg, kVip, 0x1C, 0xB4); });
+    step([&] { toggled(0x4E, kVip, 300, 1023); });
+    step([&] { toggled(0x70, kVip, 2, 0); });
+    step([&] { for (int32_t row = 0; row < 16; row += 2) toggled(5 * 16 + row, kTiles, 0x1234, 0x7FFF); });
+    step([&] { for (int32_t tile = 0; tile < 64; ++tile) toggled(tile * 16 + 5, kTiles, 0x55, 0x3C, ST_B); });
+    step([&] { for (int32_t cell = 0; cell < 32; ++cell) toggled(0x4A0 + cell * 2, kMaps, 0x4015, 0x0026); });
+    step([&] { for (int32_t cell = 0; cell < 32; ++cell) toggled(0x5A0 + cell * 2, kMaps, 0x31, 0x42, ST_B); });
+    step([&] { toggled(31 * 32 + 2, kWorlds, 40, -9); });
+    // Over a finished picture, in both buffers.
+    step([&] { for (const uint32_t buffer : {0x0000u, 0x18000u}) for (int32_t x = 0; x < 24; ++x) toggled(x * 64 + 6, buffer + 90 * 64, 0x1B1B, 0x2222); });
+    step([&] { for (const uint32_t buffer : {0x8000u, 0x10000u}) for (int32_t x = 0; x < 24; ++x) toggled(x * 64 + 31, buffer + 90 * 64, 0x1B, 0x22, ST_B); });
+    // A drawing with nothing new in it is stopped halfway.
+    step([&] {
+      imm(MOVEA, 12000, 0, 7);
+      const Label wait = here();
+      op(ADD_I, -1, 7);
+      branch(BNE, wait);
+      vip(0x42, 0x0001);
+      vip(0x42, 0x0002);
+    });
+    step(everything);
+  }
   void scene() {
     struct World { uint32_t head; int gx, gp, gy, mx, mp, my, w, h; uint32_t table; bool scroll; };
     static constexpr uint32_t kBoth = 0xC000, kLeft = 0x8000, kRight = 0x4000, kBent = 0x1000, kTurned = 0x2000, kObjects = 0x3000;
@@ -546,11 +599,11 @@ private:
 };
 } // namespace
 
-static std::vector<uint8_t> gameRom(Wait wait, bool still) {
+static std::vector<uint8_t> gameRom(Wait wait, Kind kind) {
   std::vector<uint8_t> rom(kSize, 0xFF);
   Random random(77);
   drawTiles(rom, random);
-  put(rom, kCode, Game(wait, still).build());
+  put(rom, kCode, Game(wait, kind).build());
 
   // Every vector: back to where it came from. A game of ours raises no exceptions.
   for (size_t vector = 0xFE00; vector < 0x10000; vector += 16) {
@@ -589,8 +642,9 @@ static std::vector<uint8_t> gameRom(Wait wait, bool still) {
   return rom;
 }
 
-std::vector<uint8_t> testRom(Wait wait) { return gameRom(wait, false); }
-std::vector<uint8_t> stillRom() { return gameRom(Wait::Flag, true); }
+std::vector<uint8_t> testRom(Wait wait) { return gameRom(wait, Kind::Usual); }
+std::vector<uint8_t> stillRom() { return gameRom(Wait::Flag, Kind::Still); }
+std::vector<uint8_t> quietRom() { return gameRom(Wait::Flag, Kind::Quiet); }
 
 std::vector<uint8_t> noiseRom(uint32_t seed) {
   constexpr size_t size = 1 << 17;
@@ -655,6 +709,7 @@ std::vector<uint8_t> romByName(const std::string &name) {
   if (name == "flag") return testRom(Wait::Flag);
   if (name == "halt") return testRom(Wait::Halt);
   if (name == "still") return stillRom();
+  if (name == "quiet") return quietRom();
   if (name.rfind("noise", 0) == 0) return noiseRom(static_cast<uint32_t>(std::atoi(name.c_str() + 5)));
   std::ifstream file(name, std::ios::binary);
   return {std::istreambuf_iterator<char>(file), {}};

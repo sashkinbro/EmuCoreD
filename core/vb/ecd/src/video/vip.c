@@ -18,6 +18,7 @@
 /* Changed for EmuCoreD: one picture layout (both eyes side by side, each pixel tagged with its shade and the
  * brightness), drawn at once when the frame starts; tile tags for the colours; NEON. */
 
+#include <arm_neon.h>
 #include <math.h>
 #include <string.h>
 
@@ -42,9 +43,16 @@ static uint16 DRAM[0x20000 / sizeof(uint16)];
 
 #define VIP__GETP8(array, address) ( &((uint8 *)(array))[(address)] )
 
+/* What a drawing is made from (both memories, palettes, sprite groups, background): another number after every change. */
+static uint64 Source = 1;
+/* From which of them each block of each buffer was drawn; 0: not known, or something was written over it. */
+static uint64 DrawnFrom[2][28];
+
 static INLINE void VIP_MA16W16(uint16 *array, const uint32 v810_address, const uint16 value)
 {
-   *(VIP__GETP16(array, v810_address)) = value;
+   uint16 *at = VIP__GETP16(array, v810_address);
+   Source    += *at != value;
+   *at        = value;
 }
 
 static INLINE uint16 VIP_MA16R16(uint16 *array, const uint32 v810_address)
@@ -54,7 +62,9 @@ static INLINE uint16 VIP_MA16R16(uint16 *array, const uint32 v810_address)
 
 static INLINE void VIP_MA16W8(uint16 *array, const uint32 v810_address, const uint8 value)
 {
-   *(VIP__GETP8(array, v810_address)) = value;
+   uint8 *at = VIP__GETP8(array, v810_address);
+   Source   += *at != value;
+   *at       = value;
 }
 
 static INLINE uint8 VIP_MA16R8(uint16 *array, const uint32 v810_address)
@@ -265,6 +275,8 @@ void VIP_Power(void)
 
 
    memset(FB, 0, 0x6000 * 2 * 2);
+   memset(DrawnFrom, 0, sizeof(DrawnFrom));
+   Source++;
    Changes[0]++;
    Changes[1]++;
    memset(CHR_RAM, 0, 0x8000);
@@ -294,6 +306,42 @@ void VIP_Power(void)
    }
 
    BKCOL = 0;
+}
+
+/* All blocks of this drawing so far were there already. */
+static bool Kept;
+
+/* Before a drawing is given up. */
+static void StopDrawing(void)
+{
+   if(!DrawingActive || !Kept || !DrawingBlock)
+      return;
+   /* The blocks it did not reach are from an earlier one, and the colours do not count those. */
+   memset(&DrawnFrom[DrawingFB][DrawingBlock], 0, (28 - DrawingBlock) * sizeof(DrawnFrom[0][0]));
+   tile_tags_stop(DrawingFB, DrawingBlock);
+}
+
+/* True: the next block is in its buffer as it would be drawn now. */
+static bool KeepBlock(void)
+{
+   static uint64 Tags;
+   if(Tags != tile_tags_settings)
+   {
+      Tags = tile_tags_settings;
+      memset(DrawnFrom, 0, sizeof(DrawnFrom));
+   }
+   if(DrawingBlock == 0)
+      Kept = true;
+   /* The tags of one drawing belong together. */
+   if(DrawnFrom[DrawingFB][DrawingBlock] == Source && (Kept || tile_tags_get_detail() == TILE_TAGS_OFF))
+   {
+      if(DrawingBlock == 0)
+         tile_tags_keep_pass(DrawingFB);
+      return true;
+   }
+   Kept = false;
+   DrawnFrom[DrawingFB][DrawingBlock] = Source;
+   return false;
 }
 
 static INLINE uint16 ReadRegister(int32 timestamp, uint32 A)
@@ -455,6 +503,7 @@ static INLINE void WriteRegister(int32 timestamp, uint32 A, uint16 V)
 
          if(V & 1)
          {
+            StopDrawing();
             DrawingFB         = DisplayFB;
             DisplayFB        ^= 1;
             DrawingActive     = 0;
@@ -471,6 +520,7 @@ static INLINE void WriteRegister(int32 timestamp, uint32 A, uint16 V)
       case 0x4a:
       case 0x4c:
       case 0x4e:
+         Source += SPT[(A >> 1) & 3] != (V & 0x3FF);
          SPT[(A >> 1) & 3] = V & 0x3FF;
          break;
 
@@ -478,6 +528,9 @@ static INLINE void WriteRegister(int32 timestamp, uint32 A, uint16 V)
       case 0x62:
       case 0x64:
       case 0x66:
+         if(GPLT[(A >> 1) & 3] == (V & 0xFC))
+            break;
+         Source++;
          GPLT[(A >> 1) & 3] = V & 0xFC;
          Recalc_GPLT_Cache((A >> 1) & 3);
          break;
@@ -486,11 +539,15 @@ static INLINE void WriteRegister(int32 timestamp, uint32 A, uint16 V)
       case 0x6a:
       case 0x6c:
       case 0x6e:
+         if(JPLT[(A >> 1) & 3] == (V & 0xFC))
+            break;
+         Source++;
          JPLT[(A >> 1) & 3] = V & 0xFC;
          Recalc_JPLT_Cache((A >> 1) & 3);
          break;
 
       case 0x70:
+         Source += BKCOL != (V & 0x3);
          BKCOL = V & 0x3;
          break;
    }
@@ -581,6 +638,8 @@ void VIP_Write8(int32 timestamp, uint32 A, uint8 V)
          {
             FB[(A >> 15) & 1][(A >> 16) & 1][A & 0x7FFF] = V;
             Changes[(A >> 15) & 1]++;
+            if((A & 0x3E) < 56)
+               DrawnFrom[(A >> 15) & 1][(A & 0x3E) >> 1] = 0;
             tile_tags_cpu_fb_write((A >> 15) & 1, (A >> 16) & 1, A & 0x7FFF, 1);
          }
          break;
@@ -618,6 +677,8 @@ void VIP_Write16(int32 timestamp, uint32 A, uint16 V)
          {
             StoreU16_LE((uint16 *)&FB[(A >> 15) & 1][(A >> 16) & 1][A & 0x7FFF], V);
             Changes[(A >> 15) & 1]++;
+            if((A & 0x3E) < 56)
+               DrawnFrom[(A >> 15) & 1][(A & 0x3E) >> 1] = 0;
             tile_tags_cpu_fb_write((A >> 15) & 1, (A >> 16) & 1, A & 0x7FFF, 2);
          }
          break;
@@ -718,6 +779,42 @@ static void ShowPicture(void)
          VIP_Paint(Shown.eyes[lr], Shown.shades[lr], Picture + lr * 384, 768);
 }
 
+static void DrawBlock(void)
+{
+   ECD_ALIGN(16) uint8 DrawingBuffers[2][512 * 8];	/* Don't decrease this from 512 unless you adjust vip_draw.inc(including areas that draw off-visible >= 384 and >= -7 for speed reasons) */
+   int lr;
+
+   tile_tags_begin_block(DrawingBuffers[0], CHR_RAM, DRAM, DrawingBlock, DrawingFB, &JPLT_Cache[0][0], Source);
+   VIP_DrawBlock(DrawingBlock, DrawingBuffers[0] + 8, DrawingBuffers[1] + 8);
+
+   for(lr = 0; lr < 2; lr++)
+   {
+      const uint8 *src = DrawingBuffers[lr] + 8;
+      uint8 *target    = FB[DrawingFB][lr] + DrawingBlock * 2;
+      int x;
+
+      for(x = 0; x < 384; x += 16, src += 16, target += 16 * 64)
+      {
+         uint8x16_t upper = vld1q_u8(src), lower = vld1q_u8(src + 4 * 512);
+         uint8x16x2_t both;
+         uint16 columns[16];
+         int i;
+         upper = vsliq_n_u8(upper, vld1q_u8(src + 512), 2);
+         upper = vsliq_n_u8(upper, vld1q_u8(src + 2 * 512), 4);
+         upper = vsliq_n_u8(upper, vld1q_u8(src + 3 * 512), 6);
+         lower = vsliq_n_u8(lower, vld1q_u8(src + 5 * 512), 2);
+         lower = vsliq_n_u8(lower, vld1q_u8(src + 6 * 512), 4);
+         lower = vsliq_n_u8(lower, vld1q_u8(src + 7 * 512), 6);
+         both  = vzipq_u8(upper, lower);
+         vst1q_u8((uint8 *)columns, both.val[0]);
+         vst1q_u8((uint8 *)&columns[8], both.val[1]);
+         for(i = 0; i < 16; i++)
+            memcpy(target + i * 64, &columns[i], 2);
+      }
+   }
+   Changes[DrawingFB]++;
+}
+
 v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
 {
    int32 clocks = timestamp - last_ts;
@@ -739,30 +836,8 @@ v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
          DrawingCounter -= chunk_clocks;
          if(DrawingCounter <= 0)
          {
-            ECD_ALIGN(16) uint8 DrawingBuffers[2][512 * 8];	/* Don't decrease this from 512 unless you adjust vip_draw.inc(including areas that draw off-visible >= 384 and >= -7 for speed reasons) */
-            int lr;
-
-            tile_tags_begin_block(DrawingBuffers[0], CHR_RAM, DRAM, DrawingBlock, DrawingFB, &JPLT_Cache[0][0]);
-            VIP_DrawBlock(DrawingBlock, DrawingBuffers[0] + 8, DrawingBuffers[1] + 8);
-
-            for(lr = 0; lr < 2; lr++)
-            {
-               const uint8 *src = DrawingBuffers[lr] + 8;
-               uint8 *target    = FB[DrawingFB][lr] + DrawingBlock * 2;
-               uint8 packed[2][384];
-               int x, half;
-
-               for(half = 0; half < 2; half++, src += 512 * 4)
-                  for(x = 0; x < 384; x++)
-                     packed[half][x] = src[x] | (src[x + 512] << 2) | (src[x + 1024] << 4) | (src[x + 1536] << 6);
-               for(x = 0; x < 384; x++)
-               {
-                  target[64 * x + 0] = packed[0][x];
-                  target[64 * x + 1] = packed[1][x];
-               }
-            }
-
-            Changes[DrawingFB]++;
+            if(!KeepBlock())
+               DrawBlock();
             SBOUT_InactiveTime = running_timestamp + 1120;
             SB_Latch = DrawingBlock;	/* Not exactly correct, but probably doesn't matter. */
 
@@ -835,6 +910,7 @@ v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
 
                   if(XPCTRL & XPCTRL_XP_EN)
                   {
+                     StopDrawing();
                      DisplayFB      = DrawingFB;
                      DrawingFB     ^= 1;
                      DrawingBlock   = 0;
@@ -918,6 +994,9 @@ int VIP_StateAction(StateMem *sm, int load, int data_only)
 
       Changes[0]++;
       Changes[1]++;
+      Source++;
+      Kept = false;
+      memset(DrawnFrom, 0, sizeof(DrawnFrom));
 
       Column %= 384;
       if(Column < 0)

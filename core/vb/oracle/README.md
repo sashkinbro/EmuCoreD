@@ -19,7 +19,7 @@
 | `shot` | A picture as the app shows it: `frame=100 to=shot.ppm colour_mode=auto view_mode=red_cyan` |
 | `rom` | Writes one of our games to a file: `rom flag to=flag.vb` |
 
-Our games are `poll`, `flag` and `halt`, which wait for the next frame in the three ways games do, `still`, which repeats most pictures as menus do, and `noise1`, `noise2` and
+Our games are `poll`, `flag` and `halt`, which wait for the next frame in the three ways games do, `still`, which repeats most pictures as menus do, `quiet`, which draws the same again and again and changes one thing at a time, and `noise1`, `noise2` and
 so on, random instructions and data. A path plays a file. Options: `count=<programs of each kind>`, `seed=`, `only=<kind>`,
 `examples=<n>`, `frames=`, `seconds=`, `skip=<frames>` for `bench`, `load`
 and `ratio`: measure in play, not on a title screen, and `processor=interpreter` for everything but `cpu`, `both` and `ratio`.

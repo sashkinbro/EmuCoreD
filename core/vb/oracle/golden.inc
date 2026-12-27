@@ -6,3 +6,4 @@
 {"noise3", 0xa745fce546613b87ull, 0x5b1ae82c88081369ull},
 {"noise4", 0x77920a2f601120e4ull, 0x5b1ae82c88081369ull},
 {"still", 0x243e8dad3759444aull, 0xbb901299063346adull},
+{"quiet", 0x26d4a18860a4171cull, 0xc6104dc4891f7783ull},

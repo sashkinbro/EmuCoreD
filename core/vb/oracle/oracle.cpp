@@ -469,8 +469,8 @@ int main(int argc, char **argv) {
   if (option("processor", "") == "interpreter") vb::setProcessor(vb::createInterpreter);
   const std::string suite = words.empty() ? "all" : words[0];
   std::vector<std::string> games(words.begin() + std::min<size_t>(words.size(), 1), words.end());
-  if (games.empty() && suite == "colours") games = {"still", "flag", "halt", "poll", "noise1"};
-  if (games.empty()) games = {"poll", "flag", "halt", "still", "noise1", "noise2", "noise3", "noise4"};
+  if (games.empty() && suite == "colours") games = {"still", "quiet", "flag", "halt", "poll", "noise1"};
+  if (games.empty()) games = {"poll", "flag", "halt", "still", "quiet", "noise1", "noise2", "noise3", "noise4"};
   int failures = 0;
 
   if (suite == "bench") for (const auto &g : games) bench(g, number("frames", 1500));

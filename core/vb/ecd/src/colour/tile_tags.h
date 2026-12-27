@@ -110,7 +110,7 @@ typedef struct
     * one shade as the pass started - a silhouette: games flash a hit enemy
     * by switching it to such a palette. */
    unsigned flat_obj_palettes;
-   uint64_t revision; /* another one after every change to these tags */
+   uint64_t revision; /* the same number: the same tags, but for the stamp */
 } tile_tags_eye_view;
 
 /* World attribute fields (w = 16 halfwords of one world). */
@@ -245,8 +245,15 @@ static inline void tile_tags_sprite_row8(const void *row_target, int x, unsigned
 
 /* dram: the VIP's DRAM (0x20000-0x3FFFF as halfwords), for the world and OBJ attributes. jplt: the sprite palettes as
  * shades (4 x 4: palette, pixel value -> shade). */
+/* source: another number whenever something was changed that is drawn from. */
 void tile_tags_begin_block(const uint8_t *drawing_buffers, const uint16_t *chr_ram, const uint16_t *dram,
-                                unsigned block_no, unsigned fb, const uint8_t *jplt);
+                                unsigned block_no, unsigned fb, const uint8_t *jplt, uint64_t source);
+/* A pass begins whose first blocks, at least, would be drawn just as they are there. */
+void tile_tags_keep_pass(unsigned fb);
+/* Such a pass was stopped before this block. */
+void tile_tags_stop(unsigned fb, unsigned block_no);
+/* Another number after a change to what is written down. */
+extern uint64_t tile_tags_settings;
 void tile_tags_display(unsigned fb, unsigned lr, bool display_active);
 void tile_tags_cpu_fb_write(unsigned fb, unsigned lr, unsigned offset, unsigned bytes);
 
