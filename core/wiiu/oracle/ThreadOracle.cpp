@@ -10,6 +10,7 @@
 #include "Cafe/OS/RPL/rpl.h"
 #include "Cafe/OS/RPL/rpl_structs.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Alarm.h"
+#include "Cafe/OS/libs/coreinit/coreinit_Memory.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
 #include "Cafe/OS/common/OSCommon.h"
 #include "Cafe/OS/libs/gx2/GX2_Misc.h"
@@ -20,6 +21,7 @@
 
 void PPCTimer_start();
 extern std::vector<RPLModule*> s_rplModuleList;
+MPTR _generateTrampolineFarJump(RPLModule* rplLoaderContext, MPTR destAddr);
 
 std::atomic_bool g_emucoredPaused{false}; // the bridge has it in the app
 
@@ -287,6 +289,32 @@ namespace oracle
 			fflush(stdout);
 			return wrong ? 1 : 0;
 		}
+		// ---- A lock that games make themselves: taken with lwarx/stwcx., opened with a barrier of coreinit and a store. The numbers
+		// behind it must not lose a count ----
+		constexpr uint32 kLock = kObjects + 0x8000, kCounters = 6, kCounterStep = 0x100, kCounts = 100000;
+
+		int RunLock(const char* name, uint32 worker, uint32 runs)
+		{
+			uint32 wrong = 0, lost = 0;
+			for (uint32 run = 0; run < runs; run++)
+			{
+				memset(At<void>(kLock), 0, kCounterStep * (kCounters + 1));
+				s_finished = 0;
+				for (uint32 core = 0; core < 3; core++)
+					OSResumeThread(MakeThread(worker, core, kCounts, kLock));
+				const bool done = WaitFor([&] { return s_finished == 3; }, std::chrono::seconds(20));
+				uint32 missing = 0;
+				for (uint32 i = 1; i <= kCounters; i++)
+					missing += kCounts * 3 - memory_readU32(kLock + i * kCounterStep);
+				wrong += !done || missing != 0;
+				lost += missing;
+				if (!done)
+					break;
+			}
+			printf("%s %-10s %u runs, %u wrong, %u counts lost\n", wrong ? "DIFFERENT" : "same     ", name, runs, wrong, lost);
+			fflush(stdout);
+			return wrong ? 1 : 0;
+		}
 	} // namespace
 
 	int RunThreads(const Settings& settings)
@@ -383,6 +411,34 @@ namespace oracle
 			0x4082FFB4, // bne -76
 			toConsumer[0], toConsumer[1], toConsumer[2], toConsumer[3]});
 
+		// r3 = the lock
+		const uint32 acquire = PlaceCode({
+			0x7CA01828, // lwarx r5, 0, r3
+			0x2C050000, // cmpwi r5, 0
+			0x4082FFF8, // bne -8
+			0x38C00001, // li r6, 1
+			0x7CC0192D, // stwcx. r6, 0, r3
+			0x4082FFEC, // bne -20
+			kBlr});
+		// r3 = how many counts, r4 = the lock. Taking the lock is a function of its own, as in the games: only functions with
+		// lwarx/stwcx. have all their accesses in order anyway
+		const auto lockWorker = [&](uint32 barrier) {
+			const auto toDone = jumpTo(RPLLoader_MakePPCCallable<ProducerDone>());
+			std::vector<uint32> code{
+				0x7C7F1B78, // mr r31, r3
+				0x7C9E2378, // mr r30, r4
+				0x7FC3F378, // mr r3, r30
+				0x3D800000 | acquire >> 16, 0x618C0000 | (acquire & 0xFFFF), 0x7D8903A6, 0x4E800421}; // bctrl
+			for (uint32 i = 0; i < kCounters; i++) // lwz r7; addi r7, r7, 1; stw r7
+				code.insert(code.end(), {0x80FE0000 | (kCounterStep * (i + 1)), 0x38E70001, 0x90FE0000 | (kCounterStep * (i + 1))});
+			code.insert(code.end(), {barrier,
+				0x39000000, 0x911E0000, // li r8, 0; stw r8, 0(r30)
+				0x37FFFFFF}); // addic. r31, r31, -1
+			code.push_back(0x40820000 | ((8 - (uint32)code.size() * 4) & 0xFFFC)); // bne, back to where the lock is taken
+			code.insert(code.end(), toDone.begin(), toDone.end());
+			return PlaceCode(code);
+		};
+
 		const uint32 runs = settings.count ? settings.count : 20;
 		const auto wanted = [&](std::string_view name) { return settings.filter.empty() || name.find(settings.filter) != std::string_view::npos; };
 		int result = 0;
@@ -392,6 +448,25 @@ namespace oracle
 			result |= RunContest("condition", RPLLoader_MakePPCCallable<Passer>(), 3, runs, 3000);
 		if (wanted("queue"))
 			result |= RunQueue(producer, consumer, runs * 3);
+		if (wanted("lock"))
+		{
+			InitializeMemory();
+			static VHeap s_heap(RPLLoader_AllocateTrampolineCodeSpace(0x8000), 0x8000);
+			s_game.heapTrampolineArea.setBaseAllocator(&s_heap);
+			for (const char* name : {"OSMemoryBarrier", "OSCoherencyBarrier", "OSEnforceInorderIO"})
+			{
+				// the way the loader links a game to it: a function we do not have would do nothing and lose counts
+				const uint32 import = rpl_mapHLEImport(&s_game, "coreinit", name, true);
+				const uint32 linked = _generateTrampolineFarJump(&s_game, import);
+				const bool isInline = memory_readU32(linked) == 0x7C0004AC && memory_readU32(linked + 4) == 0x4E800020; // sync; blr
+				printf("%s %s\n", isInline ? "same      barrier   " : "DIFFERENT barrier   ", name);
+				result |= isInline ? 0 : 1;
+				result |= RunLock("lock call", lockWorker(0x48000003 | import), runs);
+				result |= RunLock("lock", lockWorker(0x48000003 | linked), runs);
+			}
+		}
+		if (settings.filter == "nobarrier") // how often it goes wrong on this device without one
+			RunLock("nobarrier", lockWorker(0x60000000), runs);
 		if (wanted("chipstart"))
 			result |= RunChipStart(preparing, runs);
 		if (wanted("waiting"))

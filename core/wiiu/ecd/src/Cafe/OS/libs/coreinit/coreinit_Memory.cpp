@@ -21,6 +21,7 @@ namespace coreinit
 		MPTR addrEnd = (addr + size + 0x1F) & ~0x1F;
 		addr &= ~0x1F;
 		LatteBufferCache_notifyDCFlush(addr, addrEnd - addr);
+		OSMemoryBarrier(); // ends with a sync, like DCStoreRange
 	}
 
 	void DCFlushRangeNoSync(MPTR addr, uint32 size)
@@ -35,6 +36,7 @@ namespace coreinit
 		MPTR addrEnd = (addr + size + 0x1F) & ~0x1F;
 		addr &= ~0x1F;
 		//LatteBufferCache_notifyDCFlush(addr, addrEnd - addr);
+		OSMemoryBarrier();
 	}
 
 	void DCStoreRangeNoSync(MPTR addr, uint32 size)
@@ -132,9 +134,18 @@ namespace coreinit
 		return physicalAddr;
 	}
 
+	// Also OSCoherencyBarrier and OSEnforceInorderIO. A game opens its own locks with one of them and a store of zero. An x86 shows its stores in order without help, an ARM core
+	// may show the open lock before what was written under it: Sonic Lost World counted the users of the graphics wrong,
+	// shut them down in the middle of a frame and stood still in one start of three.
+	// What a game calls is mostly not this but the instruction in its place, see _generateTrampolineFarJump
 	void OSMemoryBarrier()
 	{
-		// no-op
+		std::atomic_thread_fence(std::memory_order_seq_cst);
+	}
+
+	void DCTouchRange(MPTR addr, uint32 size)
+	{
+		// only a hint to fetch the lines early
 	}
 
 	void OSGetMemBound(sint32 memType, MEMPTR<void>* offsetOutput, uint32be* sizeOutput)
@@ -214,6 +225,7 @@ namespace coreinit
 		cafeExportRegister("coreinit", DCStoreRange, LogType::Placeholder);
 		cafeExportRegister("coreinit", DCStoreRangeNoSync, LogType::Placeholder);
 		cafeExportRegister("coreinit", DCZeroRange, LogType::Placeholder);
+		cafeExportRegister("coreinit", DCTouchRange, LogType::Placeholder);
 		cafeExportRegister("coreinit", OSIsAddressRangeDCValid, LogType::Placeholder);
 
 		cafeExportRegisterFunc(coreinit_memcpy, "coreinit", "memcpy", LogType::Placeholder);
@@ -224,6 +236,8 @@ namespace coreinit
 
 		cafeExportRegister("coreinit", OSEffectiveToPhysical, LogType::Placeholder);
 		cafeExportRegister("coreinit", OSMemoryBarrier, LogType::Placeholder);
+		cafeExportRegisterFunc(OSMemoryBarrier, "coreinit", "OSCoherencyBarrier", LogType::Placeholder);
+		cafeExportRegisterFunc(OSMemoryBarrier, "coreinit", "OSEnforceInorderIO", LogType::Placeholder);
 
 		cafeExportRegister("coreinit", OSGetMemBound, LogType::Placeholder);
 	}

@@ -136,6 +136,17 @@ uint32 RPLLoader_GetMaxCodeOffset()
 
 #define PPCASM_OPC_R_TEMPL_SIMM(_rD, _rA, _IMM) (((_rD)<<21)|((_rA)<<16)|((_IMM)&0xFFFF))
 
+// the functions of coreinit that only put loads and stores in order
+static bool _isBarrierCall(uint32 opcode)
+{
+	for (const char* name : {"OSMemoryBarrier", "OSCoherencyBarrier", "OSEnforceInorderIO"})
+	{
+		if (const sint32 index = osLib_getFunctionIndex("coreinit", name); index >= 0 && opcode == ((1u << 26) | (uint32)index))
+			return true;
+	}
+	return false;
+}
+
 // generates 32-bit jump. Modifies R11 and CTR
 MPTR _generateTrampolineFarJump(RPLModule* rplLoaderContext, MPTR destAddr)
 {
@@ -146,6 +157,16 @@ MPTR _generateTrampolineFarJump(RPLModule* rplLoaderContext, MPTR destAddr)
 	MPTR trampolineAddr = memory_getVirtualOffsetFromPointer(RPLLoader_AllocateTrampolineCodeSpace(rplLoaderContext, 4*4));
 	uint32 destAddrU32 = (uint32)destAddr;
 	uint32 ppcOpcode = 0;
+	// a barrier is one instruction: it takes the place of the jump, and the recompiler puts it where it is called
+	const bool isImport = destAddr >= MEMORY_CODE_TRAMPOLINE_AREA_ADDR && destAddr < MEMORY_CODE_TRAMPOLINE_AREA_ADDR + MEMORY_CODE_TRAMPOLINE_AREA_SIZE; // any other target may not be in memory yet
+	if (isImport && _isBarrierCall(memory_readU32(destAddr)))
+	{
+		memory_writeU32(trampolineAddr + 0x0, 0x7C0004AC); // sync
+		memory_writeU32(trampolineAddr + 0x4, 0x4E800020); // blr
+		rplSymbolStorage_createJumpProxySymbol(trampolineAddr, destAddr);
+		rplLoaderContext->trampolineMap.emplace(destAddr, trampolineAddr);
+		return trampolineAddr;
+	}
 	// ADDI R11, R0, ...
 	ppcOpcode = PPCASM_OPC_R_TEMPL_SIMM(11, 0, destAddrU32 & 0xFFFF);
 	ppcOpcode |= (14 << 26);
