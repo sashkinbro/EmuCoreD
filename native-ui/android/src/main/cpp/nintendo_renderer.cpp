@@ -1039,7 +1039,7 @@ int NintendoRenderer::ShaderIconForPlatform(const std::string& platformId) const
     if (platformId == "3ds" || platformId == "nds" || platformId == "gb" || platformId == "gbc" || platformId == "gba") {
         return (platformId == "3ds" || platformId == "nds") ? ICON_HANDHELD : ICON_CARTRIDGE;
     }
-    if (platformId == "n64" || platformId == "snes" || platformId == "nes") {
+    if (platformId == "n64" || platformId == "snes" || platformId == "nes" || platformId == "vb") {
         return ICON_CARTRIDGE;
     }
     return ICON_DISC_GC;
@@ -1158,7 +1158,7 @@ void NintendoRenderer::RebuildMemoryFilters() {
     mem_filters_.clear();
     mem_filters_.emplace_back("all", TextOr("nintendoui_filter_all", "All"));
 
-    static const char* kOrder[] = {"3ds", "nds", "wii", "gamecube", "n64", "snes", "nes", "gba", "gbc", "gb"};
+    static const char* kOrder[] = {"3ds", "nds", "wiiu", "wii", "gamecube", "n64", "snes", "nes", "vb", "gba", "gbc", "gb"};
     for (const char* cid : kOrder) {
         std::string shortLbl;
         for (const auto& ms : mem_saves_) {

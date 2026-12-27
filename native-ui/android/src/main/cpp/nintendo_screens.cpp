@@ -173,7 +173,7 @@ void NintendoRenderer::DrawTopBar(const LayoutMetrics& m, const std::string& tit
     std::snprintf(batBuf, sizeof(batBuf), "%d%%%s", status_.batteryLevel, status_.batteryCharging ? "+" : "");
     char coreBuf[32];
     const size_t sysCount = display_tabs_.empty() ? 0 : (display_tabs_.size() - (has_recent_tab_ ? 1 : 0));
-    std::snprintf(coreBuf, sizeof(coreBuf), "%zu/11 SYS", sysCount);
+    std::snprintf(coreBuf, sizeof(coreBuf), "%zu/12 SYS", sysCount);
 
     std::string statusLine;
     if (!m.portrait) {
@@ -483,7 +483,7 @@ void NintendoRenderer::DrawMainMenu(const LayoutMetrics& m, float alpha) {
 
     const std::string sysTitle = TextOr("nintendoui_hub_systems_title", "Nintendo Consoles");
     const std::string sysDesc = status_.systemsSummary.empty()
-        ? "3DS · DS · Wii · GameCube · N64 · SNES · NES · GBA"
+        ? "3DS · DS · Wii · GameCube · N64 · SNES · NES · VB · GBA"
         : status_.systemsSummary;
 
     if (!m.portrait) {

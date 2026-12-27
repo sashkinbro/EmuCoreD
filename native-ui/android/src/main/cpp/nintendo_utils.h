@@ -56,6 +56,7 @@ inline RgbaColor DefaultConsoleAccent(const std::string& id, float alpha = 1.0f)
     if (id == "n64") return {0.14f, 0.60f, 0.32f, alpha};      // N64 Emerald Green
     if (id == "snes") return {0.48f, 0.35f, 0.78f, alpha};     // SNES Violet
     if (id == "nes") return {0.78f, 0.18f, 0.22f, alpha};      // NES / Famicom Crimson
+    if (id == "vb") return {0.70f, 0.07f, 0.17f, alpha};       // Virtual Boy Red
     if (id == "gba") return {0.32f, 0.28f, 0.72f, alpha};      // GBA Indigo
     if (id == "gbc") return {0.88f, 0.48f, 0.10f, alpha};      // GBC Amber Orange
     if (id == "gb") return {0.26f, 0.48f, 0.22f, alpha};       // Game Boy Leaf

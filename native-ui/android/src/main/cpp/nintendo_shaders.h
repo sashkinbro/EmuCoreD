@@ -470,7 +470,7 @@ void main() {
         col += vec3(ring);
         res = vec4(col, mask);
     } else if (u_kind == 4) {
-        // 4: Nintendo Game Pak Cartridge (NES / SNES / N64 / GBA)
+        // 4: Nintendo Game Pak Cartridge (NES / SNES / N64 / VB / GBA)
         float body = sdRoundBox(p - vec2(0.0, 0.04), vec2(0.70, 0.68), 0.08);
         float notch = sdRoundBox(p - vec2(0.0, -0.58), vec2(0.46, 0.14), 0.04);
         float d = min(body, notch);
