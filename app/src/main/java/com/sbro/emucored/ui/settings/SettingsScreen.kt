@@ -92,6 +92,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FolderCopy
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.ZoomOutMap
@@ -332,6 +333,7 @@ fun SettingsScreen(
     onOpenMemoryCardManager: (() -> Unit)? = null,
     onOpenControlsLayoutEditor: ((ConsolePlatform) -> Unit)? = null,
     onOpenGpuDriver: ((ConsolePlatform) -> Unit)? = null,
+    onOpenFileManager: (() -> Unit)? = null,
     onOpenThemeManager: (() -> Unit)? = null,
     onOpenTouchControlCreator: ((ConsolePlatform) -> Unit)? = null,
     viewModel: SettingsViewModel = viewModel()
@@ -688,6 +690,7 @@ fun SettingsScreen(
                 onOpenMemoryCardManager = onOpenMemoryCardManager,
                 onOpenControlsLayoutEditor = onOpenControlsLayoutEditor?.let { open -> { open(selectedPlatform) } },
                 onOpenGpuDriver = onOpenGpuDriver?.let { open -> { open(selectedPlatform) } },
+                onOpenFileManager = onOpenFileManager,
                 onOpenThemeManager = onOpenThemeManager,
                 onOpenTouchControlCreator = onOpenTouchControlCreator?.let { open -> { open(selectedPlatform) } },
                 viewModel = viewModel,
@@ -1176,6 +1179,7 @@ private fun SettingsContent(
     onOpenMemoryCardManager: (() -> Unit)? = null,
     onOpenControlsLayoutEditor: (() -> Unit)? = null,
     onOpenGpuDriver: (() -> Unit)? = null,
+    onOpenFileManager: (() -> Unit)? = null,
     onOpenThemeManager: (() -> Unit)? = null,
     onOpenTouchControlCreator: (() -> Unit)? = null
 ) {
@@ -2157,6 +2161,13 @@ private fun SettingsContent(
                             value = emulatorDataDisplayName,
                             onClick = openEmulatorDataLocationDialog,
                             helpText = stringResource(R.string.emulator_data_location_description)
+                        )
+                        SettingsItem(
+                            icon = Icons.Rounded.FolderCopy,
+                            label = stringResource(R.string.files_title),
+                            value = stringResource(R.string.files_desc),
+                            onClick = { onOpenFileManager?.invoke() },
+                            helpText = stringResource(R.string.files_help)
                         )
                     }
 
@@ -4591,6 +4602,7 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.Controls, R.string.settings_mouse_capture),
         entry(SettingsTab.Library, R.string.settings_game_path),
         entry(SettingsTab.Library, R.string.emulator_data_location_title),
+        entry(SettingsTab.Library, R.string.files_title),
         entry(SettingsTab.Library, R.string.settings_cover_art_style),
         entry(SettingsTab.Library, R.string.settings_cover_download_url),
         entry(SettingsTab.Library, R.string.settings_clear_cover_cache),

@@ -102,6 +102,7 @@ import com.sbro.emucored.ui.settings.SettingsViewModel
 import com.sbro.emucored.ui.settings.GpuDriverScreen
 import com.sbro.emucored.core.GpuDriverManager
 import com.sbro.emucored.core.GpuDriverPreferences
+import com.sbro.emucored.ui.files.FileManagerScreen
 import com.sbro.emucored.ui.theme.ThemeManagerScreen
 import com.sbro.emucored.ui.common.EmuCoreDLoadingAnimation
 import com.sbro.emucored.ui.common.ProvideGamepadUiNavigation
@@ -149,6 +150,9 @@ data class GpuDriverRoute(val platformId: String, val gamePath: String? = null)
 
 @Serializable
 object LanguageSettingsRoute
+
+@Serializable
+object FileManagerRoute
 
 @Serializable
 object ThemeManagerRoute
@@ -959,6 +963,11 @@ fun AppNavigation(
                                 launchSingleTop = true
                             }
                         },
+                        onOpenFileManager = {
+                            navController.navigate(FileManagerRoute) {
+                                launchSingleTop = true
+                            }
+                        },
                         onOpenThemeManager = {
                             navController.navigate(ThemeManagerRoute) {
                                 launchSingleTop = true
@@ -999,6 +1008,12 @@ fun AppNavigation(
                     onUseGlobalForGame = route.gamePath?.let { game ->
                         { preferences.clearGame(platform, game); selectedName = preferences.global(platform) }
                     },
+                )
+            }
+
+            page<FileManagerRoute> {
+                FileManagerScreen(
+                    onBackClick = { navController.popBackStack() }
                 )
             }
 
