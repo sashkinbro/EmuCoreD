@@ -3045,7 +3045,7 @@
     <string name="guide_encoding_auto">تلقائي</string>
     <string name="guide_encoding_text">إذا ظهرت حروف خاطئة في الدليل فاختر الترميز الذي كُتب به.</string>
     <string name="core_option_wiiu_motion_stick">تدوير GamePad بالعصا اليمنى</string>
-    <string name="core_option_help_wiiu_motion_stick">للأجهزة التي لا تحتوي على مستشعرات حركة وللعب على التلفاز بوحدة تحكم. تدير العصا اليمنى GamePad يسارًا ويمينًا ولأعلى ولأسفل، فترى اللعبة أنه يتحرك. ما دام هذا الخيار مفعّلًا لا تصل العصا اليمنى إلى اللعبة نفسها، لذا أوقفه حيث تحتاج إليها.</string>
+    <string name="core_option_help_wiiu_motion_stick">للأجهزة التي لا تحتوي على مستشعرات حركة وللعب على التلفاز بوحدة تحكم. تدير العصا اليمنى GamePad يسارًا ويمينًا ولأعلى ولأسفل، فترى اللعبة أنه يتحرك. ما دام هذا الخيار مفعّلًا لا تصل العصا اليمنى إلى اللعبة نفسها، لذا أوقفه حيث تحتاج إليها. أبقِ العصا مضغوطة لتدوير GamePad مثل عجلة القيادة، فبعض الألعاب تطلب إمساكه عموديًا.</string>
     <string name="console_vb">Virtual Boy</string>
     <string name="settings_control_label_right_dpad">لوحة الاتجاهات اليمنى</string>
     <string name="core_option_vb_colours">الألوان</string>

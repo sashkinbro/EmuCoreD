@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "WiiUBridge.h"
+#include "WiiUPadPose.h"
 
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "input/InputManager.h"
@@ -100,7 +101,8 @@ namespace emucored
 		class GamePadInHand
 		{
 		  public:
-			void Turn(glm::vec2 stick) { m_stick = stick; }
+			// with the stick pressed in, left and right turn it like a steering wheel
+			void Turn(glm::vec2 stick, bool wheel) { m_stick = wheel ? glm::vec3(0.0f, stick.y, stick.x) : glm::vec3(stick, 0.0f); }
 			MotionSample Now()
 			{
 				const auto now = Clock::now();
@@ -111,18 +113,14 @@ namespace emucored
 				const float step = std::min(passed, 0.1f);
 				constexpr float kSpeed = 2.0f; // radians in a second at the stick's edge
 				m_speed += (m_stick * glm::abs(m_stick) * kSpeed - m_speed) * (1.0f - std::exp(-step / 0.04f)); // a hand is not instant
-				const float before = m_tilt;
-				m_tilt = std::clamp(m_tilt + m_speed.y * step, 10.0f * kPi / 180.0f, 160.0f * kPi / 180.0f);
-				// "up" as the GamePad sees it; it turns about that to look left and right, and about its own x to look up and down
-				const glm::vec3 up(0.0f, std::cos(m_tilt), -std::sin(m_tilt));
-				const glm::vec3 turn = glm::vec3((m_tilt - before) / step, 0.0f, 0.0f) - up * m_speed.x;
+				const glm::vec3 turn = m_pose.Turn(m_speed, step), up = m_pose.Up();
 				m_motion.processMotionSample(step, turn.x, -turn.y, -turn.z, -up.x, up.y, up.z); // see AppController::Motion
 				return m_motion.getMotionSample();
 			}
 
 		  private:
-			glm::vec2 m_stick{}, m_speed{};
-			float m_tilt = UprightTilt();
+			glm::vec3 m_stick{}, m_speed{};
+			PadPose m_pose{UprightTilt()};
 			Clock::time_point m_last{};
 			WiiUMotionHandler m_motion{};
 		};
@@ -241,11 +239,11 @@ namespace emucored
 				m_stickTurns = enabled;
 			}
 			// Returns false if the stick does not turn the GamePad.
-			bool TurnGamePad(glm::vec2 stick)
+			bool TurnGamePad(glm::vec2 stick, bool wheel)
 			{
 				std::scoped_lock lock(m_mutex);
 				if (m_stickTurns)
-					m_pad.Turn(stick);
+					m_pad.Turn(stick, wheel);
 				return m_stickTurns;
 			}
 			void EnableMotion(bool enabled)
@@ -343,6 +341,7 @@ namespace emucored
 			WiimoteController::kButtonId_Right, WiimoteController::kButtonId_Left, WiimoteController::kButtonId_Up, WiimoteController::kButtonId_Down,
 			WiimoteController::kButtonId_None, WiimoteController::kButtonId_None, WiimoteController::kButtonId_None};
 		constexpr uint32_t kShakeBit = 1u << 7; // ZR
+		constexpr uint32_t kStickRBit = 1u << 16;
 		static_assert(std::size(kGamePad) == std::size(kProPad) && std::size(kGamePad) == std::size(kRemote) && std::size(kGamePad) == std::size(kSideways));
 
 		void Connect(int index, Kind kind)
@@ -415,6 +414,11 @@ namespace emucored
 		}
 		auto& pad = *player.emulated;
 		const Kind kind = player.kind;
+		if (kind == Kind::GamePad && player.app->TurnGamePad({Axis(rx), Axis(ry)}, buttons & kStickRBit))
+		{
+			rx = ry = 0.0f; // the game gets neither the stick nor its button
+			buttons &= ~kStickRBit;
+		}
 		const auto& ids = kind == Kind::GamePad ? kGamePad : kind == Kind::Pro ? kProPad : kind == Kind::Sideways ? kSideways : kRemote;
 		for (uint32_t changed = buttons ^ player.buttons, bit = 0; bit < std::size(kGamePad); bit++)
 		{
@@ -434,8 +438,6 @@ namespace emucored
 		{
 			using P = VPADController;
 			Stick(pad, P::kButtonId_StickL_Up, P::kButtonId_StickL_Down, P::kButtonId_StickL_Left, P::kButtonId_StickL_Right, lx, ly);
-			if (player.app->TurnGamePad({rx, ry}))
-				rx = ry = 0.0f;
 			Stick(pad, P::kButtonId_StickR_Up, P::kButtonId_StickR_Down, P::kButtonId_StickR_Left, P::kButtonId_StickR_Right, rx, ry);
 		}
 		else

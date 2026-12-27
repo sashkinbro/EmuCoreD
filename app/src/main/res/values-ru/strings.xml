@@ -3040,7 +3040,7 @@
     <string name="guide_encoding_auto">Автоматически</string>
     <string name="guide_encoding_text">Если гайд показывает не те буквы, выберите кодировку, в которой он написан.</string>
     <string name="core_option_wiiu_motion_stick">Поворачивать GamePad правым стиком</string>
-    <string name="core_option_help_wiiu_motion_stick">Для устройств без датчиков движения и для игры на телевизоре с геймпадом. Правый стик поворачивает GamePad влево, вправо, вверх и вниз, и игра видит, что им двигают. Пока это включено, сама игра правый стик не получает, поэтому выключайте там, где он нужен.</string>
+    <string name="core_option_help_wiiu_motion_stick">Для устройств без датчиков движения и для игры на телевизоре с геймпадом. Правый стик поворачивает GamePad влево, вправо, вверх и вниз, и игра видит, что им двигают. Пока это включено, сама игра правый стик не получает, поэтому выключайте там, где он нужен. Удерживайте стик нажатым, чтобы крутить GamePad, как руль: некоторые игры просят держать его вертикально.</string>
     <string name="console_vb">Virtual Boy</string>
     <string name="settings_control_label_right_dpad">Правая крестовина</string>
     <string name="core_option_vb_colours">Цвета</string>

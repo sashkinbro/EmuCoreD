@@ -4,6 +4,7 @@
 #include "Oracle.h"
 
 #include "Cafe/OS/libs/vpad/vpad_touch.h"
+#include "bridge/WiiUPadPose.h"
 
 #include <random>
 
@@ -40,6 +41,31 @@ namespace oracle
 					printf("touch at %.4f %.4f of %dx%d: %d %d instead of %.1f %.1f\n", x, y, width, height, pixelX, pixelY, wantedX, wantedY);
 			}
 		}
+		// A GamePad turned by a stick: what stands still in the room moves the other way in the GamePad's own axes, so "up"
+		// follows from the turns alone. Games compare the two and take the difference for a shaking hand.
+		for (uint32 i = 0; i < 300; i++)
+		{
+			emucored::PadPose pose{70.0f * emucored::PadPose::kPi / 180.0f};
+			glm::dvec3 up = pose.Up();
+			for (uint32 change = 0; change < 5; change++)
+			{
+				const glm::vec3 speed(part(random) * 4 - 2, part(random) * 4 - 2, part(random) * 4 - 2);
+				for (uint32 k = 0; k < 4000; k++)
+				{
+					const glm::dvec3 turn = pose.Turn(speed, 0.0001f);
+					up = glm::normalize(up - glm::cross(turn, up) * 0.0001);
+				}
+			}
+			if (glm::distance(up, glm::dvec3(pose.Up())) > 0.01 || std::abs(pose.wheel) > emucored::PadPose::kPi)
+			{
+				if (++wrong <= settings.examples)
+					printf("turned GamePad: up is %.3f away\n", glm::distance(up, glm::dvec3(pose.Up())));
+			}
+		}
+		emucored::PadPose side{emucored::PadPose::kPi / 2};
+		side.Turn({0, 0, -emucored::PadPose::kPi / 2}, 1.0f); // like a wheel to the left: the right side comes up
+		if (side.Up().x < 0.999f)
+			wrong++, printf("a GamePad turned to the left does not stand on its left side\n");
 		printf("touch: %u of %u differ\n", wrong, count);
 		return wrong != 0;
 	}

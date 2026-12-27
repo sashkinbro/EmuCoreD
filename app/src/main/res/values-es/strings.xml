@@ -3039,7 +3039,7 @@
     <string name="guide_encoding_auto">Automática</string>
     <string name="guide_encoding_text">Si la guía muestra letras incorrectas, elige la codificación en la que se escribió.</string>
     <string name="core_option_wiiu_motion_stick">Girar el GamePad con el stick derecho</string>
-    <string name="core_option_help_wiiu_motion_stick">Para dispositivos sin sensores de movimiento y para jugar en un televisor con un mando. El stick derecho gira el GamePad a izquierda, derecha, arriba y abajo, y el juego ve que se mueve. Mientras está activado, el juego no recibe el stick derecho; desactívalo donde lo necesites.</string>
+    <string name="core_option_help_wiiu_motion_stick">Para dispositivos sin sensores de movimiento y para jugar en un televisor con un mando. El stick derecho gira el GamePad a izquierda, derecha, arriba y abajo, y el juego ve que se mueve. Mientras está activado, el juego no recibe el stick derecho; desactívalo donde lo necesites. Mantén pulsado el stick para girar el GamePad como un volante: algunos juegos piden sujetarlo en vertical.</string>
     <string name="console_vb">Virtual Boy</string>
     <string name="settings_control_label_right_dpad">D-pad derecho</string>
     <string name="core_option_vb_colours">Colores</string>

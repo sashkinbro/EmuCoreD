@@ -3037,7 +3037,7 @@
     <string name="guide_encoding_auto">अपने आप</string>
     <string name="guide_encoding_text">अगर गाइड में गलत अक्षर दिखें, तो वह एन्कोडिंग चुनें जिसमें इसे लिखा गया था।</string>
     <string name="core_option_wiiu_motion_stick">दाईं स्टिक से GamePad घुमाएँ</string>
-    <string name="core_option_help_wiiu_motion_stick">बिना मोशन सेंसर वाले डिवाइस के लिए, और टीवी पर गेमपैड से खेलने के लिए। दाईं स्टिक GamePad को बाएँ, दाएँ, ऊपर और नीचे घुमाती है और गेम को लगता है कि उसे हिलाया जा रहा है। जब तक यह चालू है, गेम को दाईं स्टिक नहीं मिलती, इसलिए जहाँ स्टिक चाहिए वहाँ इसे बंद कर दें।</string>
+    <string name="core_option_help_wiiu_motion_stick">बिना मोशन सेंसर वाले डिवाइस के लिए, और टीवी पर गेमपैड से खेलने के लिए। दाईं स्टिक GamePad को बाएँ, दाएँ, ऊपर और नीचे घुमाती है और गेम को लगता है कि उसे हिलाया जा रहा है। जब तक यह चालू है, गेम को दाईं स्टिक नहीं मिलती, इसलिए जहाँ स्टिक चाहिए वहाँ इसे बंद कर दें। GamePad को स्टीयरिंग की तरह घुमाने के लिए स्टिक को दबाकर रखें: कुछ गेम उसे खड़ा पकड़ने को कहते हैं।</string>
     <string name="console_vb">Virtual Boy</string>
     <string name="settings_control_label_right_dpad">दायां डी-पैड</string>
     <string name="core_option_vb_colours">रंग</string>
