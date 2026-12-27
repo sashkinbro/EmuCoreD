@@ -7,6 +7,8 @@
 #include <memory>
 #include <vector>
 
+#include "../video/shown.h"
+
 namespace vb
 {
    class Cpu;
@@ -39,11 +41,15 @@ namespace vb
    // system allows no code to be made.
    using MakeProcessor = std::unique_ptr<Cpu> (*)(const CpuBus &);
    void setProcessor(MakeProcessor make);
+   const char *processorName();
 
    // picture: kWidth x kHeight pixels (B, G, R, tag: see vip.c), the left eye first; null: nobody looks at this frame.
    // sound: left and right in turn, room for maxFrames of them. Returns how many came.
+   // For the screen: shown(). The picture here is for the tests.
    int runFrame(uint32_t *picture, int16_t *sound, int maxFrames);
 
+   // What the player sees after runFrame, until the next call of anything here.
+   const VIP_Shown &shown();
    void setButtons(uint16_t buttons);
    void setLowBattery(bool low);
 

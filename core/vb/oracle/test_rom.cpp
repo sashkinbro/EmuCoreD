@@ -49,7 +49,7 @@ void drawTiles(std::vector<uint8_t> &rom, Random &random) {
 
 class Game : Assembler {
 public:
-  explicit Game(Wait wait) : Assembler(at(kCode)), wait_(wait) {}
+  explicit Game(Wait wait, bool still) : Assembler(at(kCode)), wait_(wait), still_(still) {}
 
   std::vector<uint16_t> build() {
     set(3, kWork + 0xFF00); // stack
@@ -61,6 +61,11 @@ public:
     store(ST_W, 6, kSeed, 4);
     copy(at(kData), kTiles, 0x8000);
     copy(at(kMapData), kMaps, 0x15800);
+    if (still_) {
+      set(6, kMaps);
+      op(MOV_I, 1, 7); // a full tile, for what is outside of a map
+      store(ST_H, 7, 4, 6);
+    }
     columnTable();
     picture();
     sound();
@@ -72,12 +77,25 @@ public:
     load(LD_W, kFrame, 4, 6);
     op(ADD_I, 1, 6);
     store(ST_W, 6, kFrame, 4);
-    parameters();
-    sprites();
-    notes();
-    sort();
-    turn();
-    scene();
+    if (still_) {
+      const Label draw = label(), drawn = label();
+      imm(ANDI, 31, 6, 6);
+      branch(BE, draw);
+      jump(JR, drawn);
+      bind(draw);
+      parameters();
+      sprites();
+      scene();
+      bind(drawn);
+      light();
+    } else {
+      parameters();
+      sprites();
+      notes();
+      sort();
+      turn();
+      scene();
+    }
     jump(JR, loop);
     finish();
     return code;
@@ -85,7 +103,9 @@ public:
 
 private:
   const Wait wait_;
+  const bool still_;
 
+  // VIP registers from kVip on.
   void vip(int32_t reg, int32_t value) {
     imm(MOVEA, value, 0, 6);
     store(ST_H, 6, reg, 5);
@@ -129,6 +149,86 @@ private:
     vip(0x02, wait_ == Wait::Poll ? 0 : 0x4010); // a new frame, drawing done
     vip(0x22, 0x0302);
     vip(0x42, 0x0002);
+  }
+  /** Runs what follows, up to bind(end), only in one frame of 128. */
+  Label onlyAt(int32_t frame) {
+    const Label mine = label(), end = label();
+    load(LD_W, kFrame, 4, 7);
+    imm(ANDI, 127, 7, 7);
+    imm(ADDI, -frame, 7, 7);
+    branch(BE, mine);
+    jump(JR, end);
+    bind(mine);
+    return end;
+  }
+  void leftColumns(int32_t value) {
+    set(6, kColumns);
+    for (const int32_t eye : {0, 0x200}) {
+      imm(MOVEA, 48, 0, 7);
+      imm(MOVEA, value, 0, 8);
+      const Label again = here();
+      store(ST_H, 8, 0x1FE + eye, 6);
+      op(ADD_I, -2, 6);
+      op(ADD_I, -1, 7);
+      branch(BNE, again);
+      imm(ADDI, 96, 6, 6);
+    }
+  }
+  void light() {
+    // Up in 16 frames, and the same written again after that.
+    const Label full = label();
+    load(LD_W, kFrame, 4, 7);
+    imm(ANDI, 63, 7, 7);
+    imm(ADDI, -16, 7, 8);
+    branch(BLT, full);
+    imm(MOVEA, 16, 0, 7);
+    bind(full);
+    op(SHL_I, 1, 7);
+    store(ST_H, 7, 0x24, 5);
+    store(ST_H, 7, 0x28, 5);
+    op(SHL_I, 1, 7);
+    store(ST_H, 7, 0x26, 5);
+    for (const int32_t reg : {0x26, 0x24}) {
+      const Label end = onlyAt(reg);
+      store(ST_H, 0, reg, 5); // no light for this shade, for a frame
+      bind(end);
+    }
+    Label end = onlyAt(40);
+    leftColumns(0x01FE);
+    bind(end);
+    end = onlyAt(90);
+    leftColumns(0x00FE);
+    bind(end);
+    end = onlyAt(77);
+    imm(MOVEA, 12000, 0, 7);
+    const Label wait = here();
+    op(ADD_I, -1, 7);
+    branch(BNE, wait);
+    vip(0x42, 0x0001); // stops the drawing, and shows what there is of it
+    bind(end);
+    // Two pictures are drawn after a change, then none.
+    for (const int32_t change : {0, 32, 64, 96, 76}) {
+      end = onlyAt(change);
+      vip(0x42, 0x0002);
+      bind(end);
+      if (change == 76) break;
+      end = onlyAt(change + 2);
+      vip(0x42, 0x0000);
+      bind(end);
+    }
+    for (const int32_t change : {60, 110}) {
+      end = onlyAt(change);
+      vip(0x70, change == 60); // light where nothing is
+      bind(end);
+    }
+    end = onlyAt(50);
+    op(MOV_I, -7, 7);
+    for (const int32_t buffer : {0x0000, 0x8000}) {
+      set(6, buffer + 100 * 64);
+      store(ST_W, 7, 16, 6);
+      store(ST_B, 7, 64 + 21, 6);
+    }
+    bind(end);
   }
   void sound() {
     set(6, 0x01000000);
@@ -361,7 +461,7 @@ private:
   void scene() {
     struct World { uint32_t head; int gx, gp, gy, mx, mp, my, w, h; uint32_t table; bool scroll; };
     static constexpr uint32_t kBoth = 0xC000, kLeft = 0x8000, kRight = 0x4000, kBent = 0x1000, kTurned = 0x2000, kObjects = 0x3000;
-    const std::vector<std::vector<World>> scenes = {
+    std::vector<std::vector<World>> scenes = {
         {{kBoth | 0, 0, 0, 0, 0, 8, 0, 383, 223, 0, true}, {kBoth | 1, 0, 0, 0, 40, 4, 16, 383, 223, 0, true}, {kBoth | kObjects, 0, 0, 0, 0, 0, 0, 0, 0, 0, false}, {kBoth | 2, 32, -4, 160, 0, 0, 0, 255, 40, 0, false}},
         {{kBoth | kBent | 3, 0, 0, 0, 0, 6, 0, 383, 223, kParameters, true}, {kBoth | 4, 8, 2, 8, 0, 0, 0, 120, 100, 0, true}, {kBoth | kObjects, 0, 0, 0, 0, 0, 0, 0, 0, 0, false}},
         {{kBoth | kTurned | 5, 0, 0, 0, 0, 0, 0, 383, 223, kParameters + 0x1000, false}, {kBoth | 6, 60, 5, 60, 0, 0, 0, 200, 90, 0, true}},
@@ -371,6 +471,14 @@ private:
         {{kBoth | 0x0080 | 9, -20, 0, -10, -100, 0, -60, 420, 260, 0, true}, {kBoth | kObjects, 0, 0, 0, 0, 0, 0, 0, 0, 0, false}, {kBoth | kObjects, 0, 0, 0, 0, 0, 0, 0, 0, 0, false}},
         {{kBoth | 1, 100, 9, 60, 0, 0, 0, 180, 100, 0, true}},
     };
+    if (still_) {
+      // For the colours by layer, which take small layers for figures: a high one of a single tile, and one that gets
+      // smaller, which they believe only after a while.
+      const World none{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false};
+      scenes[0].push_back({kBoth | 0x0080 | 4, 300, 2, 10, 600, 0, 600, 60, 199, 0, false});
+      scenes[0].push_back({kBoth | 5, 20, 0, 60, 0, 0, 0, 170, 60, 0, false});
+      scenes[1].insert(scenes[1].end(), {none, none, {kBoth | 5, 200, 0, 60, 0, 0, 0, 60, 60, 0, false}});
+    }
     const Label done = label();
     load(LD_W, kFrame, 4, 6);
     op(MOV, 6, 9);
@@ -438,11 +546,11 @@ private:
 };
 } // namespace
 
-std::vector<uint8_t> testRom(Wait wait) {
+static std::vector<uint8_t> gameRom(Wait wait, bool still) {
   std::vector<uint8_t> rom(kSize, 0xFF);
   Random random(77);
   drawTiles(rom, random);
-  put(rom, kCode, Game(wait).build());
+  put(rom, kCode, Game(wait, still).build());
 
   // Every vector: back to where it came from. A game of ours raises no exceptions.
   for (size_t vector = 0xFE00; vector < 0x10000; vector += 16) {
@@ -480,6 +588,9 @@ std::vector<uint8_t> testRom(Wait wait) {
   std::memcpy(rom.data() + kSize - 0x220, kTitle, 32);
   return rom;
 }
+
+std::vector<uint8_t> testRom(Wait wait) { return gameRom(wait, false); }
+std::vector<uint8_t> stillRom() { return gameRom(Wait::Flag, true); }
 
 std::vector<uint8_t> noiseRom(uint32_t seed) {
   constexpr size_t size = 1 << 17;
@@ -543,6 +654,7 @@ std::vector<uint8_t> romByName(const std::string &name) {
   if (name == "poll") return testRom(Wait::Poll);
   if (name == "flag") return testRom(Wait::Flag);
   if (name == "halt") return testRom(Wait::Halt);
+  if (name == "still") return stillRom();
   if (name.rfind("noise", 0) == 0) return noiseRom(static_cast<uint32_t>(std::atoi(name.c_str() + 5)));
   std::ifstream file(name, std::ios::binary);
   return {std::istreambuf_iterator<char>(file), {}};

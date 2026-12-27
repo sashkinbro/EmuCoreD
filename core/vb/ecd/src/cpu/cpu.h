@@ -37,6 +37,9 @@ namespace vb
 
       virtual ~Cpu() = default;
 
+      /* For the log. */
+      virtual const char *name() const = 0;
+
       virtual void reset() = 0;
       /* Runs until stop() was called, by an event as a rule. The clock when it ended is in `clock`. */
       virtual void run(EventHandler events) = 0;

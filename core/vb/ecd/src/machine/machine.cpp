@@ -417,12 +417,13 @@ namespace vb
    static MakeProcessor Make = createRecompiler;
 
    void setProcessor(MakeProcessor make) { Make = make; }
+   const char *processorName() { return Processor ? Processor->name() : "none"; }
 
    void unload()
    {
       if(!Processor)
          return;
-      tile_tags_set_enabled(false);
+      tile_tags_set_detail(TILE_TAGS_OFF);
       Processor.reset();
       WRAM = GPRAM = GPROM = NULL;
       for(auto &memory : Memory)
@@ -525,6 +526,7 @@ namespace vb
       return frames;
    }
 
+   const VIP_Shown &shown() { return *VIP_WhatIsShown(); }
    void setButtons(uint16_t buttons) { Buttons = buttons; }
    void setLowBattery(bool low) { LowBattery = low; }
 
@@ -582,7 +584,7 @@ namespace vb
        * that changed a lot loses its tags until the game draws it again. */
       constexpr size_t kBuffer = 0x6000;
       static uint8 before[4 * kBuffer];
-      const bool tags = tile_tags_is_enabled() && !Ahead; /* looking ahead leaves them alone */
+      const bool tags = tile_tags_get_detail() != TILE_TAGS_OFF && !Ahead; /* looking ahead leaves them alone */
       if(tags)
          memcpy(before, VIP_FrameBuffers(), sizeof(before));
 

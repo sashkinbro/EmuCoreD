@@ -4,6 +4,8 @@
 #include <string.h>
 
 int tile_tags_on = 0;
+int tile_kinds_on = 0;
+uint8_t *tile_kinds_dst[2];
 int tile_tags_fill = TILE_TAGS_FILLS_NONE;
 uint32_t tile_tags_world = 0;
 const uint8_t *tile_tags_block_base = NULL;
@@ -18,10 +20,6 @@ uint8_t tile_tags_fill_cells[8192];
 
 typedef struct
 {
-   /* Tags in the VB's own frame buffer layout - [eye][column * 256 + row],
-    * double-buffered like the core's FB, so they're displayed by the same
-    * buffer swap logic as the pixels themselves. */
-   uint64_t tags[2][TILE_TAGS_WIDTH * TILE_TAGS_COLUMN];
    /* The last drawing pass's stamp, and the character memory / tile hashes /
     * blank flags, world attribute blocks and OBJ attributes as that pass started. */
    uint16_t stamp;
@@ -34,13 +32,22 @@ typedef struct
    unsigned flat; /* flat sprite palettes as its pass started (see the view) */
    int have;
    int cpu; /* the CPU wrote into it since its pass (or a reset since) */
+   uint32_t blocks; /* that have kinds of this pass, bit by bit */
+   uint64_t revision;
 } tag_buffer;
 
 /* Which of these belongs to frame buffer 0 and 1. The other two are used
  * while looking ahead, so that what is there now stays as it is. */
 static tag_buffer s_buffers[4];
+/* [buffer][eye][row * 384 + column], double-buffered like the core's FB, so they're displayed by the same buffer swap
+ * logic as the pixels themselves. */
+static uint64_t s_tags[4][2][TILE_TAGS_EYE_PIXELS];
+static uint8_t s_kinds[4][2 * TILE_KINDS_ID]; /* both eyes, then the bytes for their tiles */
+#define KINDS(fb, lr) (&s_kinds[s_at[(fb) & 1]][((lr) & 1) * TILE_TAGS_HEIGHT * TILE_KINDS_ROW + 8])
+#define TAGS(fb, lr) (s_tags[s_at[(fb) & 1]][(lr) & 1])
 static int s_at[2] = {0, 1};
 static uint16_t s_next_stamp;
+static uint64_t s_revision;
 
 typedef struct
 {
@@ -67,7 +74,13 @@ static tag_buffer *Writable(unsigned fb, bool keep)
    {
       const int spare = s_at[fb] ^ 2;
       if (keep)
+      {
          s_buffers[spare] = s_buffers[s_at[fb]];
+         if (tile_tags_on)
+            memcpy(s_tags[spare], s_tags[s_at[fb]], sizeof(s_tags[0]));
+         if (tile_kinds_on)
+            memcpy(s_kinds[spare], s_kinds[s_at[fb]], sizeof(s_kinds[0]));
+      }
       s_at[fb] = spare;
    }
    return BUFFER(fb);
@@ -108,10 +121,12 @@ static uint32_t HashChar(const uint16_t *rows)
 static void ForgetAll(void)
 {
    int i;
+   memset(s_kinds, 0, sizeof(s_kinds));
    for (i = 0; i < 4; i++)
    {
-      memset(s_buffers[i].tags, 0, sizeof(s_buffers[i].tags));
+      memset(s_tags[i], 0, sizeof(s_tags[i]));
       s_buffers[i].have = 0;
+      s_buffers[i].revision = ++s_revision;
    }
 }
 
@@ -127,14 +142,16 @@ static void StartPass(unsigned fb, const uint16_t *chr_ram, const uint16_t *dram
       s_next_stamp = 1;
    }
    b->stamp = s_next_stamp;
-   memcpy(b->chr, chr_ram, sizeof(b->chr));
+   b->blocks = 0;
    b->have_attrs = dram != NULL;
    if (dram)
    {
       memcpy(b->worlds, &dram[0x1D800 >> 1], sizeof(b->worlds));
       memcpy(b->oam, &dram[0x1E000 >> 1], sizeof(b->oam));
    }
-   for (c = 0; c < 2048; c++)
+   if (tile_tags_on)
+      memcpy(b->chr, chr_ram, sizeof(b->chr));
+   for (c = 0; tile_tags_on && c < 2048; c++)
    {
       const uint16_t *rows = &b->chr[c * 8];
       b->hash[c] = HashChar(rows);
@@ -147,9 +164,11 @@ static void StartPass(unsigned fb, const uint16_t *chr_ram, const uint16_t *dram
    s_pass_open = 1;
 }
 
-void tile_tags_set_enabled(bool enabled)
+void tile_tags_set_detail(tile_tags_detail detail)
 {
-   if (!enabled && tile_tags_on)
+   if (detail == tile_tags_get_detail())
+      return;
+   if (tile_tags_on || tile_kinds_on)
    {
       /* What was tracked goes stale while off - nothing to show until the
        * next pass (switched back on: the screen shows tags again once a
@@ -159,10 +178,14 @@ void tile_tags_set_enabled(bool enabled)
          s_buffers[i].have = 0;
       s_shown[0] = s_shown[1] = -1;
    }
-   tile_tags_on = enabled ? 1 : 0;
+   tile_tags_on = detail == TILE_TAGS_FULL;
+   tile_kinds_on = detail == TILE_TAGS_KINDS;
 }
 
-bool tile_tags_is_enabled(void) { return tile_tags_on != 0; }
+tile_tags_detail tile_tags_get_detail(void)
+{
+   return tile_tags_on ? TILE_TAGS_FULL : tile_kinds_on ? TILE_TAGS_KINDS : TILE_TAGS_OFF;
+}
 
 void tile_tags_reset(void)
 {
@@ -176,8 +199,12 @@ void tile_tags_reset(void)
 void tile_tags_forget_buffer(unsigned fb, unsigned lr)
 {
    tag_buffer *b = Writable(fb, true);
-   memset(b->tags[lr & 1], 0, sizeof(b->tags[0]));
+   if (tile_tags_on)
+      memset(TAGS(fb, lr), 0, sizeof(s_tags[0][0]));
+   if (tile_kinds_on)
+      memset(KINDS(fb, lr) - 8, 0, TILE_TAGS_HEIGHT * TILE_KINDS_ROW);
    b->cpu = 1;
+   b->revision = ++s_revision;
 }
 
 void tile_tags_set_fill_mode(int mode) { tile_tags_fill = mode; }
@@ -194,7 +221,8 @@ void tile_tags_begin_block(const uint8_t *drawing_buffers, const uint16_t *chr_r
                                 unsigned block_no, unsigned fb, const uint8_t *jplt)
 {
    tag_buffer *b;
-   if (!tile_tags_on)
+   unsigned lr;
+   if (!tile_tags_on && !tile_kinds_on)
       return;
    fb &= 1;
    /* Once per pass (games update tile graphics between frames), or right
@@ -212,17 +240,24 @@ void tile_tags_begin_block(const uint8_t *drawing_buffers, const uint16_t *chr_r
    }
    b = Writable(fb, true); /* (a pass that began before looking ahead goes on in a copy) */
    tile_tags_stamp_bits = (uint64_t)b->stamp << 48;
+   b->revision = ++s_revision;
    s_last_fb = (int)fb;
    tile_tags_block_base = drawing_buffers;
    tile_tags_blank = b->blank;
-   tile_tags_dst[0] = &b->tags[0][block_no * 8];
-   tile_tags_dst[1] = &b->tags[1][block_no * 8];
+   for (lr = 0; lr < 2; lr++)
+   {
+      tile_tags_dst[lr] = &TAGS(fb, lr)[block_no * 8 * TILE_TAGS_WIDTH];
+      tile_kinds_dst[lr] = KINDS(fb, lr) + block_no * 8 * TILE_KINDS_ROW;
+      if (tile_kinds_on)
+         memset(tile_kinds_dst[lr] - 8, 0, 8 * TILE_KINDS_ROW);
+   }
+   b->blocks |= 1u << block_no;
    tile_tags_world = 0;
 }
 
 void tile_tags_display(unsigned fb, unsigned lr, bool display_active)
 {
-   if (tile_tags_on)
+   if (tile_tags_on || tile_kinds_on)
       s_shown[lr & 1] = display_active ? (int)(fb & 1) : -1;
 }
 
@@ -233,28 +268,33 @@ void tile_tags_cpu_fb_write(unsigned fb, unsigned lr, unsigned offset, unsigned 
     * 64 bytes per column. */
    unsigned b, p;
    tag_buffer *to;
-   if (!tile_tags_on)
+   if (!tile_tags_on && !tile_kinds_on)
       return;
    to = Writable(fb, true);
    to->cpu = 1;
+   to->revision = ++s_revision;
    for (b = 0; b < bytes; b++)
    {
       const unsigned o = offset + b;
       const unsigned column = o / 64, row = (o % 64) * 4;
-      if (column >= TILE_TAGS_WIDTH)
+      if (column >= TILE_TAGS_WIDTH || row >= TILE_TAGS_HEIGHT)
          continue;
       for (p = 0; p < 4; p++)
-         to->tags[lr & 1][column * TILE_TAGS_COLUMN + row + p] = 0;
+         if (tile_kinds_on)
+            KINDS(fb, lr)[(row + p) * TILE_KINDS_ROW + column] = 0;
+         else
+            TAGS(fb, lr)[(row + p) * TILE_TAGS_WIDTH + column] = 0;
    }
 }
 
 bool tile_tags_view(unsigned eye, tile_tags_eye_view *view)
 {
-   unsigned x;
    const int fb = s_shown[eye & 1];
-   const tag_buffer *b;
+   tag_buffer *b;
    if (fb < 0 || !BUFFER(fb)->have)
       return false;
+   if (!view)
+      return true;
    b = BUFFER(fb);
    view->stamp = b->stamp;
    view->hashes = b->hash;
@@ -264,7 +304,17 @@ bool tile_tags_view(unsigned eye, tile_tags_eye_view *view)
    view->oam = b->have_attrs ? b->oam : NULL;
    view->cpu_drawn = b->cpu;
    view->flat_obj_palettes = b->flat;
-   for (x = 0; x < TILE_TAGS_WIDTH; x++)
-      view->columns[x] = &b->tags[eye & 1][x * TILE_TAGS_COLUMN];
+   view->revision = b->revision;
+   view->tags = tile_tags_on ? TAGS(fb, eye) : NULL;
+   view->kinds = tile_kinds_on ? KINDS(fb, eye) : NULL;
+   if (tile_kinds_on && b->blocks != 0x0FFFFFFF)
+   {
+      /* A pass that was stopped: what an earlier one drew there does not count. */
+      unsigned block, lr;
+      for (block = 0; block < 28; block++)
+         for (lr = 0; !(b->blocks >> block & 1) && lr < 2; lr++)
+            memset(KINDS(fb, lr) - 8 + block * 8 * TILE_KINDS_ROW, 0, 8 * TILE_KINDS_ROW);
+      b->blocks = 0x0FFFFFFF;
+   }
    return true;
 }

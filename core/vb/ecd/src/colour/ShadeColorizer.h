@@ -1,9 +1,12 @@
-// From VBoyColor (GPL-3.0).
+// From VBoyColor (GPL-3.0). Changed for EmuCoreD: gives the colours of the four shades instead of colouring pixels.
 #pragma once
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+
+#include "../video/shown.h"
 
 // One color per Virtual Boy shade, in the core's own gamma-encoded 0-1
 // space.
@@ -30,8 +33,7 @@ struct ShadeRgb
 // shade a game has switched fully off (brightness 0 - sometimes used to hide
 // a layer) shows as background.
 //
-// Reads the shade index and fade level vip.c stores in each
-// pixel's unused top byte - see vip.c.
+// Reads the shade index and fade level in the top byte of a shade - see shown.h.
 class ShadeColorizer
 {
 public:
@@ -52,21 +54,25 @@ public:
     // the pixel tags), e.g. a color pack's; -1 = the brightest seen so far.
     void SetGradient(const std::array<ShadeRgb, 5> &stops, int referenceLevel = -1);
     bool IsGradient() const { return m_gradient; }
-    // Gradient only: learns the shade brightnesses from a frame of the core's
-    // output (same layout as Colorize's src); call once per frame before
-    // Colorize. Cheap: a sparse scan, and the table is only rebuilt when
-    // something changed.
-    void Observe(const uint8_t *src, size_t width, size_t height, size_t strideBytes);
+    // Gradient only: learns the shade brightnesses from both eyes; call once
+    // for every new picture, before Color. Cheap: a sparse scan, and the table
+    // is only rebuilt when something changed.
+    void Observe(const VIP_Shown &shown);
     // How far a shade is toward its full color at a fade level (0-63) - the
     // factor Colorize uses.
     float Fade(int level) const;
     // The 4 colors as shown at full brightness (background, 3 shades).
     std::array<ShadeRgb, 4> Palette() const { return m_palette; }
 
-    // src: the core's XRGB8888 frame (bytes B,G,R,tag per pixel - tag bits
-    // 0-1 shade index, 2-7 fade level). dst: B,G,R,A bytes ready for the
-    // B8G8R8A8 screen texture, A forced opaque. src and dst may not overlap.
-    void Colorize(const uint8_t *src, uint8_t *dst, size_t pixelCount) const;
+    // The colour, B G R A, of a shade as VIP_Shown has it.
+    uint32_t Color(uint32_t shade) const
+    {
+        // A shade switched fully off by the game (output 0) shows as
+        // background, whatever the fade level says.
+        uint32_t color;
+        std::memcpy(&color, (shade & 0xFFFFFFu) ? m_lut[shade >> 24].data() : m_background.data(), 4);
+        return color;
+    }
 
 private:
     void BuildGradient();

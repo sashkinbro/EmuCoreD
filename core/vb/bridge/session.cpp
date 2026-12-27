@@ -7,6 +7,7 @@
 #include "typed_cheats.h"
 #include <algorithm>
 #include <android/asset_manager_jni.h>
+#include <android/log.h>
 #include <charconv>
 #include <optional>
 #include <sys/stat.h>
@@ -38,7 +39,6 @@ struct Session {
   std::vector<uint8_t> present; // where the game really is while a later frame is shown
   vb::SoundTail presentSound;
   Picture picture;
-  std::vector<uint32_t> raw = std::vector<uint32_t>(vb::kWidth * vb::kHeight);
   const uint32_t *pixels = nullptr; // what was shown last
   std::vector<int16_t> samples;
   std::vector<CheatWrite> cheats;
@@ -59,11 +59,11 @@ struct Session {
     if (!batterySize && std::all_of(ram, ram + vb::kSaveRamSize, [](uint8_t b) { return b == 0; })) return;
     writeBytesIfChanged(battery, ram, vb::kSaveRamSize, batteryHash, batterySize, !output.paused);
   }
-  void run(uint32_t *to, bool sound) {
+  void run(bool sound) {
     for (const auto &cheat : cheats)
       if (!cheat.rom) cheat.put(cheat.value);
     samples.resize(2 * 2048);
-    const int frames = vb::runFrame(to, samples.data(), 2048);
+    const int frames = vb::runFrame(nullptr, samples.data(), 2048);
     samples.resize(sound ? 2 * frames : 0);
   }
   /** The pad cannot press opposite ways at once, and some games misbehave when it seems to. */
@@ -156,6 +156,9 @@ static Session *createSession(const Launch &launch) {
   if (launch.audio) s->output.initAudio(48000);
   s->batteryReady = true;
   active = s;
+#if EMUCORED_DIAGNOSTICS
+  __android_log_print(ANDROID_LOG_INFO, "EcdVb", "processor: %s", vb::processorName());
+#endif
   return s;
 }
 static void destroySession(Session *s) {
@@ -171,7 +174,7 @@ static bool runSession(Session *s) {
     vb::loadState(s->rewindState.data(), s->rewindState.size());
   }
   const int lookAhead = s->runAhead.frames(s->output.speed, goingBack);
-  s->run(lookAhead ? nullptr : s->raw.data(), !goingBack);
+  s->run(!goingBack);
   s->rewind.capture([] {
     std::vector<uint8_t> state;
     vb::saveState(state);
@@ -179,14 +182,14 @@ static bool runSession(Session *s) {
   });
   if (lookAhead > 0 && vb::lookAhead(s->present, s->presentSound)) {
     const std::vector<int16_t> heard = s->samples;
-    for (int i = 1; i <= lookAhead; ++i) s->run(i == lookAhead ? s->raw.data() : nullptr, false);
-    s->pixels = s->picture.draw(s->raw.data()); // while the colours of that frame are there
+    for (int i = 1; i <= lookAhead; ++i) s->run(false);
+    s->pixels = s->picture.draw(); // while the colours of that frame are there
     vb::lookBack(s->present, s->presentSound);
     s->samples = heard;
     return true;
   }
-  if (lookAhead) s->run(s->raw.data(), false); // (no state could be taken: cannot happen)
-  s->pixels = s->picture.draw(s->raw.data());
+  if (lookAhead) s->run(false); // (no state could be taken: cannot happen)
+  s->pixels = s->picture.draw();
   return true;
 }
 static bool sessionState(Session *s, const std::string &path, bool save) {

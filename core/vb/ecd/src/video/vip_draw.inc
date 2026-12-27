@@ -21,6 +21,23 @@ static INLINE void DrawCharRow(uint8 *target, uint8 row[2][256][4], uint32 pixel
    memcpy(target + 4, &t1, 4);
 }
 
+static INLINE void DrawKind(uint8 *kinds, uint8 kind, uint8 id)
+{
+   kinds[0]             = kind;
+   kinds[TILE_KINDS_ID] = id;
+}
+
+/* What draws those pixels, written down in the same way. */
+static INLINE void DrawKindRow(uint8 *kinds, uint32 pixels, unsigned hflip, uint8 kind)
+{
+   uint64 t, m;
+   memcpy(&m, PLT_RowMask[hflip][hflip ? (pixels >> 8) : (pixels & 0xFF)], 4);
+   memcpy((uint8 *)&m + 4, PLT_RowMask[hflip][hflip ? (pixels & 0xFF) : (pixels >> 8)], 4);
+   memcpy(&t, kinds, 8);
+   t = (t & ~m) | (kind * 0x0101010101010101ull & m);
+   memcpy(kinds, &t, 8);
+}
+
 static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, bool overplane, uint16 overplane_char, uint32 SourceX, uint32 SourceY, uint32 scx, uint32 scy, uint16 DestX, uint16 DestY, uint16 DestWidth, uint16 DestHeight)
 {
  int x;
@@ -30,6 +47,8 @@ static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, b
  uint32 cell;
  uint64_t *const tags = tile_tags_row(target); /* this row's tile tags; NULL: nobody wants them */
  const uint64_t tag_bits = tile_tags_call_bits();
+ uint8 *const kinds = tile_kinds_row(target);
+ const uint8 kind = TILE_KIND_BG(tile_tags_world, 0);
  int32 start_x, final_x;
  const uint32 bgsc_overplane = DRAM[overplane_char];
  const uint32 BGMap_XCount = 1 << scx;
@@ -95,9 +114,16 @@ static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, b
    uint32 pixels = CHR16[char_no * 8 + char_sub_y];
 
    if(pixels)
+   {
     DrawCharRow(target + x, GPLT_Row[palette_selector], pixels, (bgsc >> 13) & 1);
+    if(kinds)
+    {
+     DrawKindRow(kinds + x, pixels, (bgsc >> 13) & 1, kind | palette_selector);
+     DrawKindRow(kinds + x + TILE_KINDS_ID, pixels, (bgsc >> 13) & 1, tile_kind_id(char_no, cell));
+    }
+   }
    if(tags)
-    tile_tags_row8(tags + x * TILE_TAGS_COLUMN, pixels, bgsc & 0x2000,
+    tile_tags_row8(tags + x, pixels, bgsc & 0x2000,
                    tag_bits | TILE_TAGS_BG_BITS(char_no, 0, char_sub_y, palette_selector, 0, cell), char_no, cell);
 
    x += 7;
@@ -118,7 +144,7 @@ static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, b
     {
      int32 i;
      for(i = 0; i < n && x + i <= final_x; i++)
-      tile_tags_fill_at(&tags[(x + i) * TILE_TAGS_COLUMN], tag_bits | TILE_TAGS_BG_BITS(char_no, hflip_xor ^ ((SourceX + i) & 7), char_sub_y, palette_selector, 0, cell));
+      tile_tags_fill_at(&tags[x + i], tag_bits | TILE_TAGS_BG_BITS(char_no, hflip_xor ^ ((SourceX + i) & 7), char_sub_y, palette_selector, 0, cell));
     }
     x += n - 1;
     SourceX += n;
@@ -130,11 +156,13 @@ static void DrawBG(uint8 *target, uint16 RealY, bool lr, uint8 bgmap_base_raw, b
     if(pixel)
     {
      target[x] = GPLT_Cache[palette_selector][pixel];
+     if(kinds)
+      DrawKind(kinds + x, kind | (palette_selector), tile_kind_id(char_no, cell));
      if(tags)
-      tags[x * TILE_TAGS_COLUMN] = tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, pixel, cell);
+      tags[x] = tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, pixel, cell);
     }
     else if(tags && tile_tags_fills_from(char_no, cell))
-     tile_tags_fill_at(&tags[x * TILE_TAGS_COLUMN], tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, 0, cell));
+     tile_tags_fill_at(&tags[x], tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, 0, cell));
     SourceX++;
    }
   }
@@ -164,6 +192,8 @@ static void DrawAffine(uint8 *target, uint16 RealY, bool lr, uint32 ParamBase, u
  uint32 cell;
  uint64_t *const tags = tile_tags_row(target);
  const uint64_t tag_bits = tile_tags_call_bits();
+ uint8 *const kinds = tile_kinds_row(target);
+ const uint8 kind = TILE_KIND_BG(tile_tags_world, 0);
 
 
  DestX = sign_10_to_s16(DestX);
@@ -251,11 +281,13 @@ if(dy == 0)	/* Optimization for no rotation. */
   if(pixel)
   {
    target[x] = GPLT_Cache[bgsc >> 14][pixel];
+   if(kinds)
+    DrawKind(kinds + x, kind | (bgsc >> 14), tile_kind_id(bgsc & 0x7FF, cell));
    if(tags)
-    tags[x * TILE_TAGS_COLUMN] = tag_bits | TILE_TAGS_BG_BITS(bgsc & 0x7FF, char_sub_x >> 1, char_sub_y, bgsc >> 14, pixel, cell);
+    tags[x] = tag_bits | TILE_TAGS_BG_BITS(bgsc & 0x7FF, char_sub_x >> 1, char_sub_y, bgsc >> 14, pixel, cell);
   }
   else if(tags && tile_tags_fills_from(bgsc & 0x7FF, cell))
-   tile_tags_fill_at(&tags[x * TILE_TAGS_COLUMN], tag_bits | TILE_TAGS_BG_BITS(bgsc & 0x7FF, char_sub_x >> 1, char_sub_y, bgsc >> 14, 0, cell));
+   tile_tags_fill_at(&tags[x], tag_bits | TILE_TAGS_BG_BITS(bgsc & 0x7FF, char_sub_x >> 1, char_sub_y, bgsc >> 14, 0, cell));
 
   SourceX += dx;
  }
@@ -301,11 +333,13 @@ else
   if(pixel)
   {
    target[x] = GPLT_Cache[palette_selector][pixel];
+   if(kinds)
+    DrawKind(kinds + x, kind | palette_selector, tile_kind_id(char_no, cell));
    if(tags)
-    tags[x * TILE_TAGS_COLUMN] = tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, pixel, cell);
+    tags[x] = tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, pixel, cell);
   }
   else if(tags && tile_tags_fills_from(char_no, cell))
-   tile_tags_fill_at(&tags[x * TILE_TAGS_COLUMN], tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, 0, cell));
+   tile_tags_fill_at(&tags[x], tag_bits | TILE_TAGS_BG_BITS(char_no, char_sub_x, char_sub_y, palette_selector, 0, cell));
 
   SourceX += dx;
   SourceY += dy;
@@ -371,6 +405,8 @@ static void DrawOBJ(uint8 *fb[2], uint16 Y, bool lron[2])
    if(x >= -7 && x < 384)	/* Make sure we always keep the pitch of our 384x8 buffer large enough(with padding before and after the visible space) */
    {
     DrawCharRow(&fb[lr][x], JPLT_Row[palette_selector], pixels_save, (oam_ptr[3] >> 13) & 1);
+    if(tile_kinds_on)
+     DrawKindRow(tile_kinds_row(fb[lr]) + x, pixels_save, (oam_ptr[3] >> 13) & 1, TILE_KIND_SPRITE(palette_selector));
     if(tile_tags_on)
      tile_tags_sprite_row8(&fb[lr][0], x, pixels_save, (oam_ptr[3] >> 13) & 1, char_no, char_sub_y, palette_selector, oam);
    }

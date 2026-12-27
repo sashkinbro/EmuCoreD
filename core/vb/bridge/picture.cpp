@@ -51,7 +51,7 @@ std::string lower(std::string text) {
 }
 } // namespace
 
-Picture::~Picture() { tile_tags_set_enabled(false); }
+Picture::~Picture() { tile_tags_set_detail(TILE_TAGS_OFF); }
 
 Picture::Game Picture::Game::of(const std::vector<uint8_t> &rom, const std::string &name) {
   Game game{TileColorPack::Crc32(rom.data(), rom.size()), static_cast<uint32_t>(rom.size()), "", name};
@@ -152,7 +152,6 @@ void Picture::apply() {
   const bool usePack = shades_ && packs_ && !pack_.Empty();
   renderer_.SetAutoColors(automatic);
   renderer_.SetPack(usePack ? &pack_ : nullptr);
-  renderer_.SetPackShown(true);
   const bool glasses = view_ >= View::RedCyan;
   if (shades_) {
     std::array<ShadeRgb, 4> palette{};
@@ -175,8 +174,7 @@ void Picture::apply() {
   }
   if (glasses) buildGlasses();
 
-  const bool tags = shades_ && renderer_.Active();
-  if (tags != tile_tags_is_enabled()) tile_tags_set_enabled(tags);
+  tile_tags_set_detail(!shades_ || !renderer_.Active() ? TILE_TAGS_OFF : usePack ? TILE_TAGS_FULL : TILE_TAGS_KINDS);
   const std::vector<uint8_t> &cells = renderer_.FillCells();
   tile_tags_set_fill_cells(cells.empty() ? nullptr : cells.data());
   tile_tags_set_fill_mode(cells.empty() ? TILE_TAGS_FILLS_NONE : TILE_TAGS_FILLS_PACK);
@@ -187,6 +185,7 @@ void Picture::apply() {
   height_ = tall ? 2 * kTall : kTall;
   out_.assign(static_cast<size_t>(width_) * height_, 0xFF000000u);
   coloured_.assign(static_cast<size_t>(kWide) * kTall, 0xFF000000u);
+  drawn_ = 0;
 }
 
 void Picture::buildTable(const std::array<ShadeRgb, 5> *stops, ShadeRgb tint) {
@@ -243,77 +242,85 @@ void Picture::buildGlasses() {
       }
 }
 
+uint32_t Picture::mixed(uint32_t left, uint32_t right) const {
+  static const auto &screen = screenValues();
+  const auto adds = [&](int table, uint32_t value) { return vld1q_s32(glasses_[table * 256 + (value & 0xFF)].data()); };
+  const int32x4_t sum = vaddq_s32(vaddq_s32(vaddq_s32(adds(0, left), adds(1, left >> 8)), adds(2, left >> 16)),
+                                  vaddq_s32(vaddq_s32(adds(3, right), adds(4, right >> 8)), adds(5, right >> 16)));
+  const int32x4_t light = vminq_s32(vmaxq_s32(vrshrq_n_s32(sum, kFraction), vdupq_n_s32(0)), vdupq_n_s32((1 << kLightBits) - 1));
+  return 0xFF000000u | static_cast<uint32_t>(screen[vgetq_lane_s32(light, 2)]) << 16 |
+         static_cast<uint32_t>(screen[vgetq_lane_s32(light, 1)]) << 8 | screen[vgetq_lane_s32(light, 0)];
+}
+
 void Picture::mix() {
-  const auto &screen = screenValues();
-  const auto *left = reinterpret_cast<const uint8_t *>(coloured_.data());
-  const int32x4_t top = vdupq_n_s32((1 << kLightBits) - 1);
-  const auto adds = [&](int table, uint8_t value) { return vld1q_s32(glasses_[table * 256 + value].data()); };
+  struct Known { uint32_t left = 0, right = 0, mixed = 0; };
+  std::array<Known, 256> known{}; // pictures have few colours
+  known[0].mixed = mixed(0, 0);
   for (int y = 0; y < kTall; ++y) {
-    const uint8_t *l = left + static_cast<size_t>(y) * kWide * 4, *r = l + kEye * 4;
+    const uint32_t *left = &coloured_[static_cast<size_t>(y) * kWide], *right = left + kEye;
     uint32_t *to = &out_[static_cast<size_t>(y) * kEye];
-    uint32_t seenLeft = ~0u, seenRight = ~0u, last = 0; // most neighbours are alike
-    for (int x = 0; x < kEye; ++x, l += 4, r += 4) {
-      uint32_t a, b;
-      std::memcpy(&a, l, 4);
-      std::memcpy(&b, r, 4);
-      if (a != seenLeft || b != seenRight) {
-        const int32x4_t sum = vaddq_s32(vaddq_s32(vaddq_s32(adds(0, l[0]), adds(1, l[1])), adds(2, l[2])),
-                                        vaddq_s32(vaddq_s32(adds(3, r[0]), adds(4, r[1])), adds(5, r[2])));
-        const int32x4_t light = vminq_s32(vmaxq_s32(vrshrq_n_s32(sum, kFraction), vdupq_n_s32(0)), top);
-        last = 0xFF000000u | static_cast<uint32_t>(screen[vgetq_lane_s32(light, 2)]) << 16 |
-               static_cast<uint32_t>(screen[vgetq_lane_s32(light, 1)]) << 8 | screen[vgetq_lane_s32(light, 0)];
-        seenLeft = a;
-        seenRight = b;
-      }
-      to[x] = last;
+    for (int x = 0; x < kEye; ++x) {
+      Known &pair = known[((left[x] * 0x9E3779B1u) ^ (right[x] * 0x85EBCA6Bu)) >> 24];
+      if (pair.left != left[x] || pair.right != right[x]) pair = {left[x], right[x], mixed(left[x], right[x])};
+      to[x] = pair.mixed;
     }
   }
 }
 
-void Picture::colour(const uint32_t *raw, unsigned eyes) {
-  const int from = eyes & 1 ? 0 : kEye, count = eyes == 3 ? kWide : kEye;
-  if (!shades_) {
-    for (int y = 0; y < kTall; ++y) {
-      const uint32_t *in = raw + static_cast<size_t>(y) * kWide + from;
-      uint32_t *to = &coloured_[static_cast<size_t>(y) * kWide + from];
-      for (int x = 0; x < count; ++x) to[x] = table_[in[x] & 0xFF];
-    }
-    return;
-  }
-  const auto *bytes = reinterpret_cast<const uint8_t *>(raw);
-  if (colorizer_.IsGradient()) {
-    colorizer_.Observe(bytes, kWide, kTall, kWide * 4);
+const uint32_t *Picture::draw() {
+  const VIP_Shown &shown = vb::shown();
+  const bool byTile = shades_ && renderer_.Active(), same = shown.number == drawn_;
+  drawn_ = shown.number;
+  if (byTile ? renderer_.StillRight(same) : same) return out_.data();
+
+  if (shades_ && colorizer_.IsGradient()) {
+    colorizer_.Observe(shown);
     background_ = colorizer_.Palette()[0];
   }
-  // A right picture can take its colours from the left one.
-  const bool both = eyes == 3 || (eyes == 2 && renderer_.Active());
-  if (both) colorizer_.Colorize(bytes, reinterpret_cast<uint8_t *>(coloured_.data()), static_cast<size_t>(kWide) * kTall);
-  else
-    for (int y = 0; y < kTall; ++y) {
-      const size_t at = static_cast<size_t>(y) * kWide + from;
-      colorizer_.Colorize(reinterpret_cast<const uint8_t *>(raw + at), reinterpret_cast<uint8_t *>(&coloured_[at]), kEye);
-    }
-  if (renderer_.Active()) {
-    const uint32_t offset[2] = {0, kEye};
-    renderer_.Paint(reinterpret_cast<uint8_t *>(coloured_.data()), bytes, kWide, offset, background_, eyes);
-  }
-}
+  uint32_t colours[2][96][4];
+  for (int eye = 0; eye < 2; ++eye)
+    for (int g = 0; g < 96; ++g)
+      for (int shade = 0; shade < 4; ++shade) {
+        const uint32_t light = shown.shades[eye][g][shade];
+        colours[eye][g][shade] = shades_ ? colorizer_.Color(light) : table_[light & 0xFF];
+      }
 
-const uint32_t *Picture::draw(const uint32_t *raw) {
-  const auto copy = [&](int eye, int x, int y) {
-    for (int row = 0; row < kTall; ++row)
-      std::memcpy(&out_[static_cast<size_t>(y + row) * width_ + x], &coloured_[static_cast<size_t>(row) * kWide + eye * kEye], kEye * 4);
-  };
-  colour(raw, view_ == View::Left ? 1 : view_ == View::Right ? 2 : 3);
-  switch (view_) {
-  case View::Left: copy(0, 0, 0); break;
-  case View::Right: copy(1, 0, 0); break;
-  case View::SideBySide:
-  case View::SideBySideTv: return coloured_.data();
-  case View::CrossEyed: copy(1, 0, 0); copy(0, kEye, 0); break;
-  case View::TopBottom:
-  case View::TopBottomTv: copy(0, 0, 0); copy(1, 0, kTall); break;
-  default: mix(); break;
+  const bool glasses = view_ >= View::RedCyan;
+  const unsigned eyes = view_ == View::Left ? 1 : view_ == View::Right ? 2 : 3;
+  // Where each eye goes in the result.
+  uint32_t at[2] = {0, 0};
+  if (view_ == View::SideBySide || view_ == View::SideBySideTv) at[1] = kEye;
+  if (view_ == View::CrossEyed) at[0] = kEye;
+  if (view_ == View::TopBottom || view_ == View::TopBottomTv) at[1] = kEye * kTall;
+
+  if (!byTile) {
+    if (glasses) {
+      uint32_t both[96][16];
+      for (int g = 0; g < 96; ++g)
+        for (int i = 0; i < 16; ++i) {
+          const uint32_t left = colours[0][g][i & 3], right = colours[1][g][i >> 2];
+          const bool known = g && !std::memcmp(colours[0][g], colours[0][g - 1], 16) && !std::memcmp(colours[1][g], colours[1][g - 1], 16);
+          both[g][i] = known ? both[g - 1][i] : mixed(left, right);
+        }
+      VIP_PaintBoth(shown.eyes[0], shown.eyes[1], both, out_.data(), kEye);
+      return out_.data();
+    }
+    for (int eye = 0; eye < 2; ++eye)
+      if (eyes >> eye & 1) VIP_Paint(shown.eyes[eye], colours[eye], &out_[at[eye]], width_);
+    return out_.data();
   }
+
+  // A pack can take the colours of one eye from the other one, so both need room.
+  const bool alone = eyes != 3 && renderer_.HasPack();
+  if (!glasses && !alone) {
+    renderer_.Paint(reinterpret_cast<uint8_t *>(out_.data()), shown, colours, static_cast<uint32_t>(width_), at, background_, eyes);
+    return out_.data();
+  }
+  const uint32_t beside[2] = {0, kEye};
+  renderer_.Paint(reinterpret_cast<uint8_t *>(coloured_.data()), shown, colours, kWide, beside, background_, eyes);
+  if (glasses) mix();
+  else
+    for (int row = 0; row < kTall; ++row)
+      std::memcpy(&out_[static_cast<size_t>(row) * kEye], &coloured_[static_cast<size_t>(row) * kWide + beside[eyes >> 1]], kEye * 4);
   return out_.data();
 }

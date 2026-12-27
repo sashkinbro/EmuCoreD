@@ -94,24 +94,26 @@ float ShadeColorizer::Fade(int level) const
     return std::min(1.0f, std::pow(std::clamp(level, 0, 63) / reference, 1.0f / 2.2f));
 }
 
-void ShadeColorizer::Observe(const uint8_t *src, size_t width, size_t height, size_t strideBytes)
+void ShadeColorizer::Observe(const VIP_Shown &shown)
 {
     if (!m_gradient)
         return;
     // One sample per shade (a sparse scan - every other row, every third
     // pixel - finds every shade on screen), plus the fade level it was drawn at.
     int value[4] = {-1, -1, -1, -1}, levelOf[4] = {0, 0, 0, 0}, found = 0, brightest = 0;
-    for (size_t y = 0; y < height && found < 3; y += 2)
-        for (size_t x = 0; x < width; x += 3)
+    for (int y = 0; y < 224 && found < 3; y += 2)
+        for (int x = 0; x < 768; x += 3)
         {
-            const uint8_t *p = src + y * strideBytes + x * 4;
-            const int shade = p[3] & 3, level = p[3] >> 2;
-            if (shade == 0 || level == 0 || (p[0] | p[1] | p[2]) == 0)
+            const int eye = x >= 384, column = x - eye * 384;
+            const int shade = shown.eyes[eye][column * 64 + (y >> 2)] >> (2 * (y & 3)) & 3;
+            const uint32_t light = shown.shades[eye][column >> 2][shade];
+            const int level = light >> 26;
+            if (shade == 0 || level == 0 || (light & 0xFFFFFFu) == 0)
                 continue;
             brightest = std::max(brightest, level);
             if (value[shade] < 0)
             {
-                value[shade] = p[2]; // grayscale - any channel
+                value[shade] = light & 0xFF; // grayscale - any channel
                 levelOf[shade] = level;
                 ++found;
             }
@@ -141,23 +143,4 @@ void ShadeColorizer::Observe(const uint8_t *src, size_t width, size_t height, si
     }
     if (changed)
         BuildGradient();
-}
-
-void ShadeColorizer::Colorize(const uint8_t *src, uint8_t *dst, size_t pixelCount) const
-{
-    // (a pixel as one little-endian word - B, G, R, tag from the low byte up,
-    // as on every platform this runs on; chosen without a branch, since
-    // switched-off pixels come and go with the picture)
-    uint32_t background;
-    std::memcpy(&background, m_background.data(), 4);
-    for (size_t i = 0; i < pixelCount; ++i, src += 4, dst += 4)
-    {
-        uint32_t pixel, color;
-        std::memcpy(&pixel, src, 4);
-        std::memcpy(&color, m_lut[pixel >> 24].data(), 4);
-        // A shade switched fully off by the game (output 0) shows as
-        // background, whatever the fade level says.
-        color = (pixel & 0xFFFFFFu) ? color : background;
-        std::memcpy(dst, &color, 4);
-    }
 }

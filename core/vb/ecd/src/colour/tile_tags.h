@@ -3,17 +3,20 @@
  * by layer instead of only by shade.
  *
  * From VBoyColor's tile tracker (GPL-3.0). Changed for EmuCoreD: called straight from vip.c and vip_draw.inc, whole
- * character rows of sprites, whole eyes on display.
+ * character rows of sprites, whole eyes on display, revisions.
  *
  * How it works: while a frame buffer is drawn, every drawn pixel gets a 64-bit tag (character slot, pixel inside the
- * tile, palette, layer, map cell - see TILE_TAG_*) in a buffer laid out like the console's own column-major frame
- * buffer, double-buffered the same way. Each drawing pass has a stamp; tags of older passes don't match it, so
+ * tile, palette, layer, map cell - see TILE_TAG_*) in a buffer by rows, as the characters
+ * are drawn, double-buffered like the console's own frame buffer. Each drawing pass has a stamp; tags of older passes don't match it, so
  * nothing is cleared per frame. At the start of each pass the character memory is copied and every tile hashed once,
  * so a tag's tile is known by content even after the game has streamed new graphics in.
  *
  * Fills: background tiles' transparent pixels can be tagged too - where nothing else is drawn, the backmost non-blank
  * tile's transparent pixel is what the player sees there, so a pack can colour it. Only in the map cells the pack has
  * fill colours for.
+ *
+ * Kinds: the colours by layer without a pack need only the layer or the sprite palette of a pixel, so then that is all
+ * that is written down, a byte for each, and another byte that tells neighbouring tiles apart.
  *
  * While switched off the core draws as if this wasn't there (a check per drawing call). */
 #ifndef TILE_TAGS_H
@@ -30,7 +33,6 @@ extern "C" {
 #define TILE_TAGS_WIDTH  384
 #define TILE_TAGS_HEIGHT 224
 #define TILE_TAGS_EYE_PIXELS (TILE_TAGS_WIDTH * TILE_TAGS_HEIGHT)
-#define TILE_TAGS_COLUMN 256 /* tags per column in the tag buffer (rows 0-223 used) */
 
 /* ---- Tags (the tracker's own per-pixel format) -------------------------- */
 
@@ -47,10 +49,23 @@ extern "C" {
 #define TILE_TAG_OBJ_NO(t)   ((unsigned)((t) >> 28) & 0x3FF)  /* sprites: the OBJ (0-1023) - same bits, no cell */
 #define TILE_TAG_STAMP(t)    ((unsigned)((t) >> 48))          /* drawing pass that wrote it */
 
+/* ---- Kinds -------------------------------------------------------------- */
+
+#define TILE_KINDS_ROW 400 /* bytes per row: 8 more on both sides for characters that stand out */
+#define TILE_KINDS_ID (2 * TILE_TAGS_HEIGHT * TILE_KINDS_ROW) /* from a pixel's kind to the byte for its tile */
+/* 0: no tile, 1-4: a sprite, by palette, from 128 on: a background layer. */
+#define TILE_KIND_SPRITE(pal) (1 + (pal))
+#define TILE_KIND_BG(world, pal) (0x80 | ((world) << 2) | (pal))
+#define TILE_KIND_IS_BG(kind) ((kind) >> 7)
+#define TILE_KIND_WORLD(kind) (((kind) >> 2) & 31)
+/* Of a background pixel: another one for another character or map cell (but for one in 256). */
+static inline uint8_t tile_kind_id(unsigned chr, unsigned cell) { return (uint8_t)(((cell << 11 | chr) * 0x9E3779B1u) >> 24); }
+
 /* ---- For the colouring ------------------------------------------------- */
 
-void tile_tags_set_enabled(bool enabled);
-bool tile_tags_is_enabled(void);
+typedef enum { TILE_TAGS_OFF, TILE_TAGS_KINDS, TILE_TAGS_FULL } tile_tags_detail;
+void tile_tags_set_detail(tile_tags_detail detail);
+tile_tags_detail tile_tags_get_detail(void);
 /* Forget every tag (a new game, or a save state loaded: what's in the frame
  * buffers now wasn't drawn by anything tracked - a game that draws with its
  * CPU and never runs a drawing pass would otherwise keep showing the old tags). */
@@ -70,12 +85,13 @@ void tile_tags_set_fill_mode(int mode);
 void tile_tags_set_fill_cells(const uint8_t *bits);
 
 /* What one eye showed in the frame most recently displayed:
- * per column, the 224 tags of that column (NULL if the column was blank),
+ * a tag for every pixel, row by row,
  * plus the stamp tags must carry to belong to it and the drawing pass's
  * tile hashes / character memory (index by TILE_TAG_CHAR). */
 typedef struct
 {
-   const uint64_t *columns[TILE_TAGS_WIDTH];
+   const uint64_t *tags; /* [y * TILE_TAGS_WIDTH + x]; NULL: only kinds */
+   const uint8_t *kinds; /* [y * TILE_KINDS_ROW + x]; NULL: only tags. No hashes, blank flags and character memory then. */
    uint64_t stamp; /* compare with (tag >> 48) */
    const uint32_t *hashes;   /* 2048 */
    const uint8_t *blank;     /* 2048: 1 = all 64 pixels transparent */
@@ -94,6 +110,7 @@ typedef struct
     * one shade as the pass started - a silhouette: games flash a hit enemy
     * by switching it to such a palette. */
    unsigned flat_obj_palettes;
+   uint64_t revision; /* another one after every change to these tags */
 } tile_tags_eye_view;
 
 /* World attribute fields (w = 16 halfwords of one world). */
@@ -109,12 +126,14 @@ static inline int tile_obj_parallax(const uint16_t *oam, unsigned obj)
    return (jp & 0x200) ? (jp & 0x3FF) - 0x400 : (jp & 0x3FF);
 }
 
-/* False if that eye has shown nothing tracked yet. */
+/* False if that eye has shown nothing tracked yet. view: NULL if only that matters. */
 bool tile_tags_view(unsigned eye, tile_tags_eye_view *view);
 
 /* ---- For the video chip (vip.c, vip_draw.inc) -------------------------- */
 
-extern int tile_tags_on;
+extern int tile_tags_on;  /* tags */
+extern int tile_kinds_on; /* or kinds */
+extern uint8_t *tile_kinds_dst[2];
 extern int tile_tags_fill;
 extern uint32_t tile_tags_world;
 extern const uint8_t *tile_tags_block_base;
@@ -129,7 +148,7 @@ extern uint8_t tile_tags_fill_cells[8192];
 
 /* Background (map) drawing - DrawBG/DrawAffine - only ever draws pixels 0-383
  * of one row, so its tags are found once per call: pixel x of the row
- * row_target (that call's target) is tagged at row[x * TILE_TAGS_COLUMN].
+ * row_target (that call's target) is tagged at row[x].
  * NULL while tracking is off. */
 static inline uint64_t *tile_tags_row(const void *row_target)
 {
@@ -137,7 +156,17 @@ static inline uint64_t *tile_tags_row(const void *row_target)
    if (!tile_tags_on)
       return (uint64_t *)0;
    i = (const uint8_t *)row_target - tile_tags_block_base;
-   return &tile_tags_dst[(i >> 12) & 1][(i >> 9) & 7];
+   return &tile_tags_dst[(i >> 12) & 1][((i >> 9) & 7) * TILE_TAGS_WIDTH];
+}
+
+/* The same for kinds, which have room for pixels -8 to 391. */
+static inline uint8_t *tile_kinds_row(const void *row_target)
+{
+   ptrdiff_t i;
+   if (!tile_kinds_on)
+      return (uint8_t *)0;
+   i = (const uint8_t *)row_target - tile_tags_block_base;
+   return &tile_kinds_dst[(i >> 12) & 1][((i >> 9) & 7) * TILE_KINDS_ROW];
 }
 
 /* What's the same for every tag of one drawing call: the pass's stamp and
@@ -165,7 +194,7 @@ static inline int tile_tags_fills_from(unsigned chr, unsigned cell)
 }
 
 /* A whole character row drawn by DrawBG's 8-pixel path: its 8 screen pixels
- * are tagged at d, d + TILE_TAGS_COLUMN, ... pixels: the row as stored (tile
+ * are tagged from d on. pixels: the row as stored (tile
  * pixel n in bits 2n); flipped: drawn mirrored (screen pixel k shows tile
  * pixel 7 - k). bits: tile_tags_call_bits() | TILE_TAGS_BG_BITS(chr, 0, sy, pal,
  * 0, cell). Drawn pixels and fills as one at a time would tag them. */
@@ -183,12 +212,12 @@ static inline void tile_tags_row8(uint64_t *d, unsigned pixels, int flipped, uin
    }
    if (!fills)
    {
-      for (k = 0; k < 8 && pixels; k++, d += TILE_TAGS_COLUMN, pixels >>= 2)
+      for (k = 0; k < 8 && pixels; k++, d++, pixels >>= 2)
          if (pixels & 3)
             *d = bits | (uint64_t)(((k ^ x7) << 11) | ((pixels & 3) << 20));
       return;
    }
-   for (k = 0; k < 8; k++, d += TILE_TAGS_COLUMN, pixels >>= 2)
+   for (k = 0; k < 8; k++, d++, pixels >>= 2)
    {
       const uint64_t t = bits | (uint64_t)(((k ^ x7) << 11) | ((pixels & 3) << 20));
       if (pixels & 3)
@@ -210,7 +239,7 @@ static inline void tile_tags_sprite_row8(const void *row_target, int x, unsigned
    {
       const int at = x + (int)(flipped ? 7 - n : n);
       if ((pixels & 3) && (unsigned)at < TILE_TAGS_WIDTH)
-         row[at * TILE_TAGS_COLUMN] = bits | (uint64_t)((n << 11) | ((pixels & 3) << 20));
+         row[at] = bits | (uint64_t)((n << 11) | ((pixels & 3) << 20));
    }
 }
 

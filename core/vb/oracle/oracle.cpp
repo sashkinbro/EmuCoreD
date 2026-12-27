@@ -12,6 +12,8 @@
 #include <vector>
 
 #include "assembler.h"
+#include "colour/tile_tags.h"
+#include "colours.h"
 #include "machine/machine.h"
 #include "picture.h"
 #include "programs.h"
@@ -32,6 +34,13 @@ uint64_t fnv(uint64_t hash, const void *data, size_t size) {
   return hash;
 }
 constexpr uint64_t kFnv = 0xCBF29CE484222325ull;
+/** The same for much: eight bytes at a time. */
+uint64_t fnv64(const void *data, size_t size) {
+  const auto *words = static_cast<const uint64_t *>(data);
+  uint64_t hash = kFnv;
+  for (size_t i = 0; i < size / 8; ++i) hash = (hash ^ words[i]) * 0x100000001B3ull, hash ^= hash >> 31;
+  return hash;
+}
 
 std::vector<uint32_t> raw(vb::kWidth *vb::kHeight);
 std::vector<int16_t> sound(2 * 4096);
@@ -232,7 +241,7 @@ int checkRom(const std::string &name, int frames) {
       if (i % 5 == 0) picture.setOption("colour_mode", kModes[i / 5 % 4]);
       if (i % 7 == 0) picture.setOption("view_mode", kViews[i / 7 % 5]);
       const Frame f = step(i);
-      picture.draw(raw.data());
+      picture.draw();
       CHECK(f == seen[i], "frame %d differs with colours", i);
       if (failures > 10) return failures;
     }
@@ -242,7 +251,7 @@ int checkRom(const std::string &name, int frames) {
   picture.setOption("colour_mode", "tint");
   picture.setOption("colour_tint", "white");
   picture.setOption("view_mode", "side_by_side");
-  const uint32_t *plain = picture.draw(raw.data());
+  const uint32_t *plain = picture.draw();
   size_t wrong = 0;
   for (size_t i = 0; i < raw.size(); ++i) wrong += (plain[i] & 0xFFFFFF) != (raw[i] & 0xFF) * 0x010101u;
   CHECK(!wrong, "%zu pixels are not plain without colours", wrong);
@@ -270,6 +279,71 @@ int checkGolden() {
   return failures;
 }
 
+/** The coloured pictures of our games, written down when a pixel was coloured on its own, one after the other. */
+struct Painted { const char *game, *setup; uint64_t pictures; };
+constexpr Painted kPainted[] = {
+#include "painted.inc"
+};
+struct Look { const char *mode, *view; bool pack; };
+constexpr Look kLooks[] = {{"auto", "left", false}, {"auto", "right", false}, {"auto", "side_by_side", false}, {"auto", "red_cyan", false},
+                           {"multicolor", "left", false}, {"multicolor", "cross_eyed", false}, {"gradient", "right", false}, {"gradient", "top_bottom", false},
+                           {"tint", "left", false}, {"tint", "amber_blue", false}, {"auto", "left", true}, {"auto", "right", true},
+                           {"auto", "side_by_side", true}, {"multicolor", "side_by_side", true}, {"changing", "", false}, {"changing", "", true}};
+std::vector<uint8_t> inventPack(const std::string &name, int frames) {
+  if (!start(name)) return {};
+  Picture picture; // (the game before took the tags with it when it ended)
+  picture.setGame({}, {}, [](const std::string &) { return std::vector<uint8_t>(); });
+  picture.setOption("colour_mode", "auto");
+  tile_tags_set_detail(TILE_TAGS_FULL);
+  Drawn drawn;
+  for (int i = 0; i < frames; ++i) {
+    step(i);
+    if (i % 10 == 0) drawn.look();
+  }
+  return drawn.pack();
+}
+int checkColours(const std::string &name, int frames) {
+  const std::vector<uint8_t> pack = inventPack(name, frames);
+  const bool tiles = pack.size() > 1000;
+  if (!tiles) printf("%s draws no tiles: no colour pack for it\n", name.c_str());
+  const int each = number("each", 0);
+  int failures = 0;
+  for (const Look &look : kLooks) {
+    const std::string setup = std::string(look.mode) + (*look.view ? " " : "") + look.view + (look.pack ? " pack" : "");
+    if ((look.pack && !tiles) || (!option("setup", "").empty() && setup != option("setup", ""))) continue;
+    if (!start(name)) return 1;
+    Picture picture;
+    picture.setGame({}, look.pack ? pack : std::vector<uint8_t>(), [](const std::string &) { return std::vector<uint8_t>(); });
+    const bool changing = !*look.view;
+    if (!changing) picture.setOption("colour_mode", look.mode), picture.setOption("view_mode", look.view);
+    uint64_t hash = kFnv;
+    std::vector<uint8_t> state;
+    for (int i = 0; i < frames; ++i) {
+      if (changing && i % 40 == 0) {
+        static constexpr const char *kModes[] = {"auto", "gradient", "auto", "multicolor", "tint"}, *kViews[] = {"left", "red_cyan", "right", "side_by_side"};
+        picture.setOption("colour_mode", kModes[i / 40 % 5]);
+        picture.setOption("view_mode", kViews[i / 40 % 4]);
+      }
+      if (changing && i % 90 == 20) vb::saveState(state);
+      if (changing && i % 90 == 50) vb::loadState(state.data(), state.size());
+      const bool looked = !changing || i % 11 != 3;
+      step(i, looked);
+      if (!looked) continue;
+      const uint32_t *pixels = picture.draw();
+      const uint64_t one = fnv64(pixels, static_cast<size_t>(picture.width()) * picture.height() * 4);
+      hash = fnv(hash, &one, 8);
+      if (each) printf("%s %s %d %016llx\n", name.c_str(), setup.c_str(), i, (unsigned long long)one);
+    }
+    const Painted *known = nullptr;
+    for (const Painted &p : kPainted)
+      if (name == p.game && setup == p.setup && frames == 300) known = &p;
+    const bool ok = !known || known->pictures == hash;
+    printf("{\"%s\", \"%s\", 0x%016llxull},%s\n", name.c_str(), setup.c_str(), (unsigned long long)hash, !known ? "" : ok ? " // ok" : " // FAIL");
+    failures += !ok;
+  }
+  return failures;
+}
+
 double seconds(clockid_t which) {
   timespec t{};
   clock_gettime(which, &t);
@@ -291,6 +365,7 @@ void bench(const std::string &name, int frames) {
                                       {"+ by layers, both eyes", "auto", "side_by_side"}, {"+ by layers, red/cyan", "auto", "red_cyan"}};
   printf("%s, %d frames%s\n", name.c_str(), frames, pack.empty() ? "" : ", with a colour pack");
   for (const Setup &setup : kSetups) {
+    if (!option("setup", "").empty() && (setup.view ? std::string(setup.mode) + " " + setup.view : "core") != option("setup", "")) continue;
     if (!start(name)) return;
     Picture picture;
     picture.setGame(Picture::Game::of(rom, "test"), pack, [](const std::string &) { return std::vector<uint8_t>(); });
@@ -303,8 +378,8 @@ void bench(const std::string &name, int frames) {
     }
     const auto frame = [&](int i) {
       vb::setButtons(buttonsOf(i));
-      vb::runFrame(setup.mode ? raw.data() : nullptr, sound.data(), 4096);
-      if (painted) picture.draw(raw.data());
+      vb::runFrame(setup.mode && !painted ? raw.data() : nullptr, sound.data(), 4096);
+      if (painted) picture.draw();
     };
     const int skip = std::max(64, number("skip", 64));
     for (int i = 0; i < skip; ++i) frame(i);
@@ -338,8 +413,8 @@ void load(const std::string &name, int secondsLong) {
     const double begin = seconds(CLOCK_MONOTONIC), cpu = seconds(CLOCK_PROCESS_CPUTIME_ID);
     for (int i = 0; i < frames; ++i) {
       vb::setButtons(buttonsOf(skip + i));
-      vb::runFrame(raw.data(), sound.data(), 4096);
-      picture.draw(raw.data());
+      vb::runFrame(nullptr, sound.data(), 4096);
+      picture.draw();
       const double due = begin + (i + 1) / vb::kFrameRate;
       timespec until{static_cast<time_t>(due), static_cast<long>((due - static_cast<time_t>(due)) * 1e9)};
       clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &until, nullptr);
@@ -370,7 +445,7 @@ int shot(const std::string &name, int frame, const std::string &path) {
   const uint32_t *pixels = nullptr;
   for (int i = 0; i <= frame; ++i) {
     step(i);
-    pixels = picture.draw(raw.data());
+    pixels = picture.draw();
   }
   std::ofstream file(path, std::ios::binary);
   file << "P6 " << picture.width() << ' ' << picture.height() << " 255\n";
@@ -394,7 +469,8 @@ int main(int argc, char **argv) {
   if (option("processor", "") == "interpreter") vb::setProcessor(vb::createInterpreter);
   const std::string suite = words.empty() ? "all" : words[0];
   std::vector<std::string> games(words.begin() + std::min<size_t>(words.size(), 1), words.end());
-  if (games.empty()) games = {"poll", "flag", "halt", "noise1", "noise2", "noise3", "noise4"};
+  if (games.empty() && suite == "colours") games = {"still", "flag", "halt", "poll", "noise1"};
+  if (games.empty()) games = {"poll", "flag", "halt", "still", "noise1", "noise2", "noise3", "noise4"};
   int failures = 0;
 
   if (suite == "bench") for (const auto &g : games) bench(g, number("frames", 1500));
@@ -406,7 +482,7 @@ int main(int argc, char **argv) {
     const auto rom = romByName(games[0]);
     file.write(reinterpret_cast<const char *>(rom.data()), static_cast<std::streamsize>(rom.size()));
   } else if (suite == "shot") return shot(games[0], number("frame", 100), option("to", "shot.ppm"));
-  else if (suite != "all" && suite != "cpu" && suite != "games" && suite != "golden" && suite != "fpu" && suite != "both") return puts("see README.md"), 2;
+  else if (suite != "all" && suite != "cpu" && suite != "games" && suite != "golden" && suite != "fpu" && suite != "both" && suite != "colours") return puts("see README.md"), 2;
 
   if (suite == "all" || suite == "fpu") {
     const uint64_t hash = fpuHash();
@@ -426,8 +502,11 @@ int main(int argc, char **argv) {
   if (suite == "all" || suite == "golden") failures += checkGolden();
   if (suite == "all" || suite == "both")
     for (const auto &g : games) failures += both(g, number("frames", 600));
+  if (suite == "all" || suite == "colours")
+    for (const auto &g : games)
+      if (suite == "colours" || g.rfind("noise", 0) != 0 || g == "noise1") failures += checkColours(g, number("frames", 300));
   if (suite == "all" || suite == "games")
     for (const auto &g : games) failures += checkRom(g, number("frames", 600));
-  if (suite == "all" || suite == "cpu" || suite == "games" || suite == "golden" || suite == "fpu" || suite == "both") puts(failures ? "FAILED" : "PASS");
+  if (suite == "all" || suite == "cpu" || suite == "games" || suite == "golden" || suite == "fpu" || suite == "both" || suite == "colours") puts(failures ? "FAILED" : "PASS");
   return failures ? 1 : 0;
 }

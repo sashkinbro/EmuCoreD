@@ -21,6 +21,7 @@ class Recompiler : public V810
 public:
    explicit Recompiler(const vb::CpuBus &bus);
    ~Recompiler() override;
+   const char *name() const override { return "ARM64 code"; }
    bool ready() const { return Code != nullptr; }
 
    void run(EventHandler events) override;

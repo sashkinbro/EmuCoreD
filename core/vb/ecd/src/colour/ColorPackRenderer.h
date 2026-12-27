@@ -6,6 +6,7 @@
 #include "TileColorPack.h"
 #include "tile_tags.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +14,8 @@
 #include <unordered_set>
 #include <vector>
 
-// From VBoyColor (GPL-3.0). Changed for EmuCoreD: paints one eye only where one is shown.
+// From VBoyColor (GPL-3.0). Changed for EmuCoreD: paints one eye only where one is shown, takes the shades straight from
+// the console's columns, paints automatic colours run by run, and nothing at all where the picture would be the same.
 //
 // Paints a color pack (see TileColorPack.h) over a frame the shade
 // colorizer has already colored, from the tile tracker's per-pixel tags (see
@@ -58,9 +60,6 @@ public:
     // pack must outlive its use here). nullptr / an empty pack disables.
     void SetPack(const TileColorPack *pack);
     bool HasPack() const { return m_pack != nullptr; }
-    // Whether the pack's colors show (off: only automatic colors, if on - to
-    // compare).
-    void SetPackShown(bool shown) { m_packShown = shown; }
     // Automatic colors (see AutoColors.h) for every tracked pixel the pack
     // doesn't color - all of them, without a pack - and by depth for what
     // no tile drew (see DepthColors.h).
@@ -73,14 +72,21 @@ public:
     // tile_tags_set_fill_cells takes; empty if there are none.
     const std::vector<uint8_t> &FillCells() const { return m_fillCells; }
 
-    // frame: B,G,R,A bytes as the shade colorizer left them; raw: the core's
-    // frame (B,G,R,tag); both fbWidth pixels per row, the eyes side by side
-    // starting at eyeOffset[0/1]. background: the Multicolor palette's
+    // base: B,G,R,A - for every 4 columns of an eye, what its shades look like
+    // where nothing below knows better (see ShadeColorizer).
+    using Base = uint32_t[2][96][4];
+    // frame: B,G,R,A bytes, fbWidth pixels per row, an eye's picture starting
+    // at pixel eyeOffset[eye]. background: the Multicolor palette's
     // background, which painted colors fade toward with the game's
     // brightness (same as the palette itself - see ShadeColorizer). eyes: the
-    // ones that will be looked at (bit 0 left, bit 1 right).
-    void Paint(uint8_t *frame, const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2], const ShadeRgb &background,
-               unsigned eyes = 3);
+    // ones that will be looked at (bit 0 left, bit 1 right); with a pack
+    // there must be room for both.
+    void Paint(uint8_t *frame, const VIP_Shown &shown, const Base &base, uint32_t fbWidth, const uint32_t eyeOffset[2],
+               const ShadeRgb &background, unsigned eyes = 3);
+    // Once for every frame, instead of Paint if it returns true: then Paint
+    // would leave the very same picture as last time. sameShades: the console
+    // shows what it showed then, and nobody chose anything else since.
+    bool StillRight(bool sameShades);
 
     // How the last frame drew its worlds (for tools).
     static constexpr int kNoDisparity = 0x7FFF;
@@ -131,9 +137,42 @@ private:
     void SetFadeReference(unsigned level);
     void ClassifyWorlds(const uint16_t *worlds);
 
+    // What StillRight goes by: the tags painted last, how many times in a row
+    // the same was painted, and what the next Paint would do differently.
+    uint64_t m_paintedTags[2] = {};
+    unsigned m_repeats = 0;
+    uint32_t m_fadeChanges = 0, m_fadePainted = 0;
+    // Each layer's extent in the last frame painted, both eyes.
+    struct Extents
+    {
+        std::array<int16_t, 32> left, right, top, bottom;
+        Extents()
+        {
+            left.fill(TILE_TAGS_WIDTH), right.fill(-1), top.fill(TILE_TAGS_HEIGHT), bottom.fill(-1);
+        }
+        void Add(unsigned layer, int x, int y)
+        {
+            left[layer] = std::min<int16_t>(left[layer], static_cast<int16_t>(x));
+            right[layer] = std::max<int16_t>(right[layer], static_cast<int16_t>(x));
+            top[layer] = std::min<int16_t>(top[layer], static_cast<int16_t>(y));
+            bottom[layer] = std::max<int16_t>(bottom[layer], static_cast<int16_t>(y));
+        }
+    } m_extents;
+    void UpdateFigures();
+    // Automatic colors alone: a whole eye, what no tile drew included.
+    // Returns the brightest level a tile was drawn at.
+    struct LayerSets
+    {
+        uint32_t rows[TILE_TAGS_HEIGHT], columns[TILE_TAGS_WIDTH]; // the worlds with a pixel there (no sprites), bit by bit
+    };
+    unsigned PaintLayers(uint32_t *to, uint32_t stride, const uint8_t *shades, const uint32_t lights[96][4], const uint32_t base[96][4],
+                         const tile_tags_eye_view &view, const int bg[3], LayerSets &sets) const;
+    // m_extents of what PaintLayers saw. Returns the layers drawn.
+    uint32_t MeasureLayers(const tile_tags_eye_view view[2], const VIP_Shown &shown, const LayerSets sets[2], unsigned eyes);
+
     // Automatic colors: every background layer's ramp (by world), from the
     // layers drawn since the pack was set (bit per world).
-    bool m_auto = false, m_packShown = true;
+    bool m_auto = false;
     uint32_t m_autoWorlds = 0, m_autoWorldsUsed = ~0u;
     unsigned m_autoMaxLevel = 0;
     std::array<AutoColors::Ramp, 32> m_autoLayer{};
@@ -181,7 +220,14 @@ private:
     int m_pairCount = 0;
     uint32_t m_frame = 0;
     // Pairs' disparities, where out of date (once a frame, before the right eye).
-    void EstimatePairs(const tile_tags_eye_view view[2], const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2]);
+    void EstimatePairs(const tile_tags_eye_view view[2], const VIP_Shown &shown);
+    struct Outdated
+    {
+        int count = 0;
+        std::array<int, kMaxPairs> pair{};
+        std::array<bool, kMaxPairs> scrolled{};
+    };
+    Outdated OutdatedPairs(const uint16_t *worlds);
     void EstimatePair(Pair &pair, const uint64_t *leftBits, const uint64_t *rightBits, bool scrolled);
     std::vector<uint64_t> m_estimateBits; // (EstimatePairs: the pictures' shades as bit rows)
     // Tiles the left pictures of pairs draw this frame (by hash, with the
@@ -309,7 +355,7 @@ private:
 
     // Auto mode, what no tile drew (the game's CPU wrote it into the frame
     // buffer): colored by depth. Returns the brightest level it painted.
-    unsigned PaintDepth(uint8_t *frame, const uint8_t *raw, uint32_t fbWidth, const uint32_t eyeOffset[2], const tile_tags_eye_view view[2],
+    unsigned PaintDepth(uint8_t *frame, const VIP_Shown &shown, uint32_t fbWidth, const uint32_t eyeOffset[2], const tile_tags_eye_view view[2],
                         const bool have[2], const int bg[3], unsigned eyes);
     DepthColors m_depth;
     std::vector<uint8_t> m_depthShades[2], m_depthWant[2];

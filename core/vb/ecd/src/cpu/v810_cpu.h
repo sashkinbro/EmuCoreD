@@ -145,6 +145,7 @@ class V810 : public vb::Cpu
  void setInterrupt(int level) override;
  uint32 pc() const override { return GetPC(); }
  void setPc(uint32 address) override { SetPC(address); }
+ const char *name() const override { return "interpreter"; }
  const uint32 *registers() const override { return P_REG; }
  const uint32 *systemRegisters() const override { return S_REG; }
  void setRegister(unsigned which, uint32 value) override;

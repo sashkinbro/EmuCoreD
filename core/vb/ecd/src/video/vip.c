@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "../machine/vb.h"
+#include "shown.h"
 #include "vip.h"
 
 #include "../base/math_ops.h"
@@ -29,11 +30,8 @@
 #include "../base/state_helpers.h"
 #include "../colour/tile_tags.h"
 
-#if defined(__ARM_NEON)
-#include <arm_neon.h>
-#endif
-
 static uint8 FB[2][2][0x6000];
+static uint32 Changes[2]; /* how often each buffer was written to */
 const uint8_t *VIP_FrameBuffers(void) { return &FB[0][0][0]; }
 static uint16 CHR_RAM[0x8000 / sizeof(uint16)];
 static uint16 DRAM[0x20000 / sizeof(uint16)];
@@ -267,6 +265,8 @@ void VIP_Power(void)
 
 
    memset(FB, 0, 0x6000 * 2 * 2);
+   Changes[0]++;
+   Changes[1]++;
    memset(CHR_RAM, 0, 0x8000);
    memset(DRAM, 0, 0x20000);
 
@@ -580,6 +580,7 @@ void VIP_Write8(int32 timestamp, uint32 A, uint8 V)
          else
          {
             FB[(A >> 15) & 1][(A >> 16) & 1][A & 0x7FFF] = V;
+            Changes[(A >> 15) & 1]++;
             tile_tags_cpu_fb_write((A >> 15) & 1, (A >> 16) & 1, A & 0x7FFF, 1);
          }
          break;
@@ -616,6 +617,7 @@ void VIP_Write16(int32 timestamp, uint32 A, uint16 V)
          else
          {
             StoreU16_LE((uint16 *)&FB[(A >> 15) & 1][(A >> 16) & 1][A & 0x7FFF], V);
+            Changes[(A >> 15) & 1]++;
             tile_tags_cpu_fb_write((A >> 15) & 1, (A >> 16) & 1, A & 0x7FFF, 2);
          }
          break;
@@ -654,70 +656,30 @@ void VIP_ResetTS(void)
 
 #include "vip_draw.inc"
 
-/* The colours of each group of 4 columns, by the column table. */
-static uint32 GroupCLUT[96][4];
+static const uint8 Dark[384 * 64];
+static VIP_Shown Shown = {0, {Dark, Dark}};
+static bool ShownFB;
+static uint32 ShownChange; /* of the buffer, when it was shown */
 
-static void DrawEye(const uint8 *fb, uint32 *base, bool uniform)
-{
-   int32 yb, c, sub;
-
-#if defined(__ARM_NEON)
-   if(uniform)
-   {
-      uint8 src[384];
-      const uint32 shades[16] = { GroupCLUT[0][0], GroupCLUT[0][1], GroupCLUT[0][2], GroupCLUT[0][3] };
-      const uint8x16x4_t planes = vld4q_u8((const uint8 *)shades);
-      for(yb = 0; yb < 56; yb++)
-      {
-         for(c = 0; c < 384; c++)
-            src[c] = fb[64 * c + yb];
-         for(sub = 0; sub < 4; sub++)
-         {
-            uint32 *row        = base + (yb * 4 + sub) * 768;
-            const int8x16_t sh = vdupq_n_s8((int8)(-2 * sub));
-            for(c = 0; c < 384; c += 16)
-            {
-               const uint8x16_t shade = vandq_u8(vshlq_u8(vld1q_u8(src + c), sh), vdupq_n_u8(3));
-               uint8x16x4_t px;
-               px.val[0] = vqtbl1q_u8(planes.val[0], shade);
-               px.val[1] = vqtbl1q_u8(planes.val[1], shade);
-               px.val[2] = vqtbl1q_u8(planes.val[2], shade);
-               px.val[3] = vqtbl1q_u8(planes.val[3], shade);
-               vst4q_u8((uint8 *)(row + c), px);
-            }
-         }
-      }
-      return;
-   }
-#endif
-   (void)uniform;
-   for(yb = 0; yb < 56; yb++)
-      for(c = 0; c < 384; c++)
-      {
-         const uint32 *clut = GroupCLUT[c >> 2];
-         uint32 bits        = fb[64 * c + yb];
-         uint32 *t          = base + (yb * 4) * 768 + c;
-         for(sub = 0; sub < 4; sub++, bits >>= 2, t += 768)
-            *t = clut[bits & 3];
-      }
-}
+const VIP_Shown *VIP_WhatIsShown(void) { return &Shown; }
 
 /* Both eyes of the frame that starts now. The console shows them column by column during the frame; showing them
  * at once is what the player sees anyway, a frame sooner. */
-static void DrawPicture(void)
+static void ShowPicture(void)
 {
+   static uint64_t Count;
    const uint8 save_Repeat = Repeat;
+   uint32 shades[2][96][4];
+   const bool was_on = Shown.eyes[0] != Dark;
+   bool same;
    int lr, g;
 
    for(lr = 0; lr < 2; lr++)
    {
-      bool uniform = true;
-
       tile_tags_display(DisplayFB, lr, DisplayActive);
       if(!DisplayActive)
       {
-         for(g = 0; g < 224; g++)
-            memset(Picture + g * 768 + lr * 384, 0, 384 * sizeof(uint32));
+         memset(shades[lr], 0, sizeof(shades[lr]));
          continue;
       }
       for(g = 0; g < 96; g++)
@@ -729,16 +691,31 @@ static void DrawPicture(void)
             Repeat = ctdata >> 8;
             RecalcBrightnessCache();
          }
-         memcpy(GroupCLUT[g], BrightCLUT, sizeof(BrightCLUT));
-         uniform = uniform && !memcmp(GroupCLUT[g], GroupCLUT[0], sizeof(BrightCLUT));
+         memcpy(shades[lr][g], BrightCLUT, sizeof(BrightCLUT));
       }
-      DrawEye(FB[DisplayFB][lr], Picture + lr * 384, uniform);
    }
    if(Repeat != save_Repeat)
    {
       Repeat = save_Repeat;
       RecalcBrightnessCache();
    }
+
+   same = Count && was_on == DisplayActive && !memcmp(shades, Shown.shades, sizeof(shades));
+   if(same && DisplayActive && (DisplayFB != ShownFB || Changes[DisplayFB] != ShownChange))
+      /* The game drew it again, perhaps the same: the other buffer still has the last one if nothing changed there. */
+      same = DisplayFB != ShownFB && Changes[ShownFB] == ShownChange && !memcmp(FB[0], FB[1], sizeof(FB[0]));
+   if(!same)
+   {
+      Shown.number = ++Count;
+      memcpy(Shown.shades, shades, sizeof(shades));
+   }
+   for(lr = 0; lr < 2; lr++)
+      Shown.eyes[lr] = DisplayActive ? FB[DisplayFB][lr] : Dark;
+   ShownFB     = DisplayFB;
+   ShownChange = Changes[DisplayFB];
+   if(Picture)
+      for(lr = 0; lr < 2; lr++)
+         VIP_Paint(Shown.eyes[lr], Shown.shades[lr], Picture + lr * 384, 768);
 }
 
 v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
@@ -785,6 +762,7 @@ v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
                }
             }
 
+            Changes[DrawingFB]++;
             SBOUT_InactiveTime = running_timestamp + 1120;
             SB_Latch = DrawingBlock;	/* Not exactly correct, but probably doesn't matter. */
 
@@ -867,8 +845,7 @@ v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
                   GameFrameCounter = 0;
                }
 
-               if(Picture)
-                  DrawPicture();
+               ShowPicture();
 
                VB_ExitLoop();
             }
@@ -938,6 +915,9 @@ int VIP_StateAction(StateMem *sm, int load, int data_only)
    if(load)
    {
       int i;
+
+      Changes[0]++;
+      Changes[1]++;
 
       Column %= 384;
       if(Column < 0)

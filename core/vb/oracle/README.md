@@ -10,15 +10,16 @@
 | `fpu` | Two million floating-point operations with awkward operands, compared with softfloat |
 | `golden` | 600 frames of our games, picture and sound, against hashes written down when they were equal to those of the plain core we started from (`halt` is not: HALT stops at once here, there it ran on to the next event) |
 | `games` | Our games, or a file: the same twice, the same after a save state in this console and in a new one, the same when nobody looks at some frames, the same whatever the colours are, and plain grey without colours |
+| `colours` | 300 frames of our games in every colour mode and several views, with an invented colour pack too, and with options and save states changing on the way, against hashes written down when every pixel was coloured on its own. `setup="auto left pack"`: only that one, `each=1`: a hash for every frame |
 | `all` | All of the above |
-| `bench` | Milliseconds per frame, one part of the work after the other. `pack=<file>` for a colour pack |
+| `bench` | Milliseconds per frame, one part of the work after the other. `pack=<file>` for a colour pack, `setup="auto left"` for one part only |
 | `load` | The console's own speed, asleep between the frames: percent of a core and processor time per frame |
 | `ratio` | How many instructions of the host the recompiler needs for one of the guest, and how many are left to the interpreter |
 | `list` | Hashes of every frame, to compare with another core |
 | `shot` | A picture as the app shows it: `frame=100 to=shot.ppm colour_mode=auto view_mode=red_cyan` |
 | `rom` | Writes one of our games to a file: `rom flag to=flag.vb` |
 
-Our games are `poll`, `flag` and `halt`, which wait for the next frame in the three ways games do, and `noise1`, `noise2` and
+Our games are `poll`, `flag` and `halt`, which wait for the next frame in the three ways games do, `still`, which repeats most pictures as menus do, and `noise1`, `noise2` and
 so on, random instructions and data. A path plays a file. Options: `count=<programs of each kind>`, `seed=`, `only=<kind>`,
 `examples=<n>`, `frames=`, `seconds=`, `skip=<frames>` for `bench`, `load`
 and `ratio`: measure in play, not on a title screen, and `processor=interpreter` for everything but `cpu`, `both` and `ratio`.

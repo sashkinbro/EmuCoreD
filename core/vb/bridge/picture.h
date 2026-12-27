@@ -32,8 +32,8 @@ public:
   /** The options colour_mode, colour_palette, colour_gradient, colour_tint, colour_packs and view_mode. */
   bool setOption(const std::string &key, const std::string &value);
 
-  /** raw: the frame of vb::runFrame. The result, B G R A, stays until the next call. */
-  const uint32_t *draw(const uint32_t *raw);
+  /** What vb::shown() shows now, once for every frame. The result, B G R A, stays until the next call. */
+  const uint32_t *draw();
   int width() const { return width_; }
   int height() const { return height_; }
   /** Shape of the picture where the eyes are squeezed to half (3D televisions), otherwise 0: as its pixels say. */
@@ -44,7 +44,7 @@ private:
   void apply();
   void buildTable(const std::array<ShadeRgb, 5> *stops, ShadeRgb tint);
   void buildGlasses();
-  void colour(const uint32_t *raw, unsigned eyes);
+  uint32_t mixed(uint32_t left, uint32_t right) const;
   void mix();
 
   Mode mode_ = Mode::Game;
@@ -60,7 +60,8 @@ private:
   ShadeRgb background_{};
   bool shades_ = false;          // coloured by shade or by tile, otherwise by brightness
   std::array<uint32_t, 256> table_{}; // brightness -> pixel
-  std::vector<uint32_t> coloured_, out_;
+  std::vector<uint32_t> coloured_, out_; // both eyes before they are mixed or one is chosen; the result
+  uint64_t drawn_ = 0;                   // the number of the picture in there, 0: none in these colours
   int width_ = 384, height_ = 224;
   // Per eye and colour channel (B, G, R): what a value adds to the B, G and R of the mixed picture, in linear light.
   std::vector<std::array<int32_t, 4>> glasses_;

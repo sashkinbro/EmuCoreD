@@ -5,3 +5,4 @@
 {"noise2", 0xeda05d5495b64d2bull, 0x5b1ae82c88081369ull},
 {"noise3", 0xa745fce546613b87ull, 0x5b1ae82c88081369ull},
 {"noise4", 0x77920a2f601120e4ull, 0x5b1ae82c88081369ull},
+{"still", 0x243e8dad3759444aull, 0xbb901299063346adull},
