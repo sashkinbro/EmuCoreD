@@ -591,6 +591,13 @@ uint8 VIP_Read8(int32 timestamp, uint32 A)
 
 /* The latest timestamp up to which XPSTTS cannot change without an event:
  * its SBOUT bit flips at SBOUT_InactiveTime (idle-loop skip, machine.cpp). */
+void VIP_Memories(uint8 **dram, uint8 **chr, uint64 **changes)
+{
+   *dram    = (uint8 *)DRAM;
+   *chr     = (uint8 *)CHR_RAM;
+   *changes = &Source;
+}
+
 int32 VIP_PollLimit(int32 timestamp)
 {
    return timestamp < SBOUT_InactiveTime ? SBOUT_InactiveTime : INT32_MAX;
@@ -815,14 +822,56 @@ static void DrawBlock(void)
    Changes[DrawingFB]++;
 }
 
+/* The last column of the right eye that reads the table of columns. */
+#define LAST_READING 380
+
+/* Clocks until a column ends with which something happens that a game can see: a block is drawn, an eye or a pause ends.
+ * What it cannot see, the column, is caught up with then. */
+static int32 ClocksToNews(void)
+{
+   const int32 column = DisplayRegion == 3 && Column <= LAST_READING ? LAST_READING : 383;
+   int32 clocks       = ColumnCounter + (column - Column) * 259;
+
+   if(DrawingCounter > 0)
+   {
+      /* The column in which the block ends, and the end of the one before: SBOUT's time counts from there. */
+      const int32 whole   = DrawingCounter > ColumnCounter ? (DrawingCounter - ColumnCounter + 258) / 259 : 0;
+      const int32 drawing = ColumnCounter + (whole > 1 ? whole - 1 : 0) * 259;
+      if(drawing < clocks)
+         clocks = drawing;
+   }
+   return clocks;
+}
+
 v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
 {
    int32 clocks = timestamp - last_ts;
-   int32 running_timestamp = timestamp;
+   int32 running_timestamp = timestamp; /* late by the clocks since the last call, which games' timing is used to */
 
    while(clocks > 0)
    {
       int32 chunk_clocks = clocks;
+      int32 quiet        = ClocksToNews() - 1;
+
+      if(DrawingCounter > 0 && quiet >= DrawingCounter)
+         quiet = DrawingCounter - 1;
+      if(quiet > clocks)
+         quiet = clocks;
+      if(quiet > 0)
+      {
+         if(DrawingCounter > 0)
+            DrawingCounter -= quiet;
+         if(quiet < ColumnCounter)
+            ColumnCounter -= quiet;
+         else
+         {
+            Column       += (quiet - ColumnCounter) / 259 + 1;
+            ColumnCounter = 259 - (quiet - ColumnCounter) % 259;
+         }
+         running_timestamp += quiet;
+         clocks            -= quiet;
+         continue;
+      }
 
       if(DrawingCounter > 0 && chunk_clocks > DrawingCounter)
          chunk_clocks = DrawingCounter;
@@ -857,18 +906,15 @@ v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
       ColumnCounter -= chunk_clocks;
       if(ColumnCounter == 0)
       {
-         if(DisplayRegion & 1)
+         /* The picture reads the table by itself. What is left of the last reading goes into saved states. */
+         if(DisplayRegion == 3 && Column == LAST_READING)
          {
-            if(!(Column & 3))
-            {
-               const int lr = (DisplayRegion & 2) >> 1;
-               uint16 ctdata = VIP_MA16R16(DRAM, 0x1DFFE - ((Column >> 2) * 2) - (lr ? 0 : 0x200));
+            const uint16 ctdata = VIP_MA16R16(DRAM, 0x1DFFE - (LAST_READING >> 2) * 2);
 
-               if((ctdata >> 8) != Repeat)
-               {
-                  Repeat = ctdata >> 8;
-                  RecalcBrightnessCache();
-               }
+            if((ctdata >> 8) != Repeat)
+            {
+               Repeat = ctdata >> 8;
+               RecalcBrightnessCache();
             }
          }
 
@@ -933,7 +979,7 @@ v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp)
 
    last_ts = timestamp;
 
-   return (timestamp + ColumnCounter);
+   return (timestamp + ClocksToNews());
 }
 
 int VIP_StateAction(StateMem *sm, int load, int data_only)

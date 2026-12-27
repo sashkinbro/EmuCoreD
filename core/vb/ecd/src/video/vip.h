@@ -17,6 +17,10 @@ void VIP_Power(void);
 /* FB[2 buffers][2 eyes][0x6000]: 2 bits per pixel, 64 bytes per column. */
 const uint8_t *VIP_FrameBuffers(void);
 
+/* The memories for maps, sprites and layers, and for characters, at 0x20000 and 0x78000. *changes has to grow when a value in
+ * them becomes another one. */
+void VIP_Memories(uint8 **dram, uint8 **chr, uint64 **changes);
+
 v810_timestamp_t VIP_Update(const v810_timestamp_t timestamp);
 void VIP_ResetTS(void);
 

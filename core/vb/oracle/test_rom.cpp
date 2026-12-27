@@ -15,7 +15,7 @@ constexpr uint32_t kBase = 0x07000000, kWork = 0x05000000, kVip = 0x0005F800;
 constexpr uint32_t kTiles = 0x78000, kMaps = 0x20000, kParameters = 0x35800, kWorlds = 0x3D800, kColumns = 0x3DC00, kSprites = 0x3E000;
 constexpr size_t kCode = 0, kData = 0x8000, kMapData = 0x10000, kSize = 0x40000;
 // Work memory of the game.
-constexpr int32_t kFlag = 0, kFrame = 4, kPad = 8, kSeed = 12, kSortTable = 0x1000, kPoints = 0x2000;
+constexpr int32_t kFlag = 0, kFrame = 4, kPad = 8, kSeed = 12, kSortTable = 0x1000, kPoints = 0x2000, kTicks = 0xE08;
 
 void put(std::vector<uint8_t> &rom, size_t at, const std::vector<uint16_t> &code) {
   std::memcpy(rom.data() + at, code.data(), code.size() * 2);
@@ -225,14 +225,16 @@ private:
       vip(0x70, change == 60); // light where nothing is
       bind(end);
     }
-    end = onlyAt(50);
-    op(MOV_I, -7, 7);
-    for (const int32_t buffer : {0x0000, 0x8000}) {
-      set(6, buffer + 100 * 64);
-      store(ST_W, 7, 16, 6);
-      store(ST_B, 7, 64 + 21, 6);
+    for (const int32_t frame : {50, 54}) {
+      end = onlyAt(frame);
+      op(MOV_I, -7, 7);
+      for (const int32_t buffer : {0x0000, 0x8000}) {
+        set(6, buffer + 100 * 64);
+        if (frame == 50) store(ST_W, 7, 16, 6);
+        else store(ST_B, 7, 64 + 21, 6);
+      }
+      bind(end);
     }
-    bind(end);
   }
   void sound() {
     set(6, 0x01000000);
@@ -473,8 +475,49 @@ private:
     set(7, base);
     store(op, 6, reg, 7);
   }
+  /** Interrupts of the timer all the time, more or less often; how many there were is seen in a palette. Then its counter is
+   *  watched on its way down. */
+  void timer() {
+    constexpr uint32_t kChips = 0x02000000;
+    Label end = onlyAt(3);
+    toggled(0x18, kChips, 37, 90, ST_B);
+    imm(MOVEA, 0, 0, 6);
+    store(ST_B, 6, 0x1C, 7);
+    imm(MOVEA, 0x1D, 0, 6);
+    store(ST_B, 6, 0x20, 7);
+    bind(end);
+    end = onlyAt(70);
+    toggled(0x18, kChips, 11, 200, ST_B); // while it runs: the next one comes earlier at once
+    imm(MOVEA, 3000, 0, 6);
+    const Label wait = here();
+    op(ADD_I, -1, 6);
+    branch(BNE, wait);
+    load(LD_W, kTicks, 4, 6);
+    op(SHL_I, 2, 6);
+    store(ST_H, 6, 0x64, 5);
+    bind(end);
+    for (const int32_t frame : {30, 60, 90, 120}) {
+      end = onlyAt(frame);
+      load(LD_W, kTicks, 4, 6);
+      op(SHL_I, 2, 6);
+      store(ST_H, 6, 0x66, 5);
+      set(7, kChips);
+      const Label more = here();
+      load(LD_B, 0x18, 7, 6);
+      op(CMP_I, 5, 6);
+      branch(BNE, more);
+      const Label again = here(); // to the next value, in a loop of nothing else
+      load(LD_B, 0x18, 7, 8);
+      op(CMP, 8, 6);
+      branch(BE, again);
+      op(SHL_I, 2, 8);
+      store(ST_H, 8, 0x6E, 5);
+      bind(end);
+    }
+  }
   /** The drawing goes on all the time. Every few frames one thing it is made from changes, to and fro. */
   void changes() {
+    timer();
     int32_t frame = 1;
     const auto step = [&](auto &&what) {
       const Label end = onlyAt(frame);
@@ -633,6 +676,26 @@ static std::vector<uint8_t> gameRom(Wait wait, Kind kind) {
   interrupt.op(RETI, 0);
   interrupt.finish();
   put(rom, kSize - 0x200 + 0x40, interrupt.code);
+  // The timer's: it is started again, and counted.
+  Assembler timer(0xFFFFFE10);
+  timer.store(ST_W, 30, kTicks + 4, 4);
+  const auto rest = timer.label();
+  timer.jump(JR, rest);
+  while (timer.address() < 0xFFFFFEC0) timer.nop();
+  timer.bind(rest);
+  timer.store(ST_W, 29, kTicks + 8, 4);
+  timer.imm(MOVHI, 0x0200, 0, 30);
+  timer.imm(MOVEA, 0x1D, 0, 29);
+  timer.store(ST_B, 29, 0x20, 30);
+  timer.load(LD_W, kTicks, 4, 29);
+  timer.op(ADD_I, 1, 29);
+  timer.store(ST_W, 29, kTicks, 4);
+  timer.load(LD_W, kTicks + 4, 4, 30);
+  timer.load(LD_W, kTicks + 8, 4, 29);
+  timer.op(RETI, 0);
+  timer.finish();
+  std::memcpy(&rom[kSize - 0x200 + 0x10], timer.code.data(), 8);
+  std::memcpy(&rom[kSize - 0x200 + 0xC0], timer.code.data() + 0xB0 / 2, timer.code.size() * 2 - 0xB0);
   Assembler reset(0xFFFFFFF0);
   reset.set(1, at(kCode));
   reset.op(JMP, 1);

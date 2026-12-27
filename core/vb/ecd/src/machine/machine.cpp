@@ -130,6 +130,8 @@ static void HWCTRL_Write(v810_timestamp_t &timestamp, uint32 A, uint8 V)
    }
 }
 
+static void SkipPolls(v810_timestamp_t &timestamp, uint32 value);
+
 /* The processor handles RAM and ROM by itself (cpu.h): what comes here are the chips, writes to the ROM, and nothing. */
 static uint8 MemRead8(v810_timestamp_t &timestamp, uint32 A)
 {
@@ -140,13 +142,17 @@ static uint8 MemRead8(v810_timestamp_t &timestamp, uint32 A)
       case 0:
          return VIP_Read8(timestamp, A);
       case 2:
-         return HWCTRL_Read(timestamp, A);
+      {
+         const uint8 value = HWCTRL_Read(timestamp, A);
+         SkipPolls(timestamp, value);
+         return value;
+      }
    }
    return 0;
 }
 
 /* Idle-loop skip. Games wait for the VIP by reading
- * XPSTTS in a tight loop: Wario Land read it 29 000 times a frame, about
+ * XPSTTS (or for the pad and the timer by reading theirs) in a tight loop: Wario Land read it 29 000 times a frame, about
  * 17 % of the time on a Cortex-A7. When the same instruction reads the same
  * value again, with every program register as before and no memory written
  * in between, the loop has no effect but time. Advance the clock by whole
@@ -158,7 +164,7 @@ static struct
 {
    bool valid, regs_valid;
    uint32 pc, writes, regs[32];
-   uint16 value;
+   uint32 value;
    v810_timestamp_t ts;
 } IdlePoll;
 
@@ -168,10 +174,8 @@ static void IdlePollReset(void)
    IdlePoll.regs_valid = false;
 }
 
-/* Out of line: inlined, it makes MemRead16 (every memory read) heavier. */
-static NO_INLINE uint16 ReadXPSTTS(v810_timestamp_t &timestamp, uint32 A)
+static NO_INLINE void SkipPolls(v810_timestamp_t &timestamp, uint32 value)
 {
-   const uint16 value  = VIP_Read16(timestamp, A);
    const uint32 pc     = Processor->pc();
    if (Processor->wrote)
    {
@@ -192,8 +196,12 @@ static NO_INLINE uint16 ReadXPSTTS(v810_timestamp_t &timestamp, uint32 A)
          v810_timestamp_t limit = Processor->nextEvent;
          const int32 sbout = VIP_PollLimit(timestamp);
 
+         const v810_timestamp_t tick = TIMER_NextTick(timestamp);
+
          if (sbout < limit)
             limit = sbout;
+         if (tick < limit)
+            limit = tick;
          if (period > 0 && period < 256 && limit > timestamp)
          {
             const int32 skip = (limit - 1 - timestamp) / period;
@@ -207,7 +215,7 @@ static NO_INLINE uint16 ReadXPSTTS(v810_timestamp_t &timestamp, uint32 A)
          IdlePoll.regs_valid = true;
       }
       IdlePoll.ts = timestamp;
-      return value;
+      return;
    }
    IdlePoll.valid      = true;
    IdlePoll.regs_valid = false;
@@ -215,7 +223,6 @@ static NO_INLINE uint16 ReadXPSTTS(v810_timestamp_t &timestamp, uint32 A)
    IdlePoll.value      = value;
    IdlePoll.writes     = writes;
    IdlePoll.ts         = timestamp;
-   return value;
 }
 
 static uint16 MemRead16(v810_timestamp_t &timestamp, uint32 A)
@@ -226,10 +233,18 @@ static uint16 MemRead16(v810_timestamp_t &timestamp, uint32 A)
    {
       case 0:
          if((A & 0x7FFFF) == 0x5F840)
-            return ReadXPSTTS(timestamp, A);
+         {
+            const uint16 value = VIP_Read16(timestamp, A);
+            SkipPolls(timestamp, value);
+            return value;
+         }
          return VIP_Read16(timestamp, A);
       case 2:
-         return HWCTRL_Read(timestamp, A);
+      {
+         const uint16 value = HWCTRL_Read(timestamp, A);
+         SkipPolls(timestamp, value);
+         return value;
+      }
    }
    return 0;
 }
@@ -456,6 +471,10 @@ namespace vb
       bus.region[5] = {WRAM, 0xFFFF, true};
       bus.region[6] = {GPRAM, 0xFFFF, true};
       bus.region[7] = {GPROM, GPROM_Mask, false};
+      bus.window[0] = {0x20000, 0x20000};
+      bus.window[1] = {0x78000, 0x8000};
+      VIP_Memories(&bus.window[0].base, &bus.window[1].base, &bus.window[0].changes);
+      bus.window[1].changes = bus.window[0].changes;
       bus.read8     = MemRead8;
       bus.read16    = MemRead16;
       bus.write8    = MemWrite8;

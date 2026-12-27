@@ -9,6 +9,7 @@
 #include <iterator>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "assembler.h"
@@ -66,9 +67,15 @@ Frame step(int frame, bool looked = true) {
   f.picture = fnv(kFnv, grey.data(), grey.size());
   return f;
 }
-uint64_t stateHash() {
+uint64_t stateHash(bool comparable = false) {
   std::vector<uint8_t> state;
   vb::saveState(state);
+  if (const std::string to = option("state", ""); !to.empty()) std::ofstream(to, std::ios::binary).write(reinterpret_cast<const char *>(state.data()), static_cast<std::streamsize>(state.size()));
+  if (comparable) { // How far the next event is depends on how often the chips ask for one, and is found again after loading.
+    static constexpr std::string_view kNext = "next_event_ts_delta";
+    const auto at = std::search(state.begin(), state.end(), kNext.begin(), kNext.end());
+    if (state.end() - at > 32) std::fill_n(at + kNext.size(), 9, uint8_t{0});
+  }
   return fnv(kFnv, state.data(), state.size());
 }
 bool start(const std::string &name) {
@@ -101,12 +108,14 @@ void ratio(const std::string &name, int frames) {
   Work before;
   for (int i = 0; i < skip + frames; ++i) {
     if (i == skip) before = workDone();
+    if (i == skip && number("top", 0)) showHottest(0, {});
     step(i);
   }
   const Work after = workDone();
   const double guest = after.guest - before.guest, host = after.host - before.host, interpreted = after.interpreted - before.interpreted;
   printf("%-8s per frame: %.0f instructions, %.1f%% of them interpreted, %.0f blocks of %.1f; %.2f host instructions for each one\n", name.c_str(),
          (guest + interpreted) / frames, interpreted / (guest + interpreted) * 100, (after.blocks - before.blocks) / double(frames), guest / (after.blocks - before.blocks), host / guest);
+  if (number("top", 0)) showHottest(static_cast<size_t>(number("top", 0)), romByName(name));
   vb::setProcessor(vb::createRecompiler);
 }
 
@@ -262,7 +271,7 @@ int checkRom(const std::string &name, int frames) {
 
 /** 600 frames of our own games. Written down when each frame was equal to that of the plain core we started from, except
  *  in "halt": there HALT stops at once, which it did not do before. */
-struct Golden { const char *name; uint64_t pictures, sounds; };
+struct Golden { const char *name; uint64_t pictures, sounds, state; };
 constexpr Golden kGolden[] = {
 #include "golden.inc"
 };
@@ -272,8 +281,9 @@ int checkGolden() {
   int failures = 0;
   for (const Golden &g : kGolden) {
     const Played p = play(g.name, 600);
-    const bool ok = p.pictures == g.pictures && p.sounds == g.sounds;
-    printf("%-8s {\"%s\", 0x%016llxull, 0x%016llxull}, %s\n", g.name, g.name, (unsigned long long)p.pictures, (unsigned long long)p.sounds, ok ? "ok" : "FAIL");
+    const uint64_t state = stateHash(true);
+    const bool ok = p.pictures == g.pictures && p.sounds == g.sounds && state == g.state;
+    printf("{\"%s\", 0x%016llxull, 0x%016llxull, 0x%016llxull}, // %s\n", g.name, (unsigned long long)p.pictures, (unsigned long long)p.sounds, (unsigned long long)state, ok ? "ok" : "FAIL");
     failures += !ok;
   }
   return failures;

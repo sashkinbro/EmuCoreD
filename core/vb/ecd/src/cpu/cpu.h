@@ -21,6 +21,15 @@ namespace vb
          bool writable = false;
       } region[8];
 
+      /* Plain memory of a chip that wants to know whether anything in it is another value now: *changes grows then. The
+       * functions below serve it too; a processor may do without them. */
+      struct Window
+      {
+         uint32 from = 0, size = 0; /* size 0: not used */
+         uint8 *base     = nullptr;
+         uint64 *changes = nullptr;
+      } window[2];
+
       /* Everything else, and writes to a region that is not writable. The clock can be moved on. Addresses of halfwords
        * are even; a word is two halfwords, the low one first. */
       uint8 (*read8)(v810_timestamp_t &clock, uint32 address)               = nullptr;
@@ -62,7 +71,7 @@ namespace vb
       /* Never below 0. */
       v810_timestamp_t clock     = 0;
       v810_timestamp_t nextEvent = 0x7FFFFFFF;
-      /* Not 0 after the processor itself wrote to a plain region. Whoever wants to know sets it back. */
+      /* Not 0 after the processor itself wrote to a plain region or a window. Whoever wants to know sets it back. */
       uint64 wrote = 0;
 
       /* Takes `by` off both times, at the end of a frame. */

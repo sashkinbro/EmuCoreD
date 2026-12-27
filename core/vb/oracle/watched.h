@@ -3,6 +3,7 @@
 #pragma once
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 #include "cpu/cpu.h"
 
@@ -15,6 +16,9 @@ std::unique_ptr<vb::Cpu> makeWatchedRecompiler(const vb::CpuBus &bus);
 struct Work { uint64_t guest = 0, host = 0, interpreted = 0, blocks = 0; };
 std::unique_ptr<vb::Cpu> makeCounting(const vb::CpuBus &bus);
 Work workDone();
+/** Prints the ways through blocks that take most instructions of the host, with those of the guest from this ROM.
+ *  The first call only remembers where the counts stand. */
+void showHottest(size_t most, const std::vector<uint8_t> &rom);
 
 /** Code in RAM that was replaced again and again is left to the interpreter, but not for ever. Returns the mistakes. */
 int checkReplacedCode();

@@ -104,6 +104,8 @@ private:
       const uint32 *back;
       Reg address, value;
       const uint32 *slow;
+      bool known;    /* at this address */
+      uint32 at;
    };
    struct Exit { uint32 *from; const Instruction *i; uint32 target; int32 clocks; uint32 host; };
    std::vector<Memory_> accesses;
@@ -160,6 +162,8 @@ private:
    void divide(const Instruction &i, bool isSigned);
    void memory(const Instruction &i);
    void edge(uint32 target, int32 clocks, int32 lastop, uint32 guest, uint32 host);
+   bool isIdle(const Instruction &last, uint32 &written) const;
+   void skipIdle(const Instruction &last, int32 clocks);
    void jumpTo(const Instruction &i);
    void leave(int32 clocks, uint32 pc, int32 lastop, uint32 reason);
    void count(uint32 guest, uint32 host);
@@ -431,6 +435,8 @@ void Recompiler::Compiler::memory(const Instruction &i)
    if (number(base, known))
    {
       known = (known + offset) & ~(size - 1);
+      m.known = true;
+      m.at    = known;
       e.imm(0, known);
    }
    else
@@ -491,7 +497,11 @@ void Recompiler::Compiler::one(const Instruction &i)
    {
       if (i.op == NOP) return;
       const uint32 place = i.pc + (sign_9(i.half & 0x1FF) & ~1u);
-      if (i.op == BR) return edge(place, i.start + 3, i.lastop, 0, 0);
+      if (i.op == BR)
+      {
+         if (place == b.pc) skipIdle(i, i.start + 3);
+         return edge(place, i.start + 3, i.lastop, 0, 0);
+      }
       const Test t = test(i.op - BV);
       uint32 *jump = t.kind == Test::Host ? e.bcond(t.host) : t.kind == Test::Zero ? e.cbz(t.reg) : e.cbnz(t.reg);
       taken.push_back({jump, &i, place, i.start + 3, static_cast<uint32>(e.at - b.body) - counting});
@@ -597,14 +607,18 @@ void Recompiler::Compiler::one(const Instruction &i)
       case JMP: return jumpTo(i);
       case JAL: case JR:
          if (i.op == JAL) set(31, i.pc + 4);
-         return edge(i.pc + (sign_26((i.half & 0x3FF) << 16 | i.second) & ~1u), i.start + 3, i.lastop, 0, 0);
+      {
+         const uint32 place = i.pc + (sign_26((i.half & 0x3FF) << 16 | i.second) & ~1u);
+         if (place == b.pc) skipIdle(i, i.start + 3);
+         return edge(place, i.start + 3, i.lastop, 0, 0);
+      }
    }
 }
 
 void Recompiler::Compiler::count(uint32 guest, uint32 host)
 {
    if (!c.Counts_ || c.Counts.size() == c.Counts.capacity()) return;
-   c.Counts.push_back({0, guest, host});
+   c.Counts.push_back({0, guest, host, b.pc});
    const uint32 *before = e.at;
    e.immX(0, reinterpret_cast<uint64>(&c.Counts.back().count));
    e.loadX(1, 0, 0);
@@ -628,6 +642,108 @@ void Recompiler::Compiler::edge(uint32 target, int32 clocks, int32 lastop, uint3
    way.cold = reinterpret_cast<uint32 *>(static_cast<intptr_t>(lastop));
    pending.push_back(static_cast<uint32>(c.Edges.size()));
    c.Edges.push_back(way);
+}
+
+/* Whether going from `last` back to the start of the block does the same again until an event changes something: no writes,
+ * and nothing is used that the round before left behind. written: registers it writes, 1: r1 and so on. */
+bool Recompiler::Compiler::isIdle(const Instruction &last, uint32 &written) const
+{
+   uint32 used = 0, twice = 0;
+   bool sz = false, cy = false, oldFlags = false;
+   written = 0;
+   for (const Instruction *i = code.data(); i <= &last; i++)
+   {
+      uint32 reads = 0, writes = 0;
+      bool setsSZ = false, setsCY = false;
+      const auto looksAt = [&](uint32 condition) {
+         condition &= 7;
+         if (condition == COND_T) return;
+         if (condition != COND_C && !sz) oldFlags = true;
+         if ((condition == COND_C || condition == COND_NH) && !cy) oldFlags = true;
+      };
+      const uint32 from = 1u << i->first(), to = 1u << i->other();
+      if (i->op >= BV)
+      {
+         if (i->op != NOP) looksAt(i->op - BV);
+      }
+      else if (isLoad(i->op)) reads = from, writes = to;
+      else switch (i->op)
+      {
+         case ADD: case SUB: case SHL: case SHR: case SAR:
+            reads = from | to, writes = to, setsSZ = setsCY = true;
+            break;
+         case CMP:
+            reads = from | to, setsSZ = setsCY = true;
+            break;
+         case CMP_I:
+            reads = to, setsSZ = setsCY = true;
+            break;
+         case ADD_I: case SHL_I: case SHR_I: case SAR_I:
+            reads = writes = to, setsSZ = setsCY = true;
+            break;
+         case ADDI:
+            reads = from, writes = to, setsSZ = setsCY = true;
+            break;
+         case OR: case AND: case XOR:
+            reads = from | to, writes = to, setsSZ = true;
+            break;
+         case NOT: case ORI: case ANDI: case XORI:
+            reads = from, writes = to, setsSZ = true;
+            break;
+         case MOV: case MOVEA: case MOVHI:
+            reads = from, writes = to;
+            break;
+         case MOV_I:
+            writes = to;
+            break;
+         case SETF:
+            looksAt(i->first());
+            writes = to;
+            break;
+         case JR:
+            break;
+         default:
+            return false;
+      }
+      used |= reads & ~written;
+      twice |= writes & written;
+      written |= writes;
+      sz = sz || setsSZ;
+      cy = cy || setsCY;
+   }
+   if (oldFlags || (used & written & ~1u)) return false;
+   /* Where it reads must be known in the end as well. */
+   for (const Memory_ &m : accesses)
+      if (m.i <= &last && !m.known && (twice >> m.i->first() & 1)) return false;
+   for (const Memory_ &m : accesses)
+      if (m.i <= &last && m.known && !c.ReadPages[m.at >> 16]) return false;
+   return true;
+}
+
+/* A loop that waits: of the rounds that would fit before the next event only the last one is left to do. Chips can answer
+ * differently every time, so nothing is skipped when one of them was read. */
+void Recompiler::Compiler::skipIdle(const Instruction &last, int32 clocks)
+{
+   uint32 written;
+   if (!isIdle(last, written)) return;
+   const uint32 *from = e.at;
+   std::vector<uint32 *> chips;
+   for (const Memory_ &m : accesses)
+   {
+      if (m.i > &last || m.known) continue;
+      e.imm(1, sign_16(m.i->second));
+      e.alu(Add, 0, source(m.i->first(), 0), 1);
+      e.lsr(0, 0, 16);
+      e.entryX(0, kRead, 0);
+      chips.push_back(e.cbzX(0));
+   }
+   e.add(0, kLeft, -1);
+   e.imm(1, static_cast<uint32>(clocks));
+   e.udiv(2, 0, 1);
+   e.msub(kLeft, 2, 1, 0);
+   e.add(kLeft, kLeft, 1);
+   for (uint32 *jump : chips) Emitter::aim(jump, e.at);
+   counting += static_cast<uint32>(e.at - from);
 }
 
 void Recompiler::Compiler::leave(int32 clocks, uint32 pc, int32 lastop, uint32 reason)
@@ -677,6 +793,7 @@ void Recompiler::Compiler::write()
    for (const Exit &x : taken)
    {
       Emitter::aim(x.from, e.at);
+      if (x.target == b.pc) skipIdle(*x.i, x.clocks);
       edge(x.target, x.clocks, x.i->lastop, static_cast<uint32>(x.i - code.data()) + 1, x.host);
    }
 
@@ -815,6 +932,39 @@ void Recompiler::makeCommonCode()
    for (size_t n = 0; n < std::size(functions); n++)
    {
       Slow[n] = e.at;
+      /* A window needs no function. */
+      const bool store = n >= 3;
+      const unsigned size = n % 3;
+      for (const auto &window : Bus.window)
+      {
+         if (!window.size) continue;
+         constexpr Mem kLoads[] = {Ldrb, Ldrh, Ldr}, kStores[] = {Strb, Strh, Str};
+         e.imm(16, window.from);
+         e.alu(Sub, 16, 0, 16);
+         e.imm(17, window.size);
+         e.alu(Subs, ZR, 16, 17);
+         uint32 *elsewhere = e.bcond(CS);
+         e.immX(17, reinterpret_cast<uint64>(window.base));
+         if (!store) e.memory(kLoads[size], 0, 17, 16);
+         else
+         {
+            e.aluX(Add, 16, 17, 16);
+            e.memory(kLoads[size], 17, 16, ZR);
+            e.memory(kStores[size], 1, 16, ZR);
+            e.alu(Eor, 17, 17, 1);
+            e.lsl(17, 17, size == 0 ? 24 : size == 1 ? 16 : 0);
+            uint32 *same = e.cbz(17);
+            e.immX(16, reinterpret_cast<uint64>(window.changes));
+            e.loadX(17, 16, 0);
+            e.word(0x91000631); /* add x17, x17, #1 */
+            e.storeX(17, 16, 0);
+            Emitter::aim(same, e.at);
+            e.storeX(kThis, kThis, near(&wrote));
+         }
+         e.mov(1, ZR);
+         e.ret();
+         Emitter::aim(elsewhere, e.at);
+      }
       e.word(0xF81F0FFE); /* str x30, [sp, #-16]! */
       guests(false, true);
       e.mov(5, 1);

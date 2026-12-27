@@ -34,6 +34,36 @@ static v810_timestamp_t TimerLastTS;
 static bool TimerStatus, TimerStatusShadow;
 static bool ReloadPending;
 
+/* Clocks until the timer runs out. Its counter can be caught up with whenever somebody looks. */
+static int32 ClocksToZero(void)
+{
+   int32 ticks;
+   if(TimerStatus)
+   {
+      if(TimerStatusShadow)
+         return VB_EVENT_NONONO;
+      return TimerDivider;
+   }
+   ticks = (!TimerCounter || ReloadPending) ? TimerReloadValue : TimerCounter;
+   return TimerDivider + (ticks ? ticks - 1 : 0) * ((TimerControl & TC_TCLKSEL) ? 400 : 2000);
+}
+
+static void SetEvent(v810_timestamp_t timestamp)
+{
+   const int32 clocks = ClocksToZero();
+   if(TimerControl & TC_TENABLE)
+      VB_SetEvent(VB_EVENT_TIMER, clocks == VB_EVENT_NONONO ? clocks : timestamp + clocks);
+}
+
+v810_timestamp_t TIMER_NextTick(v810_timestamp_t timestamp)
+{
+   const int32 period = (TimerControl & TC_TCLKSEL) ? 400 : 2000;
+   const int32 late   = timestamp - (TimerLastTS + TimerDivider);
+   if(!(TimerControl & TC_TENABLE))
+      return VB_EVENT_NONONO;
+   return late < 0 ? timestamp - late : timestamp - late + (late / period + 1) * period;
+}
+
 v810_timestamp_t TIMER_Update(v810_timestamp_t timestamp)
 {
    int32 run_time = timestamp - TimerLastTS;
@@ -64,7 +94,8 @@ v810_timestamp_t TIMER_Update(v810_timestamp_t timestamp)
 
    TimerLastTS = timestamp;
 
-   return((TimerControl & TC_TENABLE) ? (timestamp + TimerDivider) : VB_EVENT_NONONO);
+   run_time = (TimerControl & TC_TENABLE) ? ClocksToZero() : VB_EVENT_NONONO;
+   return run_time == VB_EVENT_NONONO ? run_time : timestamp + run_time;
 }
 
 void TIMER_ResetTS(void)
@@ -102,12 +133,14 @@ void TIMER_Write(const v810_timestamp_t timestamp, uint32 A, uint8 V)
          TimerReloadValue &= 0xFF00;
          TimerReloadValue |= V;
          ReloadPending = true;
+         SetEvent(timestamp);
          break;
 
       case 0x1C:
          TimerReloadValue &= 0x00FF;
          TimerReloadValue |= V << 8;
          ReloadPending = true;
+         SetEvent(timestamp);
          break;
 
       case 0x20:
@@ -128,8 +161,7 @@ void TIMER_Write(const v810_timestamp_t timestamp, uint32 A, uint8 V)
 
          VBIRQ_Assert(VBIRQ_SOURCE_TIMER, TimerStatusShadow && (TimerControl & TC_TIMZINT));
 
-         if(TimerControl & TC_TENABLE)
-            VB_SetEvent(VB_EVENT_TIMER, timestamp + TimerDivider);
+         SetEvent(timestamp);
          break;
    }
 }

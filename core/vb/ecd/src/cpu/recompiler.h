@@ -5,6 +5,9 @@
 // Time. A block runs only if its last instruction still begins before the next event; the check is at the jump to it.
 // Otherwise the interpreter does the few instructions up to the event, so events come between the same two instructions.
 //
+// A loop of one block that waits, for a value in memory that an interrupt will write, goes round once. The rounds that would
+// be the same are taken off the clock.
+//
 // What the interpreter does as well: everything rare (system registers, traps, bit strings, floating point), and what
 // raises an exception. It works on the same registers, so nothing has to be handed over.
 #pragma once
@@ -29,11 +32,12 @@ public:
    void invalidate(uint32 address, uint32 size) override;
 
    /* For the tests: how often each way through a block was taken. */
-   struct Path { uint64 count; uint32 guest, host; };
+   struct Path { uint64 count; uint32 guest, host, pc; };
    static inline bool Counting = false; /* for the ones made from now on */
    const bool Counts_ = Counting;
    struct Work { uint64_t guest, host, interpreted, blocks; };
    Work work() const;
+   const std::vector<Path> &paths() const { return Counts; }
 
 private:
    struct Block

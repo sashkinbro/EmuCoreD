@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The bridge without the app: saves, states, cheats, buttons, options, colour packs.
 // Arguments: a writable folder, and the folder of the colour packs to check these too.
+// <folder> load <game> [skip]: only how busy all threads are in play, with the interpreter and with the recompiler.
 #include "session.cpp"
+#include "../ecd/src/cpu/cpu.h"
 #include "../oracle/test_rom.h"
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <dirent.h>
 #include <fstream>
 #include <iterator>
+#include <map>
 #define JNI_CALL(name) Java_com_sbro_emucored_core_vb_EcdVbSessionEngine_##name
 #define CHECK(...)                                    \
   do {                                              \
@@ -34,12 +38,37 @@ static bool isAside(const std::string &dir, const std::string &prefix) {
   if (d) closedir(d);
   return found;
 }
-/** The console with its sound running, at its own speed: how busy all threads are together. */
-static int load(const Launch &launch) {
+/** Seconds of processor time of every thread so far, by name. */
+static std::map<std::string, double> threadTimes() {
+  std::map<std::string, double> times;
+  DIR *d = opendir("/proc/self/task");
+  while (dirent *entry = d ? readdir(d) : nullptr) {
+    const std::string task = std::string("/proc/self/task/") + entry->d_name;
+    std::string name;
+    double ns = 0;
+    if (entry->d_name[0] == '.' || !std::getline(std::ifstream(task + "/comm"), name) || !(std::ifstream(task + "/schedstat") >> ns)) continue;
+    times[std::to_string(getpid()) == entry->d_name ? "game" : name] += ns / 1e9;
+  }
+  if (d) closedir(d);
+  return times;
+}
+/** Buttons as if somebody played. */
+static uint16_t played(int frame) {
+  uint32_t r = (static_cast<uint32_t>(frame) / 7 + 5) * 0x9E3779B1u;
+  r ^= r >> 15;
+  return static_cast<uint16_t>(r & r >> 13 & 0x3FFF);
+}
+/** The console with its sound running, at its own speed: how busy all threads are together. skip: frames before. */
+static int load(const Launch &launch, int skip = 0) {
   Launch with = launch;
   with.audio = true;
   Session *s = createSession(with);
   CHECK(s);
+  std::vector<int16_t> unheard(2 * 4096);
+  for (int i = 0; i < skip; ++i) {
+    vb::setButtons(played(i));
+    vb::runFrame(nullptr, unheard.data(), 4096);
+  }
   // The stream may open later than the session: without it there is no sound thread to measure.
   for (int i = 0; i < 200 && !s->output.audioRead.load(); ++i) {
     CHECK(frames(s, 1));
@@ -51,7 +80,9 @@ static int load(const Launch &launch) {
   clock_gettime(CLOCK_MONOTONIC, &from);
   clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &cpu[0]);
   constexpr int kFrames = 500;
+  const auto before = threadTimes();
   for (int i = 1; i <= kFrames; ++i) {
+    if (skip) s->pad = played(skip + i);
     CHECK(frames(s, 1));
     const auto ns = static_cast<int64_t>(from.tv_nsec + i * 1e9 / vb::kFrameRate);
     until = {from.tv_sec + static_cast<time_t>(ns / 1000000000), static_cast<long>(ns % 1000000000)};
@@ -59,13 +90,27 @@ static int load(const Launch &launch) {
   }
   clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &cpu[1]);
   const double used = cpu[1].tv_sec - cpu[0].tv_sec + (cpu[1].tv_nsec - cpu[0].tv_nsec) / 1e9;
-  printf("all threads with sound: %.1f%% of a core at normal speed, %.3f ms per frame\n", used / (kFrames / vb::kFrameRate) * 100, used * 1000 / kFrames);
+  printf("all threads with sound: %.1f%% of a core at normal speed, %.3f ms per frame (%s)\n", used / (kFrames / vb::kFrameRate) * 100, used * 1000 / kFrames, vb::processorName());
+  for (const auto &[name, seconds] : threadTimes())
+    if (const double ms = (seconds - (before.count(name) ? before.at(name) : 0)) * 1000 / kFrames; ms >= 0.005) printf("  %-16s %.3f\n", name.c_str(), ms);
   destroySession(s);
   return 0;
 }
 
 int main(int argc, char **argv) {
   CHECK(argc >= 2);
+  if (argc > 3 && !strcmp(argv[2], "load")) {
+    Launch real;
+    real.path = argv[3];
+    real.battery = std::string(argv[1]) + "/load.sav";
+    real.name = "load";
+    for (const auto make : {vb::createInterpreter, vb::createRecompiler}) {
+      vb::setProcessor(make);
+      CHECK(load(real, argc > 4 ? std::atoi(argv[4]) : 2900) == 0);
+      unlink(real.battery.c_str());
+    }
+    return 0;
+  }
   const std::string dir = argv[1], game = dir + "/test.vb", battery = dir + "/test.sav", state = dir + "/test.state";
   const auto rom = testRom(Wait::Flag);
   CHECK(writeBytes(game, rom.data(), rom.size()));

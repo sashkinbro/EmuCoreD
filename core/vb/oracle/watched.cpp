@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 #include "assembler.h"
 #include "cpu/recompiler.h"
@@ -47,6 +48,51 @@ std::unique_ptr<vb::Cpu> makeCounting(const vb::CpuBus &bus) {
 Work workDone() {
   const Recompiler::Work w = counting->work();
   return {w.guest, w.host, w.interpreted, w.blocks};
+}
+
+static std::string inWords(uint32_t pc, uint16_t half, uint16_t second) {
+  static constexpr const char *kNames[64] = {
+      "mov", "add", "sub", "cmp", "shl", "shr", "jmp", "sar", "mul", "div", "mulu", "divu", "or", "and", "xor", "not",
+      "mov", "add", "setf", "cmp", "shl", "shr", "ei", "sar", "trap", "reti", "halt", "?", "ldsr", "stsr", "di", "bstr",
+      "", "", "", "", "", "", "", "", "movea", "addi", "jr", "jal", "ori", "andi", "xori", "movhi",
+      "ld.b", "ld.h", "?", "ld.w", "st.b", "st.h", "?", "st.w", "in.b", "in.h", "caxi", "in.w", "out.b", "out.h", "fpp", "out.w"};
+  static constexpr const char *kBranches[16] = {"bv", "bl", "be", "bnh", "bn", "br", "blt", "ble", "bnv", "bnl", "bne", "bh", "bp", "nop", "bge", "bgt"};
+  char text[64];
+  const unsigned op = half >> 10, from = half & 31, to = half >> 5 & 31;
+  const int value = from >= 16 ? static_cast<int>(from) - 32 : static_cast<int>(from), offset = static_cast<int16_t>(second);
+  if (half >> 13 == 4) snprintf(text, sizeof(text), "%s %07X", kBranches[half >> 9 & 15], pc + (static_cast<int32_t>(half << 23) >> 23 & ~1));
+  else if (op >= 0x30 && op != 0x3E) snprintf(text, sizeof(text), "%s r%u, %d[r%u]", kNames[op], to, offset, from);
+  else if (op == 0x2A || op == 0x2B) snprintf(text, sizeof(text), "%s %07X", kNames[op], pc + ((half & 0x3FF) << 16 | second));
+  else if (op == 0x3E) snprintf(text, sizeof(text), "fpp %u r%u, r%u", second >> 10, from, to);
+  else if (op >= 0x28) snprintf(text, sizeof(text), "%s %d, r%u, r%u", kNames[op], offset, from, to);
+  else if (op >= 0x10) snprintf(text, sizeof(text), "%s %d, r%u", kNames[op], value, to);
+  else snprintf(text, sizeof(text), "%s r%u, r%u", kNames[op], from, to);
+  return text;
+}
+void showHottest(size_t most, const std::vector<uint8_t> &rom) {
+  static std::vector<uint64_t> before;
+  auto paths = counting->paths();
+  if (before.empty()) {
+    for (const auto &p : paths) before.push_back(p.count);
+    return;
+  }
+  double all = 0;
+  for (size_t i = 0; i < paths.size(); ++i) {
+    if (i < before.size() && before[i] <= paths[i].count) paths[i].count -= before[i];
+    all += static_cast<double>(paths[i].count * paths[i].host);
+  }
+  std::sort(paths.begin(), paths.end(), [](const auto &a, const auto &b) { return a.count * a.host > b.count * b.host; });
+  for (size_t i = 0; i < std::min(most, paths.size()); ++i) {
+    const auto &p = paths[i];
+    printf("  %4.1f%% %07X %u instructions, %u of the host:", static_cast<double>(p.count * p.host) / all * 100, p.pc, p.guest, p.host);
+    for (uint32_t n = 0, pc = p.pc; n < p.guest && (pc >> 24 & 7) == 7; ++n) {
+      const auto half = [&](uint32_t at) { return static_cast<uint16_t>(rom[at % rom.size()] | rom[(at + 1) % rom.size()] << 8); };
+      printf("%s %s", n ? ";" : "", inWords(pc, half(pc), half(pc + 2)).c_str());
+      pc += half(pc) >> 13 != 4 && half(pc) >> 10 >= 0x28 ? 4 : 2;
+    }
+    puts("");
+  }
+  before.clear();
 }
 
 std::unique_ptr<vb::Cpu> makeWatchedInterpreter(const vb::CpuBus &bus) { return std::make_unique<Watched<V810>>(bus); }

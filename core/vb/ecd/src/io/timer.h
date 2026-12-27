@@ -10,6 +10,9 @@ extern "C" {
 
 v810_timestamp_t TIMER_Update(v810_timestamp_t timestamp);
 
+/* When its counter changes next. */
+v810_timestamp_t TIMER_NextTick(v810_timestamp_t timestamp);
+
 void TIMER_ResetTS(void);
 
 uint8 TIMER_Read(const v810_timestamp_t timestamp, uint32 A);

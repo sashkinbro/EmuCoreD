@@ -14,7 +14,7 @@ using namespace v810;
 namespace {
 constexpr uint32_t kRom = 0x07000000, kRam = 0x05000000, kCart = 0x06000000;
 constexpr size_t kMemory = 65536, kBehind = 1024, kTimes = 12;
-constexpr const char *kKinds[] = {"alu", "memory", "branches", "float", "bits", "system", "mixed", "changing", "noise"};
+constexpr const char *kKinds[] = {"alu", "memory", "branches", "float", "bits", "system", "mixed", "changing", "waiting", "noise"};
 
 struct Hash {
   uint64_t value = 0xCBF29CE484222325ull;
@@ -55,7 +55,8 @@ struct Result {
 
 /** The world around one processor. */
 struct World {
-  std::vector<uint8_t> rom, ram, cart;
+  std::vector<uint8_t> rom, ram, cart, video;
+  uint64_t changes = 0;
   vb::Cpu *cpu = nullptr;
   int64_t base = 0; // clocks taken off so far
   Hash chips, events;
@@ -81,14 +82,36 @@ uint32_t chipValue(v810_timestamp_t &clock, uint32_t address) {
   if ((address & 0x70) == 0x70) world.cpu->setInterrupt(-1); // and some take their interrupt back
   return static_cast<uint32_t>((address ^ ++world.counter * 0x9E3779B1u) * 2654435761u >> 9);
 }
-uint8_t read8(v810_timestamp_t &clock, uint32_t address) { return static_cast<uint8_t>(chipValue(clock, address)); }
-uint16_t read16(v810_timestamp_t &clock, uint32_t address) { return static_cast<uint16_t>(chipValue(clock, address)); }
+/** The memory of a chip, in two parts. */
+constexpr uint32_t kWindows[][2] = {{0x00004000, 0x8000}, {0x01000000, 0x2000}};
+uint8_t *inWindow(uint32_t address) {
+  address &= 0x07FFFFFF;
+  if (address - kWindows[0][0] < kWindows[0][1]) return &world.video[address - kWindows[0][0]];
+  return address - kWindows[1][0] < kWindows[1][1] ? &world.video[kWindows[0][1] + address - kWindows[1][0]] : nullptr;
+}
+void put(uint8_t *at, uint8_t value) {
+  world.changes += *at != value;
+  *at = value;
+}
+uint8_t read8(v810_timestamp_t &clock, uint32_t address) {
+  if (const uint8_t *at = inWindow(address)) return *at;
+  return static_cast<uint8_t>(chipValue(clock, address));
+}
+uint16_t read16(v810_timestamp_t &clock, uint32_t address) {
+  if (const uint8_t *at = inWindow(address)) return static_cast<uint16_t>(at[0] | at[1] << 8);
+  return static_cast<uint16_t>(chipValue(clock, address));
+}
 void write8(v810_timestamp_t &clock, uint32_t address, uint8_t value) {
+  if (uint8_t *at = inWindow(address)) return put(at, value);
   seen(clock, address, value);
   if ((address & 0x1C) == 0x1C) clock += 2;
   if ((address & 0x60) == 0x60) world.cpu->setInterrupt(static_cast<int>(value & 7) - 1);
 }
-void write16(v810_timestamp_t &clock, uint32_t address, uint16_t value) { write8(clock, address, 0); world.chips.add(value); }
+void write16(v810_timestamp_t &clock, uint32_t address, uint16_t value) {
+  if (uint8_t *at = inWindow(address)) return put(at, static_cast<uint8_t>(value)), put(at + 1, static_cast<uint8_t>(value >> 8));
+  write8(clock, address, 0);
+  world.chips.add(value);
+}
 
 v810_timestamp_t onEvent(v810_timestamp_t clock) {
   const int64_t now = world.base + clock;
@@ -155,12 +178,16 @@ Result run(const Program &p, MakeCpu make, uint64_t cuts, MakeCpu other) {
   world.rom = romStart;
   world.ram = ramStart;
   world.cart = ramStart;
+  world.video.assign(ramStart.begin(), ramStart.begin() + kWindows[0][1] + kWindows[1][1]);
+  world.changes = 0;
   const std::vector<uint16_t> code = p.flat();
   std::memcpy(((p.start >> 24) == 5 ? world.ram : world.rom).data() + (p.start & 0xFFFF), code.data(), code.size() * 2);
   vb::CpuBus bus;
   bus.region[5] = {world.ram.data(), 0xFFFF, true};
   bus.region[6] = {world.cart.data(), 0xFFFF, true};
   bus.region[7] = {world.rom.data(), 0xFFFF, false};
+  bus.window[0] = {kWindows[0][0], kWindows[0][1], world.video.data(), &world.changes};
+  bus.window[1] = {kWindows[1][0], kWindows[1][1], world.video.data() + kWindows[0][1], &world.changes};
   bus.read8 = read8;
   bus.read16 = read16;
   bus.write8 = write8;
@@ -214,6 +241,8 @@ Result run(const Program &p, MakeCpu make, uint64_t cuts, MakeCpu other) {
   Hash ram, cart;
   ram.add(world.ram.data(), kMemory);
   cart.add(world.cart.data(), kMemory);
+  cart.add(world.video.data(), world.video.size());
+  cart.add(world.changes != 0); // how often depends on how it is written
   r.ram = ram.value;
   r.cart = cart.value;
   r.chips = world.chips.value;
@@ -281,6 +310,7 @@ public:
       else if (kind == "branches") branches();
       else if (kind == "float") floats();
       else if (kind == "bits") bits();
+      else if (kind == "waiting") waiting();
       else system();
     }
     // Around again until the time is over.
@@ -308,6 +338,10 @@ private:
   uint32_t place() {
     const uint32_t kind = random_.below(10), offset = random_.below(0x10000);
     if (p_.kind == "changing" && kind < 5) return p_.start + random_.below(600);
+    if (kind == 9 && random_.chance(30)) { // where a window ends
+      const auto &window = kWindows[random_.below(2)];
+      return window[0] + (random_.chance(60) ? window[1] : 0) + random_.below(16) - 12;
+    }
     return (kind < 4 ? kRam : kind < 6 ? kCart : kind < 8 ? kRom : random_.below(5) << 24) + offset + (random_.next() & 0xF8000000);
   }
 
@@ -385,6 +419,29 @@ private:
       if (p_.code.back().size() == 1) add([&](Assembler &a) { a.nop(); });
       add([&](Assembler &a) { a.op(JMP, 31); });
     }
+  }
+  /** Loops that wait for an interrupt, which adds to r2, and such as only look like it: they count, write, read a chip. */
+  void waiting() {
+    static constexpr Op kPlain[] = {MOV, CMP, ADD, AND, OR, NOT, MOV_I, CMP_I, ADD_I, SHL_I};
+    static constexpr Op kWide[] = {MOVEA, ADDI, ANDI, MOVHI};
+    static constexpr Op kLoads[] = {LD_B, LD_H, LD_W, IN_H};
+    const auto some = [&] { return random_.chance(25) ? 2 : random_.chance(15) ? 0 : 19 + random_.below(5); };
+    if (random_.chance(40)) add([&](Assembler &a) { a.op(ADD_I, 1, 2); });
+    const size_t from = p_.code.size();
+    const uint32_t inside = 1 + random_.below(5);
+    for (uint32_t i = 0; i < inside; ++i) {
+      const uint32_t what = random_.below(20), to = 19 + random_.below(5);
+      if (what < 8) add([&](Assembler &a) { a.load(kLoads[random_.below(4)], random_.below(64), random_.chance(90) ? pointer() : to, to); });
+      else if (what < 9) add([&](Assembler &a) { a.store(random_.chance(50) ? ST_H : ST_B, some(), random_.below(64), pointer()); });
+      else if (what < 11) add([&](Assembler &a) { a.imm(MOVHI, random_.chance(70) ? 0x0500 : 0x0200, 0, to); });
+      else if (what < 13) add([&](Assembler &a) { a.imm(kWide[random_.below(4)], random_.below(256), some(), to); });
+      else if (what < 14) add([&](Assembler &a) { a.op(SETF, random_.below(16), to); });
+      else add([&](Assembler &a) { a.op(kPlain[random_.below(std::size(kPlain))], some(), to); });
+    }
+    if (random_.chance(80)) add([&](Assembler &a) { a.op(random_.chance(50) ? CMP : CMP_I, some(), some()); });
+    size_t bytes = 0;
+    for (size_t i = from; i < p_.code.size(); ++i) bytes += p_.code[i].size() * 2;
+    p_.code.push_back({static_cast<uint16_t>(0x8000 | random_.below(16) << 9 | (-static_cast<int>(bytes) & 0x1FE))});
   }
   void floats() {
     if (random_.chance(20)) {
