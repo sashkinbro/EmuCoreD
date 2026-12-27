@@ -887,9 +887,9 @@ void LatteRenderTarget_itHLEClearColorDepthStencil(uint32 clearMask,
 	ecd_assert_debug(colorBufferViewNumSlice <= 1);
 	ecd_assert_debug(depthBufferViewNumSlice <= 1);
 
-	if ((clearMask & 1) != 0 && EmuCoreD_SkipClear(colorBufferMPTR))
+	if ((clearMask & 1) != 0 && EmuCoreD_SkipClear(colorBufferMPTR, colorBufferPitch, colorBufferHeight))
 		clearMask &= ~1u;
-	if (hasDepthClear && (hasStencilClear || (depthBufferFormat != Latte::E_GX2SURFFMT::D24_S8_UNORM && depthBufferFormat != Latte::E_GX2SURFFMT::D24_S8_FLOAT && depthBufferFormat != Latte::E_GX2SURFFMT::D32_S8_FLOAT)) && EmuCoreD_SkipClear(depthBufferMPTR))
+	if (hasDepthClear && (hasStencilClear || (depthBufferFormat != Latte::E_GX2SURFFMT::D24_S8_UNORM && depthBufferFormat != Latte::E_GX2SURFFMT::D24_S8_FLOAT && depthBufferFormat != Latte::E_GX2SURFFMT::D32_S8_FLOAT)) && EmuCoreD_SkipClear(depthBufferMPTR, depthBufferPitch, depthBufferHeight))
 		hasDepthClear = hasStencilClear = false;
 	// clear color buffer (if flag set)
 	uint64 eventCounter = LatteTexture_getNextUpdateEventCounter();

@@ -5,6 +5,7 @@
 #include "Cafe/HW/Latte/Core/Latte.h"
 #include "Cafe/HW/Latte/Core/LatteCachedFBO.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include "Cafe/HW/Latte/Core/LatteShader.h"
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
 #include "Cafe/HW/Latte/ISA/LatteReg.h"
 
@@ -19,6 +20,13 @@ namespace
 	{
 		uint32 used = 0;  // the last frame in which something needed it
 		uint32 frame = 0; // the last frame in which it was written
+		uint32 pitch = 0, height = 0; // how much of the memory it covers
+
+		void Cover(uint32 newPitch, uint32 newHeight)
+		{
+			pitch = std::max(pitch, newPitch);
+			height = std::max(height, newHeight);
+		}
 	};
 
 	struct Target
@@ -78,20 +86,29 @@ namespace
 		MarkUsed(it->second, wrongGuess);
 	}
 
-	// <whole>: the write replaces all of the content. Returns whether the run is not needed.
-	bool Write(Target& target, bool clear, bool whole)
+	// <whole>: the write replaces all of the content that <pitch> x <height> covers. Returns whether the run is not needed.
+	bool Write(Target& target, bool clear, bool whole, uint32 pitch, uint32 height)
 	{
 		const uint32 frame = Frame();
+		height = (height + 15) & ~15u; // a cleared surface has the height that the game asked for, a target the padded one
 		if (target.frame == frame && !target.sampled && !clear)
+		{
+			if (target.run < kMaxRuns)
+				target.runs[target.run].Cover(pitch, height);
 			return target.leftOut;
+		}
 		const sint32 next = target.frame == frame ? target.run + 1 : 0;
+		if (target.run >= 0 && target.run < kMaxRuns)
+			target.below |= 1u << target.run;
 		if (whole && !target.partial)
 		{
-			target.below = 0;
-			target.stale = false;
+			// Two pictures of different sizes can share the address: what sticks out of this one stays. Batman: Arkham
+			// Origins clears the depth buffer of the TV and then, in the same memory, the smaller one of the GamePad.
+			for (sint32 i = 0; i < kMaxRuns; i++)
+				if (target.runs[i].pitch <= pitch && target.runs[i].height <= height)
+					target.below &= ~(1u << i);
+			target.stale &= target.below != 0;
 		}
-		else if (target.run >= 0 && target.run < kMaxRuns)
-			target.below |= 1u << target.run;
 		target.leftOut = false;
 		if (next < kMaxRuns)
 		{
@@ -99,6 +116,9 @@ namespace
 			if (frame - run.frame > kSameScene)
 				run.used = frame;
 			run.frame = frame;
+			if (((target.below >> next) & 1) == 0)
+				run.pitch = run.height = 0;
+			run.Cover(pitch, height);
 			target.leftOut = frame - run.used >= target.sureAfter;
 		}
 		target.frame = frame;
@@ -135,6 +155,18 @@ namespace
 		target.partial |= view->baseTexture->depth > 1 || view->baseTexture->mipLevels > 1;
 		return target;
 	}
+
+	void NoteSourcesLeftOut(const LatteDecompilerShader* shader, const _LatteRegisterSetTextureUnit* units)
+	{
+		if (!shader)
+			return;
+		for (sint32 i = 0; i < shader->textureUnitListCount; i++)
+		{
+			const auto& unit = units[shader->textureUnitList[i]];
+			const MPTR address = unit.word2.get_BASE_ADDRESS() << 8;
+			EmuCoreD_NoteUseLeftOut(Latte::TM_IsMacroTiled(unit.word0.get_TILE_MODE()) ? address & ~(7 << 8) : address);
+		}
+	}
 } // namespace
 
 void EmuCoreD_NoteShown(MPTR address)
@@ -147,7 +179,13 @@ void EmuCoreD_NoteTextureUse(MPTR address)
 	NoteUse(address, true);
 }
 
-bool EmuCoreD_SkipClear(MPTR address)
+void EmuCoreD_NoteUseLeftOut(MPTR address)
+{
+	if (const auto it = s_targets.find(address); it != s_targets.end())
+		it->second.sampled = true;
+}
+
+bool EmuCoreD_SkipClear(MPTR address, uint32 pitch, uint32 height)
 {
 	if (!Enabled())
 		return false;
@@ -155,7 +193,7 @@ bool EmuCoreD_SkipClear(MPTR address)
 	if (it == s_targets.end())
 		return false;
 	Target& target = it->second;
-	const bool leftOut = Write(target, true, true);
+	const bool leftOut = Write(target, true, true, pitch, height);
 	target.stale |= leftOut;
 	return leftOut;
 }
@@ -175,7 +213,7 @@ bool EmuCoreD_SkipDraws(bool mustRun, uint32 vertices)
 		if (!view)
 			continue;
 		Target& target = Find(view);
-		needed |= !Write(target, false, PaintsAll(view->baseTexture, i, vertices));
+		needed |= !Write(target, false, PaintsAll(view->baseTexture, i, vertices), view->baseTexture->pitch, view->baseTexture->height);
 		if (view->baseTexture->enableReadback || special)
 		{
 			needed = true;
@@ -190,7 +228,7 @@ bool EmuCoreD_SkipDraws(bool mustRun, uint32 vertices)
 		bool depthUsed = needed || view->baseTexture->enableReadback;
 		if (depthControl.get_STENCIL_ENABLE() || (depthControl.get_Z_ENABLE() && depthControl.get_Z_WRITE_ENABLE()) || special)
 		{
-			needed |= !Write(target, false, false);
+			needed |= !Write(target, false, false, view->baseTexture->pitch, view->baseTexture->height);
 			written[count++] = &target;
 		}
 		if (depthUsed)
@@ -203,5 +241,8 @@ bool EmuCoreD_SkipDraws(bool mustRun, uint32 vertices)
 		return false;
 	for (size_t i = 0; i < count; i++)
 		written[i]->stale = true;
+	NoteSourcesLeftOut(LatteSHRC_GetActivePixelShader(), LatteGPUState.contextNew.SQ_TEX_START_PS);
+	NoteSourcesLeftOut(LatteSHRC_GetActiveVertexShader(), LatteGPUState.contextNew.SQ_TEX_START_VS);
+	NoteSourcesLeftOut(LatteSHRC_GetActiveGeometryShader(), LatteGPUState.contextNew.SQ_TEX_START_GS);
 	return true;
 }

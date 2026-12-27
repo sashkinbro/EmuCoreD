@@ -12,8 +12,10 @@
 void EmuCoreD_NoteShown(MPTR address);
 // The content of the picture is needed: a shader samples it, it is copied, or the game reads it back.
 void EmuCoreD_NoteTextureUse(MPTR address);
-// The buffer at <address> is about to be cleared. True: leave the clear out.
-bool EmuCoreD_SkipClear(MPTR address);
+// A draw that was left out samples the picture. Nobody needs the content because of that, but the runs keep their numbers.
+void EmuCoreD_NoteUseLeftOut(MPTR address);
+// The buffer at <address>, <pitch> x <height>, is about to be cleared. True: leave the clear out.
+bool EmuCoreD_SkipClear(MPTR address, uint32 pitch, uint32 height);
 // The coming draws go to the current render targets. True: leave them out. <mustRun>: something besides the targets
 // depends on them. <vertices>: the size of the first draw.
 bool EmuCoreD_SkipDraws(bool mustRun, uint32 vertices);
