@@ -22,6 +22,8 @@ namespace oracle
 	int RunThreads(const Settings& settings);
 	int RunTextures(const Settings& settings);
 	int RunTargets(const Settings& settings);
+	int RunTouch(const Settings& settings);
+	int RunFiles(const Settings& settings);
 	int RunHidden(const Settings& settings);
 	int RunWrites(const Settings& settings);
 	int RunSaves(const Settings& settings);

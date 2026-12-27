@@ -2,6 +2,7 @@
 
 #include "Cafe/OS/libs/padscore/padscore.h"
 #include "Cafe/OS/RPL/COSModule.h"
+#include "Cafe/OS/libs/vpad/vpad_touch.h"
 
 #define VPAD_MAX_CONTROLLERS (2)
 

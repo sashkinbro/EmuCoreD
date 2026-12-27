@@ -292,17 +292,20 @@ void VPADController::update_touch(VPADStatus_t& status)
 	status.tpData.y = (uint16)m_last_touch_position.y;
 
 	auto& instance = InputManager::instance();
+	const auto touch = [&](float x, float y) {
+		uint16 rawX, rawY;
+		vpad::TouchToRaw(x, y, rawX, rawY);
+		status.tpData.touch = kTpTouchOn;
+		status.tpData.validity = kTpValid;
+		status.tpData.x = rawX;
+		status.tpData.y = rawY;
+		m_last_touch_position = glm::ivec2{rawX, rawY};
+	};
 	bool pad_view;
 	if (has_position())
 	{
 		const auto mouse = get_position();
-
-		status.tpData.touch = kTpTouchOn;
-		status.tpData.validity = kTpValid;
-		status.tpData.x = (uint16)(mouse.x * 3883.0f + 92.0f);
-		status.tpData.y = (uint16)(4095.0f - mouse.y * 3694.0f - 254.0f);
-
-		m_last_touch_position = glm::ivec2{status.tpData.x, status.tpData.y};
+		touch(mouse.x, mouse.y);
 	}
 	else if (const auto left_mouse = instance.get_left_down_mouse_info(&pad_view))
 	{
@@ -314,32 +317,13 @@ void VPADController::update_touch(VPADStatus_t& status)
 		relative_mouse_pos = { std::max(relative_mouse_pos.x, 0.0f), std::max(relative_mouse_pos.y, 0.0f) };
 		relative_mouse_pos /= image_size;
 
-		status.tpData.touch = kTpTouchOn;
-		status.tpData.validity = kTpValid;
-		status.tpData.x = (uint16)((relative_mouse_pos.x * 3883.0f) + 92.0f);
-		status.tpData.y = (uint16)(4095.0f - (relative_mouse_pos.y * 3694.0f) - 254.0f);
-
-		m_last_touch_position = glm::ivec2{ status.tpData.x, status.tpData.y };
-
-		/*ecdLog_log(LogType::Force, "TDATA: {},{} -> {},{} -> {},{} -> {},{} -> {},{} -> {},{}",
-			left_mouse->x, left_mouse->y,
-			(left_mouse.value() - image_pos).x, (left_mouse.value() - image_pos).y,
-			relative_mouse_pos.x, relative_mouse_pos.y,
-			(uint16)(relative_mouse_pos.x * 3883.0 + 92.0), (uint16)(4095.0 - relative_mouse_pos.y * 3694.0 - 254.0),
-			status.tpData.x.value(), status.tpData.y.value(), status.tpData.x.bevalue(), status.tpData.y.bevalue()
-		);*/
+		touch(relative_mouse_pos.x, relative_mouse_pos.y);
 	}
 
 #if EMUCORED_DIAGNOSTICS
 	// ECD: benchmark input script touches (TOUCH, DRAG)
 	if (float sx, sy; PerfLog::ScriptedTouch(sx, sy))
-	{
-		status.tpData.touch = kTpTouchOn;
-		status.tpData.validity = kTpValid;
-		status.tpData.x = (uint16)(sx * 3883.0f + 92.0f);
-		status.tpData.y = (uint16)(4095.0f - sy * 3694.0f - 254.0f);
-		m_last_touch_position = glm::ivec2{status.tpData.x, status.tpData.y};
-	}
+		touch(sx, sy);
 #endif
 
 	status.tpProcessed1 = status.tpData;

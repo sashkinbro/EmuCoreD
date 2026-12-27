@@ -3,11 +3,13 @@
 // ports (MPL-2.0).
 #include "WiiUBridge.h"
 #include "GuestThreads.h"
+#include "MiiFaces.h"
 #include "QuickSave.h"
 #include "ShaderFixes.h"
 
 #include "Cafe/HW/Espresso/Recompiler/PPCRecompilerAhead.h"
 #include "Cafe/CafeSystem.h"
+#include "Cafe/Filesystem/fsc.h"
 #include "Cafe/GameProfile/GameProfile.h"
 #include "Cafe/HW/Latte/Core/Latte.h"
 #include "Cafe/HW/Latte/Core/LatteOverlay.h"
@@ -199,16 +201,17 @@ namespace emucored
 						file << '"' << country << "\",\n";
 				}
 			}
-			// The console keeps the shapes of the Mii faces there. Without them the Mii library of a game does not start, and
-			// some games (Minecraft) then stop at once. These hold only the header, with no shapes: such a Mii stays invisible.
-			const auto faces = mlc / "sys/title/0005001b/10056000/content";
-			for (const char* name : {"FFLResMiddle.dat", "FFLResHigh.dat"})
-			{
-				if (fs::exists(faces / name, ec))
-					continue;
-				std::array<char, 0x8000> empty{'F', 'F', 'R', 'A', 0, 7, 0, 0};
-				std::ofstream(faces / name, std::ios::binary).write(empty.data(), empty.size());
-			}
+			// Without the shapes of the Mii faces the Mii library of a game does not start, and some games (Minecraft) then stop
+			WriteMiiFaceStandIns(mlc / kMiiFaceFolder);
+		}
+
+		void KeepMiiFacesOfGame()
+		{
+			const int kept = KeepMiiFaces(ActiveSettings::GetMlcPath() / kMiiFaceFolder, [](const char* name) {
+				return fsc_extractFile(fmt::format("/vol/content/ffl/{}", name).c_str());
+			});
+			if (kept)
+				ecdLog_log(LogType::Force, "Kept {} files with Mii faces of this game", kept);
 		}
 
 		// ---- Keyboard ----
@@ -316,6 +319,7 @@ namespace emucored
 			ppcThreadQuantum = g_current_game_profile->GetThreadQuantum();
 			ApplyGraphicPacks(CafeSystem::GetForegroundTitleId());
 			ChooseShaderFixes(CafeSystem::GetForegroundTitleId(), CafeSystem::GetForegroundTitleName());
+			KeepMiiFacesOfGame();
 			CafeSystem::LaunchForegroundTitle();
 			return {};
 		}

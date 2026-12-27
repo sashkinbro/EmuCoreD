@@ -473,6 +473,7 @@ add_library(EcdCafe
   OS/libs/TCL/TCL.h
   OS/libs/vpad/vpad.cpp
   OS/libs/vpad/vpad.h
+  OS/libs/vpad/vpad_touch.h
   OS/libs/zlib125
   OS/libs/zlib125/zlib125.cpp
   OS/libs/zlib125/zlib125.h

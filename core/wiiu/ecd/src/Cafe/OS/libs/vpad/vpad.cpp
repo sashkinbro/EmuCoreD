@@ -108,27 +108,8 @@ SAVED_VALUE(vpadButtonProcMode);
 uint32 vpadLcdMode[VPAD_MAX_CONTROLLERS];
 SAVED_VALUE(vpadLcdMode);
 
-struct VPADTPCalibrationParam
-{ // TODO P: use
-	uint16be offsetX;
-	uint16be offsetY;
-	float32be scaleX;
-	float32be scaleY;
-} vpadTPCalibrationParam[VPAD_MAX_CONTROLLERS];
+VPADTPCalibrationParam vpadTPCalibrationParam[VPAD_MAX_CONTROLLERS];
 SAVED_VALUE(vpadTPCalibrationParam);
-
-void _tpRawToResolution(sint32 x, sint32 y, sint32* outX, sint32* outY, sint32 width, sint32 height)
-{
-	x -= 92;
-	y = 4095.0 - y - 254;
-
-	x = std::max(x, 0);
-	y = std::max(y, 0);
-
-	*outX = (sint32)(((double)x / 3883.0) * (double)width);
-	*outY = (sint32)(((double)y / 3694.0) * (double)height);
-}
-
 
 namespace vpad
 {
@@ -916,12 +897,9 @@ void vpadExport_VPADSetTPCalibrationParam(PPCInterpreter_t* hCPU)
 	{
 		VPADTPCalibrationParam* calibrationParam = params.GetPtr();
 
-		ecdLog_log(LogType::InputAPI, "VPADSetTPCalibrationParam({}, {}, {}, {}, {})", channel, (uint16)calibrationParam->offsetX, (uint16)calibrationParam->offsetX, (float)calibrationParam->scaleX, (float)calibrationParam->scaleY);
+		ecdLog_log(LogType::InputAPI, "VPADSetTPCalibrationParam({}, {}, {}, {}, {})", channel, (uint16)calibrationParam->offsetX, (uint16)calibrationParam->offsetY, (float)calibrationParam->scaleX, (float)calibrationParam->scaleY);
 
-		vpadTPCalibrationParam[channel].offsetX = calibrationParam->offsetX;
-		vpadTPCalibrationParam[channel].offsetX = calibrationParam->offsetY;
-		vpadTPCalibrationParam[channel].scaleX = calibrationParam->scaleX;
-		vpadTPCalibrationParam[channel].scaleY = calibrationParam->scaleY;
+		vpadTPCalibrationParam[channel] = *calibrationParam;
 	}
 	else
 	{
@@ -935,12 +913,9 @@ void vpadExport_VPADGetTPCalibrationParam(PPCInterpreter_t* hCPU)
 {
 	ppcDefineParamU32(channel, 0);
 	ppcDefineParamStructPtr(calibrationParam, VPADTPCalibrationParam, 1);
-	ecdLog_log(LogType::InputAPI, "VPADSetTPCalibrationParam({})", channel);
+	ecdLog_log(LogType::InputAPI, "VPADGetTPCalibrationParam({})", channel);
 
-	calibrationParam->offsetX = vpadTPCalibrationParam[channel].offsetX;
-	calibrationParam->offsetY = vpadTPCalibrationParam[channel].offsetY;
-	calibrationParam->scaleX = vpadTPCalibrationParam[channel].scaleX;
-	calibrationParam->scaleY = vpadTPCalibrationParam[channel].scaleY;
+	*calibrationParam = channel < VPAD_MAX_CONTROLLERS ? vpadTPCalibrationParam[channel] : vpad::DefaultTouchCalibration();
 
 	osLib_returnFromFunction(hCPU, 0);
 }
@@ -954,14 +929,13 @@ void vpadExport_VPADGetTPCalibratedPoint(PPCInterpreter_t* hCPU)
 
 	memmove(outputDisplay, inputRaw, sizeof(VPADTPData_t));
 
-	// vpadTPCalibrationParam[channel]
-
+	const VPADTPCalibrationParam calibration = channel < VPAD_MAX_CONTROLLERS ? vpadTPCalibrationParam[channel] : vpad::DefaultTouchCalibration();
 	sint16 x = outputDisplay->x;
 	sint16 y = outputDisplay->y;
 
 	sint32 outputX;
 	sint32 outputY;
-	_tpRawToResolution(x, y, &outputX, &outputY, 1280, 720);
+	vpad::RawToPixels(calibration, x, y, 1280, 720, outputX, outputY);
 
 	outputDisplay->x = outputX;
 	outputDisplay->y = outputY;
@@ -982,8 +956,7 @@ void vpadExport_VPADGetTPCalibratedPointEx(PPCInterpreter_t* hCPU)
 	//debug_printf("TPInput: %d %d %04x %04x\n", _swapEndianU16(inputRaw->touch), _swapEndianU16(inputRaw->validity), _swapEndianU16(inputRaw->x), _swapEndianU16(inputRaw->y));
 	memmove(outputDisplay, inputRaw, sizeof(VPADTPData_t));
 
-	//debug_printf("VPADGetTPCalibratedPointEx(): Resolution %d\n", hCPU->gpr[4]);
-
+	const VPADTPCalibrationParam calibration = channel < VPAD_MAX_CONTROLLERS ? vpadTPCalibrationParam[channel] : vpad::DefaultTouchCalibration();
 	sint16 x = outputDisplay->x;
 	sint16 y = outputDisplay->y;
 
@@ -991,15 +964,15 @@ void vpadExport_VPADGetTPCalibratedPointEx(PPCInterpreter_t* hCPU)
 	sint32 outputY = 0;
 	if (tpResolution == VPAD_TP_1920x1080)
 	{
-		_tpRawToResolution(x, y, &outputX, &outputY, 1920, 1080);
+		vpad::RawToPixels(calibration, x, y, 1920, 1080, outputX, outputY);
 	}
 	else if (tpResolution == VPAD_TP_1280x720)
 	{
-		_tpRawToResolution(x, y, &outputX, &outputY, 1280, 720);
+		vpad::RawToPixels(calibration, x, y, 1280, 720, outputX, outputY);
 	}
 	else if (tpResolution == VPAD_TP_854x480)
 	{
-		_tpRawToResolution(x, y, &outputX, &outputY, 854, 480);
+		vpad::RawToPixels(calibration, x, y, 854, 480, outputX, outputY);
 	}
 	else
 	{
@@ -1174,7 +1147,7 @@ namespace vpad
 		vpadCrossStickEmulationParams[channel] = {};
 		vpadButtonProcMode[channel] = VPAD_BUTTON_PROC_MODE_TIGHT;
 		vpadLcdMode[channel] = VPAD_LCD_MODE_ON;
-		vpadTPCalibrationParam[channel] = {92, 254, (1280.0f / 3883.0f), (720.0f / 3694.0f)};
+		vpadTPCalibrationParam[channel] = DefaultTouchCalibration();
 	}
 
 	class : public COSModule
