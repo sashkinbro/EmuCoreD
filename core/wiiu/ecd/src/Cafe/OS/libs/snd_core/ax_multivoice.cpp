@@ -2,6 +2,7 @@
 #include "Cafe/OS/libs/snd_core/ax_internal.h"
 #include "Cafe/HW/MMU/MMU.h"
 #include "Common/CafeStaticVar.h"
+#include "bridge/SavedValues.h"
 
 namespace snd_core
 {
@@ -9,6 +10,7 @@ namespace snd_core
 
 	CafeStaticVar<AXVPBMULTI, AX_MAX_VOICES> _buffer__AXVPBMultiVoiceArray{g_sndStaticData};
 	AXVPBMULTI* __AXVPBMultiVoiceArray;
+	SAVED_VALUE(__AXVPBMultiVoiceArray);
 
 	void AXMultiVoice_Init()
 	{

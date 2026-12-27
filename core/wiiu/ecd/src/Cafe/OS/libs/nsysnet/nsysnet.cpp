@@ -83,6 +83,7 @@ constinit COSStaticData s_nsysnetData;
 typedef signed int WUSOCKET;
 
 bool sockLibReady = false;
+SAVED_VALUE(sockLibReady);
 
 void nsysnetExport_socket_lib_init(PPCInterpreter_t* hCPU)
 {
@@ -751,6 +752,7 @@ namespace nsysnet
 }
 
 MEMPTR<char> _ntoa_tempString = nullptr;
+SAVED_VALUE(_ntoa_tempString);
 
 void nsysnetExport_inet_ntoa(PPCInterpreter_t* hCPU)
 {

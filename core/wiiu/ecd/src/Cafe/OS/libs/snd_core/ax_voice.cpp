@@ -88,15 +88,19 @@ namespace snd_core
 
 	CafeStaticVar<AXVPBInternal_t, AX_MAX_VOICES> _buffer__AXVPBInternalVoiceArray{g_sndStaticData};
 	AXVPBInternal_t* __AXVPBInternalVoiceArray;
+	SAVED_VALUE(__AXVPBInternalVoiceArray);
 
 	CafeStaticVar<AXVPBInternal_t, AX_MAX_VOICES> _buffer__AXVPBInternalVoiceShadowCopyArray{g_sndStaticData};
 	AXVPBInternal_t* __AXVPBInternalVoiceShadowCopyArrayPtr; // this is the array used by audio mixing (it's synced at the beginning of every audio frame with __AXVPBInternalVoiceArray)
+	SAVED_VALUE(__AXVPBInternalVoiceShadowCopyArrayPtr);
 
 	CafeStaticVar<AXVPBItd, AX_MAX_VOICES> _buffer__AXVPBItdArray{g_sndStaticData};
 	AXVPBItd* __AXVPBItdArrayPtr;
+	SAVED_VALUE(__AXVPBItdArrayPtr);
 
 	CafeStaticVar<AXVPB, AX_MAX_VOICES> _buffer__AXVPBArray{g_sndStaticData};
 	AXVPB* __AXVPBArrayPtr;
+	SAVED_VALUE(__AXVPBArrayPtr);
 
 	struct AXUSERPROTECTION
 	{
@@ -107,7 +111,9 @@ namespace snd_core
 	uint32 __AXUserProtectionArraySize = 0;
 	SAVED_VALUE(__AXUserProtectionArraySize);
 	AXUSERPROTECTION __AXUserProtectionArray[AX_MAX_VOICES] = { 0 };
+	SAVED_VALUE(__AXUserProtectionArray);
 	AXUSERPROTECTION __AXVoiceProtection[AX_MAX_VOICES] = { 0 };
+	SAVED_VALUE(__AXVoiceProtection);
 
 	bool AXUserIsProtected()
 	{

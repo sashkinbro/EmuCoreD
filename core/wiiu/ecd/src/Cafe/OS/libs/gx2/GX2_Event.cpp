@@ -162,6 +162,27 @@ namespace GX2
 	CafeStaticVar<coreinit::OSSemaphore> s_eventCbQueueSemaphore{s_gx2StaticData};
 	ConcurrentQueue<GX2EventQueueEntry> s_eventCbQueue;
 
+	// events whose semaphore the game holds a count for
+	static void EventQueueState(StateStream& stream, void*)
+	{
+		std::vector<uint32> events;
+		GX2EventQueueEntry entry;
+		while (s_eventCbQueue.peek2(entry))
+			events.push_back((uint32)entry.eventType);
+		uint32 count = (uint32)events.size();
+		stream.Value(count);
+		if (stream.Loading() && count > stream.Left())
+			return stream.Fail("a list of the state is too long");
+		events.resize(count);
+		for (uint32& event : events)
+		{
+			stream.Value(event);
+			if (event < (uint32)GX2CallbackEventTypeCount)
+				s_eventCbQueue.push((GX2CallbackEventType)event);
+		}
+	}
+	static const SavedValue s_savedEventQueue(__FILE_NAME__, "s_eventCbQueue", nullptr, &EventQueueState);
+
 	void __GX2NotifyEvent(GX2CallbackEventType eventType)
 	{
 		if (!g_vsyncThreadQueue.IsAllocated())

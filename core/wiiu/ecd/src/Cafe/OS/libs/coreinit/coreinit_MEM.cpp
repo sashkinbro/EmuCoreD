@@ -7,6 +7,7 @@
 #include "Cafe/OS/libs/coreinit/coreinit_MEM_FrmHeap.h"
 #include "coreinit_DynLoad.h"
 #include "util/ChunkedHeap/ChunkedHeap.h"
+#include "bridge/SavedValues.h"
 
 // the system area is a block of memory that exists only in the emulator. It is used to simplify dynamic memory allocation for system data
 // it's deprecated -> Use SysHeap/CafeStaticVar for everything
@@ -50,17 +51,26 @@ namespace coreinit
 
 	sint32 g_heapTableCount = 0;
 	MEMHeapBase* g_heapTable[MEM_MAX_HEAP_TABLE] = {};
+	SAVED_VALUE(g_heapTableCount);
+	SAVED_VALUE(g_heapTable);
 
 	bool g_slockInitialized = false;
 	bool g_listsInitialized = false;
+	SAVED_VALUE(g_slockInitialized);
+	SAVED_VALUE(g_listsInitialized);
 
 	MEMList g_list1;
 	MEMList g_list2;
 	MEMList g_list3;
+	SAVED_VALUE(g_list1);
+	SAVED_VALUE(g_list2);
+	SAVED_VALUE(g_list3);
 
 	std::array<uint32, 3> gHeapFillValues{ 0xC3C3C3C3, 0xF3F3F3F3, 0xD3D3D3D3 };
+	SAVED_VALUE(gHeapFillValues);
 	CafeStaticVar<OSSpinLock> gHeapGlobalLock{coreinit::g_coreinitStaticData};
 	MEMHeapBase* gDefaultHeap;
+	SAVED_VALUE(gDefaultHeap);
 
 	bool MEMHeapTable_Add(MEMHeapBase* heap)
 	{
@@ -220,6 +230,7 @@ namespace coreinit
 	}
 
 	std::array<MEMHeapBase*, 9> sHeapBaseHandle{};
+	SAVED_VALUE(sHeapBaseHandle);
 
 	MEMHeapBase* MEMGetBaseHeapHandle(uint32 index)
 	{

@@ -7,6 +7,7 @@
 
 #include "bridge/StateStream.h"
 
+#include <array>
 #include <atomic>
 #include <set>
 #include <string>
@@ -121,6 +122,13 @@ private:
 		std::vector<T> list(values.begin(), values.end());
 		PassOne(stream, list);
 		values = std::set<T>(list.begin(), list.end());
+	}
+
+	template<typename T, size_t N>
+	static void PassOne(StateStream& stream, std::array<T, N>& values)
+	{
+		for (T& value : values)
+			PassOne(stream, value);
 	}
 
 	template<typename T, size_t N>

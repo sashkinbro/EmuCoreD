@@ -1,6 +1,7 @@
 #include "Cafe/OS/common/OSCommon.h"
 #include "Cafe/OS/libs/coreinit/coreinit_SysHeap.h"
 #include "Cafe/OS/libs/coreinit/coreinit_MEM_ExpHeap.h"
+#include "bridge/SavedValues.h"
 
 namespace coreinit
 {
@@ -8,6 +9,10 @@ namespace coreinit
 	sint32 _sysHeapAllocCounter = 0;
 	sint32 _sysHeapFreeCounter = 0;
 	MEMPTR<void> heapBaseAddress = nullptr;
+	SAVED_VALUE(_sysHeapHandle);
+	SAVED_VALUE(_sysHeapAllocCounter);
+	SAVED_VALUE(_sysHeapFreeCounter);
+	SAVED_VALUE(heapBaseAddress);
 
 	void* OSAllocFromSystem(uint32 size, uint32 alignment)
 	{

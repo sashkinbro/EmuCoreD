@@ -1,5 +1,6 @@
 #include "Cafe/OS/common/OSCommon.h"
 #include "util/MemMapper/MemMapper.h"
+#include "bridge/SavedValues.h"
 
 #define OS_MAP_READ_ONLY		(1)
 #define OS_MAP_READ_WRITE		(2)
@@ -16,14 +17,13 @@ namespace coreinit
 
 	struct OSVirtMemoryEntry
 	{
-		OSVirtMemoryEntry(MPTR virtualAddress, uint32 size, uint32 alignment) : virtualAddress(virtualAddress), size(size), alignment(alignment) {};
-
 		MPTR virtualAddress;
 		uint32 size;
 		uint32 alignment;
 	};
 
 	std::vector<OSVirtMemoryEntry> s_allocatedVirtMemory;
+	SAVED_VALUE(s_allocatedVirtMemory);
 
 	MPTR _OSAllocVirtAddr(uint32 size, uint32 alignment)
 	{

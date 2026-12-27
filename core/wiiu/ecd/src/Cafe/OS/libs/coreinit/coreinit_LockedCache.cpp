@@ -2,6 +2,7 @@
 #include "Cafe/OS/common/OSCommon.h"
 #include "Cafe/OS/libs/coreinit/coreinit.h"
 #include "Cafe/HW/Latte/Core/LatteBufferCache.h"
+#include "bridge/SavedValues.h"
 
 /*
 	Locked cache is mapped to the following memory regions:
@@ -22,6 +23,8 @@ namespace coreinit
 {
 	uint8   lcCacheMask[PPC_CORE_COUNT][(LC_LOCKED_CACHE_SIZE + LC_LOCKED_CACHE_GRANULARITY - 1) / LC_LOCKED_CACHE_GRANULARITY] = { 0 };
 	uint32  lcAllocatedBlocks[PPC_CORE_COUNT] = { 0 };
+	SAVED_VALUE(lcCacheMask);
+	SAVED_VALUE(lcAllocatedBlocks);
 
 	MPTR lcAddr[] =
 	{
@@ -180,6 +183,7 @@ namespace coreinit
 	}
 
 	uint32 LCIsEnabled[PPC_CORE_COUNT] = { 0 };
+	SAVED_VALUE(LCIsEnabled);
 
 	void coreinitExport_LCEnableDMA(PPCInterpreter_t* hCPU)
 	{
@@ -194,10 +198,11 @@ namespace coreinit
 	void coreinitExport_LCDisableDMA(PPCInterpreter_t* hCPU)
 	{
 		//debug_printf("LCDisableDMA()\n");
-#ifndef PUBLIC_RELASE
 		if (LCIsEnabled[PPCInterpreter_getCoreIndex(hCPU)] == 0)
-			assert_dbg();
-#endif
+		{
+			osLib_returnFromFunction(hCPU, 1);
+			return;
+		}
 		LCIsEnabled[PPCInterpreter_getCoreIndex(hCPU)]--;
 #ifdef ECD_DEBUG_ASSERT
 		if (LCIsEnabled[PPCInterpreter_getCoreIndex(hCPU)] == 0)

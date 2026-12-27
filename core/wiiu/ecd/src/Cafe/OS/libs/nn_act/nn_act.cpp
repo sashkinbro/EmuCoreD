@@ -6,6 +6,7 @@
 #include "Cafe/OS/libs/nn_common.h"
 #include "Cafe/CafeSystem.h"
 #include "Common/CafeString.h"
+#include "bridge/SavedValues.h"
 
 sint32 numAccounts = 1;
 
@@ -151,6 +152,7 @@ namespace act
 		}
 
 		sint32 g_initializeCount = 0; // inc in Initialize and dec in Finalize
+		SAVED_VALUE(g_initializeCount);
 		uint32 Initialize()
 		{
 			// usually uses a mutex which is initialized in -> global constructor keyed to'_17_act_shim_util_cpp

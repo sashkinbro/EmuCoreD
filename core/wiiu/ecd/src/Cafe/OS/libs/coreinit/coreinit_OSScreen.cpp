@@ -2,6 +2,7 @@
 #include "Cafe/OS/common/OSCommon.h"
 #include "Cafe/OS/libs/gx2/GX2.h"
 #include "Cafe/HW/Latte/Core/Latte.h"
+#include "bridge/SavedValues.h"
 
 #include "Cafe/OS/libs/coreinit/coreinit_OSScreen_font.h"
 #include "Cafe/OS/libs/coreinit/coreinit_OSScreen.h"
@@ -21,6 +22,7 @@ namespace coreinit
 	};
 
 	void* currentScreenBasePtr[2] = { 0 };
+	SAVED_VALUE(currentScreenBasePtr);
 
 	void _OSScreen_Clear(uint32 screenIndex, uint32 color)
 	{

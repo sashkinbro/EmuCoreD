@@ -1,8 +1,10 @@
 #include "Cafe/OS/common/OSCommon.h"
+#include "bridge/SavedValues.h"
 
 namespace nn::temp
 {
 	uint64 tempIdGenerator = 0xdc1b04bd961f2c04ULL;
+	SAVED_VALUE(tempIdGenerator);
 
 	void nnTempExport_TEMPCreateAndInitTempDir(PPCInterpreter_t* hCPU)
 	{

@@ -1,6 +1,7 @@
 #include "nn_ndm.h"
 #include "Cafe/OS/common/OSCommon.h"
 #include "Cafe/OS/libs/nn_common.h"
+#include "bridge/SavedValues.h"
 
 namespace nn
 {
@@ -25,6 +26,8 @@ namespace nn
 		constexpr size_t NUM_DAEMONS = 3;
 		DAEMON_STATUS s_daemonStatus[NUM_DAEMONS];
 		uint32 s_initializeRefCount;
+		SAVED_VALUE(s_daemonStatus);
+		SAVED_VALUE(s_initializeRefCount);
 
 		uint32 Initialize()
 		{
