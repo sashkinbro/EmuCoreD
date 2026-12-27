@@ -112,6 +112,13 @@ namespace oracle
 				scene.NextFrame(counter);
 			}
 		}
+		// With the skipped targets a shader writes all of them up to its last one, and it gets none that it writes itself
+		for (uint32 written = 0; written < 256; written++)
+		{
+			const uint32 skipped = Latte_SkippedTargets(written), all = skipped | written;
+			if ((skipped & written) != 0 || (all & (all + 1)) != 0 || all >= 2 * std::max(written, 1u))
+				wrong++;
+		}
 		// The waits for one long compile after the other end after three seconds and come back in play
 		for (uint32 i = 0; i < 1000; i++)
 		{

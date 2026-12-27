@@ -319,6 +319,8 @@ static uint64 SpirvVariantKey(const std::string& glsl)
 		key ^= 0x53454C4543543031ull; // nor entries with a branch for every conditional move
 	if (glsl.find("return mix(a * b") != std::string::npos)
 		key ^= 0x4D554C53454C31ull;
+	if (glsl.find("// skipped target") != std::string::npos)
+		key ^= 0x534B4950503031ull;
 	if (glsl.find("// registers as scalars") != std::string::npos)
 		key ^= 0x5343414C415231ull; // nor entries with registers as vectors
 	return key;

@@ -6,6 +6,7 @@
 #include "Cafe/OS/libs/gx2/GX2.h" // todo - remove dependency
 #include "Cafe/HW/Latte/Core/Latte.h"
 #include "Cafe/HW/Latte/Core/LatteDraw.h"
+#include "Cafe/HW/Latte/Core/LatteOpenTargets.h"
 #include "Cafe/HW/Latte/Core/LatteShader.h"
 #include "Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompiler.h"
 #include "Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompilerInternal.h"
@@ -4351,8 +4352,9 @@ void LatteDecompiler_emitGLSLShader(LatteDecompilerShaderContext* shaderContext,
 	// start of main
 	src->add("void main()" _CRLF);
 	src->add("{" _CRLF);
+	const uint32 emptyTargets = shaderContext->shaderType == LatteConst::ShaderType::Pixel ? unwrittenTargets | Latte_SkippedTargets(shader->pixelColorOutputMask) : 0;
 	for (uint32 i = 0; i < 8; i++)
-		if (unwrittenTargets & (1u << i))
+		if (emptyTargets & (1u << i))
 			src->addFmt("passPixelColor{} = vec4(0.0);" _CRLF, i);
 
 	if (shaderContext->options->usesGeometryShader == false && shaderContext->shaderType == LatteConst::ShaderType::Vertex)

@@ -594,6 +594,8 @@ namespace LatteDecompiler
 				{
 					src->addFmt("layout(location = {}) out vec4 passPixelColor{};" _CRLF, i, i);
 				}
+				else if (Latte_SkippedTargets(decompilerContext->shader->pixelColorOutputMask) & (1u << i))
+					src->addFmt("layout(location = {}) out vec4 passPixelColor{}; // skipped target" _CRLF, i, i);
 			}
 		}
 		// streamout buffer (transform feedback)

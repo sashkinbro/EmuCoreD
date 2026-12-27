@@ -2315,7 +2315,8 @@ static bool DiagSkipDraw(VkDescriptorSetInfo* pixelDS, uint32 count)
 	if (s_skipLo >= 0)
 	{
 		const sint64 top = (sint64)(ps->baseHash >> 48);
-		if (top >= s_skipLo && top <= s_skipHi)
+		static const sint64 s_skipSize = PerfLog::Tunable("skip_cb1_size", 0); // only draws whose second target has this size register
+		if (top >= s_skipLo && top <= s_skipHi && (s_skipSize == 0 || s_skipSize == (sint64)LatteGPUState.contextRegister[mmCB_COLOR0_SIZE + 1]))
 			return true;
 	}
 	for (sint64 h : s_skip)
@@ -2761,6 +2762,38 @@ void VulkanRenderer::draw_execute_continued(uint32 baseVertex, uint32 baseInstan
 
 void VulkanRenderer::draw_execute(uint32 baseVertex, uint32 baseInstance, uint32 instanceCount, uint32 count, MPTR indexDataMPTR, Latte::LATTE_VGT_DMA_INDEX_TYPE::E_INDEX_TYPE indexType, const LatteDrawcallContext& drawcallContext)
 {
+	// diagnostics: diag_submit=<top 16 bits of the pixel shader base hash, decimal>: what comes before each of its draws, and
+	// the draw itself, are finished by the GPU one at a time. The last line in the log is what the GPU did not survive
+	static const sint64 s_submitPs = PerfLog::Tunable("diag_submit", -1);
+	LatteDecompilerShader* submitPs = s_submitPs >= 0 ? LatteSHRC_GetActivePixelShader() : nullptr;
+	const bool submitAlone = submitPs && (sint64)(submitPs->baseHash >> 48) == s_submitPs;
+	auto finishOnGpu = [&](const char* what) {
+		const uint32* regs = LatteGPUState.contextRegister;
+		ecdLog_log(LogType::Force, "diag_submit f{} {}: ps {:016x}_{:x} cb0 {:08x} {:08x} cb1 {:08x} {:08x} info {:08x} mask {:08x}", LatteGPUState.frameCounter, what, submitPs->baseHash, submitPs->auxHash,
+			regs[mmCB_COLOR0_BASE], regs[mmCB_COLOR0_SIZE], regs[mmCB_COLOR0_BASE + 1], regs[mmCB_COLOR0_SIZE + 1], regs[mmCB_COLOR0_INFO + 1], regs[Latte::REGADDR::CB_TARGET_MASK]);
+		if (const CachedFBOVk* fbo = m_state.activeFBO)
+		{
+			std::string t = fmt::format("  area {}x{}", fbo->GetExtend().width, fbo->GetExtend().height);
+			auto add = [&](const char* name, int i, LatteTextureView* v) {
+				const auto* tex = static_cast<LatteTextureVk*>(v->baseTexture);
+				t += fmt::format(" | {}{} {:08x} {}x{} pitch {} mips {} slices {} swz {:x} view {}+{} {}+{} vkfmt {}", name, i, tex->physAddress, tex->width, tex->height, tex->pitch, tex->mipLevels, tex->depth, tex->swizzle, v->firstMip, v->numMip, v->firstSlice, v->numSlice, (uint32)static_cast<LatteTextureViewVk*>(v)->GetFormat());
+			};
+			for (int i = 0; i < 8; i++)
+				if (fbo->colorBuffer[i].texture)
+					add("c", i, fbo->colorBuffer[i].texture);
+			if (fbo->depthBuffer.texture)
+				add("d", 0, fbo->depthBuffer.texture);
+			for (sint32 i = 0; i < submitPs->resourceMapping.getTextureCount(); i++)
+				if (auto* v = m_state.boundTexture[LATTE_ECD_PS_TEX_UNIT_BASE + submitPs->resourceMapping.getRelativeTextureUnitFromRelativeBindingPoint(i)])
+					add("t", i, v);
+			ecdLog_log(LogType::Force, "{}", t);
+		}
+		SubmitCommandBuffer();
+		const VkResult result = vkDeviceWaitIdle(m_logicalDevice);
+		ecdLog_log(LogType::Force, "  finished: {}", (sint32)result);
+	};
+	if (submitAlone)
+		finishOnGpu("before");
 	if (drawcallContext.isFirst)
 		draw_execute_first(baseVertex, baseInstance, instanceCount, count, indexDataMPTR, indexType, drawcallContext);
 	else
@@ -2776,6 +2809,8 @@ void VulkanRenderer::draw_execute(uint32 baseVertex, uint32 baseInstance, uint32
 	}
 	m_state.colorBufferSyncPending = false;
 	LatteGPUState.drawCallCounter++;
+	if (submitAlone)
+		finishOnGpu("draw");
 }
 
 // used in place of vertex/uniform caching when direct memory access is possible

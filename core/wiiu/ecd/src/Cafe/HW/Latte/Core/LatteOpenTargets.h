@@ -53,6 +53,17 @@ inline bool Latte_CanStayInPass(const LatteTargetSet& open, const LatteTargetSet
 	return usesAny;
 }
 
+// A pixel shader may write its second target only, and leave out the first. The Adreno 750 does not survive such a shader: each
+// draw hangs for a third of a second, the second one loses the device (Nintendo Land, Captain Falcon's Twister Race). Such
+// shaders get an output for the targets they skip too. Nothing is bound there, so nothing is drawn.
+constexpr uint32 Latte_SkippedTargets(uint32 written)
+{
+	uint32 below = written;
+	for (uint32 shift = 1; shift < 8; shift <<= 1)
+		below |= below >> shift;
+	return below & ~written;
+}
+
 // A picture in tiles lies in memory in one of eight layouts, given by three bits of its address. A game may use the next one
 // in every frame. What the GPU has drawn in a layout is there when the picture is sampled in the same one; in another it has
 // to be read from memory. A target may be drawn into its image of the exact size (LatteTexture_FindUnpadded), then both have
