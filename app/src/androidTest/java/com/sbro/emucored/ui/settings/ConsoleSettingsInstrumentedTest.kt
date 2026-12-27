@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -109,7 +110,7 @@ class ConsoleSettingsInstrumentedTest {
         compose.onNodeWithTag("settings-category-tabs").performScrollToNode(hasText(label(R.string.settings_about)))
         compose.onNode(hasText(label(R.string.settings_about)) and hasClickAction()).performClick()
         compose.onNodeWithText(label(R.string.settings_about_app_source)).performScrollTo().assertIsDisplayed()
-        for (name in listOf("Azahar", "melonDS", "Dolphin", "mGBA", "SameBoy", "Nestopia", "bsnes", "Mupen64Plus", "Cemu"))
+        for (name in listOf("Azahar", "melonDS", "Dolphin", "mGBA", "SameBoy", "Nestopia", "bsnes", "Mupen64Plus", "Cemu", "Beetle", "Mednafen"))
             compose.onAllNodes(hasText(name, substring = true)).assertCountEquals(0)
         capture("settings-about")
     }

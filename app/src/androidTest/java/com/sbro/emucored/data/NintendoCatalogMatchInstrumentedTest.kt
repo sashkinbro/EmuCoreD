@@ -23,13 +23,14 @@ class NintendoCatalogMatchInstrumentedTest {
                 db.execSQL("INSERT INTO games VALUES (1,'3DS')")
             }
             val original = legacy.readBytes()
+            val previous = File(context.noBackupFilesDir, "nintendo_games_v4.db").apply { writeBytes(original) }
             val repository = N3dsCatalogRepository(context)
             try {
                 assertTrue(repository.ensureDatabaseReady())
                 val extracted = File(context.noBackupFilesDir, N3dsCatalogRepository.DB_NAME)
                 assertNotEquals(legacy.canonicalPath, extracted.canonicalPath)
                 SQLiteDatabase.openDatabase(extracted.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-                    val codes = listOf("3DS", "DS", "N64", "GAMECUBE", "WII", "GBA", "GB", "GBC", "NES", "SNES")
+                    val codes = listOf("3DS", "DS", "N64", "GAMECUBE", "WII", "WIIU", "GBA", "GB", "GBC", "NES", "SNES", "VB")
                     for (code in codes) {
                         db.rawQuery("SELECT COUNT(*) FROM games WHERE platform=?", arrayOf(code)).use { cursor ->
                             assertTrue(cursor.moveToFirst())
@@ -42,6 +43,7 @@ class NintendoCatalogMatchInstrumentedTest {
                     }
                 }
                 assertArrayEquals(original, legacy.readBytes())
+                assertFalse("The catalog of the previous version takes up storage", previous.exists())
             } finally { repository.close() }
         }
     }
@@ -56,7 +58,7 @@ class NintendoCatalogMatchInstrumentedTest {
             SQLiteDatabase.openOrCreateDatabase(database.path, null).use { db ->
                 db.execSQL("CREATE TABLE games(igdb_id INTEGER PRIMARY KEY, normalized_name TEXT, platform TEXT)")
                 db.execSQL("CREATE TABLE game_serials(igdb_id INTEGER, serial TEXT)")
-                db.execSQL("CREATE TABLE n64_games(igdb_id INTEGER PRIMARY KEY)")
+                for (table in listOf("n64_games", "wiiu_games", "vb_games")) db.execSQL("CREATE TABLE $table(igdb_id INTEGER PRIMARY KEY)")
                 GamePlatform.entries.forEachIndexed { index, platform ->
                     db.execSQL("INSERT INTO games VALUES (?,?,?)", arrayOf<Any>(100L + index, "shared adventure returns", codes[platform] ?: platform.name))
                     db.execSQL("INSERT INTO game_serials VALUES (?,?)", arrayOf<Any>(100L + index, "SHARED-CODE"))

@@ -26,7 +26,7 @@ class RuntimeFailureDialogInstrumentedTest {
         val exits = AtomicInteger()
         compose.setContent {
             MaterialTheme {
-                RuntimeFailureDialog(RuntimeFailure("probe: graphics device lost")) { exits.incrementAndGet() }
+                RuntimeFailureDialog(RuntimeFailure("probe: graphics device lost"), onExit = { exits.incrementAndGet() })
             }
         }
         compose.onNodeWithTag("runtime-failure-detail")

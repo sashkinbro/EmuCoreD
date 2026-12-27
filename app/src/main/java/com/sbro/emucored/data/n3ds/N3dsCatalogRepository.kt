@@ -18,7 +18,7 @@ class N3dsCatalogRepository(private val context: Context) {
         private const val TAG = "N3dsCatalogRepository"
         // Bumped whenever the bundled all-console catalog asset changes so an
         // installed app replaces its previous extracted database.
-        internal const val DB_NAME = "nintendo_games_v4.db"
+        internal const val DB_NAME = "nintendo_games_v5.db"
         private const val ASSET_PATH = "catalog/games.db"
 
         private val sharedCoverMatchCache =
@@ -56,12 +56,12 @@ class N3dsCatalogRepository(private val context: Context) {
         }
 
         return runCatching {
-            dbFile.parentFile?.mkdirs()
-            context.assets.open(ASSET_PATH).use { input ->
-                FileOutputStream(dbFile).use { output ->
-                    input.copyTo(output)
-                }
-            }
+            val folder = dbFile.parentFile!!.apply { mkdirs() }
+            // Under its own name only when it is complete: an app closed halfway starts over.
+            val part = File(folder, "$DB_NAME.part")
+            context.assets.open(ASSET_PATH).use { input -> FileOutputStream(part).use(input::copyTo) }
+            check(part.renameTo(dbFile)) { "cannot rename ${part.name}" }
+            folder.listFiles { file -> isOldCatalog(file.name) }?.forEach(File::delete)
             true
         }.getOrElse {
             Log.w(TAG, "Catalog DB is not bundled yet: ${it.message}")
@@ -808,8 +808,12 @@ private fun android.database.Cursor.getDoubleOrNull(index: Int): Double? {
     return if (isNull(index)) null else getDouble(index)
 }
 
+/** What the app unpacked before the bundled catalog changed; nothing reads it any more. */
+internal fun isOldCatalog(fileName: String): Boolean =
+    fileName.startsWith("nintendo_games_v") && !fileName.startsWith(N3dsCatalogRepository.DB_NAME)
+
 /** A catalog row names one console; these list the games that are also on another one. */
-private val sharedPlatformTables = mapOf("N64" to "n64_games", "WIIU" to "wiiu_games")
+private val sharedPlatformTables = mapOf("N64" to "n64_games", "WIIU" to "wiiu_games", "VB" to "vb_games")
 
 /** Existing single-platform catalog labels; DSi belongs to the DS product family. */
 internal fun catalogPlatformCodes(platform: GamePlatform?): Set<String>? = when (platform) {
