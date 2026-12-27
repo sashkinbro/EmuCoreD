@@ -182,7 +182,8 @@ int checkRom(const std::string &name, int frames) {
   return failures;
 }
 
-/** 600 frames of our own games. Written down when each frame was equal to that of the plain core we started from. */
+/** 600 frames of our own games. Written down when each frame was equal to that of the plain core we started from, except
+ *  in "halt": there HALT stops at once, which it did not do before. */
 struct Golden { const char *name; uint64_t pictures, sounds; };
 constexpr Golden kGolden[] = {
 #include "golden.inc"
@@ -236,11 +237,12 @@ void bench(const std::string &name, int frames) {
       vb::runFrame(setup.mode ? raw.data() : nullptr, sound.data(), 4096);
       if (painted) picture.draw(raw.data());
     };
-    for (int i = 0; i < 64; ++i) frame(i);
+    const int skip = std::max(64, number("skip", 64));
+    for (int i = 0; i < skip; ++i) frame(i);
     std::vector<double> times;
     const double cpu = seconds(CLOCK_PROCESS_CPUTIME_ID);
     double last = seconds(CLOCK_MONOTONIC);
-    for (int i = 64; i < 64 + frames; ++i) {
+    for (int i = skip; i < skip + frames; ++i) {
       frame(i);
       const double now = seconds(CLOCK_MONOTONIC);
       times.push_back((now - last) * 1000);
@@ -262,9 +264,11 @@ void load(const std::string &name, int secondsLong) {
     picture.setGame(Picture::Game::of(rom, "test"), {}, [](const std::string &) { return std::vector<uint8_t>(); });
     picture.setOption("colour_mode", mode);
     const int frames = static_cast<int>(secondsLong * vb::kFrameRate);
+    const int skip = number("skip", 0);
+    for (int i = 0; i < skip; ++i) step(i);
     const double begin = seconds(CLOCK_MONOTONIC), cpu = seconds(CLOCK_PROCESS_CPUTIME_ID);
     for (int i = 0; i < frames; ++i) {
-      vb::setButtons(buttonsOf(i));
+      vb::setButtons(buttonsOf(skip + i));
       vb::runFrame(raw.data(), sound.data(), 4096);
       picture.draw(raw.data());
       const double due = begin + (i + 1) / vb::kFrameRate;

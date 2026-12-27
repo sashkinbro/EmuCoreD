@@ -40,6 +40,13 @@ static int load(const Launch &launch) {
   with.audio = true;
   Session *s = createSession(with);
   CHECK(s);
+  // The stream may open later than the session: without it there is no sound thread to measure.
+  for (int i = 0; i < 200 && !s->output.audioRead.load(); ++i) {
+    CHECK(frames(s, 1));
+    const timespec frame{0, static_cast<long>(1e9 / vb::kFrameRate)};
+    nanosleep(&frame, nullptr);
+  }
+  CHECK(s->output.audioRead.load() > 0);
   timespec from{}, until{}, cpu[2]{};
   clock_gettime(CLOCK_MONOTONIC, &from);
   clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &cpu[0]);
