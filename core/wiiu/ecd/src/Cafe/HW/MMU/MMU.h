@@ -2,6 +2,13 @@
 
 void memory_init();
 void memory_mapForCurrentTitle();
+
+// The console keeps the code of its system libraries here, and every game can read it. The core has none of that code, but
+// the area has to be readable all the same: Wii Fit U takes a third entry from a table of two, gets 0x01100400 for a pointer
+// and reads from there in each frame. It reads zeros. Not one of the ranges below, those are part of a quick save
+constexpr uint32 MEMORY_SYSTEM_LIBRARIES_ADDR = 0x01000000;
+constexpr uint32 MEMORY_SYSTEM_LIBRARIES_SIZE = 0x00800000;
+bool memory_mapSystemLibraries();
 void memory_unmapForCurrentTitle();
 void memory_logModifiedMemoryRanges();
 

@@ -1,4 +1,5 @@
 #include "Account.h"
+#include "DefaultMii.h"
 #include "AccountError.h"
 #include "util/helpers/helpers.h"
 #include "util/helpers/StringHelpers.h"
@@ -13,49 +14,6 @@ std::vector<Account> Account::s_account_list;
 
 Account::Account(uint32 persistent_id)
 	: m_persistent_id(persistent_id) {}
-
-
-typedef struct
-{
-	uint32be high;
-	uint32be low;
-}FFLDataID_t;
-
-typedef struct
-{
-	/* +0x00 */ uint32		uknFlags;
-	/* +0x04 */ FFLDataID_t miiId; // bytes 8 and 9 are part of the CRC? (miiId is based on account transferable id?)
-	/* +0x0C */ uint8		ukn0C[0xA];
-	/* +0x16 */ uint8		ukn16[2];
-	/* +0x18 */ uint16		ukn18;
-	/* +0x1A */ uint16le	miiName[10];
-	/* +0x2E */ uint16		ukn2E;
-	/* +0x30 */ uint8		ukn30[96 - 0x30];
-}FFLData_t;
-
-uint16 FFLCalculateCRC16(uint8* input, sint32 length)
-{
-	ecd_assert_debug((length % 8) == 0);
-	
-	uint16 crc = 0;
-	for (sint32 c = 0; c < length; c++)
-	{
-		for (sint32 f = 0; f < 8; f++)
-		{
-			if ((crc & 0x8000) != 0)
-			{
-				uint16 t = crc << 1;
-				crc = t ^ 0x1021;
-			}
-			else
-			{
-				crc <<= 1;
-			}
-		}
-		crc ^= (uint16)input[c];
-	}
-	return crc;
-}
 
 Account::Account(uint32 persistent_id, std::wstring_view mii_name)
 	: m_persistent_id(persistent_id)
@@ -77,39 +35,7 @@ Account::Account(uint32 persistent_id, std::wstring_view mii_name)
 	
 	SetMiiName(mii_name);
 
-	// todo: generate mii data
-	// iosuAct_generateDefaultMii
-	// void* pMiiData = &_actAccountData[accountIndex].miiData;
-	uint8* fflByteDataBE = m_mii_data.data();
-
-	uint16* fflDataBE = (uint16*)m_mii_data.data();
-	// FFLCreateId is derived from the words at location: 0x7 - 0xb (5 words, so it's a 80 bit id)
-	for (sint32 i = 0; i < 96 / 2; i++)
-		fflDataBE[i] = _swapEndianU16(1);
-
-	*(uint16*)(fflByteDataBE + 0x3A) = _swapEndianU16(1 | (3 << 9));
-	*(uint16*)(fflByteDataBE + 0x2) = _swapEndianU16(1 | (1 << 12));
-
-	//*(uint32*)(fflByteDataBE + 4) = 0; // transferable id high ?
-	*(uint32*)(fflByteDataBE + 8) = _swapEndianU32(0x33333 + 0 + 1); // mii id low
-
-	// swap endian (apparently it's stored little-endian)
-	for (sint32 i = 0; i < 96 / 2; i++)
-		fflDataBE[i] = _swapEndianU16(fflDataBE[i]);
-
-	// set default name
-	FFLData_t* fflData = (FFLData_t*)m_mii_data.data();
-	const auto tmp_name = GetMiiName();
-	memset(fflData->miiName, 0, sizeof(fflData->miiName));
-	std::copy(tmp_name.begin(), tmp_name.end(), fflData->miiName);
-
-	// calculate checksum
-	uint32 crcCounter = 0;
-	while (FFLCalculateCRC16(m_mii_data.data(), 96) != 0)
-	{
-		*(uint32*)(fflDataBE + 2) = _swapEndianU32(crcCounter);
-		crcCounter++;
-	}
+	MakeDefaultMiiData();
 
 	const auto error = CheckValid();
 	if (error)
@@ -292,6 +218,16 @@ std::string_view Account::GetStorageValue(std::string_view key) const
 	return it->second;
 }
 
+void Account::MakeDefaultMiiData()
+{
+	std::array<uint8_t, 10> id{};
+	std::copy_n(m_uuid.begin(), id.size(), id.begin());
+	std::u16string name;
+	for (const wchar_t c : GetMiiName())
+		name.push_back((char16_t)c);
+	m_mii_data = emucored::MakeDefaultMii(name, id);
+}
+
 void Account::SetMiiName(std::wstring_view name)
 {
 	m_mii_name = {};
@@ -319,6 +255,13 @@ const std::vector<Account>& Account::RefreshAccounts()
 
 			Account account(persistent_id);
 			const auto error = account.Load();
+			if (!error && emucored::IsFilledWithOnes(account.m_mii_data))
+			{
+				if (account.GetMiiName() == L"default")
+					account.SetMiiName(kDefaultName);
+				account.MakeDefaultMiiData();
+				account.Save();
+			}
 			if (!error)
 				result.emplace_back(account);
 		}
@@ -327,7 +270,7 @@ const std::vector<Account>& Account::RefreshAccounts()
 	// we always force at least one account
 	if (result.empty())
 	{
-		result.emplace_back(kMinPersistendId, L"default");
+		result.emplace_back(kMinPersistendId, kDefaultName);
 		result.begin()->Save();
 	}
 

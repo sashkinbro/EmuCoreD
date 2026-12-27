@@ -160,8 +160,16 @@ void memory_init()
 	}
 }
 
+bool memory_mapSystemLibraries()
+{
+	return MemMapper::AllocateMemory(memory_base + MEMORY_SYSTEM_LIBRARIES_ADDR, MEMORY_SYSTEM_LIBRARIES_SIZE, MemMapper::PAGE_PERMISSION::P_READ, true) != nullptr;
+}
+
 void memory_mapForCurrentTitle()
 {
+	// before the ranges: a graphic pack may stretch one of them into it
+	if (!memory_mapSystemLibraries())
+		ecdLog_log(LogType::Force, "The area of the system libraries is not readable");
 	for (auto& itr : g_mmuRanges)
 		if(!itr->isMapped())
 			itr->resetConfig();
@@ -215,6 +223,7 @@ void memory_mapForCurrentTitle()
 
 void memory_unmapForCurrentTitle()
 {
+	MemMapper::FreeMemory(memory_base + MEMORY_SYSTEM_LIBRARIES_ADDR, MEMORY_SYSTEM_LIBRARIES_SIZE, true);
     for (auto& itr : g_mmuRanges)
     {
         if (itr->isMapped() && !itr->isMappedEarly())

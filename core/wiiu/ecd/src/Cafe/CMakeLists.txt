@@ -2,6 +2,7 @@ add_library(EcdCafe
   Account/Account.cpp
   Account/AccountError.h
   Account/Account.h
+  Account/DefaultMii.h
   CafeSystem.cpp
   CafeSystem.h
   Filesystem/fsc.cpp

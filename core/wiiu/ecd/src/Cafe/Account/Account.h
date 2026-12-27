@@ -45,6 +45,7 @@ class Account
 {
 public:
 	static constexpr uint32 kMinPersistendId = 0x80000001;
+	static constexpr std::wstring_view kDefaultName = L"Player";
 	
 	// create dummy account object from scratch
 	Account(uint32 persistent_id, std::wstring_view mii_name);
@@ -105,6 +106,8 @@ public:
 	[[nodiscard]] static fs::path GetFileName(uint32 persistent_id);
 	[[nodiscard]] OnlineValidator ValidateOnlineFiles() const;
 private:
+	void MakeDefaultMiiData();
+
 	Account(uint32 persistent_id);
 
 	[[nodiscard]] std::error_code CheckValid() const;
