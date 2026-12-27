@@ -122,6 +122,11 @@ class PlatformCoverCatalogTest {
             ),
             GamePlatform.SNES to listOf(
                 "Contra IV - The Alien Wars (USA) (Beta).sfc" to "6351"
+            ),
+            GamePlatform.VB to listOf(
+                "Insmouth Mansion (Japan) [T-En by Thunderstruck v1.0] [n].vb" to "20383",
+                "Insmouse no Yakata (Japan).vb" to "20383",
+                "Virtual Boy Wario Land (Japan, USA) (En).vb" to "1696"
             )
         )
         for ((platform, cases) in idsByPlatform) {

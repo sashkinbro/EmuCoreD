@@ -305,6 +305,8 @@ static uint64 SpirvVariantKey(const std::string& glsl)
 		key ^= 0x4C4F4F5031ull; // entries from before loop counts existed must not be reused
 	if (glsl.find("invariant precise vec4 gl_Position") != std::string::npos)
 		key ^= 0x4558504F5331ull;
+	if (glsl.find("// dot products written out") != std::string::npos)
+		key ^= 0x444F54533031ull;
 	if (glsl.find("finalPos.z = finalPos.z * 2.0") != std::string::npos)
 		key ^= 0x57494E444F5731ull;
 	if (glsl.find("relW0") != std::string::npos)

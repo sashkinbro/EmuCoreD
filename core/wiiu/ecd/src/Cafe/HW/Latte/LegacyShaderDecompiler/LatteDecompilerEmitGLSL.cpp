@@ -1939,6 +1939,21 @@ void _emitALUReductionInstructionCode(LatteDecompilerShaderContext* shaderContex
 		const bool strictMul = !isIEEE && std::any_of(components.begin(), components.end(), [&](auto* component) { return _needsStrictMul(shaderContext, component); });
 		if (components.empty())
 			src->add("0.0");
+		else if (!strictMul && shaderContext->shaderType != LatteConst::ShaderType::Pixel)
+		{
+			// Written out, because "precise" of the position does not reach into dot(): two shaders of one mesh, for the depth
+			// and for the colour, then differ in the last bit and the surface loses against itself.
+			src->add("(");
+			for (size_t i = 0; i < components.size(); i++)
+			{
+				src->add(i ? " + (" : "(");
+				_emitOperandInputCode(shaderContext, components[i], 0, LATTE_DECOMPILER_DTYPE_FLOAT);
+				src->add(") * (");
+				_emitOperandInputCode(shaderContext, components[i], 1, LATTE_DECOMPILER_DTYPE_FLOAT);
+				src->add(")");
+			}
+			src->add(")");
+		}
 		else
 		{
 			if (components.size() == 1)
@@ -4122,18 +4137,20 @@ void LatteDecompiler_emitGLSLHelperFunctions(LatteDecompilerShaderContext* shade
 
 		// for "min" it used to be: float mul_nonIEEE(float a, float b){ return min(a*b,min(abs(a)*3.40282347E+38F,abs(b)*3.40282347E+38F)); }
 
+		// Positions have to come out the same whether a shader needs these or not, and "precise" does not reach into functions.
+		const bool exact = shaderContext->shaderType != LatteConst::ShaderType::Pixel;
 		if (_nanBits())
-			fCStr_shaderSource->add("float mul_nonIEEE(float a, float b){ uint keep = ((floatBitsToUint(a) & 0x7fffffffu) == 0u || (floatBitsToUint(b) & 0x7fffffffu) == 0u) ? 0u : 0xffffffffu; return uintBitsToFloat(floatBitsToUint(a * b) & keep); }" _CRLF);
+			fCStr_shaderSource->addFmt("float mul_nonIEEE(float a, float b){{ {}float r = a * b; uint keep = ((floatBitsToUint(a) & 0x7fffffffu) == 0u || (floatBitsToUint(b) & 0x7fffffffu) == 0u) ? 0u : 0xffffffffu; return uintBitsToFloat(floatBitsToUint(r) & keep); }}" _CRLF, exact ? "precise " : "");
 		else if( LatteGPUState.glVendor == GLVENDOR_NVIDIA && !ActiveSettings::DumpShadersEnabled())
 			fCStr_shaderSource->add("float mul_nonIEEE(float a, float b){return mix(0.0, a*b, (a != 0.0) && (b != 0.0));}" _CRLF); // compiles faster on Nvidia and also results in lower RAM usage (OpenGL)
 		else
-			fCStr_shaderSource->add("float mul_nonIEEE(float a, float b){ if( a == 0.0 || b == 0.0 ) return 0.0; return a*b; }" _CRLF);
+			fCStr_shaderSource->addFmt("float mul_nonIEEE(float a, float b){{ if( a == 0.0 || b == 0.0 ) return 0.0; {}float r = a * b; return r; }}" _CRLF, exact ? "precise " : "");
 
 		// the plain dot product is only wrong when a zero met NaN or infinity, and then it is NaN
 		fCStr_shaderSource->add("bool isnanBits(float v){ return (floatBitsToUint(v) & 0x7fffffffu) > 0x7f800000u; }" _CRLF);
-		fCStr_shaderSource->add("float dot_nonIEEE(vec4 a, vec4 b){ float r = dot(a, b); if (isnanBits(r)) r = mul_nonIEEE(a.x, b.x) + mul_nonIEEE(a.y, b.y) + mul_nonIEEE(a.z, b.z) + mul_nonIEEE(a.w, b.w); return r; }" _CRLF);
-		fCStr_shaderSource->add("float dot_nonIEEE(vec3 a, vec3 b){ float r = dot(a, b); if (isnanBits(r)) r = mul_nonIEEE(a.x, b.x) + mul_nonIEEE(a.y, b.y) + mul_nonIEEE(a.z, b.z); return r; }" _CRLF);
-		fCStr_shaderSource->add("float dot_nonIEEE(vec2 a, vec2 b){ float r = dot(a, b); if (isnanBits(r)) r = mul_nonIEEE(a.x, b.x) + mul_nonIEEE(a.y, b.y); return r; }" _CRLF);
+		fCStr_shaderSource->addFmt("float dot_nonIEEE(vec4 a, vec4 b){{ {} if (isnanBits(r)) r = mul_nonIEEE(a.x, b.x) + mul_nonIEEE(a.y, b.y) + mul_nonIEEE(a.z, b.z) + mul_nonIEEE(a.w, b.w); return r; }}" _CRLF, exact ? "precise float r = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;" : "float r = dot(a, b);");
+		fCStr_shaderSource->addFmt("float dot_nonIEEE(vec3 a, vec3 b){{ {} if (isnanBits(r)) r = mul_nonIEEE(a.x, b.x) + mul_nonIEEE(a.y, b.y) + mul_nonIEEE(a.z, b.z); return r; }}" _CRLF, exact ? "precise float r = a.x * b.x + a.y * b.y + a.z * b.z;" : "float r = dot(a, b);");
+		fCStr_shaderSource->addFmt("float dot_nonIEEE(vec2 a, vec2 b){{ {} if (isnanBits(r)) r = mul_nonIEEE(a.x, b.x) + mul_nonIEEE(a.y, b.y); return r; }}" _CRLF, exact ? "precise float r = a.x * b.x + a.y * b.y;" : "float r = dot(a, b);");
 
 		// DXKV-like: fCStr_shaderSource->add("float mul_nonIEEE(float a, float b){ return (b==0.0 ? 0.0 : a) * (a==0.0 ? 0.0 : b); }" _CRLF);
 	}

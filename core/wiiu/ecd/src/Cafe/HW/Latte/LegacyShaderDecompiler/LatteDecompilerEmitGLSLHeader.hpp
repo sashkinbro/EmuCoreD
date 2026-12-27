@@ -497,7 +497,7 @@ namespace LatteDecompiler
 			src->add("out gl_PerVertex" _CRLF);
 			src->add("{" _CRLF);
 			static const bool s_exactPosition = PerfLog::Tunable("exact_position", 1) != 0;
-			src->add(s_exactPosition ? "	invariant precise vec4 gl_Position;" _CRLF : "	vec4 gl_Position;" _CRLF);
+			src->add(s_exactPosition ? "	invariant precise vec4 gl_Position; // dot products written out" _CRLF : "	vec4 gl_Position;" _CRLF);
 			if (decompilerContext->analyzer.outputPointSize)
 				src->add("	float gl_PointSize;" _CRLF);
 			src->add("};" _CRLF);

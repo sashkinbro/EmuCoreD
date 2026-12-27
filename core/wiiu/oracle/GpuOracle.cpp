@@ -8,6 +8,7 @@
 
 #include "Cafe/HW/Latte/Core/LatteShaderAssembly.h"
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
+#include "Cafe/HW/Latte/Core/FetchShader.h"
 #include "Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompiler.h"
 #include "Cafe/HW/Latte/LegacyShaderDecompiler/LatteDecompilerInstructions.h"
 #include "util/helpers/StringBuf.h"
@@ -1182,6 +1183,45 @@ namespace oracle
 		}
 	} // namespace
 
+	namespace
+	{
+		// "precise" of the position does not reach into dot(), and then two shaders of one mesh can disagree in the last bit
+		bool CheckPositions()
+		{
+			Group group;
+			for (uint8 unit = 0; unit < 4; unit++)
+			{
+				Instr dot{Find("DOT4_IEEE")};
+				dot.src[0] = {0, unit};
+				dot.src[1] = {kConstantSel, unit};
+				dot.elem = dot.unit = unit;
+				dot.write = unit == 0;
+				group.code.push_back(dot);
+			}
+			Clause clause;
+			clause.groups.push_back(group);
+			std::vector<uint32> code = Encode({clause});
+			code[4] = 60 | 1 << 13; // the export goes to the position
+			LatteFetchShader fetchShader;
+			LatteDecompilerOptions options;
+			LatteDecompilerOutput_t output{};
+			LatteDecompiler_DecompileVertexShader(0x0ACE, LatteGPUState.contextRegister, (uint8*)code.data(), (uint32)code.size() * 4, &fetchShader, options, &output);
+			std::unique_ptr<LatteDecompilerShader> shader(output.shader);
+			if (shader->hasError || !shader->strBuf_shaderSource)
+			{
+				printf("positions: the translator refused the shader\n");
+				return false;
+			}
+			const std::string glsl = shader->strBuf_shaderSource->c_str();
+			delete shader->strBuf_shaderSource;
+			const bool exact = glsl.find("precise vec4 gl_Position") != std::string::npos && glsl.find("dot(") == std::string::npos && glsl.find("gl_Position =") != std::string::npos;
+			printf("positions: %s\n", exact ? "ok" : "not exact");
+			if (!exact)
+				printf("%s\n", glsl.c_str());
+			return exact;
+		}
+	} // namespace
+
 	int RunGpu(const Settings& settings)
 	{
 		std::string error;
@@ -1208,7 +1248,7 @@ namespace oracle
 		};
 		int bad = 0;
 		if (settings.suite != "shaders")
-			bad |= SuiteOps(settings);
+			bad |= SuiteOps(settings) | !CheckPositions();
 		if (settings.suite != "shaderops")
 			for (const Kind& kind : kinds)
 				if (settings.filter.empty() || settings.filter == kind.name)
