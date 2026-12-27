@@ -11,6 +11,8 @@
 #include "Cafe/OS/RPL/rpl_structs.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Alarm.h"
 #include "Cafe/OS/libs/coreinit/coreinit_Thread.h"
+#include "Cafe/OS/common/OSCommon.h"
+#include "Cafe/OS/libs/gx2/GX2_Misc.h"
 
 #include <chrono>
 #include <cstring>
@@ -50,6 +52,7 @@ namespace oracle
 			OSThread_t* thread = At<OSThread_t>(kThreads + index * kThreadSize);
 			memset((void*)thread, 0, sizeof(OSThread_t));
 			OSCreateThreadType(thread, entry, (sint32)argument, pointer ? At<void>(pointer) : nullptr, At<void>(kStacks + (index + 1) * kStackSize), kStackSize, kPriority, 1 << core, OSThread_t::THREAD_TYPE::TYPE_APP);
+			OSDetachThread(thread); // nobody joins it, and the system lists no more than 256
 			return thread;
 		}
 
@@ -215,6 +218,38 @@ namespace oracle
 			return wrong ? 1 : 0;
 		}
 
+		// ---- A game starts its render thread first and prepares what that thread needs only then. GX2Init gives it the time ----
+		void Renderer(PPCInterpreter_t* hCPU)
+		{
+			memory_writeU32(kFlag + 4, 1);
+			GX2::WaitForChipStart();
+			s_errors = memory_readU32(kFlag + 8) == 0; // nothing prepared yet
+			s_finished++;
+			OSExitThread(0);
+		}
+
+		int RunChipStart(uint32 prepare, uint32 runs)
+		{
+			uint32 wrong = 0;
+			for (uint32 run = 0; run < runs; run++)
+			{
+				for (uint32 i = 0; i < 4; i++)
+					memory_writeU32(kFlag + i * 4, 0);
+				s_finished = 0, s_errors = 0;
+				OSResumeThread(MakeThread(RPLLoader_MakePPCCallable<Renderer>(), 0, 0));
+				// on the same core every other time: it must not hold the core while it waits
+				const bool begun = WaitFor([&] { return memory_readU32(kFlag + 4) != 0; }, std::chrono::seconds(5));
+				OSResumeThread(MakeThread(prepare, run % 2, 0, kFlag));
+				const bool done = begun && WaitFor([&] { return s_finished == 1 && memory_readU32(kFlag + 8) != 0; }, std::chrono::seconds(20));
+				wrong += !done || s_errors != 0;
+				if (!done)
+					break;
+			}
+			printf("%s %-10s %u runs, %u wrong\n", wrong ? "DIFFERENT" : "same     ", "chipstart", runs, wrong);
+			fflush(stdout);
+			return wrong ? 1 : 0;
+		}
+
 		// ---- A job queue without a lock: one core writes the job and then how many there are, another one the other way round ----
 		constexpr uint32 kQueue = kObjects + 0x10000, kJobs = 0x8000; // +0: jobs written, +0x80: jobs taken, +0x100: the jobs
 
@@ -231,7 +266,7 @@ namespace oracle
 			OSExitThread(0);
 		}
 
-		int RunQueue(uint32 producer, uint32 consumer, uint32 runs) // the system lists no more than 256 threads
+		int RunQueue(uint32 producer, uint32 consumer, uint32 runs)
 		{
 			uint32 wrong = 0, empty = 0;
 			for (uint32 run = 0; run < runs; run++)
@@ -243,11 +278,10 @@ namespace oracle
 				const bool done = WaitFor([&] { return s_finished == 2; }, std::chrono::seconds(20));
 				empty += s_errors;
 				wrong += !done || s_errors != 0;
+				if (!done || s_errors != 0)
+					printf("  queue, run %u: %u of 2 threads finished, %u empty; %u jobs written, %u taken\n", run, s_finished.load(), s_errors.load(), memory_readU32(kQueue), memory_readU32(kQueue + 0x80));
 				if (!done)
-				{
-					printf("  queue, run %u: %u of 2 threads finished\n", run, s_finished.load());
 					break;
-				}
 			}
 			printf("%s %-10s %u runs, %u wrong, %u empty jobs\n", wrong ? "DIFFERENT" : "same     ", "queue", runs, wrong, empty);
 			fflush(stdout);
@@ -296,6 +330,12 @@ namespace oracle
 			0x38A00001, 0x90A40004,
 			0x3CE000C0, 0x7CE903A6, // mtctr r7
 			0x42000000, // bdnz 0
+			0x90A40008, 0x38600000, kBlr});
+
+		// about 2 ms of preparation
+		const uint32 preparing = PlaceCode({
+			0x38A00001, 0x90A40004,
+			0x3CE00010, 0x7CE903A6, 0x42000000,
 			0x90A40008, 0x38600000, kBlr});
 
 		// r3 = how many jobs, r4 = the queue
@@ -351,7 +391,9 @@ namespace oracle
 		if (wanted("condition"))
 			result |= RunContest("condition", RPLLoader_MakePPCCallable<Passer>(), 3, runs, 3000);
 		if (wanted("queue"))
-			result |= RunQueue(producer, consumer, std::min(runs * 3, 90u));
+			result |= RunQueue(producer, consumer, runs * 3);
+		if (wanted("chipstart"))
+			result |= RunChipStart(preparing, runs);
 		if (wanted("waiting"))
 			result |= RunEqual("waiting", waiting, runs, true);
 		if (wanted("working"))

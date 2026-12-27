@@ -5,6 +5,7 @@
 #include "config/ActiveSettings.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Cafe/HW/Latte/Core/LatteBufferCache.h"
+#include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "Cafe/HW/Latte/Core/LattePM4.h"
 #include "GX2_Command.h"
 #include "GX2_Event.h"
@@ -99,6 +100,16 @@ namespace GX2
 		UknArg11 = 11,
 	};
 
+	// EmuCoreD: the console starts its graphics chip here, and the thread waits for it. Games rely on that time without knowing:
+	// The Amazing Spider-Man starts its render thread first and prepares the memory pool which that thread uses only afterwards,
+	// so without the wait one start in ten ended in an access to address 8. The other threads and cores run meanwhile.
+	void WaitForChipStart()
+	{
+		static const sint64 s_milliseconds = PerfLog::Tunable("gx2_start_ms", 30);
+		if (s_milliseconds > 0)
+			coreinit::OSSleepTicks(coreinit::EspressoTime::ConvertNsToTimerTicks(s_milliseconds * 1000000));
+	}
+
 	void GX2Init(betype<GX2InitArg>* initArgStream)
 	{
 		if (LatteGPUState.gx2InitCalled)
@@ -178,6 +189,7 @@ namespace GX2
 		LatteGPUState.gx2InitCalled++;
 		// run tests
 		_test_AddrLib();
+		WaitForChipStart();
 	}
 
 	void GX2Shutdown()

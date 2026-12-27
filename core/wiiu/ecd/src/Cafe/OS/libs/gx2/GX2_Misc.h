@@ -28,6 +28,7 @@ namespace GX2
 	};
 
 	void _GX2DriverReset();
+	void WaitForChipStart(); // the time GX2Init takes on the console
 
 	void GX2SetTVBuffer(void* imageBuffePtr, uint32 imageBufferSize, E_TVRES tvResolutionMode, uint32 surfaceFormat, E_TVBUFFERMODE bufferMode);
 	void GX2SetTVGamma(float gamma);

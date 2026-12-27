@@ -19,8 +19,14 @@ public:
 		return _swapEndianU32(*(uint32*)(memory_base + address));
 	}
 
+	// EmuCoreD: the console's cores see each other's loads and stores in order, ARM promises nothing of the kind. The recompiler
+	// orders those that matter (IMLOptimizer_OrderSharedAccesses), here every one can afford it
+	inline static void AfterLoad() { std::atomic_thread_fence(std::memory_order_acquire); }
+	inline static void BeforeStore() { std::atomic_thread_fence(std::memory_order_release); }
+
 	inline static void ppcMem_writeDataDouble(PPCInterpreter_t* hCPU, uint32 address, double vf)
 	{
+		BeforeStore();
 		uint64 v = *(uint64*)&vf;
 		uint32 v1 = v & 0xFFFFFFFF;
 		uint32 v2 = v >> 32;
@@ -32,24 +38,28 @@ public:
 
 	inline static void ppcMem_writeDataU64(PPCInterpreter_t* hCPU, uint32 address, uint64 v)
 	{
+		BeforeStore();
 		*(uint64*)(memory_getPointerFromVirtualOffset(address)) = CPU_swapEndianU64(v);
 		GuestWatch::OnWrite(hCPU, address, 8, (uint32)(v >> 32), 'q');
 	}
 
 	inline static void ppcMem_writeDataU32(PPCInterpreter_t* hCPU, uint32 address, uint32 v)
 	{
+		BeforeStore();
 		*(uint32*)(memory_getPointerFromVirtualOffset(address)) = CPU_swapEndianU32(v);
 		GuestWatch::OnWrite(hCPU, address, 4, v, 'w');
 	}
 
 	inline static void ppcMem_writeDataU16(PPCInterpreter_t* hCPU, uint32 address, uint16 v)
 	{
+		BeforeStore();
 		*(uint16*)(memory_getPointerFromVirtualOffset(address)) = CPU_swapEndianU16(v);
 		GuestWatch::OnWrite(hCPU, address, 2, v, 'h');
 	}
 
 	inline static void ppcMem_writeDataU8(PPCInterpreter_t* hCPU, uint32 address, uint8 v)
 	{
+		BeforeStore();
 		*(uint8*)(memory_getPointerFromVirtualOffset(address)) = v;
 		GuestWatch::OnWrite(hCPU, address, 1, v, 'b');
 	}
@@ -59,6 +69,7 @@ public:
 		uint32 v[2];
 		v[1] = *(uint32*)(memory_getPointerFromVirtualOffset(address));
 		v[0] = *(uint32*)(memory_getPointerFromVirtualOffset(address) + 4);
+		AfterLoad();
 		v[0] = CPU_swapEndianU32(v[0]);
 		v[1] = CPU_swapEndianU32(v[1]);
 		return *(double*)v;
@@ -67,6 +78,7 @@ public:
 	inline static float ppcMem_readDataFloat(PPCInterpreter_t* hCPU, uint32 address)
 	{
 		uint32 v = *(uint32*)(memory_getPointerFromVirtualOffset(address));
+		AfterLoad();
 		v = CPU_swapEndianU32(v);
 		return *(float*)&v;
 	}
@@ -74,33 +86,41 @@ public:
 	inline static uint64 ppcMem_readDataU64(PPCInterpreter_t* hCPU, uint32 address)
 	{
 		uint64 v = *(uint64*)(memory_getPointerFromVirtualOffset(address));
+		AfterLoad();
 		return CPU_swapEndianU64(v);
 	}
 
 	inline static uint32 ppcMem_readDataU32(PPCInterpreter_t* hCPU, uint32 address)
 	{
 		uint32 v = *(uint32*)(memory_getPointerFromVirtualOffset(address));
+		AfterLoad();
 		return CPU_swapEndianU32(v);
 	}
 
 	inline static uint16 ppcMem_readDataU16(PPCInterpreter_t* hCPU, uint32 address)
 	{
 		uint16 v = *(uint16*)(memory_getPointerFromVirtualOffset(address));
+		AfterLoad();
 		return CPU_swapEndianU16(v);
 	}
 
 	inline static uint8 ppcMem_readDataU8(PPCInterpreter_t* hCPU, uint32 address)
 	{
-		return *(uint8*)(memory_getPointerFromVirtualOffset(address));
+		const uint8 v = *(uint8*)(memory_getPointerFromVirtualOffset(address));
+		AfterLoad();
+		return v;
 	}
 
 	inline static uint64 ppcMem_readDataFloatEx(PPCInterpreter_t* hCPU, uint32 addr)
 	{
-		return ConvertToDoubleNoFTZ(_swapEndianU32(*(uint32*)(memory_base + addr)));
+		const uint32 v = *(uint32*)(memory_base + addr);
+		AfterLoad();
+		return ConvertToDoubleNoFTZ(_swapEndianU32(v));
 	}
 
 	inline static void ppcMem_writeDataFloatEx(PPCInterpreter_t* hCPU, uint32 addr, uint64 value)
 	{
+		BeforeStore();
 		*(uint32*)(memory_base + addr) = _swapEndianU32(ConvertToSingleNoFTZ(value));
 		GuestWatch::OnWrite(hCPU, addr, 4, 0, 'f');
 	}
