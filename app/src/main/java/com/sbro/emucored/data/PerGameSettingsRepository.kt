@@ -397,6 +397,16 @@ internal fun JSONObject.toPerGameSettings(): PerGameSettings {
         customTouchControls = CustomTouchControlLibrary.decodeOrNull(
             optString("customTouchControls")
         ),
+        audioVolume = optInt("audioVolume", AudioDefaults.VOLUME_DEFAULT)
+            .coerceIn(AudioDefaults.VOLUME_MIN, AudioDefaults.VOLUME_MAX),
+        audioMuted = optBoolean("audioMuted", false),
+        audioOutputLatencyMs = AudioDefaults.coerceOutputLatencyMs(
+            optInt("audioOutputLatencyMs", AudioDefaults.OUTPUT_LATENCY_MS_DEFAULT)
+        ),
+        audioMinimalOutputLatency = optBoolean(
+            "audioMinimalOutputLatency",
+            AudioDefaults.MINIMAL_OUTPUT_LATENCY_DEFAULT
+        ),
         coreOptions = optJSONObject("coreOptions")?.let { obj ->
             buildMap {
                 obj.keys().forEach { optionKey ->
