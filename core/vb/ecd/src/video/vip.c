@@ -589,8 +589,6 @@ uint8 VIP_Read8(int32 timestamp, uint32 A)
    return 0;
 }
 
-/* The latest timestamp up to which XPSTTS cannot change without an event:
- * its SBOUT bit flips at SBOUT_InactiveTime (idle-loop skip, machine.cpp). */
 void VIP_Memories(uint8 **dram, uint8 **chr, uint64 **changes)
 {
    *dram    = (uint8 *)DRAM;
@@ -598,6 +596,8 @@ void VIP_Memories(uint8 **dram, uint8 **chr, uint64 **changes)
    *changes = &Source;
 }
 
+/* The latest timestamp up to which XPSTTS cannot change without an event:
+ * its SBOUT bit flips at SBOUT_InactiveTime (idle-loop skip, machine.cpp). */
 int32 VIP_PollLimit(int32 timestamp)
 {
    return timestamp < SBOUT_InactiveTime ? SBOUT_InactiveTime : INT32_MAX;

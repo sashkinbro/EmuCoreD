@@ -487,14 +487,23 @@ private:
     store(ST_B, 6, 0x20, 7);
     bind(end);
     end = onlyAt(70);
-    toggled(0x18, kChips, 11, 200, ST_B); // while it runs: the next one comes earlier at once
-    imm(MOVEA, 3000, 0, 6);
+    set(8, kChips);
+    const Label far = here(); // far from the next interrupt
+    load(LD_B, 0x18, 8, 6);
+    imm(ADDI, -30, 6, 6);
+    branch(BNE, far);
+    imm(MOVEA, 11, 0, 6);
+    store(ST_B, 6, 0x18, 8); // while it runs: the next one comes earlier at once
+    imm(MOVEA, 2000, 0, 6);
     const Label wait = here();
     op(ADD_I, -1, 6);
     branch(BNE, wait);
     load(LD_W, kTicks, 4, 6);
     op(SHL_I, 2, 6);
     store(ST_H, 6, 0x64, 5);
+    set(6, kColumns);
+    imm(MOVEA, 0x01FE, 0, 7);
+    store(ST_H, 7, 0x340, 6); // the last columns of the right eye, twice as long
     bind(end);
     for (const int32_t frame : {30, 60, 90, 120}) {
       end = onlyAt(frame);

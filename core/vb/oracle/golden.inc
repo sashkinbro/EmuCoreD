@@ -6,4 +6,4 @@
 {"noise3", 0xa745fce546613b87ull, 0x5b1ae82c88081369ull, 0x8e7e32a399ccf7ebull},
 {"noise4", 0x77920a2f601120e4ull, 0x5b1ae82c88081369ull, 0x4757c48076e7bfcbull},
 {"still", 0xb573fdf02c88905aull, 0x7bbee124eb8a9b7dull, 0x647312bfc1a23a95ull},
-{"quiet", 0x807f15c539988a6eull, 0xc6104dc4891f7783ull, 0x5627ff6fd8a9305eull},
+{"quiet", 0xad30201e1faabc57ull, 0x805e2084707380e3ull, 0x8c5ba83f467c33f6ull},

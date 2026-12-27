@@ -428,7 +428,15 @@ private:
     const auto some = [&] { return random_.chance(25) ? 2 : random_.chance(15) ? 0 : 19 + random_.below(5); };
     if (random_.chance(40)) add([&](Assembler &a) { a.op(ADD_I, 1, 2); });
     const size_t from = p_.code.size();
-    const uint32_t inside = 1 + random_.below(5);
+    const bool carried = random_.chance(15); // goes on or not by the carry of the round before
+    if (carried) {
+      static constexpr Op kLogic[] = {AND, OR, XOR, NOT};
+      add([&](Assembler &a) { a.op(MOV, 21 + random_.below(3), 19); });
+      add([&](Assembler &a) { a.op(kLogic[random_.below(4)], some(), 19); });
+      add([&](Assembler &a) { a.op(SETF, 1 + random_.below(2) * 8, 20); });
+      add([&](Assembler &a) { a.op(CMP_I, 1, 20); });
+    }
+    const uint32_t inside = carried ? 0 : 1 + random_.below(5);
     for (uint32_t i = 0; i < inside; ++i) {
       const uint32_t what = random_.below(20), to = 19 + random_.below(5);
       if (what < 8) add([&](Assembler &a) { a.load(kLoads[random_.below(4)], random_.below(64), random_.chance(90) ? pointer() : to, to); });
@@ -438,7 +446,7 @@ private:
       else if (what < 14) add([&](Assembler &a) { a.op(SETF, random_.below(16), to); });
       else add([&](Assembler &a) { a.op(kPlain[random_.below(std::size(kPlain))], some(), to); });
     }
-    if (random_.chance(80)) add([&](Assembler &a) { a.op(random_.chance(50) ? CMP : CMP_I, some(), some()); });
+    if (!carried && random_.chance(80)) add([&](Assembler &a) { a.op(random_.chance(50) ? CMP : CMP_I, some(), some()); });
     size_t bytes = 0;
     for (size_t i = from; i < p_.code.size(); ++i) bytes += p_.code[i].size() * 2;
     p_.code.push_back({static_cast<uint16_t>(0x8000 | random_.below(16) << 9 | (-static_cast<int>(bytes) & 0x1FE))});
