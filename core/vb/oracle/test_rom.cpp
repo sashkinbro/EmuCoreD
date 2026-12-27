@@ -47,11 +47,11 @@ void drawTiles(std::vector<uint8_t> &rom, Random &random) {
   }
 }
 
-enum class Kind { Usual, Still, Quiet };
+enum class Kind { Usual, Still, Quiet, Layers, Pairs };
 
 class Game : Assembler {
 public:
-  Game(Wait wait, Kind kind) : Assembler(at(kCode)), wait_(wait), still_(kind == Kind::Still), quiet_(kind == Kind::Quiet) {}
+  Game(Wait wait, Kind kind) : Assembler(at(kCode)), wait_(wait), kind_(kind), still_(kind == Kind::Still), quiet_(kind == Kind::Quiet) {}
 
   std::vector<uint16_t> build() {
     set(3, kWork + 0xFF00); // stack
@@ -92,6 +92,10 @@ public:
       light();
     } else if (quiet_) {
       changes();
+    } else if (kind_ == Kind::Layers) {
+      layers();
+    } else if (kind_ == Kind::Pairs) {
+      pairs();
     } else {
       parameters();
       sprites();
@@ -107,6 +111,7 @@ public:
 
 private:
   const Wait wait_;
+  const Kind kind_;
   const bool still_, quiet_;
 
   // VIP registers from kVip on.
@@ -563,6 +568,101 @@ private:
     });
     step(everything);
   }
+  template <typename What> void once(int32_t frame, What &&what) {
+    const Label mine = label(), end = label();
+    load(LD_W, kFrame, 4, 7);
+    imm(ADDI, -frame, 7, 7);
+    branch(BE, mine);
+    jump(JR, end);
+    bind(mine);
+    what();
+    bind(end);
+  }
+  /** Rows of one cell and of another one, in turn. */
+  void fillMap(uint32_t map, uint32_t even, uint32_t odd) {
+    set(6, kMaps + map * 0x2000);
+    imm(MOVEA, 64, 0, 7);
+    set(8, even * 0x10001);
+    set(9, odd * 0x10001);
+    const Label again = here();
+    for (int32_t at = 0; at < 128; at += 4) store(ST_W, 8, at, 6);
+    op(MOV, 8, 10);
+    op(MOV, 9, 8);
+    op(MOV, 10, 9);
+    imm(ADDI, 128, 6, 6);
+    op(ADD_I, -1, 7);
+    branch(BNE, again);
+  }
+  void world(int number, uint32_t head, int x = 0, int parallax = 0, int y = 0, int right = 383, int bottom = 223) {
+    set(7, kWorlds + number * 32);
+    int32_t to = 0;
+    for (const int value : {static_cast<int>(head), x, parallax, y, 0, 0, 0, right, bottom, 0, 0}) {
+      imm(MOVEA, static_cast<int16_t>(value), 0, 8);
+      store(ST_H, 8, to, 7);
+      to += 2;
+    }
+  }
+  /** For the colours by layer. Every tile is of one shade, and the first one is switched off. */
+  void layers() {
+    once(1, [&] {
+      vip(0x24, 0);
+      vip(0x26, 16);
+      vip(0x28, 16);
+      vip(0x62, 0xE4); // the second palette is like the first
+      fillMap(0, 1, 1);
+      fillMap(1, 17, 17);
+      fillMap(2, 33, 81);
+      fillMap(3, 17, 17);
+      world(31, 0xC000); // there, but nobody sees it
+      world(30, 0xC001, 0, 0, 160, 383, 63);
+      world(29, 0xC002, 300, 0, 10, 59, 135); // a little too high for a figure
+      world(28, 0xC003, 40, 0, 10, 99, 59);   // a figure
+      world(27, 0x40);
+    });
+    // Another palette for the figure when half of the picture is drawn: one picture is made of both, the next is not, and
+    // the shades are the same in all of them.
+    once(100, [&] {
+      imm(MOVEA, 12000, 0, 7);
+      const Label wait = here();
+      op(ADD_I, -1, 7);
+      branch(BNE, wait);
+      fillMap(3, 0x4011, 0x4011);
+    });
+    once(180, [&] { leftColumns(0x01FE); }); // more light than ever on the left, and nothing else
+    once(210, [&] { // more everywhere
+      vip(0x26, 24);
+      vip(0x28, 24);
+    });
+    once(240, [&] { vip(0x24, 8); });
+  }
+  /** For colour packs: a layer for each eye. Which part of one is which of the other is estimated now and then. */
+  void pairs() {
+    once(1, [&] {
+      fillMap(1, 33, 33);
+      world(31, 0x8007, 0, 3);
+      world(30, 0x4008, 0, 3);
+      world(29, 0x40);
+    });
+    once(10, [&] { copy(at(kMapData) + 9 * 0x2000, kMaps + 8 * 0x2000, 0x2000); }); // the layer stays where it is
+    once(110, [&] { world(30, 0x4008, 5, 3); });
+    const auto drawn = [&] { // what follows is for the next picture as a whole
+      set(6, 50000);
+      const Label wait = here();
+      op(ADD_I, -1, 6);
+      branch(BNE, wait);
+    };
+    // Hidden behind another one, and moved when it is seen again: that asks for a new estimate, for it was seen lately.
+    once(140, [&] {
+      drawn();
+      world(28, 0x40);
+      world(29, 0xC001);
+    });
+    once(180, [&] {
+      drawn();
+      world(30, 0x4008, 9, 3);
+      world(29, 0x40);
+    });
+  }
   void scene() {
     struct World { uint32_t head; int gx, gp, gy, mx, mp, my, w, h; uint32_t table; bool scroll; };
     static constexpr uint32_t kBoth = 0xC000, kLeft = 0x8000, kRight = 0x4000, kBent = 0x1000, kTurned = 0x2000, kObjects = 0x3000;
@@ -717,6 +817,8 @@ static std::vector<uint8_t> gameRom(Wait wait, Kind kind) {
 std::vector<uint8_t> testRom(Wait wait) { return gameRom(wait, Kind::Usual); }
 std::vector<uint8_t> stillRom() { return gameRom(Wait::Flag, Kind::Still); }
 std::vector<uint8_t> quietRom() { return gameRom(Wait::Flag, Kind::Quiet); }
+std::vector<uint8_t> layersRom() { return gameRom(Wait::Flag, Kind::Layers); }
+std::vector<uint8_t> pairsRom() { return gameRom(Wait::Flag, Kind::Pairs); }
 
 std::vector<uint8_t> noiseRom(uint32_t seed) {
   constexpr size_t size = 1 << 17;
@@ -782,6 +884,8 @@ std::vector<uint8_t> romByName(const std::string &name) {
   if (name == "halt") return testRom(Wait::Halt);
   if (name == "still") return stillRom();
   if (name == "quiet") return quietRom();
+  if (name == "layers") return layersRom();
+  if (name == "pairs") return pairsRom();
   if (name.rfind("noise", 0) == 0) return noiseRom(static_cast<uint32_t>(std::atoi(name.c_str() + 5)));
   std::ifstream file(name, std::ios::binary);
   return {std::istreambuf_iterator<char>(file), {}};

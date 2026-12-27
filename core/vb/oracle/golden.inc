@@ -7,3 +7,5 @@
 {"noise4", 0x77920a2f601120e4ull, 0x5b1ae82c88081369ull, 0x4757c48076e7bfcbull},
 {"still", 0xb573fdf02c88905aull, 0x7bbee124eb8a9b7dull, 0x647312bfc1a23a95ull},
 {"quiet", 0xad30201e1faabc57ull, 0x805e2084707380e3ull, 0x8c5ba83f467c33f6ull},
+{"layers", 0xca2d8a42f064ff0full, 0xc6104dc4891f7783ull, 0xcce64d2e8bbb984eull},
+{"pairs", 0x9baf3005b07625a5ull, 0x152328060c5186f3ull, 0xe1061f7165fb957bull},
