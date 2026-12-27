@@ -40,6 +40,29 @@ namespace GX2
 		GX2SetAlphaTestReg(&tmpReg);
 	}
 
+	void GX2InitAlphaToMaskReg(uint32be* reg, uint32 enable, uint32 mode)
+	{
+		// the threshold of each of the four pixels in a square: the same for all, or one of four patterns
+		static const uint8 offsets[] = {0xAA, 0x78, 0xC6, 0x2D, 0x93};
+		*reg = (enable != 0 ? 1 : 0) | (uint32)offsets[mode < std::size(offsets) ? mode : 0] << 8;
+	}
+
+	void GX2SetAlphaToMaskReg(uint32be* reg)
+	{
+		GX2ReserveCmdSpace(3);
+		gx2WriteGather_submit(
+			pm4HeaderType3(IT_SET_CONTEXT_REG, 1 + 1),
+			Latte::REGADDR::DB_ALPHA_TO_MASK - 0xA000,
+			*reg);
+	}
+
+	void GX2SetAlphaToMask(uint32 enable, uint32 mode)
+	{
+		uint32be reg;
+		GX2InitAlphaToMaskReg(&reg, enable, mode);
+		GX2SetAlphaToMaskReg(&reg);
+	}
+
 	void GX2InitColorControlReg(GX2ColorControlReg* reg, GX2_LOGICOP logicOp, uint32 blendMask, uint32 multiwriteEnable, uint32 colorBufferEnable)
 	{
 		Latte::LATTE_CB_COLOR_CONTROL colorControlReg2;
@@ -660,6 +683,10 @@ namespace GX2
 		cafeExportRegister("gx2", GX2InitAlphaTestReg, LogType::GX2);
 		cafeExportRegister("gx2", GX2SetAlphaTestReg, LogType::GX2);
 		cafeExportRegister("gx2", GX2SetAlphaTest, LogType::GX2);
+
+		cafeExportRegister("gx2", GX2InitAlphaToMaskReg, LogType::GX2);
+		cafeExportRegister("gx2", GX2SetAlphaToMaskReg, LogType::GX2);
+		cafeExportRegister("gx2", GX2SetAlphaToMask, LogType::GX2);
 
 		cafeExportRegister("gx2", GX2InitColorControlReg, LogType::GX2);
 		cafeExportRegister("gx2", GX2SetColorControl, LogType::GX2);
