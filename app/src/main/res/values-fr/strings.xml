@@ -1349,12 +1349,12 @@
 
 
     <!-- Ported from EmuCoreD: Pro, profile, achievements and cloud backup -->
-    <string name="achievement_bulk_unlocked">%1$d new achievements unlocked</string>
+    <string name="achievement_bulk_unlocked">%1$d nouveaux succès déverrouillés</string>
     <string name="achievement_dedicated_description">Passez 10 heures dans un même jeu.</string>
     <string name="achievement_dedicated_title">Véritable passion</string>
-    <string name="achievement_filter_all">All</string>
-    <string name="achievement_filter_hidden">Secret</string>
-    <string name="achievement_filter_unlocked">Unlocked</string>
+    <string name="achievement_filter_all">Tous</string>
+    <string name="achievement_filter_hidden">Secrets</string>
+    <string name="achievement_filter_unlocked">Déverrouillés</string>
     <string name="achievement_first_game_description">Jouez à votre premier jeu.</string>
     <string name="achievement_first_game_title">Premier lancement</string>
     <string name="achievement_five_games_description">Jouez à 5 jeux différents.</string>
@@ -1363,26 +1363,26 @@
     <string name="achievement_hidden_title">Succès secret</string>
     <string name="achievement_hundred_hours_description">Passez 100 heures en jeu.</string>
     <string name="achievement_hundred_hours_title">Vétéran de l’émulation</string>
-    <string name="achievement_library_description">Play %1$d different games.</string>
-    <string name="achievement_library_title">Library milestone · %1$d</string>
+    <string name="achievement_library_description">Jouez à %1$d jeux différents.</string>
+    <string name="achievement_library_title">Cap de la bibliothèque · %1$d</string>
     <string name="achievement_notification_channel">Succès</string>
     <string name="achievement_one_hour_description">Passez 1 heure en jeu.</string>
     <string name="achievement_one_hour_title">Premiers pas</string>
     <string name="achievement_points_format">%1$d pts</string>
     <string name="achievement_progress_format">%1$d / %2$d</string>
-    <string name="achievement_sessions_description">Complete %1$d play sessions.</string>
-    <string name="achievement_sessions_title">Always ready · %1$d</string>
-    <string name="achievement_single_game_sessions_description">Return to one game for %1$d sessions.</string>
-    <string name="achievement_single_game_sessions_title">Returning champion · %1$d</string>
-    <string name="achievement_single_game_time_description">Spend %1$d minutes in a single game.</string>
-    <string name="achievement_single_game_time_title">Unshakable focus · %1$d min</string>
+    <string name="achievement_sessions_description">Terminez des sessions de jeu : %1$d.</string>
+    <string name="achievement_sessions_title">Toujours partant · %1$d</string>
+    <string name="achievement_single_game_sessions_description">Revenez à un même jeu pendant %1$d sessions.</string>
+    <string name="achievement_single_game_sessions_title">Le retour du champion · %1$d</string>
+    <string name="achievement_single_game_time_description">Passez %1$d minutes dans un même jeu.</string>
+    <string name="achievement_single_game_time_title">Concentration à toute épreuve · %1$d min</string>
     <string name="achievement_summary_format">%1$d sur %2$d déverrouillés · %3$d pts</string>
     <string name="achievement_ten_hours_description">Passez 10 heures en jeu.</string>
     <string name="achievement_ten_hours_title">Joueur régulier</string>
     <string name="achievement_ten_sessions_description">Démarrez 10 sessions de jeu.</string>
     <string name="achievement_ten_sessions_title">Encore une partie</string>
-    <string name="achievement_total_time_description">Spend %1$d total minutes in games.</string>
-    <string name="achievement_total_time_title">Time traveler · %1$d min</string>
+    <string name="achievement_total_time_description">Passez %1$d minutes en jeu au total.</string>
+    <string name="achievement_total_time_title">Voyage dans le temps · %1$d min</string>
     <string name="achievement_twenty_games_description">Jouez à 20 jeux différents.</string>
     <string name="achievement_twenty_games_title">Bibliothèque de jeux</string>
     <string name="achievement_unlocked_notification">Succès déverrouillé</string>
@@ -1825,7 +1825,7 @@
 
     <string name="settings_sticky_buttons">Boutons à verrouillage</string>
     <string name="settings_sticky_buttons_desc">Touchez un bouton sélectionné pour le maintenir, puis touchez à nouveau pour le relâcher.</string>
-    <string name="settings_help_sticky_buttons">Permet de choisir des boutons de l\'overlay qui basculent leur état enfoncé d\'un simple toucher au lieu d\'un maintien. Utile pour les jeux de tir et d\'horreur qui veulent garder R1, R2 ou d\'autres boutons enfoncés pendant que vous utilisez les boutons de façade.</string>
+    <string name="settings_help_sticky_buttons">Les boutons à verrouillage restent enfoncés après un appui et s\'utilisent comme des interrupteurs. Touchez à nouveau pour les relâcher.</string>
     <string name="settings_touchscreen_left_stick">Stick gauche sur l’écran tactile</string>
     <string name="settings_touchscreen_left_stick_desc">Balayez un espace libre de l’écran pour contrôler le stick gauche virtuel.</string>
     <string name="settings_help_touchscreen_left_stick">Associe les gestes de glissement dans les zones inutilisées de l’écran de jeu aux axes du stick gauche virtuel, permettant de se déplacer sans toucher le stick visible. Les boutons tactiles et les sticks visibles gardent leur comportement normal.</string>
@@ -2135,7 +2135,7 @@
         <string name="gcwii_option_audio_preserve_pitch">Maintenir le pitch audio</string>
         <string name="gcwii_option_audio_fill_gaps">Remplir les sauts de son</string>
         <string name="gcwii_option_gc_language">Langue</string>
-        <string name="gcwii_option_wii_speaker">Activer les données du haut-parleur</string>
+        <string name="gcwii_option_wii_speaker">Haut-parleur de la télécommande Wii</string>
         <string name="gcwii_choice_default">par défaut</string>
         <string name="gcwii_choice_stretch">Étirer à la fenêtre</string>
         <string name="gcwii_choice_specialized">Spécialisé (par défaut)</string>

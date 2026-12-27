@@ -26,6 +26,7 @@ object StillImageCameraHelper {
     /** Decodes [path] into a bitmap of the requested camera resolution. */
     @JvmStatic
     fun loadImageFromFile(path: String, width: Int, height: Int): Bitmap? {
+        CameraSettingsStore.slotOf(path)?.let { return CameraSettingsStore.picture(it, width, height) }
         val file = runCatching { java.io.File(path) }.getOrNull() ?: return null
         if (!file.isFile) return null
         return runCatching {

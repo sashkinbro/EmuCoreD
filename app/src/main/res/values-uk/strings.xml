@@ -1591,7 +1591,7 @@
     <string name="profile_leaderboard_search_help">Введіть щонайменше 2 символи або повний ID, наприклад EX-A7K4P2.</string>
     <string name="profile_leaderboard_search_hint">Ім\'я або ID</string>
     <string name="profile_name_character_count">%1$d/32 символів</string>
-    <string name="profile_name_updated">Імя для відображення оновлено.</string>
+    <string name="profile_name_updated">Ім\'я для відображення оновлено.</string>
     <string name="profile_need_account">Створити акаунт</string>
     <string name="profile_password">Пароль</string>
     <string name="profile_password_reset_sent">Лист для скидання пароля надіслано.</string>

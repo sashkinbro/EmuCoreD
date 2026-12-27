@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.controls
 
+import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.FadingLazyRow
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.BorderStroke
@@ -293,6 +294,7 @@ fun TouchControlCreatorScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .padding(navigationBarsHorizontalPaddingValues())
             .testTag("touch_control_creator_list"),
         contentPadding = PaddingValues(
             start = ScreenHorizontalPadding,

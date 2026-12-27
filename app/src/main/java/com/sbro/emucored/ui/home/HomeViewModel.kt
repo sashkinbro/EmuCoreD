@@ -758,6 +758,10 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
                     libraryCacheRepository.save(rootPath, allGames, preferEnglishGameTitles)
                     syncMissingCovers()
                 } catch (_: Exception) {
+                    // A game that starts stops the scan; what was not read yet is read after the game.
+                    if (EmulatorBridge.isVmActive()) {
+                        queueDeferredLibraryWork(paths, isInitialLoad = false, showRefreshIndicator = showRefreshIndicator)
+                    }
                     completeLibraryScanWithFallback(rootPath)
                 }
             }
@@ -1154,23 +1158,24 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         val coverRepository = CoverArtRepository(context)
         val customCoverRepository = CustomGameCoverRepository(context)
 
-        synchronized(this) {
-            allGames = allGames.map { game ->
-                val currentPath = game.coverArtPath
-                if (customCoverRepository.isCustomCoverPath(currentPath)) {
-                    return@map game
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { synchronized(this@HomeViewModel) {
+                allGames = allGames.map { game ->
+                    val currentPath = game.coverArtPath
+                    if (customCoverRepository.isCustomCoverPath(currentPath)) {
+                        return@map game
+                    }
+                    if (coverRepository.isManagedCoverCachePath(currentPath)) {
+                        game.copy(coverArtPath = coverRepository.findCachedCoverPath(game.serial, title = game.coverLookupTitle, platform = game.platform))
+                    } else {
+                        game
+                    }
                 }
-                if (coverRepository.isManagedCoverCachePath(currentPath)) {
-                    game.copy(coverArtPath = coverRepository.findCachedCoverPath(game.serial, title = game.coverLookupTitle, platform = game.platform))
-                } else {
-                    game
-                }
-            }
+            } }
+            publishVisibleGames()
+            withContext(Dispatchers.IO) { libraryCacheRepository.save(rootPath, allGames, preferEnglishGameTitles) }
+            requestLibraryScan(currentLibraryPaths)
         }
-        publishVisibleGames()
-        libraryCacheRepository.save(rootPath, allGames, preferEnglishGameTitles)
-
-        requestLibraryScan(currentLibraryPaths)
     }
 
     private fun handleCoverCacheCleared() {

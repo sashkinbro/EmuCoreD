@@ -558,13 +558,17 @@ fun AppNavigation(
                             }
                         },
                         onContinueGame = { game ->
-                            val saveSlot = saveStateRepository.findLatestSlot(game.path, game.serial)
-                            if (saveSlot == null) {
-                                Toast.makeText(context, continueUnavailableMessage, Toast.LENGTH_SHORT).show()
-                                return@HomeScreen
-                            }
-                            navController.navigate(EmulationRoute(gamePath = game.path, saveSlot = saveSlot)) {
-                                launchSingleTop = true
+                            val _ = scope.launch {
+                                val saveSlot = withContext(Dispatchers.IO) {
+                                    saveStateRepository.findLatestSlot(game.path, game.serial)
+                                }
+                                if (saveSlot == null) {
+                                    Toast.makeText(context, continueUnavailableMessage, Toast.LENGTH_SHORT).show()
+                                } else if (navController.currentDestination?.hasRoute<HomeRoute>() == true) {
+                                    navController.navigate(EmulationRoute(gamePath = game.path, saveSlot = saveSlot)) {
+                                        launchSingleTop = true
+                                    }
+                                }
                             }
                         },
                         onLoadSaveClick = { game ->
@@ -883,6 +887,11 @@ fun AppNavigation(
                     onNavigateGameSettingsManager = navigateGameSettingsManager,
                     onNavigateDataTransfer = navigateDataTransfer,
                     onResetAllSettings = resetAllSettingsAndOpenOnboarding,
+                    onNavigateSaveManager = {
+                        navigatePreparedSaveManager(SaveManagerRoute()) {
+                            launchSingleTop = true
+                        }
+                    },
                     onNavigateMemoryCardManager = navigateMemoryCardManager,
                     onNavigateTextureManager = navigateTextureManager,
                     onNavigateCheatManager = navigateCheatManager,

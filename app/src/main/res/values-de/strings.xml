@@ -1349,12 +1349,12 @@
 
 
     <!-- Ported from EmuCoreD: Pro, profile, achievements and cloud backup -->
-    <string name="achievement_bulk_unlocked">%1$d new achievements unlocked</string>
+    <string name="achievement_bulk_unlocked">%1$d neue Erfolge freigeschaltet</string>
     <string name="achievement_dedicated_description">Verbringe 10 Stunden in einem Spiel.</string>
     <string name="achievement_dedicated_title">Wahre Hingabe</string>
-    <string name="achievement_filter_all">All</string>
-    <string name="achievement_filter_hidden">Secret</string>
-    <string name="achievement_filter_unlocked">Unlocked</string>
+    <string name="achievement_filter_all">Alle</string>
+    <string name="achievement_filter_hidden">Geheim</string>
+    <string name="achievement_filter_unlocked">Freigeschaltet</string>
     <string name="achievement_first_game_description">Spiele dein erstes Spiel.</string>
     <string name="achievement_first_game_title">Erster Start</string>
     <string name="achievement_five_games_description">Spiele 5 verschiedene Spiele.</string>
@@ -1363,26 +1363,26 @@
     <string name="achievement_hidden_title">Geheimer Erfolg</string>
     <string name="achievement_hundred_hours_description">Verbringe 100 Stunden in Spielen.</string>
     <string name="achievement_hundred_hours_title">Emulationsveteran</string>
-    <string name="achievement_library_description">Play %1$d different games.</string>
-    <string name="achievement_library_title">Library milestone · %1$d</string>
+    <string name="achievement_library_description">Spiele %1$d verschiedene Spiele.</string>
+    <string name="achievement_library_title">Sammlungsmeilenstein · %1$d</string>
     <string name="achievement_notification_channel">Erfolge</string>
     <string name="achievement_one_hour_description">Verbringe 1 Stunde in Spielen.</string>
     <string name="achievement_one_hour_title">Der Anfang</string>
     <string name="achievement_points_format">%1$d Pkt.</string>
     <string name="achievement_progress_format">%1$d / %2$d</string>
-    <string name="achievement_sessions_description">Complete %1$d play sessions.</string>
-    <string name="achievement_sessions_title">Always ready · %1$d</string>
-    <string name="achievement_single_game_sessions_description">Return to one game for %1$d sessions.</string>
-    <string name="achievement_single_game_sessions_title">Returning champion · %1$d</string>
-    <string name="achievement_single_game_time_description">Spend %1$d minutes in a single game.</string>
-    <string name="achievement_single_game_time_title">Unshakable focus · %1$d min</string>
+    <string name="achievement_sessions_description">Schließe Spielsitzungen ab: %1$d.</string>
+    <string name="achievement_sessions_title">Immer bereit · %1$d</string>
+    <string name="achievement_single_game_sessions_description">Kehre für %1$d Sitzungen zum selben Spiel zurück.</string>
+    <string name="achievement_single_game_sessions_title">Rückkehr des Champions · %1$d</string>
+    <string name="achievement_single_game_time_description">Verbringe %1$d Minuten in einem einzigen Spiel.</string>
+    <string name="achievement_single_game_time_title">Unerschütterlicher Fokus · %1$d Min.</string>
     <string name="achievement_summary_format">%1$d von %2$d freigeschaltet · %3$d Pkt.</string>
     <string name="achievement_ten_hours_description">Verbringe 10 Stunden in Spielen.</string>
     <string name="achievement_ten_hours_title">Stammspieler</string>
     <string name="achievement_ten_sessions_description">Starte 10 Spielsitzungen.</string>
     <string name="achievement_ten_sessions_title">Noch eine Runde</string>
-    <string name="achievement_total_time_description">Spend %1$d total minutes in games.</string>
-    <string name="achievement_total_time_title">Time traveler · %1$d min</string>
+    <string name="achievement_total_time_description">Verbringe insgesamt %1$d Minuten in Spielen.</string>
+    <string name="achievement_total_time_title">Zeitreisender · %1$d Min.</string>
     <string name="achievement_twenty_games_description">Spiele 20 verschiedene Spiele.</string>
     <string name="achievement_twenty_games_title">Spielesammlung</string>
     <string name="achievement_unlocked_notification">Erfolg freigeschaltet</string>
@@ -1825,7 +1825,7 @@
 
     <string name="settings_sticky_buttons">Tasten mit Fixierung</string>
     <string name="settings_sticky_buttons_desc">Tippe auf eine ausgewählte Taste, um sie zu halten, und tippe erneut, um sie loszulassen.</string>
-    <string name="settings_help_sticky_buttons">Ermöglicht die Auswahl von Overlay-Tasten, die ihren gedrückten Zustand per Tippen umschalten, statt gehalten werden zu müssen. Nützlich für Shooter und Horror-Spiele, bei denen R1, R2 oder andere Tasten gedrückt bleiben sollen, während du die Gesichtstasten benutzt.</string>
+    <string name="settings_help_sticky_buttons">Tasten mit Fixierung bleiben nach dem Antippen gedrückt und lassen sich so wie Schalter verwenden. Tippe erneut, um sie loszulassen.</string>
     <string name="settings_touchscreen_left_stick">Linker Stick per Touchscreen</string>
     <string name="settings_touchscreen_left_stick_desc">Wische über freie Bildschirmflächen, um den virtuellen linken Stick zu steuern.</string>
     <string name="settings_help_touchscreen_left_stick">Ordnet Ziehgesten in ungenutzten Bereichen des Spielbildschirms den Achsen des virtuellen linken Sticks zu, sodass Bewegung ohne Berühren des sichtbaren Sticks möglich ist. Touch-Tasten und sichtbare Sticks behalten ihr normales Verhalten.</string>
@@ -2116,7 +2116,7 @@
         <string name="gcwii_option_disable_fog">Nebel deaktivieren</string>
         <string name="gcwii_option_disable_copy_filter">Kopierfilter deaktivieren</string>
         <string name="gcwii_option_force_true_color">24-Bit Farbtiefe erzwingen</string>
-        <string name="gcwii_option_per_pixel_lighting">Per-Pixel Lighting</string>
+        <string name="gcwii_option_per_pixel_lighting">Beleuchtung pro Pixel</string>
         <string name="gcwii_option_hires_textures">Lade benutzerdefinierte Texturen</string>
         <string name="gcwii_option_cache_hires_textures">Benutzerdefinierte Texturen vorab laden</string>
         <string name="gcwii_option_save_texture_cache">Texturen-Cache in Spielstand speichern</string>

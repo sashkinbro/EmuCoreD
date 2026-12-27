@@ -42,16 +42,18 @@ class AppFileTransfer(private val resolver: ContentResolver, private val store: 
     fun saveInto(files: List<File>, tree: Uri, work: FileWork) {
         if (!files.all(store::contains)) throw FileProblemException(FileProblem.PROTECTED)
         work.total = files.sumOf(store::sizeOf)
-        files.forEach { saveTree(it, rootOf(tree), work) }
+        // All of it before the first copy: the chosen folder may lie inside what is being saved.
+        files.map(store::tree).forEach { saveTree(it, rootOf(tree), work) }
     }
 
-    private fun saveTree(file: File, parent: Uri, work: FileWork) {
+    private fun saveTree(tree: AppFileTree, parent: Uri, work: FileWork) {
+        val file = tree.file
         work.step(file.name)
-        val type = if (file.isDirectory) Document.MIME_TYPE_DIR else BINARY
+        val type = if (tree.children != null) Document.MIME_TYPE_DIR else BINARY
         val target = DocumentsContract.createDocument(resolver, parent, type, file.name)
             ?: throw IOException("Unable to create a document")
-        if (file.isDirectory) {
-            store.list(file).forEach { saveTree(it.file, target, work) }
+        if (tree.children != null) {
+            tree.children.forEach { saveTree(it, target, work) }
         } else {
             send(file, target, work)
         }

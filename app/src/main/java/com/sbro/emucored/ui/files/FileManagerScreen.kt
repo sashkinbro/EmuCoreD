@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.files
 
+import com.sbro.emucored.core.CoreFolders
 import android.content.ActivityNotFoundException
 import android.text.format.Formatter
 import android.widget.Toast
@@ -132,8 +133,6 @@ fun FileManagerScreen(onBackClick: () -> Unit) {
     var renaming by remember { mutableStateOf<File?>(null) }
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<List<File>?>(null) }
-    // Kept with the page, for the system picker may outlive it.
-    var saving by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
@@ -146,14 +145,12 @@ fun FileManagerScreen(onBackClick: () -> Unit) {
     val fileSaver = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
-        val file = saving.firstOrNull()
-        saving = emptyList()
-        if (uri != null && file != null) viewModel.saveFile(File(file), uri)
+        val file = viewModel.takeSaving(uri != null).firstOrNull()
+        if (uri != null && file != null) viewModel.saveFile(file, uri)
     }
     val folderSaver = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        val files = saving
-        saving = emptyList()
-        if (uri != null && files.isNotEmpty()) viewModel.saveInto(files.map(::File), uri)
+        val files = viewModel.takeSaving(uri != null)
+        if (uri != null && files.isNotEmpty()) viewModel.saveInto(files, uri)
     }
     fun <T> ManagedActivityResultLauncher<T, *>.open(input: T) = try {
         launch(input)
@@ -162,7 +159,7 @@ fun FileManagerScreen(onBackClick: () -> Unit) {
     }
 
     fun saveToDevice(files: List<File>) {
-        saving = files.map(File::getPath)
+        viewModel.startSaving(files)
         // A single file can go right into Downloads, which Android does not give as a whole folder.
         val single = files.singleOrNull()?.takeIf(File::isFile)
         if (single != null) fileSaver.open(single.name) else folderSaver.open(null)
@@ -600,7 +597,7 @@ private fun detailsOf(row: FileRow): String {
         Formatter.formatFileSize(LocalContext.current, entry.size)
     }
     // The app's service folders go by their own names, with what they are below.
-    val name = row.place?.let { if (it.service) stringResource(it.title) else entry.file.name }
+    val name = row.place?.let { if (it.service) stringResource(it.title) else CoreFolders.shownName(entry.file.name) }
     return listOfNotNull(name, amount, dateOf(entry).takeIf { !entry.isDirectory }).joinToString("  ·  ")
 }
 

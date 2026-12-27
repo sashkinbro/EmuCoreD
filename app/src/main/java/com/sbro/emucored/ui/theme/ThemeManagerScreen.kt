@@ -3,6 +3,8 @@
 
 package com.sbro.emucored.ui.theme
 
+import androidx.activity.compose.BackHandler
+import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.tvFocusFrame
 import com.sbro.emucored.ui.common.FadingLazyRow
 import android.graphics.Color as AndroidColor
@@ -169,6 +171,22 @@ fun ThemeManagerScreen(
         ).sanitized()
     }
 
+    // What is stored: a fresh screen offers a theme that is kept only once the user has changed it.
+    var storedThemes by remember { mutableStateOf(seedLibrary.themes.map { it.id to it.config.sanitized() }) }
+
+    fun store(next: CustomThemeLibrary, write: (CustomThemeLibrary) -> Unit) {
+        library = next
+        storedThemes = next.themes.map { it.id to it.config }
+        write(next)
+    }
+
+    fun leave() {
+        val edited = libraryWithDraft()
+        if (isProUnlocked && edited.themes.map { it.id to it.config } != storedThemes) store(edited, onSave)
+        onBackClick()
+    }
+    BackHandler(onBack = ::leave)
+
     fun createTheme(source: CustomThemeConfig? = null) {
         if (!isProUnlocked) {
             onPurchasePro()
@@ -206,19 +224,19 @@ fun ThemeManagerScreen(
             )
             library = CustomThemeLibrary(themes = listOf(replacement))
             selectTheme(replacement.id)
+            storedThemes = library.themes.map { it.id to it.config.sanitized() }
             // Keep a fresh draft available in the editor, but do not silently
             // recreate a saved theme after the user deleted the last one.
             onSave(CustomThemeLibrary.Empty)
             return
         }
-        library = library.copy(
+        store(library.copy(
             activeThemeId = library.activeThemeId?.takeUnless { it == id },
             themes = remaining
-        ).sanitized()
+        ).sanitized(), onSave)
         if (selectedThemeId == id) {
             selectTheme(remaining.first().id)
         }
-        onSave(library)
     }
 
     deleteCandidateId?.let { id ->
@@ -259,7 +277,8 @@ fun ThemeManagerScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("theme_manager_list")
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .padding(navigationBarsHorizontalPaddingValues()),
         contentPadding = PaddingValues(
             start = ScreenHorizontalPadding,
             end = ScreenHorizontalPadding,
@@ -271,7 +290,7 @@ fun ThemeManagerScreen(
         item {
             ScreenTopBar(
                 title = stringResource(R.string.theme_manager_title),
-                onBackClick = onBackClick,
+                onBackClick = ::leave,
                 modifier = Modifier.testTag("theme_manager_top_bar")
             )
         }
@@ -597,8 +616,7 @@ fun ThemeManagerScreen(
                 }
                 OutlinedButton(
                     onClick = {
-                        library = libraryWithDraft()
-                        onSave(library)
+                        store(libraryWithDraft(), onSave)
                     },
                     enabled = isProUnlocked,
                     shape = managerControlShape(),
@@ -611,8 +629,7 @@ fun ThemeManagerScreen(
         item {
             Button(
                 onClick = {
-                    library = libraryWithDraft().copy(activeThemeId = selectedThemeId).sanitized()
-                    onApply(library)
+                    store(libraryWithDraft().copy(activeThemeId = selectedThemeId).sanitized(), onApply)
                 },
                 enabled = isProUnlocked,
                 shape = managerControlShape(),

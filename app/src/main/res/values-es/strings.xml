@@ -1349,12 +1349,12 @@
 
 
     <!-- Ported from EmuCoreD: Pro, profile, achievements and cloud backup -->
-    <string name="achievement_bulk_unlocked">%1$d new achievements unlocked</string>
+    <string name="achievement_bulk_unlocked">%1$d logros nuevos desbloqueados</string>
     <string name="achievement_dedicated_description">Pasa 10 horas en un juego.</string>
     <string name="achievement_dedicated_title">Dedicación total</string>
-    <string name="achievement_filter_all">All</string>
-    <string name="achievement_filter_hidden">Secret</string>
-    <string name="achievement_filter_unlocked">Unlocked</string>
+    <string name="achievement_filter_all">Todos</string>
+    <string name="achievement_filter_hidden">Secretos</string>
+    <string name="achievement_filter_unlocked">Desbloqueados</string>
     <string name="achievement_first_game_description">Juega tu primer juego.</string>
     <string name="achievement_first_game_title">Primer inicio</string>
     <string name="achievement_five_games_description">Juega 5 juegos distintos.</string>
@@ -1363,26 +1363,26 @@
     <string name="achievement_hidden_title">Logro secreto</string>
     <string name="achievement_hundred_hours_description">Pasa 100 horas jugando.</string>
     <string name="achievement_hundred_hours_title">Veterano de la emulación</string>
-    <string name="achievement_library_description">Play %1$d different games.</string>
-    <string name="achievement_library_title">Library milestone · %1$d</string>
+    <string name="achievement_library_description">Juega a %1$d juegos distintos.</string>
+    <string name="achievement_library_title">Hito de la biblioteca · %1$d</string>
     <string name="achievement_notification_channel">Logros</string>
     <string name="achievement_one_hour_description">Pasa 1 hora jugando.</string>
     <string name="achievement_one_hour_title">Primeros pasos</string>
     <string name="achievement_points_format">%1$d pts.</string>
     <string name="achievement_progress_format">%1$d / %2$d</string>
-    <string name="achievement_sessions_description">Complete %1$d play sessions.</string>
-    <string name="achievement_sessions_title">Always ready · %1$d</string>
-    <string name="achievement_single_game_sessions_description">Return to one game for %1$d sessions.</string>
-    <string name="achievement_single_game_sessions_title">Returning champion · %1$d</string>
-    <string name="achievement_single_game_time_description">Spend %1$d minutes in a single game.</string>
-    <string name="achievement_single_game_time_title">Unshakable focus · %1$d min</string>
+    <string name="achievement_sessions_description">Completa sesiones de juego: %1$d.</string>
+    <string name="achievement_sessions_title">Siempre a punto · %1$d</string>
+    <string name="achievement_single_game_sessions_description">Vuelve a un mismo juego durante %1$d sesiones.</string>
+    <string name="achievement_single_game_sessions_title">El regreso del campeón · %1$d</string>
+    <string name="achievement_single_game_time_description">Pasa %1$d minutos en un solo juego.</string>
+    <string name="achievement_single_game_time_title">Concentración inquebrantable · %1$d min</string>
     <string name="achievement_summary_format">%1$d de %2$d desbloqueados · %3$d pts.</string>
     <string name="achievement_ten_hours_description">Pasa 10 horas jugando.</string>
     <string name="achievement_ten_hours_title">Jugador habitual</string>
     <string name="achievement_ten_sessions_description">Inicia 10 sesiones de juego.</string>
     <string name="achievement_ten_sessions_title">Una ronda más</string>
-    <string name="achievement_total_time_description">Spend %1$d total minutes in games.</string>
-    <string name="achievement_total_time_title">Time traveler · %1$d min</string>
+    <string name="achievement_total_time_description">Pasa un total de %1$d minutos jugando.</string>
+    <string name="achievement_total_time_title">Viaje en el tiempo · %1$d min</string>
     <string name="achievement_twenty_games_description">Juega 20 juegos distintos.</string>
     <string name="achievement_twenty_games_title">Biblioteca de juegos</string>
     <string name="achievement_unlocked_notification">Logro desbloqueado</string>
@@ -1825,7 +1825,7 @@
 
     <string name="settings_sticky_buttons">Botones con bloqueo</string>
     <string name="settings_sticky_buttons_desc">Toca un botón seleccionado para mantenerlo y vuelve a tocar para soltarlo.</string>
-    <string name="settings_help_sticky_buttons">Permite elegir botones de la superposición que alternan su estado pulsado con un toque en lugar de mantenerlos. Útil para juegos de disparos y terror que quieren mantener R1, R2 u otros botones pulsados mientras usas los botones frontales.</string>
+    <string name="settings_help_sticky_buttons">Los botones con bloqueo quedan pulsados tras un toque, así que puedes usarlos como interruptores. Toca de nuevo para soltarlos.</string>
     <string name="settings_touchscreen_left_stick">Stick izquierdo en pantalla táctil</string>
     <string name="settings_touchscreen_left_stick_desc">Desliza por un espacio libre de la pantalla para controlar el stick izquierdo virtual.</string>
     <string name="settings_help_touchscreen_left_stick">Asigna los gestos de arrastre en las zonas no utilizadas de la pantalla del juego a los ejes del stick izquierdo virtual, permitiendo moverse sin tocar el stick visible. Los botones táctiles y los sticks visibles mantienen su comportamiento normal.</string>
@@ -2101,8 +2101,8 @@
         <string name="gcwii_option_vsync">Sincronización vertical</string>
         <string name="gcwii_option_backend_multithreading">Motor multihilo</string>
         <string name="gcwii_option_skip_efb_access">Omitir el acceso al EFB desde la CPU</string>
-        <string name="gcwii_option_efb_texture_only">Almacenar copias del EFB como de solo lectura</string>
-        <string name="gcwii_option_xfb_texture_only">Almacenar copias de XFB como de solo lectura</string>
+        <string name="gcwii_option_efb_texture_only">Guardar copias del EFB solo como textura</string>
+        <string name="gcwii_option_xfb_texture_only">Guardar copias del XFB solo como textura</string>
         <string name="gcwii_option_defer_efb_copies">Retrasar copias del EFB a la RAM</string>
         <string name="gcwii_option_immediate_xfb">Mostrar directamente el contenido del XFB</string>
         <string name="gcwii_option_skip_duplicate_xfbs">Omitir la presentación de fotogramas duplicados</string>

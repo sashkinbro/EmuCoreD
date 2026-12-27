@@ -226,4 +226,25 @@ class AppFileStoreTest {
         store.clearLeftovers()
         assertNoLeftovers()
     }
+
+    @Test
+    fun aFolderSavedIntoItselfHasNoCopyOfTheCopy() {
+        textures.with("a.png")
+        val tree = store.tree(textures)
+        File(textures, "textures").with("a.png")
+        assertEquals(listOf("a.png"), requireNotNull(tree.children).map { it.file.name })
+    }
+
+    @Test
+    fun movingSeveralFilesToAnotherStorageCountsThemTogether() {
+        val files = listOf(textures.with("a.png", "12345"), textures.with("b.png", "1234567"))
+        // The same names are there already, so a rename is not enough.
+        files.forEach { second.with(it.name) }
+        val seen = mutableListOf<FileProgress>()
+        store.move(files, second, FileConflict.REPLACE, FileWork(onProgress = { seen += it }))
+        assertEquals(setOf(12L), seen.map { it.total }.toSet())
+        assertEquals(12L, seen.last().done)
+        assertEquals("1234567", File(second, "b.png").readText())
+        assertTrue(files.none(File::exists))
+    }
 }

@@ -563,6 +563,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                     }
                 }
                 .onFailure { error ->
+                    if (error is CancellationException) throw error
                     if (_uiState.value.leaderboardSearchQuery == trimmed) {
                         _uiState.update {
                             it.copy(
@@ -689,6 +690,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                     }
                 }
                 .onFailure { error ->
+                    if (error is CancellationException) throw error
                     _uiState.update {
                         it.copy(
                             isViewedGamesLoadingMore = false,

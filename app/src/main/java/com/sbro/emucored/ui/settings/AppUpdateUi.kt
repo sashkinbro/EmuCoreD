@@ -3,6 +3,8 @@
 
 package com.sbro.emucored.ui.settings
 
+import androidx.compose.ui.platform.LocalContext
+import com.sbro.emucored.ui.common.openSafely
 import com.sbro.emucored.ui.common.tvReadable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -73,6 +75,7 @@ fun AppUpdateTab(
     onLoadReleaseHistory: (force: Boolean) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     val selectedHistoryRelease = remember { mutableStateOf<AppUpdateRelease?>(null) }
 
     LaunchedEffect(Unit) {
@@ -97,12 +100,12 @@ fun AppUpdateTab(
             onDismiss = { selectedHistoryRelease.value = null },
             onOpenRelease = {
                 selectedHistoryRelease.value = null
-                historyRelease.htmlUrl.takeIf(String::isNotBlank)?.let(uriHandler::openUri)
+                historyRelease.htmlUrl.takeIf(String::isNotBlank)?.let { uriHandler.openSafely(context, it) }
             },
             onDownloadParallelRelease = {
                 historyRelease.parallelApkDownloadUrl
                     ?.takeIf(String::isNotBlank)
-                    ?.let(uriHandler::openUri)
+                    ?.let { uriHandler.openSafely(context, it) }
             }
         )
     }

@@ -128,6 +128,8 @@ class AchievementsViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch {
             _gameDataLoading.value = true
             val data = runCatching { repository.loadGameAchievements(game) }.getOrNull()
+            // Another game may be open by now, and that one clears the loading sign itself.
+            if (_selectedGame.value?.gameId != game.gameId) return@launch
             _gameData.value = data ?: activeGameData()?.takeIf { it.gameId == game.gameId }
             _gameDataLoading.value = false
             _libraryGames.value = repository.currentLibraryGames()
@@ -137,6 +139,7 @@ class AchievementsViewModel(application: Application) : AndroidViewModel(applica
     fun closeGame() {
         _selectedGame.value = null
         _gameData.value = null
+        _gameDataLoading.value = false
     }
 
     fun login(username: String, password: String) = repository.login(username, password)

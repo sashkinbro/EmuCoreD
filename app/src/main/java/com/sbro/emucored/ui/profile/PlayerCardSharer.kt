@@ -3,6 +3,11 @@
 
 package com.sbro.emucored.ui.profile
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import java.io.IOException
+import android.widget.Toast
+import android.util.Log
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -24,11 +29,13 @@ import kotlin.math.roundToInt
 object PlayerCardSharer {
     private const val METRIC_BASELINE_Y = 405f
 
-    fun share(context: Context, profile: PlayerProfile, rank: PlayerRankInsights?) {
-        val outputDirectory = File(context.cacheDir, "shared").apply { mkdirs() }
-        val outputFile = File(outputDirectory, "emucored-player-card.png")
-        FileOutputStream(outputFile).use { stream ->
-            createCard(context, profile, rank).compress(Bitmap.CompressFormat.PNG, 100, stream)
+    suspend fun share(context: Context, profile: PlayerProfile, rank: PlayerRankInsights?) {
+        val outputFile = try {
+            withContext(Dispatchers.IO) { writeCard(context, profile, rank) }
+        } catch (error: IOException) {
+            Log.w("PlayerCardSharer", "Unable to write the card", error)
+            Toast.makeText(context, R.string.files_failed, Toast.LENGTH_LONG).show()
+            return
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outputFile)
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -40,6 +47,12 @@ object PlayerCardSharer {
         context.startActivity(
             Intent.createChooser(shareIntent, context.getString(R.string.profile_player_card_share))
         )
+    }
+
+    private fun writeCard(context: Context, profile: PlayerProfile, rank: PlayerRankInsights?): File {
+        val file = File(File(context.cacheDir, "shared").apply { mkdirs() }, "emucored-player-card.png")
+        FileOutputStream(file).use { createCard(context, profile, rank).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return file
     }
 
     private fun createCard(

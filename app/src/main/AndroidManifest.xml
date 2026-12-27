@@ -91,7 +91,7 @@
         <activity
             android:name=".MainActivity"
             android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|uiMode|fontScale"
             android:exported="true"
             android:theme="@style/Theme.EmuCoreD.Splash">
             <intent-filter>
@@ -185,6 +185,32 @@
                 <data android:scheme="file" android:pathPattern=".*\\.WAD" />
                 <data android:scheme="file" android:pathPattern=".*\\.dol" />
                 <data android:scheme="file" android:pathPattern=".*\\.DOL" />
+                <data android:scheme="file" android:pathPattern=".*\\.cia" />
+                <data android:scheme="file" android:pathPattern=".*\\.CIA" />
+                <data android:scheme="file" android:pathPattern=".*\\.zcia" />
+                <data android:scheme="file" android:pathPattern=".*\\.ZCIA" />
+                <data android:scheme="file" android:pathPattern=".*\\.z3ds" />
+                <data android:scheme="file" android:pathPattern=".*\\.Z3DS" />
+                <data android:scheme="file" android:pathPattern=".*\\.z3dsx" />
+                <data android:scheme="file" android:pathPattern=".*\\.Z3DSX" />
+                <data android:scheme="file" android:pathPattern=".*\\.n64" />
+                <data android:scheme="file" android:pathPattern=".*\\.N64" />
+                <data android:scheme="file" android:pathPattern=".*\\.z64" />
+                <data android:scheme="file" android:pathPattern=".*\\.Z64" />
+                <data android:scheme="file" android:pathPattern=".*\\.v64" />
+                <data android:scheme="file" android:pathPattern=".*\\.V64" />
+                <data android:scheme="file" android:pathPattern=".*\\.wua" />
+                <data android:scheme="file" android:pathPattern=".*\\.WUA" />
+                <data android:scheme="file" android:pathPattern=".*\\.wud" />
+                <data android:scheme="file" android:pathPattern=".*\\.WUD" />
+                <data android:scheme="file" android:pathPattern=".*\\.wux" />
+                <data android:scheme="file" android:pathPattern=".*\\.WUX" />
+                <data android:scheme="file" android:pathPattern=".*\\.wuhb" />
+                <data android:scheme="file" android:pathPattern=".*\\.WUHB" />
+                <data android:scheme="file" android:pathPattern=".*\\.rpx" />
+                <data android:scheme="file" android:pathPattern=".*\\.RPX" />
+                <data android:scheme="file" android:pathPattern=".*\\.tmd" />
+                <data android:scheme="file" android:pathPattern=".*\\.TMD" />
                 <data android:scheme="file" android:pathPattern=".*\\.part0\\.iso" />
                 <data android:scheme="file" android:pathPattern=".*\\.PART0\\.ISO" />
             </intent-filter>
@@ -200,7 +226,7 @@
         <activity
             android:name=".TvActivity"
             android:banner="@drawable/tv_banner"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|uiMode|fontScale"
             android:exported="true"
             android:screenOrientation="landscape"
             android:theme="@style/Theme.EmuCoreD.Splash"

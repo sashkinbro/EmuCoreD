@@ -3,6 +3,8 @@
 
 package com.sbro.emucored.ui.catalog
 
+import kotlinx.coroutines.ensureActive
+import com.sbro.emucored.ui.common.afterWork
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -105,6 +107,7 @@ class CatalogSearchViewModel(application: Application) : AndroidViewModel(applic
 
     fun refresh(showFullscreenLoader: Boolean = false) {
         refreshJob?.cancel()
+        loadMoreJob?.cancel()
         val currentState = _uiState.value
         _uiState.value = currentState.copy(
             isLoading = showFullscreenLoader,
@@ -142,6 +145,7 @@ class CatalogSearchViewModel(application: Application) : AndroidViewModel(applic
             } else {
                 emptyList()
             }
+            ensureActive()
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
                 hasCatalog = hasCatalog,
@@ -175,6 +179,8 @@ class CatalogSearchViewModel(application: Application) : AndroidViewModel(applic
             val merged = snapshot.results + nextPage.filterNot { next ->
                 snapshot.results.any { it.igdbId == next.igdbId }
             }
+            // The answer to an older filter must not come over a newer one.
+            ensureActive()
             _uiState.value = _uiState.value.copy(
                 isLoadingMore = false,
                 results = merged,
@@ -184,6 +190,6 @@ class CatalogSearchViewModel(application: Application) : AndroidViewModel(applic
     }
 
     override fun onCleared() {
-        repository.close()
+        viewModelScope.afterWork(repository::close)
     }
 }

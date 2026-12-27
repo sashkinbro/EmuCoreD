@@ -851,6 +851,11 @@ object EmulatorBridge {
 
     fun resetPadState(padIndex: Int) {
         InputRemapper.reset(padIndex)
+        if (DsSession.isActive || AdditionalConsoleSession.isActive) {
+            if (DsSession.isActive) DsSession.resetKeys()
+            NativeApp.resetPadState(padIndex)
+            return
+        }
         if (!isNativeLoaded || !isVmActive) return
         launchSerial {
             if (!isVmActive || !runCatching { NativeApp.hasValidVm() }.getOrDefault(false)) return@launchSerial

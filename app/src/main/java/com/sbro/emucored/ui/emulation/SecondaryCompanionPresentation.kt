@@ -157,7 +157,8 @@ internal data class CompanionDisplayActions(
     val onNextSlot: () -> Unit,
     val onToggleMenu: () -> Unit,
     val onToggleControls: () -> Unit,
-    val onToggleAudioMute: () -> Unit,
+    /** Null for a console whose sound the app does not mute itself. */
+    val onToggleAudioMute: (() -> Unit)?,
     val onToggleFrameLimit: () -> Unit,
     val onExit: () -> Unit,
     val onSelectMode: (Int) -> Unit = {},
@@ -948,14 +949,16 @@ private fun CompanionQuickActionsGrid(
             highlighted = !snapshot.controlsVisible,
             onClick = actions.onToggleControls
         ),
-        CompanionTileSpec(
-            icon = if (snapshot.audioMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-            label = stringResource(
-                if (snapshot.audioMuted) R.string.companion_sound_muted else R.string.companion_sound_on
-            ),
-            highlighted = snapshot.audioMuted,
-            onClick = actions.onToggleAudioMute
-        ),
+        actions.onToggleAudioMute?.let { mute ->
+            CompanionTileSpec(
+                icon = if (snapshot.audioMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                label = stringResource(
+                    if (snapshot.audioMuted) R.string.companion_sound_muted else R.string.companion_sound_on
+                ),
+                highlighted = snapshot.audioMuted,
+                onClick = mute
+            )
+        },
         CompanionTileSpec(
             icon = Icons.Rounded.Speed,
             label = stringResource(

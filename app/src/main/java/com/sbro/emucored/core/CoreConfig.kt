@@ -202,6 +202,7 @@ internal object CoreConfig {
         put("System", "is_new_3ds", "true")
         put("System", "region_value", "-1")
         put("Data Storage", "use_virtual_sd", "true")
+        CameraSettingsStore.coreValues().forEach { (key, value) -> put("Camera", key, value) }
         put("Miscellaneous", "check_for_update_on_start", "false")
 
         // User-chosen core options from the settings screen reach the ini for

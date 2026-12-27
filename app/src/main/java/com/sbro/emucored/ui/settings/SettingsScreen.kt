@@ -3,6 +3,8 @@
 
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.ui.common.openSafely
+import com.sbro.emucored.ui.common.showLinkFailedMessage
 import com.sbro.emucored.core.staysWhenScaled
 import com.sbro.emucored.tv.TvPageStart
 import com.sbro.emucored.ui.common.tvFocusOnShow
@@ -1212,7 +1214,7 @@ private fun SettingsContent(
     // Camera settings are stored outside the ViewModel: they are only pushed to
     // the core when a game session starts.
     var cameraSettingsVersion by remember { mutableIntStateOf(0) }
-    var cameraPickerSlot by remember { mutableIntStateOf(-1) }
+    var cameraPickerSlot by rememberSaveable { mutableIntStateOf(-1) }
     val cameraImagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -4029,7 +4031,7 @@ private fun AboutNote(
             .padding(horizontal = ScreenHorizontalPadding, vertical = 4.dp)
             .then(
                 if (tv && linkUrl != null) {
-                    Modifier.focusFrame(shape).clickable(interactionSource = null, indication = null) { uriHandler.openUri(linkUrl) }
+                    Modifier.focusFrame(shape).clickable(interactionSource = null, indication = null) { uriHandler.openSafely(context, linkUrl) }
                 } else {
                     Modifier.tvReadable(shape)
                 }
@@ -4077,7 +4079,11 @@ private fun openUriInChrome(context: android.content.Context, url: String) {
     try {
         context.startActivity(chromeIntent)
     } catch (_: ActivityNotFoundException) {
-        context.startActivity(fallbackIntent)
+        try {
+            context.startActivity(fallbackIntent)
+        } catch (_: ActivityNotFoundException) {
+            context.showLinkFailedMessage()
+        }
     }
 }
 

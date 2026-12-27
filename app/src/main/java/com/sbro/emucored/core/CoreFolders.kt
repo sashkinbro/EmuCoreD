@@ -18,6 +18,9 @@ object CoreFolders {
     private const val OLD_GCWII = "dolphin"
     private const val OLD_GCWII_CONFIG = "Dolphin.ini"
 
+    /** Null for a folder that kept a name from before the ECD ones: the user reads what it is for instead. */
+    fun shownName(name: String): String? = name.takeUnless { it == OLD_N3DS || it == OLD_GCWII }
+
     fun n3ds(filesDirectory: File): File = existingOr(filesDirectory, OLD_N3DS, "n3ds")
 
     /** GameCube and Wii share one folder. */

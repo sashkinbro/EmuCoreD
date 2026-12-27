@@ -80,8 +80,6 @@ import com.sbro.emucored.data.ShaderPackInstallProgress
 import com.sbro.emucored.data.ShaderPackInstallStage
 import com.sbro.emucored.data.resolveShaderChain
 import com.sbro.emucored.data.TouchControlsLayoutProfile
-import com.sbro.emucored.data.PER_GAME_CUSTOM_TOUCH_CONTROLS_KEY
-import com.sbro.emucored.data.PER_GAME_TOUCH_CONTROLS_LAYOUT_KEY
 import com.sbro.emucored.data.ConsoleControlsScope
 import com.sbro.emucored.data.ConsoleControlsProfile
 import com.sbro.emucored.data.forConsoleControls
@@ -133,13 +131,6 @@ private val PER_GAME_GPU_DRIVER_KEYS = setOf(
     "gpuDriverType",
     "customDriverPath",
     "mediatekAngleOpenGl"
-)
-
-private val PER_GAME_AUDIO_KEYS = setOf(
-    "audioVolume",
-    "audioMuted",
-    "audioOutputLatencyMs",
-    "audioMinimalOutputLatency"
 )
 
 private fun performanceAppVersion(application: Application): String = runCatching {
@@ -537,6 +528,19 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             lastAutoSavePlayTimeMs = _activePlayTimeMs.value
         }
         syncNativePerformanceOverlayState(updated)
+        syncStickInversion()
+    }
+
+    /** A gamepad follows the game's own choice as the touch sticks do. */
+    private fun syncStickInversion() {
+        val state = _uiState.value
+        if (currentInterfaceSettingsProfile == null || !(state.isRunning || state.isStarting)) return
+        GamepadManager.setPerGameStickInversion(
+            GamepadManager.StickInversion(
+                leftX = state.invertLeftStickHorizontal, leftY = state.invertLeftStick,
+                rightX = state.invertRightStickHorizontal, rightY = state.invertRightStick
+            )
+        )
     }
 
     private fun applyGlobalInterfacePreferenceUpdate(transform: (PerGameInterfaceSettings) -> PerGameInterfaceSettings) {
@@ -715,7 +719,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.gamepadStickDeadzone.collect { value ->
-                _uiState.update { latest -> latest.copy(gamepadStickDeadzone = value) }
+                applyGlobalRuntimePreferenceUpdate { it.copy(gamepadStickDeadzone = value) }
             }
         }
         viewModelScope.launch {
@@ -740,12 +744,12 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         }
         viewModelScope.launch {
             preferences.gamepadLeftStickSensitivity.collect { value ->
-                _uiState.update { latest -> latest.copy(gamepadLeftStickSensitivity = value) }
+                applyGlobalRuntimePreferenceUpdate { it.copy(gamepadLeftStickSensitivity = value) }
             }
         }
         viewModelScope.launch {
             preferences.gamepadRightStickSensitivity.collect { value ->
-                _uiState.update { latest -> latest.copy(gamepadRightStickSensitivity = value) }
+                applyGlobalRuntimePreferenceUpdate { it.copy(gamepadRightStickSensitivity = value) }
             }
         }
         viewModelScope.launch {
@@ -1561,6 +1565,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         autoSaveOnExit = liveRuntime.autoSaveOnExit,
                         autoLoadOnStart = liveRuntime.autoLoadOnStart,
                         targetFps = liveRuntime.targetFps,
+                        audioVolume = liveRuntime.audioVolume,
+                        audioMuted = liveRuntime.audioMuted
                     )
                     val overlayState = runtimeState.withOverlayLayoutSnapshot(overlaySnapshot)
                     applyInterfaceSettings(
@@ -1589,6 +1595,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                         rightStickCurve = state.gamepadRightStickCurve
                     )
                 }
+                syncStickInversion()
                 refreshKeyboardMouseOverride()
                 updateCrashContext(
                     launchState = "starting",
@@ -1625,10 +1632,11 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                     val loaded = EmulatorBridge.loadState(normalizedSlotToLoad)
                     _uiState.update { latest -> latest.copy(
                         isRunning = true,
-                        isPaused = false,
                         statusMessage = if (loaded) "status_running" else null,
                         toastMessage = if (loaded) null else "load_failed"
                     ) }
+                    // Loading sets the core going, but the user may have left or opened the menu meanwhile.
+                    applyPauseState()
                     refreshSaveStateMetadata()
                     delay(2000.milliseconds)
                     if (_uiState.value.statusMessage == "status_running") {
@@ -1822,7 +1830,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** Whoever loads a state from the menu wants to play on from there; after a failed load the menu stays. */
     private fun continueLoadedGame() {
-        if (_uiState.value.showMenu) closeMenu()
+        if (_uiState.value.run { showMenu || isPaused }) closeMenu()
     }
 
     private fun closeMenu() {
@@ -2125,24 +2133,30 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     fun setGamepadStickDeadzone(value: Int) {
         viewModelScope.launch {
             val normalized = value.coerceIn(0, 35)
-            preferences.setGamepadStickDeadzone(normalized)
-            _uiState.update { latest -> latest.copy(gamepadStickDeadzone = normalized) }
+            val finalState = persistRuntimeState({ it.copy(gamepadStickDeadzone = normalized) }) {
+                preferences.setGamepadStickDeadzone(normalized)
+            }
+            syncGamepadStickTuning(finalState)
         }
     }
 
     fun setGamepadLeftStickSensitivity(value: Int) {
         viewModelScope.launch {
             val normalized = value.coerceIn(50, 200)
-            preferences.setGamepadLeftStickSensitivity(normalized)
-            _uiState.update { latest -> latest.copy(gamepadLeftStickSensitivity = normalized) }
+            val finalState = persistRuntimeState({ it.copy(gamepadLeftStickSensitivity = normalized) }) {
+                preferences.setGamepadLeftStickSensitivity(normalized)
+            }
+            syncGamepadStickTuning(finalState)
         }
     }
 
     fun setGamepadRightStickSensitivity(value: Int) {
         viewModelScope.launch {
             val normalized = value.coerceIn(50, 200)
-            preferences.setGamepadRightStickSensitivity(normalized)
-            _uiState.update { latest -> latest.copy(gamepadRightStickSensitivity = normalized) }
+            val finalState = persistRuntimeState({ it.copy(gamepadRightStickSensitivity = normalized) }) {
+                preferences.setGamepadRightStickSensitivity(normalized)
+            }
+            syncGamepadStickTuning(finalState)
         }
     }
 
@@ -2215,9 +2229,9 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
         if (!state.gameSettingsProfileActive) return
         GamepadManager.applyPerGameOverrides(
             bindingsByPad = null,
-            deadzone = null,
-            leftSensitivity = null,
-            rightSensitivity = null,
+            deadzone = state.gamepadStickDeadzone,
+            leftSensitivity = state.gamepadLeftStickSensitivity,
+            rightSensitivity = state.gamepadRightStickSensitivity,
             leftNegativeDeadzone = state.gamepadLeftStickNegativeDeadzone,
             rightNegativeDeadzone = state.gamepadRightStickNegativeDeadzone,
             leftAntiDeadzone = state.gamepadLeftStickAntiDeadzone,
@@ -3299,100 +3313,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
     private val runtimeProfileWrites = Mutex()
     private val profileWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
 
-    /** [runtimeProfile] with everything the game's saved profile holds that the game screen does not. */
-    private fun keepProfileOverrides(
-        runtimeProfile: PerGameSettings,
-        existingProfile: PerGameSettings?,
-        currentLayout: TouchControlsLayoutProfile?,
-        currentControls: CustomTouchControlLibrary?,
-        shaderChainUpdate: ShaderChainUpdate?
-    ): PerGameSettings {
-        val touchControlsLayout = existingProfile?.touchControlsLayout ?: currentLayout
-        val customTouchControls = existingProfile?.customTouchControls ?: currentControls
-        val visualStyleOverride = existingProfile?.touchControlVisualStyle
-            ?: runtimeProfile.touchControlVisualStyle
-        val pressEffectOverride = existingProfile?.touchControlPressEffect
-            ?: runtimeProfile.touchControlPressEffect
-        val visualOverrideKeys = buildSet {
-            if (visualStyleOverride != null) add("touchControlVisualStyle")
-            if (pressEffectOverride != null) add("touchControlPressEffect")
-        }
-        val audioOverrideKeys = existingProfile?.let { profile ->
-            if (profile.providedKeys == null) {
-                PER_GAME_AUDIO_KEYS
-            } else {
-                profile.providedKeys.intersect(PER_GAME_AUDIO_KEYS)
-            }
-        }.orEmpty()
-        // Shader fields are absent from EmulationUiState, so an unrelated
-        // in-game change preserves the stored selection. A shader action
-        // passes its new override explicitly and claims the matching keys.
-        val shaderProvidedKeys = setOf("shaderChainOverrideEnabled", "shaderChainPreset")
-        val resolvedShaderOverrideEnabled = if (shaderChainUpdate != null) {
-            shaderChainUpdate.overrideEnabled
-        } else {
-            existingProfile?.shaderChainOverrideEnabled
-        }
-        val resolvedShaderPreset = if (shaderChainUpdate != null) {
-            shaderChainUpdate.preset
-        } else {
-            existingProfile?.shaderChainPreset.orEmpty()
-        }
-        val providedKeys = when {
-            runtimeProfile.providedKeys == null -> null
-            else -> buildSet<String> {
-                addAll(runtimeProfile.providedKeys)
-                addAll(visualOverrideKeys)
-                addAll(audioOverrideKeys)
-                if (existingProfile?.swapScreens != null) add("swapScreens")
-                if (existingProfile?.dsSwapScreens != null) add("dsSwapScreens")
-                if (existingProfile?.keyboardMouse != null) add("keyboardMouse")
-                if (touchControlsLayout != null) add(PER_GAME_TOUCH_CONTROLS_LAYOUT_KEY)
-                if (customTouchControls != null) add(PER_GAME_CUSTOM_TOUCH_CONTROLS_KEY)
-                if (existingProfile?.interfaceSettings != null) add("interfaceSettings")
-                if (shaderChainUpdate != null) {
-                    removeAll(shaderProvidedKeys)
-                    if (shaderChainUpdate.overrideEnabled != null) addAll(shaderProvidedKeys)
-                }
-            }
-        }
-        return runtimeProfile.copy(
-                swapScreens = existingProfile?.swapScreens,
-                dsSwapScreens = existingProfile?.dsSwapScreens,
-                keyboardMouse = existingProfile?.keyboardMouse,
-                touchControlsLayout = touchControlsLayout,
-                customTouchControls = customTouchControls,
-                touchControlVisualStyle = visualStyleOverride,
-                touchControlPressEffect = pressEffectOverride,
-                coreOptions = existingProfile?.coreOptions ?: runtimeProfile.coreOptions,
-                interfaceSettings = existingProfile?.interfaceSettings,
-                mediatekAngleOpenGl = existingProfile?.mediatekAngleOpenGl ?: runtimeProfile.mediatekAngleOpenGl,
-                shaderChainOverrideEnabled = resolvedShaderOverrideEnabled,
-                shaderChainPreset = resolvedShaderPreset,
-                audioVolume = if ("audioVolume" in audioOverrideKeys) {
-                    existingProfile?.audioVolume ?: runtimeProfile.audioVolume
-                } else {
-                    runtimeProfile.audioVolume
-                },
-                audioMuted = if ("audioMuted" in audioOverrideKeys) {
-                    existingProfile?.audioMuted ?: runtimeProfile.audioMuted
-                } else {
-                    runtimeProfile.audioMuted
-                },
-                audioOutputLatencyMs = if ("audioOutputLatencyMs" in audioOverrideKeys) {
-                    existingProfile?.audioOutputLatencyMs ?: runtimeProfile.audioOutputLatencyMs
-                } else {
-                    runtimeProfile.audioOutputLatencyMs
-                },
-                audioMinimalOutputLatency = if ("audioMinimalOutputLatency" in audioOverrideKeys) {
-                    existingProfile?.audioMinimalOutputLatency ?: runtimeProfile.audioMinimalOutputLatency
-                } else {
-                    runtimeProfile.audioMinimalOutputLatency
-                },
-                providedKeys = providedKeys
-            )
-    }
-
     private fun syncCurrentGameProfileMetadata() {
         val gameKey = activePerGameKey() ?: return
         val profile = perGameSettingsRepository.get(gameKey) ?: return
@@ -4293,6 +4213,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 try {
                     GamepadManager.clearPerGameOverrides()
                 } catch (_: Exception) { }
+                // Before the core is down: the user may have started the next game by then.
+                DiscordIntegration.clearGame()
                 try {
                     _keyboardMouseOverride.value = null
                     KeyboardMouseManager.setPerGameOverride(null)
@@ -4415,6 +4337,8 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
                 try {
                     GamepadManager.clearPerGameOverrides()
                 } catch (_: Exception) { }
+                // Before the core is down: the user may have started the next game by then.
+                DiscordIntegration.clearGame()
                 try {
                     _keyboardMouseOverride.value = null
                     KeyboardMouseManager.setPerGameOverride(null)
@@ -4483,9 +4407,6 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun clearCrashContext() {
         cancelCoverDownload()
-        DiscordIntegration.clearGame()
-        _keyboardMouseOverride.value = null
-        KeyboardMouseManager.setPerGameOverride(null)
         currentGameTitle = ""
         currentGamePath = null
         currentTouchControlsLayoutProfile = null

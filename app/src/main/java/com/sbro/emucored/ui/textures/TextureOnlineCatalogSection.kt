@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.textures
 
+import com.sbro.emucored.ui.common.rememberInstallScope
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -36,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,7 +100,7 @@ internal fun TextureOnlineCatalogSection(
 ) {
     val context = LocalContext.current
     val links = LocalUriHandler.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberInstallScope()
     val catalogRepository = remember(context) { RemoteContentCatalogRepository(context) }
     val packRepository = remember(context) { AndroidTexturePackRepository(context) }
     val installState = remember(context) { RemoteContentInstallState(context) }
@@ -114,7 +114,7 @@ internal fun TextureOnlineCatalogSection(
     var loading by rememberRetainedState("texture_online.loading", true)
     var cached by rememberRetainedState("texture_online.cached", false)
     var failed by rememberRetainedState("texture_online.failed", false)
-    var installing by remember { mutableStateOf<String?>(null) }
+    var installing by rememberRetainedState<String?>("texture_online.installing", null)
     val success = stringResource(R.string.texture_catalog_install_success)
     val failure = stringResource(R.string.texture_catalog_install_failed)
 
@@ -247,6 +247,7 @@ internal fun TextureOnlineCatalogSection(
                                         if (currentTarget == null || currentGame == null) {
                                             return@TextureCatalogCard
                                         }
+                                        if (installing != null) return@TextureCatalogCard
                                         installing = pack.id
                                         scope.launch {
                                             val installedOk = withContext(Dispatchers.IO) {
@@ -264,7 +265,7 @@ internal fun TextureOnlineCatalogSection(
                                                 onInstalled()
                                             }
                                             Toast.makeText(
-                                                context,
+                                                context.applicationContext,
                                                 if (installedOk) success else failure,
                                                 Toast.LENGTH_LONG
                                             ).show()

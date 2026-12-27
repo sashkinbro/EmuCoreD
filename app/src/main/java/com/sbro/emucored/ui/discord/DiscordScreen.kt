@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.discord
 
+import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -87,7 +88,8 @@ fun DiscordScreen(onBackClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .padding(navigationBarsHorizontalPaddingValues()),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(

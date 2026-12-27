@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.detail
 
+import com.sbro.emucored.ui.common.afterWork
 import android.app.Application
 import android.app.ActivityManager
 import android.content.Context
@@ -227,6 +228,6 @@ class GameDetailViewModel(application: Application) : AndroidViewModel(applicati
     override fun onCleared() {
         auth.removeAuthStateListener(authListener)
         commentsRegistration?.remove()
-        catalogRepository.close()
+        viewModelScope.afterWork(catalogRepository::close)
     }
 }

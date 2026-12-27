@@ -3,6 +3,9 @@
 
 package com.sbro.emucored.ui.profile
 
+import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import com.sbro.emucored.core.LocalTvUiEnvironment
 import com.sbro.emucored.ui.common.tvDialogContent
 import com.sbro.emucored.ui.common.dialogCutoutPadding
@@ -342,6 +345,7 @@ fun ProfileScreen(
             )
         } else {
             val tabs = ProfileTab.entries
+            val cardScope = rememberCoroutineScope()
             LaunchedEffect(uiState.account?.uid, selectedTab.intValue) {
                 viewModel.onProfileTabSelected(tabs[selectedTab.intValue].name)
             }
@@ -367,7 +371,7 @@ fun ProfileScreen(
                 Box(modifier = Modifier.weight(1f)) {
                     FadingLazyColumn(
                         state = mainListState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().padding(navigationBarsHorizontalPaddingValues()),
                         contentPadding = PaddingValues(
                             start = ScreenHorizontalPadding,
                             end = ScreenHorizontalPadding,
@@ -405,7 +409,7 @@ fun ProfileScreen(
                                             onCustomizePro = { showProCustomization = true },
                                             onShareCard = {
                                                 uiState.profile?.let { profile ->
-                                                    PlayerCardSharer.share(context, profile, uiState.rankInsights)
+                                                    val _ = cardScope.launch { PlayerCardSharer.share(context, profile, uiState.rankInsights) }
                                                 }
                                             },
                                             onUpdateName = viewModel::updateDisplayName,
@@ -708,7 +712,7 @@ private fun AuthContent(
     var withGoogle by rememberSaveable { mutableStateOf(false) }
 
     FadingLazyColumn(
-        modifier = modifier,
+        modifier = modifier.padding(navigationBarsHorizontalPaddingValues()),
         contentPadding = PaddingValues(
             start = ScreenHorizontalPadding,
             end = ScreenHorizontalPadding,

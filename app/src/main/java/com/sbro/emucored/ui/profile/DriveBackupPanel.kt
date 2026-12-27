@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.profile
 
+import com.sbro.emucored.ui.common.openSafely
 import com.sbro.emucored.ui.common.fadingHorizontalScroll
 import android.app.Activity
 import android.content.Context
@@ -244,7 +245,7 @@ internal fun DriveBackupPanel(viewModel: DriveBackupViewModel = sharedDriveViewM
                     }
                 }
             }
-            TextButton(onClick = { uriHandler.openUri("https://drive.google.com/drive/my-drive") }) {
+            TextButton(onClick = { uriHandler.openSafely(context, "https://drive.google.com/drive/my-drive") }) {
                 Text(stringResource(R.string.drive_open)); Spacer(Modifier.width(6.dp)); Icon(Icons.AutoMirrored.Filled.OpenInNew, null)
             }
         }

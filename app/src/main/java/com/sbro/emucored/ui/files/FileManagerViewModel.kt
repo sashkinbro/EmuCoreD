@@ -93,6 +93,9 @@ internal class FileManagerViewModel(app: Application, private val saved: SavedSt
         }
     }
 
+    /** The open folder. After Android closed the app behind the system picker it is known before the page is there. */
+    private val openFolder: File? get() = saved.get<String>(FOLDER)?.let(::File)
+
     /** The folder that was opened from the first page. A place can also be reached through the folder it lies in. */
     private var first: File?
         get() = saved.get<String>(FIRST)?.let(::File)
@@ -113,7 +116,7 @@ internal class FileManagerViewModel(app: Application, private val saved: SavedSt
 
     private fun show(folder: File?, focusOn: File? = null) = load(folder, focusOn, opened = true)
 
-    private fun refresh(focusOn: File? = null) = load(_state.value.folder, focusOn, opened = false)
+    private fun refresh(focusOn: File? = null) = load(openFolder, focusOn, opened = false)
 
     private fun load(wanted: File?, focusOn: File?, opened: Boolean) {
         loadJob?.cancel()
@@ -183,7 +186,7 @@ internal class FileManagerViewModel(app: Application, private val saved: SavedSt
 
     // Work
 
-    private val target get() = _state.value.folder ?: places.root
+    private val target get() = openFolder ?: places.root
 
     fun paste() {
         val clipboard = _state.value.clipboard ?: return
@@ -233,6 +236,23 @@ internal class FileManagerViewModel(app: Application, private val saved: SavedSt
             work(R.string.files_working_copy) { transfer.addFolder(tree, folder, conflict, it) }
         }
     }
+
+    /** Waits for the place the user chooses. Android has little room for this, so a long list lives only as long as the app. */
+    fun startSaving(files: List<File>) {
+        waiting = files
+        saved[SAVING] = files.takeIf { it.size <= SAVED_FILES }?.mapTo(ArrayList(), File::getPath)
+    }
+
+    /** What [startSaving] was given, once; the user hears about it if a chosen place comes too late. */
+    fun takeSaving(chosen: Boolean): List<File> {
+        val files = waiting.ifEmpty { saved.get<ArrayList<String>>(SAVING).orEmpty().map(::File) }
+        waiting = emptyList()
+        saved[SAVING] = null
+        if (chosen && files.isEmpty()) say(R.string.files_failed)
+        return files
+    }
+
+    private var waiting = emptyList<File>()
 
     fun saveFile(file: File, uri: Uri) =
         work(R.string.files_working_copy, onDone = ::stopMarking) { transfer.saveFile(file, uri, it) }
@@ -332,6 +352,8 @@ internal class FileManagerViewModel(app: Application, private val saved: SavedSt
         const val TAG = "FileManager"
         const val FOLDER = "folder"
         const val FIRST = "first"
+        const val SAVING = "saving"
+        const val SAVED_FILES = 200
         const val PROGRESS_EVERY = 100L
 
         /** One piece of work at a time, also when the screen is opened again while the last one still stops. */

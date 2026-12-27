@@ -561,8 +561,8 @@ fun PerGameSettingsManagerScreen(
                     val editableProfile = remember(storedProfile, defaultProfile) {
                         (storedProfile ?: defaultProfile).resolveAgainst(defaultProfile)
                     }
-                    var draft by remember(game.path, editableProfile) { mutableStateOf(editableProfile) }
-                    var hasUserChange by remember(game.path, editableProfile) { mutableStateOf(false) }
+                    val edit = remember(game.path, editableProfile) { GameSettingsDraft(editableProfile) }
+                    val draft = edit.value
                     val capabilities = PlatformUiCapabilities.forGame(game.path, game.platform)
                     val maxUpscaleMultiplier = remember(game.path, game.platform, draft.renderer) {
                         capabilities.maxUpscaleMultiplier(
@@ -571,11 +571,7 @@ fun PerGameSettingsManagerScreen(
                     }
 
                     LaunchedEffect(draft) {
-                        if (hasUserChange) {
-                            profiles = persistDraft(draft)
-                        } else {
-                            hasUserChange = true
-                        }
+                        edit.save { persistDraft(it) }?.let { profiles = it }
                     }
 
                     GameSettingsManagerEditorPanel(
@@ -603,10 +599,11 @@ fun PerGameSettingsManagerScreen(
                             catch (_: Exception) { false }
                             finally {
                                 if (removalCommitted) withContext(kotlinx.coroutines.NonCancellable) {
-                                    if (removed.contains(draft.shaderChainPreset)) draft = draft.copy(
-                                        shaderChainOverrideEnabled = draft.shaderChainOverrideEnabled?.let { false },
+                                    val current = edit.value
+                                    if (removed.contains(current.shaderChainPreset)) edit.change(current.copy(
+                                        shaderChainOverrideEnabled = current.shaderChainOverrideEnabled?.let { false },
                                         shaderChainPreset = ""
-                                    )
+                                    ))
                                     val runtimePreset = withContext(Dispatchers.IO) {
                                         com.sbro.emucored.core.CoreConfig.shaderChainPresetPath()
                                     }
@@ -638,7 +635,7 @@ fun PerGameSettingsManagerScreen(
                                 }
                             }
                         },
-                        onDraftChange = { draft = it },
+                        onDraftChange = edit::change,
                         onOpenTextureManager = if (onOpenTextureManager != null && TexturePackIdentity.supports(game.platform)) {
                             {
                                 if (!isOpeningGameTool) {

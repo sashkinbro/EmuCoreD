@@ -169,6 +169,7 @@ internal object CoreRuntime {
     fun initialize(context: Context) {
         this.context = context.applicationContext
         CoreOptionStore.initialize(context.applicationContext)
+        CameraSettingsStore.initialize(context)
         if (!EmuCoreNative.isLoaded) {
             Log.e(TAG, "Native core library is unavailable")
             _failure.value = RuntimeFailure("core_library_missing")

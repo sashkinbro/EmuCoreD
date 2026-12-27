@@ -136,7 +136,8 @@ class ProPurchaseManager private constructor(context: Context) : PurchasesUpdate
                 val ready = billingResult.responseCode == BillingClient.BillingResponseCode.OK
                 _state.value = _state.value.copy(
                     isBillingReady = ready,
-                    messageResId = if (ready) null else R.string.pro_message_unavailable
+                    // Nobody asked for the store yet, so its absence is no news.
+                    messageResId = null
                 )
                 if (ready) {
                     queryProductDetails(showMessage = false)
@@ -256,8 +257,16 @@ class ProPurchaseManager private constructor(context: Context) : PurchasesUpdate
     override fun onPurchasesUpdated(billingResult: BillingResult, purchases: MutableList<Purchase>?) {
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
-                if (!purchases.isNullOrEmpty()) {
-                    handlePurchases(purchases, showUnlockMessage = true)
+                val bought = purchases.orEmpty()
+                if (bought.any(::isActiveProPurchase)) {
+                    handlePurchases(bought, showUnlockMessage = true)
+                } else {
+                    // Paid in cash or by a slow way: the store confirms it later.
+                    _state.value = _state.value.copy(
+                        isPurchaseInProgress = false,
+                        purchaseProductId = null,
+                        messageResId = if (bought.isEmpty()) null else R.string.pro_message_pending_confirmation
+                    )
                 }
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> {

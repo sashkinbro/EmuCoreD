@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.cheats
 
+import com.sbro.emucored.ui.common.rememberInstallScope
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -36,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,7 +139,7 @@ internal fun CheatOnlineCatalogSection(
     }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberInstallScope()
     val catalogRepository = remember(context) { RemoteContentCatalogRepository(context) }
     val cheatRepository = remember(context) { CheatRepository(context) }
     val preferences = remember(context) { AppPreferences(context) }
@@ -319,7 +319,7 @@ internal fun CheatOnlineCatalogSection(
                                                 onInstalled()
                                             }
                                             Toast.makeText(
-                                                context,
+                                                context.applicationContext,
                                                 if (success) installSuccessMessage else installFailureMessage,
                                                 Toast.LENGTH_LONG
                                             ).show()

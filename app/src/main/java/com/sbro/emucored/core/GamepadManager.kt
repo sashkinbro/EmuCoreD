@@ -290,6 +290,11 @@ object GamepadManager {
 
     @Volatile
     private var perGameBindingsActive = false
+
+    internal data class StickInversion(val leftX: Boolean, val leftY: Boolean, val rightX: Boolean, val rightY: Boolean)
+
+    @Volatile
+    private var gameStickInversion: StickInversion? = null
     @Volatile
     private var savedGlobalBindingsByPad: Map<Int, Map<String, Int>> = emptyMap()
     @Volatile
@@ -442,6 +447,10 @@ object GamepadManager {
         val preferences = AppPreferences(context.applicationContext)
         scope.launch {
             preferences.gamepadBindingsByPad.collectLatest { bindingsByPad ->
+                if (perGameBindingsActive) {
+                    savedGlobalBindingsByPad = bindingsByPad
+                    return@collectLatest
+                }
                 val previousBindingsByPad = customBindingsByPad
                 customBindingsByPad = bindingsByPad
                 customShortcutBindingsByPadAndKeyCode = bindingsByPad.mapValues { (_, bindings) ->
@@ -496,17 +505,20 @@ object GamepadManager {
         }
         scope.launch {
             preferences.gamepadStickDeadzone.collectLatest { value ->
-                analogDeadzone = (value.coerceIn(0, 35) / 100f)
+                val normalized = value.coerceIn(0, 35) / 100f
+                if (perGameBindingsActive) savedGlobalAnalogDeadzone = normalized else analogDeadzone = normalized
             }
         }
         scope.launch {
             preferences.gamepadLeftStickSensitivity.collectLatest { value ->
-                leftStickSensitivity = value.coerceIn(50, 200) / 100f
+                val normalized = value.coerceIn(50, 200) / 100f
+                if (perGameBindingsActive) savedGlobalLeftStickSensitivity = normalized else leftStickSensitivity = normalized
             }
         }
         scope.launch {
             preferences.gamepadRightStickSensitivity.collectLatest { value ->
-                rightStickSensitivity = value.coerceIn(50, 200) / 100f
+                val normalized = value.coerceIn(50, 200) / 100f
+                if (perGameBindingsActive) savedGlobalRightStickSensitivity = normalized else rightStickSensitivity = normalized
             }
         }
         scope.launch {
@@ -955,7 +967,13 @@ object GamepadManager {
         }
     }
 
+    /** The running game's own choice, for its profile may differ from the app's settings. */
+    internal fun setPerGameStickInversion(inversion: StickInversion) {
+        gameStickInversion = inversion
+    }
+
     fun clearPerGameOverrides() {
+        gameStickInversion = null
         if (!perGameBindingsActive) return
         perGameBindingsActive = false
         val previousBindingsByPad = customBindingsByPad
@@ -1199,34 +1217,36 @@ object GamepadManager {
         }
         dispatchBoundAxisButtons(event, padIndex)
 
+        val inversion = gameStickInversion
+            ?: StickInversion(invertLeftStickHorizontal, invertLeftStick, invertRightStickHorizontal, invertRightStick)
         var leftX = processStickAxis(
             value = event.getAxisValue(MotionEvent.AXIS_X),
             sensitivity = leftStickSensitivity,
             negativeDeadzone = leftNegativeDeadzone,
             antiDeadzone = leftAntiDeadzone,
             curve = leftStickCurve
-        ).let { if (invertLeftStickHorizontal) -it else it }
+        ).let { if (inversion.leftX) -it else it }
         var leftY = processStickAxis(
             value = event.getAxisValue(MotionEvent.AXIS_Y),
             sensitivity = leftStickSensitivity,
             negativeDeadzone = leftNegativeDeadzone,
             antiDeadzone = leftAntiDeadzone,
             curve = leftStickCurve
-        ).let { if (invertLeftStick) -it else it }
+        ).let { if (inversion.leftY) -it else it }
         var rightX = processStickAxis(
             value = layout.rightX,
             sensitivity = rightStickSensitivity,
             negativeDeadzone = rightNegativeDeadzone,
             antiDeadzone = rightAntiDeadzone,
             curve = rightStickCurve
-        ).let { if (invertRightStickHorizontal) -it else it }
+        ).let { if (inversion.rightX) -it else it }
         var rightY = processStickAxis(
             value = layout.rightY,
             sensitivity = rightStickSensitivity,
             negativeDeadzone = rightNegativeDeadzone,
             antiDeadzone = rightAntiDeadzone,
             curve = rightStickCurve
-        ).let { if (invertRightStick) -it else it }
+        ).let { if (inversion.rightY) -it else it }
         stickRoutesByPad[normalizePadIndex(padIndex)]?.let { routes ->
             val routed = routeSticks(stickPushes(leftX, leftY, rightX, rightY), routes) { index, push ->
                 val pull = state.stickPulls[index]

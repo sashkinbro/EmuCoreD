@@ -2437,8 +2437,8 @@ private fun PreviewLayout(
             val maxY = specs.maxOf { with(density) { (it.y + it.height).toPx() } }
             val canvasWidthPx = with(density) { maxWidth.toPx() }
             val canvasHeightPx = with(density) { maxHeight.toPx() }
-            val dx = delta.first.coerceIn(-minX, canvasWidthPx - maxX)
-            val dy = delta.second.coerceIn(-minY, canvasHeightPx - maxY)
+            val dx = moveWithin(delta.first, minX, maxX, canvasWidthPx)
+            val dy = moveWithin(delta.second, minY, maxY, canvasHeightPx)
             return dx to dy
         }
 
@@ -3042,3 +3042,7 @@ private fun PreviewCanvasStick(
         )
     }
 }
+
+/** How far something from [start] to [end] may move by [delta] inside [room]; what is larger than the room stays. */
+internal fun moveWithin(delta: Float, start: Float, end: Float, room: Float): Float =
+    if (end - start >= room) 0f else delta.coerceIn(minOf(-start, room - end), maxOf(-start, room - end))

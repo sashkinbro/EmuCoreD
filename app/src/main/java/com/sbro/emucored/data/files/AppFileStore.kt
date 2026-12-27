@@ -31,6 +31,9 @@ data class AppFileEntry(
     val children: Int
 )
 
+/** A file, or a folder with its [children], at one moment. */
+class AppFileTree(val file: File, val children: List<AppFileTree>?)
+
 /** How far a piece of work is. [total] is 0 while the size is not known. */
 data class FileProgress(val name: String, val done: Long, val total: Long)
 
@@ -90,6 +93,16 @@ class AppFileStore(
         return folder.listFiles().orEmpty().filterNot { it.name == STAGING }.map(::entry).sortedWith(ORDER)
     }
 
+    /** Everything in [file] as it is now: what a copy adds later, even into [file] itself, is not in it. */
+    fun tree(file: File): AppFileTree {
+        requireInside(file)
+        return AppFileTree(file, if (file.isDirectory) contentsOf(file).map(::tree) else null)
+    }
+
+    /** A folder that can't be read must stop the work: taken for an empty one, a move would delete what is in it. */
+    private fun contentsOf(folder: File): List<File> =
+        (folder.listFiles() ?: throw IOException("Unable to read a folder")).filterNot { it.name == STAGING || isLink(it) }
+
     fun entry(file: File): AppFileEntry {
         val directory = file.isDirectory
         return AppFileEntry(
@@ -140,14 +153,19 @@ class AppFileStore(
         requireAdd(folder)
         files.forEach { requireInside(it); requireNotInto(it, folder) }
         work.total = files.sumOf(::sizeOf)
-        receive(folder, conflict, work.total) { staging ->
+        copyAll(files, folder, conflict, work.total, work)
+    }
+
+    private fun copyAll(files: List<File>, folder: File, conflict: FileConflict, size: Long, work: FileWork) =
+        receive(folder, conflict, size) { staging ->
             files.forEach { copyTree(it, File(staging, it.name), work) }
         }
-    }
 
     fun move(files: List<File>, folder: File, conflict: FileConflict, work: FileWork = FileWork()) {
         requireAdd(folder)
         files.forEach { requireChange(it); requireNotInto(it, folder) }
+        val sizes = files.filter { rootOf(it) != rootOf(folder) }.associateWith(::sizeOf)
+        work.total = sizes.values.sum()
         for (file in files) {
             if (file.parentFile?.canonicalFile == folder.canonicalFile) continue
             work.step(file.name)
@@ -156,8 +174,10 @@ class AppFileStore(
                 place(file, folder, file.name, conflict)
             } else if (free.exists() || !file.renameTo(free)) {
                 // The two folders may lie on different storages, where a rename does not reach.
-                copy(listOf(file), folder, conflict, work)
+                copyAll(listOf(file), folder, conflict, sizes.getValue(file), work)
                 erase(file, FileWork())
+            } else {
+                work.total -= sizes.getValue(file)
             }
         }
     }
@@ -234,7 +254,7 @@ class AppFileStore(
         if (isLink(source)) return
         if (source.isDirectory) {
             if (!target.mkdirs()) throw IOException("Unable to create a folder")
-            source.listFiles().orEmpty().filterNot { it.name == STAGING }.forEach { copyTree(it, File(target, it.name), work) }
+            contentsOf(source).forEach { copyTree(it, File(target, it.name), work) }
         } else {
             source.inputStream().use { write(it, target, work) }
         }

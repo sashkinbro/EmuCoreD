@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.ui.common.openSafely
 import com.sbro.emucored.ui.common.safeLaunch
 import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import com.sbro.emucored.ui.common.FadingLazyRow
@@ -724,6 +725,7 @@ private fun RemoteDriverRow(
     onRemove: (() -> Unit)?
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     val interactionSource = remember { MutableInteractionSource() }
     val shape = neonShape(18.dp)
     Surface(
@@ -853,7 +855,7 @@ private fun RemoteDriverRow(
                             )
                             if (driver.sourceUrl.isNotBlank()) {
                                 CompactOutlinedActionButton(
-                                    onClick = { uriHandler.openUri(driver.sourceUrl) },
+                                    onClick = { uriHandler.openSafely(context, driver.sourceUrl) },
                                     icon = { Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp)) },
                                     text = stringResource(R.string.settings_gpu_driver_source)
                                 )

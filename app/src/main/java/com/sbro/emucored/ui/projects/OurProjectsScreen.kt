@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.projects
 
+import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableIntStateOf
@@ -117,7 +118,7 @@ fun OurProjectsScreen(onBackClick: () -> Unit) {
         val columns = if (maxWidth >= 720.dp) 2 else 1
         val rows = remember(projects, columns) { projects.chunked(columns) }
         FadingLazyColumn(
-            modifier = Modifier.fillMaxSize().tvFocusGroup(),
+            modifier = Modifier.fillMaxSize().padding(navigationBarsHorizontalPaddingValues()).tvFocusGroup(),
             contentPadding = PaddingValues(
                 start = 12.dp,
                 top = appScreenTopPadding(),

@@ -1,6 +1,6 @@
 # EmuCoreD R8 rules.
 #
-# Nine cores serve eleven consoles, alongside the frontend shader bridge.
+# Ten cores serve twelve consoles, alongside the frontend shader bridge.
 # Runtime name lookups need explicit keeps, including the native performance snapshot APIs:
 # JNI entry points, classes resolved by the Discord partner SDK,
 # and kotlinx.serialization serializers used for persisted JSON and

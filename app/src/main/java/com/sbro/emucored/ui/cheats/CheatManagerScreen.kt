@@ -350,6 +350,8 @@ internal fun CheatManagerContent(
         if (removingPackId != null) return
         removingPackId = pack.id
         val game = selectedGame
+        val request = selectionGuard.current
+        val packIdentity = identity
         scope.launch {
             val removed = withContext(Dispatchers.IO) {
                 // Older records have no cheat text; the catalog copy is only a
@@ -383,9 +385,12 @@ internal fun CheatManagerContent(
                     )
                 }
             }
-            val updatedConfig = loadConfig(game, identity)
-            config = updatedConfig
-            installedPacks = loadInstalledPacks(updatedConfig)
+            val updatedConfig = loadConfig(game, packIdentity)
+            val updatedPacks = loadInstalledPacks(updatedConfig)
+            if (request != null) selectionGuard.publish(request) {
+                config = updatedConfig
+                installedPacks = updatedPacks
+            }
             if (removed) {
                 game?.let { CheatRuntimeUpdates.notifyChanged(it.path) }
             } else {

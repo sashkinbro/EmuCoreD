@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.feedback
 
+import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.safeLaunch
 import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
 import android.net.Uri
@@ -239,7 +240,8 @@ fun FeedbackScreen(onBackClick: () -> Unit) {
     FadingLazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .padding(navigationBarsHorizontalPaddingValues()),
         contentPadding = PaddingValues(
             start = 12.dp,
             top = appScreenTopPadding(),
@@ -594,7 +596,9 @@ fun FeedbackScreen(onBackClick: () -> Unit) {
                         shape = neonButtonShape(),
                         onClick = {
                             showAttachmentSourceDialog = false
-                            mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                            mediaPicker.safeLaunch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) {
+                                context.showNoDocumentPickerMessage()
+                            }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {

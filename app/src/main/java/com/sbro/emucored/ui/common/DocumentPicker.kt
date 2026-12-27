@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.common
 
+import androidx.compose.ui.platform.UriHandler
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.widget.Toast
@@ -24,6 +25,21 @@ fun <I> ActivityResultLauncher<I>.safeLaunch(
     } catch (_: ActivityNotFoundException) {
         onMissingHandler()
     }
+}
+
+/** Opens [url], showing a message instead of crashing when the device has no browser. */
+fun UriHandler.openSafely(context: Context, url: String) {
+    try {
+        openUri(url)
+    } catch (_: IllegalArgumentException) {
+        context.showLinkFailedMessage()
+    } catch (_: ActivityNotFoundException) {
+        context.showLinkFailedMessage()
+    }
+}
+
+fun Context.showLinkFailedMessage() {
+    Toast.makeText(this, getString(R.string.projects_open_failed), Toast.LENGTH_LONG).show()
 }
 
 fun Context.showNoDocumentPickerMessage() {

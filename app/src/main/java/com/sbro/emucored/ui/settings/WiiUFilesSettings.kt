@@ -3,6 +3,8 @@
 
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
+import com.sbro.emucored.ui.common.safeLaunch
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -121,7 +123,7 @@ internal fun WiiUPacksSettingsItems() {
         icon = Icons.Rounded.Folder,
         label = stringResource(R.string.wiiu_packs_title),
         value = stringResource(R.string.wiiu_packs_file),
-        onClick = { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
+        onClick = { picker.safeLaunch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) { context.showNoDocumentPickerMessage() } },
         helpText = stringResource(R.string.wiiu_packs_desc),
         enabled = !busy
     )

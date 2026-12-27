@@ -1832,7 +1832,9 @@ fun EmulationScreen(
                     onNextSlot = { viewModel.setSlot(uiState.currentSlot + 1) },
                     onToggleMenu = toggleMenuClick,
                     onToggleControls = toggleControlsClick,
-                    onToggleAudioMute = { viewModel.setAudioMuted(!uiState.audioMuted) },
+                    onToggleAudioMute = if (uiState.gamePlatform == GamePlatform.N3DS || uiState.gamePlatform == GamePlatform.NDS) {
+                        { viewModel.setAudioMuted(!uiState.audioMuted) }
+                    } else null,
                     onToggleFrameLimit = { viewModel.toggleFrameLimit() },
                     onExit = requestExitClick,
                     onSelectMode = { mode -> scope.launch { preferences.setCompanionDisplayMode(mode) } },

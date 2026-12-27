@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.cheats
 
+import com.sbro.emucored.ui.common.rememberInstallScope
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -43,7 +44,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,7 +112,7 @@ internal fun TypedCheatOnlineCatalogSection(
 ) {
     val context = LocalContext.current
     val links = LocalUriHandler.current
-    val scope = rememberCoroutineScope()
+    val scope = rememberInstallScope()
     val repository = remember(context) { TypedCheatCatalogRepository(context) }
     val cheats = remember(context) { CheatRepository(context) }
     val success = stringResource(R.string.cheat_catalog_install_success)
@@ -128,7 +128,7 @@ internal fun TypedCheatOnlineCatalogSection(
     var result by remember(game.platform) { mutableStateOf(cachedCatalogs[game.platform]) }
     var loading by remember(game.platform) { mutableStateOf(result == null) }
     var refresh by remember(game.platform) { mutableIntStateOf(0) }
-    var installing by remember { mutableStateOf<String?>(null) }
+    var installing by rememberRetainedState<String?>("typed_cheat_catalog.installing", null)
     var pendingManual by remember { mutableStateOf<TypedCheatPack?>(null) }
     var browseAll by remember(game.platform) { mutableStateOf(false) }
     var manualQuery by remember(game.platform) { mutableStateOf("") }
@@ -216,7 +216,7 @@ internal fun TypedCheatOnlineCatalogSection(
                 onInstalled()
             }
             Toast.makeText(
-                context,
+                context.applicationContext,
                 if (installed) success else failure,
                 Toast.LENGTH_LONG
             ).show()
