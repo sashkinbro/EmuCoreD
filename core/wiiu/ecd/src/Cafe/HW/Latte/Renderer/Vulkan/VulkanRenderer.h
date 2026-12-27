@@ -2,6 +2,7 @@
 
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
 #include "Cafe/HW/Latte/Core/LatteOpenTargets.h"
+#include "Cafe/HW/Latte/Core/LatteTargetSync.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/VulkanAPI.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/RendererShaderVk.h"
@@ -492,8 +493,7 @@ private:
 		}
 
 		// invalidation / flushing
-		uint64 currentFlushIndex{0}; // incremented by every render target barrier
-		uint64 currentVertexFlushIndex{0}; // incremented only by barriers that also make writes visible to vertex/geometry shaders
+		LatteTargetSync targetSync;
 		VkImageAspectFlags renderPassWrittenAspects{0}; // attachment aspects written by draws since the current render pass began
 		bool renderPassDepthTested{}; // a draw of the current render pass had the depth or stencil test on
 		bool renderPassDepthStoreNone{}; // the current render pass doesn't store depth/stencil
@@ -692,6 +692,8 @@ private:
 
 	// draw synchronization helper
 	void sync_inputTexturesChanged(bool withinFeedbackLoopRenderPass = false);
+	bool sync_inputTexturesNeedAnotherPass();
+	void sync_inputTexturesSampled();
 	void sync_RenderPassLoadTextures(CachedFBOVk* fboVk);
 	void sync_RenderPassStoreTextures(CachedFBOVk* fboVk);
 
@@ -935,7 +937,14 @@ private:
 	void PassProfileBeginNamed(std::string sig);
 	bool m_passProfileBarrierMarked{false};
 	std::string m_barrierTexInfo;
-	void PassProfileBarrierBegin(const char* where) { if (!m_passProfileEnabled || m_passProfileOpen) return; PassProfileBeginNamed(std::string("barrier ") + where); m_passProfileBarrierMarked = true; }
+	void PassProfileBarrierBegin(const char* where) { DiagBarrierPlace(where); if (!m_passProfileEnabled || m_passProfileOpen) return; PassProfileBeginNamed(std::string("barrier ") + where); m_passProfileBarrierMarked = true; }
+	// diagnostics: a barrier in an open render pass, which only the feedback loop may have
+	void DiagBarrierPlace(const char* where)
+	{
+		if constexpr (PerfLog::kEnabled)
+			if (m_state.activeRenderpassFBO && !m_recordingPrologue && std::string_view(where) != "core:1147")
+				PerfLog::Event(fmt::format("barrier_in_pass {}", where), "a barrier was recorded inside a render pass");
+	}
 	void PassProfileBarrierEnd() { if (m_passProfileBarrierMarked) { m_passProfileBarrierMarked = false; PassProfileEndPass(); } }
 	void PassProfileEndPass();
 	void PassProfileCountDraw();

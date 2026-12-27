@@ -204,11 +204,14 @@ void LatteTextureVk::AllocateOnHost()
 {
 	auto allocationInfo = VulkanRenderer::GetInstance()->GetMemoryManager()->imageMemoryAllocate(GetImageObj()->m_image);
 	vkObjTex->m_allocation = allocationInfo;
-	static const bool s_logTexMem = PerfLog::Tunable("log_tex_mem", 0) != 0;
+	static const sint64 s_logTexMem = PerfLog::Tunable("log_tex_mem", 0);
 	if (s_logTexMem)
 	{
 		VkMemoryRequirements req{};
 		vkGetImageMemoryRequirements(m_vkr->GetLogicalDevice(), vkObjTex->m_image, &req);
+		if (s_logTexMem == 2) // where every image lies
+			ecdLog_log(LogType::Force, "TexAt: {:08x} {}x{}x{} mips {} GX2 {:04x} vk {} flags {:x}: chunk {} at {:08x} size {:x} align {:x}", physAddress, width, height, depth, mipLevels, (uint32)format,
+				(sint32)vkObjTex->m_format, (uint32)vkObjTex->m_flags, allocationInfo->mem.chunkIndex, allocationInfo->mem.offset, (uint64)req.size, (uint64)req.alignment);
 		m_hostBytes = req.size;
 		const uint64 before = s_texHostBytes.fetch_add(req.size);
 		const uint64 count = s_texHostCount.fetch_add(1) + 1;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
+#include "Cafe/HW/Latte/Core/LatteTargetSync.h"
 #include "Cafe/HW/Latte/Renderer/Vulkan/VulkanAPI.h"
 #include "util/ChunkedHeap/ChunkedHeap.h"
 
@@ -85,11 +86,7 @@ protected:
 	LatteTextureView* CreateView(Latte::E_DIM dim, Latte::E_GX2SURFFMT format, sint32 firstMip, sint32 mipCount, sint32 firstSlice, sint32 sliceCount) override;
 
 public:
-	uint64 m_vkFlushIndex{}; // used to track read-write dependencies within the same renderpass
-
-	uint64 m_vkFlushIndex_read{};
-	uint64 m_vkFlushIndex_write{};
-	uint64 m_vkVertexFlushIndex_write{}; // VulkanRenderer state.currentVertexFlushIndex at the time of the last write
+	LatteTargetSync::Target m_targetSync;
 
 	uint32 m_selfDependencyCheckIndex{}; // used to track if texture is being both sampled and output to during drawcall
 	// copy of this texture sampled by draws that render to it (VulkanRenderer::draw_selfDependencyCopy). Host only: not in the

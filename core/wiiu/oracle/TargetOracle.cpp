@@ -5,6 +5,7 @@
 #include "Oracle.h"
 
 #include "Cafe/HW/Latte/Core/LatteOpenTargets.h"
+#include "Cafe/HW/Latte/Core/LatteTargetSync.h"
 
 #include <random>
 
@@ -25,6 +26,99 @@ namespace oracle
 			void GetSize(sint32& w, sint32& h, sint32 mip) const { w = std::max(1, width >> mip), h = std::max(1, height >> mip); }
 			void GetEffectiveSize(sint32& w, sint32& h, sint32 mip) const { w = std::max(1, width * scale >> mip), h = std::max(1, height * scale >> mip); }
 		};
+
+		// A frame of passes that sample what earlier ones have drawn, done as the renderer does with LatteTargetSync. Nothing
+		// may be sampled or drawn over before a barrier has made it visible, and no barrier may stand in an open pass. When the
+		// frame comes again, no pass is split any more
+		uint32 WrongBarriers(std::mt19937_64& random)
+		{
+			auto below = [&](uint32 n) { return (uint32)(random() % n); };
+			struct Drawn
+			{
+				LatteTargetSync::Target sync;
+				bool hidden{}, vertexHidden{}, sampled{}; // since the last barrier
+			} pictures[6];
+			struct Draw { uint32 target; sint32 byPixel, byVertex; };
+			std::vector<Draw> frame(below(24) + 2);
+			for (Draw& draw : frame)
+			{
+				draw = {below(6), (sint32)below(9) - 3, below(4) ? -1 : (sint32)below(6)};
+				if (&draw != frame.data() && below(3))
+					draw.target = (&draw)[-1].target;
+			}
+			LatteTargetSync sync;
+			uint32 wrong = 0;
+			sint32 open = -1;
+			auto barrier = [&](bool forVertexShaders) {
+				wrong += open >= 0;
+				sync.Barrier(forVertexShaders);
+				for (Drawn& picture : pictures)
+				{
+					picture.hidden = picture.sampled = false;
+					if (forVertexShaders)
+						picture.vertexHidden = false;
+				}
+			};
+			auto end = [&] {
+				if (open >= 0)
+				{
+					sync.End(pictures[open].sync);
+					pictures[open].hidden = pictures[open].vertexHidden = true;
+				}
+				open = -1;
+			};
+			for (uint32 time = 0; time < 8; time++)
+			{
+				for (const Draw& draw : frame)
+				{
+					auto each = [&](auto&& f) {
+						if (draw.byPixel >= 0 && draw.byPixel != (sint32)draw.target)
+							f(pictures[draw.byPixel], false);
+						if (draw.byVertex >= 0 && draw.byVertex != (sint32)draw.target)
+							f(pictures[draw.byVertex], true);
+					};
+					bool another = open != (sint32)draw.target;
+					if (!another)
+					{
+						each([&](Drawn& picture, bool byVertexShader) {
+							if (!sync.NeedsBarrier(picture.sync, byVertexShader))
+								return;
+							sync.SampledLate(picture.sync, byVertexShader);
+							another = true;
+						});
+						wrong += another && time >= 6;
+					}
+					if (another)
+						end();
+					bool needed = false, vertexNeeded = false;
+					each([&](Drawn& picture, bool byVertexShader) {
+						sync.Sampled(picture.sync);
+						if (sync.NeedsBarrier(picture.sync, byVertexShader))
+							needed = true, vertexNeeded |= byVertexShader;
+					});
+					if (needed)
+						barrier(vertexNeeded);
+					if (another)
+					{
+						bool forVertexShaders;
+						needed = sync.NeedsEarlyBarrier(forVertexShaders);
+						needed |= sync.Begin(pictures[draw.target].sync);
+						if (needed)
+							barrier(forVertexShaders);
+						// the reads of the draw come after the barriers
+						each([&](Drawn& picture, bool) { sync.Sampled(picture.sync); });
+						open = draw.target;
+						wrong += pictures[open].hidden || pictures[open].sampled;
+					}
+					each([&](Drawn& picture, bool byVertexShader) {
+						wrong += byVertexShader ? picture.vertexHidden : picture.hidden;
+						picture.sampled = true;
+					});
+				}
+				end();
+			}
+			return wrong;
+		}
 
 		uint64 Drawn(uint64 before, uint64 draw) { return (before ^ draw) * 0x9E3779B97F4A7C15ull + 1; }
 	} // namespace
@@ -137,6 +231,8 @@ namespace oracle
 			if (!waits.MayWait(now + LatteCompileWaits::kMostUs - 1000))
 				wrong++;
 		}
+		for (uint32 i = 0; i < frames; i++)
+			wrong += WrongBarriers(random) != 0;
 		for (uint32 frame = 0; frame < frames; frame++)
 		{
 			Picture direct[kPictures + kDepths], staying[kPictures + kDepths];

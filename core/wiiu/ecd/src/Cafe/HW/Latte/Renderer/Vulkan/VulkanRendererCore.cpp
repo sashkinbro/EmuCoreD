@@ -850,6 +850,10 @@ VkDescriptorSetInfo* VulkanRenderer::draw_getOrCreateDescriptorSet(PipelineInfo*
 		}
 
 		auto textureView = m_state.boundTexture[hostTextureUnit];
+		// diagnostics: diag_notex_ps=<top 16 bits of the base hash, decimal> gets empty textures in the units of diag_notex
+		static const sint64 s_noTexPs = PerfLog::Tunable("diag_notex_ps", -1), s_noTex = PerfLog::Tunable("diag_notex", 0);
+		if (PerfLog::kEnabled && s_noTexPs >= 0 && shader->shaderType == LatteConst::ShaderType::Pixel && (sint64)(shader->baseHash >> 48) == s_noTexPs && ((s_noTex >> relative_textureUnit) & 1))
+			textureView = nullptr;
 		for (sint32 k = 0; k < viewSubstCount; k++)
 			if (textureView == m_state.dsViewSubstFrom[k])
 				textureView = m_state.dsViewSubstTo[k];
@@ -1263,50 +1267,49 @@ static void DiagFullBarrier(VkCommandBuffer cmd)
 	vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
 }
 
+// Whether the open render pass has to end because the draw samples what earlier passes have drawn and no barrier followed yet.
+// Attachments of the pass that are sampled in subresources it does not draw into (overlapping ones end the pass, see
+// CheckForSelfDependency) had the barrier at its start (sync_RenderPassLoadTextures)
+bool VulkanRenderer::sync_inputTexturesNeedAnotherPass()
+{
+	const bool precise = BarrierPrecise();
+	const auto& attachments = m_state.activeRenderpassFBO->GetTextures();
+	bool needed = false;
+	for (VkDescriptorSetInfo* ds : {m_state.activeVertexDS, m_state.activeGeometryDS, m_state.activePixelDS})
+	{
+		if (!ds)
+			continue;
+		const bool byVertexShader = ds != m_state.activePixelDS && precise;
+		for (auto& tex : ds->list_fboCandidates)
+		{
+			if (!m_state.targetSync.NeedsBarrier(tex->m_targetSync, byVertexShader) ||
+				std::find(attachments.begin(), attachments.end(), static_cast<LatteTexture*>(tex)) != attachments.end())
+				continue;
+			m_state.targetSync.SampledLate(tex->m_targetSync, byVertexShader);
+			needed = true;
+		}
+	}
+	return needed;
+}
+
 void VulkanRenderer::sync_inputTexturesChanged(bool withinFeedbackLoopRenderPass)
 {
 	bool writeFlushRequired = withinFeedbackLoopRenderPass; // feedback loop still requires us to emit a barrier
 	bool vertexFlushRequired = false;
 	const bool precise = BarrierPrecise();
-	// Inside an active render pass, textures that are attachments of it can only be sampled in subresources it does not
-	// render to (overlapping ones end the pass, see CheckForSelfDependency). Their earlier writes were already made visible by
-	// the barrier at the start of the pass (sync_RenderPassLoadTextures), so they need none here; a barrier can't be recorded
-	// inside the render pass anyway
-	static const bool s_subresource = PerfLog::Tunable("selfdep_subresource", 1) != 0;
-	CachedFBOVk* insidePassFBO = (s_subresource && !withinFeedbackLoopRenderPass) ? m_state.activeRenderpassFBO : nullptr;
-	auto isAttachmentOfActivePass = [insidePassFBO](LatteTextureVk* tex) -> bool
+	// a barrier can't be recorded inside a render pass: sync_inputTexturesNeedAnotherPass has ended the pass before a draw that
+	// needs one, and only the feedback loop gets here with an open pass
+	for (VkDescriptorSetInfo* ds : {m_state.activeVertexDS, m_state.activeGeometryDS, m_state.activePixelDS})
 	{
-		if (!insidePassFBO)
-			return false;
-		auto& attachments = insidePassFBO->GetTextures();
-		return std::find(attachments.begin(), attachments.end(), static_cast<LatteTexture*>(tex)) != attachments.end();
-	};
-
-	if (m_state.activeVertexDS)
-	{
-		for (auto& tex : m_state.activeVertexDS->list_fboCandidates)
+		if (!ds)
+			continue;
+		const bool byVertexShader = ds != m_state.activePixelDS;
+		for (auto& tex : ds->list_fboCandidates)
 		{
-			tex->m_vkFlushIndex_read = m_state.currentFlushIndex;
-			if ((precise ? tex->m_vkVertexFlushIndex_write == m_state.currentVertexFlushIndex : tex->m_vkFlushIndex_write == m_state.currentFlushIndex) && !isAttachmentOfActivePass(tex))
-				writeFlushRequired = vertexFlushRequired = true;
-		}
-	}
-	if (m_state.activeGeometryDS)
-	{
-		for (auto& tex : m_state.activeGeometryDS->list_fboCandidates)
-		{
-			tex->m_vkFlushIndex_read = m_state.currentFlushIndex;
-			if ((precise ? tex->m_vkVertexFlushIndex_write == m_state.currentVertexFlushIndex : tex->m_vkFlushIndex_write == m_state.currentFlushIndex) && !isAttachmentOfActivePass(tex))
-				writeFlushRequired = vertexFlushRequired = true;
-		}
-	}
-	if (m_state.activePixelDS)
-	{
-		for (auto& tex : m_state.activePixelDS->list_fboCandidates)
-		{
-			tex->m_vkFlushIndex_read = m_state.currentFlushIndex;
-			if (tex->m_vkFlushIndex_write == m_state.currentFlushIndex && !isAttachmentOfActivePass(tex))
-				writeFlushRequired = true;
+			if (m_state.activeRenderpassFBO || !m_state.targetSync.NeedsBarrier(tex->m_targetSync, byVertexShader && precise))
+				continue;
+			writeFlushRequired = true;
+			vertexFlushRequired |= byVertexShader;
 		}
 	}
 	// barrier here
@@ -1362,28 +1365,27 @@ void VulkanRenderer::sync_inputTexturesChanged(bool withinFeedbackLoopRenderPass
 
 		performanceMonitor.vk.numDrawBarriersPerFrame.increment();
 
-		m_state.currentFlushIndex++;
-		if (includesVertex)
-			m_state.currentVertexFlushIndex++;
+		m_state.targetSync.Barrier(includesVertex);
 	}
+}
+
+// after the barriers of the draw, or a later pass could draw over what this one still samples
+void VulkanRenderer::sync_inputTexturesSampled()
+{
+	for (VkDescriptorSetInfo* ds : {m_state.activeVertexDS, m_state.activeGeometryDS, m_state.activePixelDS})
+		if (ds)
+			for (auto& tex : ds->list_fboCandidates)
+				m_state.targetSync.Sampled(tex->m_targetSync);
 }
 
 void VulkanRenderer::sync_RenderPassLoadTextures(CachedFBOVk* fboVk)
 {
-	bool readFlushRequired = false;
+	bool vertexFlushRequired = false;
+	bool readFlushRequired = m_state.targetSync.NeedsEarlyBarrier(vertexFlushRequired);
 	// always called after draw_inputTexturesChanged()
 	for (auto& tex : fboVk->GetTextures())
 	{
-		LatteTextureVk* texVk = (LatteTextureVk*)tex;
-		// write-before-write
-		if (texVk->m_vkFlushIndex_write == m_state.currentFlushIndex)
-			readFlushRequired = true;
-
-
-		texVk->m_vkFlushIndex_write = m_state.currentFlushIndex;
-		texVk->m_vkVertexFlushIndex_write = m_state.currentVertexFlushIndex;
-		// todo - also check for write-before-write ?
-		if (texVk->m_vkFlushIndex_read == m_state.currentFlushIndex)
+		if (m_state.targetSync.Begin(static_cast<LatteTextureVk*>(tex)->m_targetSync))
 			readFlushRequired = true;
 	}
 	// barrier here
@@ -1415,7 +1417,7 @@ void VulkanRenderer::sync_RenderPassLoadTextures(CachedFBOVk* fboVk)
 		// stages only need to be included when they have to see earlier writes, which barrier_precise tracks separately.
 		// barrier_frag_only=1 is the old unsafe experiment (drops them always)
 		static const bool s_fragOnly = PerfLog::Tunable("barrier_frag_only", 0) != 0;
-		const bool includesVertex = !s_fragOnly && !BarrierPrecise();
+		const bool includesVertex = !s_fragOnly && (vertexFlushRequired || !BarrierPrecise());
 		if (!includesVertex)
 			dstStage &= ~(VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_GEOMETRY_SHADER_BIT);
 		{ PassProfileBarrierBegin("core:1207"); vkCmdPipelineBarrier(m_state.currentCommandBuffer, srcStage, dstStage, 0, 1, &memoryBarrier, 0, nullptr, 0, nullptr); PassProfileBarrierEnd(); }
@@ -1423,21 +1425,14 @@ void VulkanRenderer::sync_RenderPassLoadTextures(CachedFBOVk* fboVk)
 
 		performanceMonitor.vk.numDrawBarriersPerFrame.increment();
 
-		m_state.currentFlushIndex++;
-		if (includesVertex)
-			m_state.currentVertexFlushIndex++;
+		m_state.targetSync.Barrier(includesVertex);
 	}
 }
 
 void VulkanRenderer::sync_RenderPassStoreTextures(CachedFBOVk* fboVk)
 {
-	uint32 flushIndex = m_state.currentFlushIndex;
 	for (auto& tex : fboVk->GetTextures())
-	{
-		LatteTextureVk* texVk = (LatteTextureVk*)tex;
-		texVk->m_vkFlushIndex_write = flushIndex;
-		texVk->m_vkVertexFlushIndex_write = m_state.currentVertexFlushIndex;
-	}
+		m_state.targetSync.End(static_cast<LatteTextureVk*>(tex)->m_targetSync);
 }
 
 void VulkanRenderer::draw_prepareDescriptorSets(PipelineInfo* pipeline_info, VkDescriptorSetInfo*& vertexDS, VkDescriptorSetInfo*& pixelDS, VkDescriptorSetInfo*& geometryDS)
@@ -1625,20 +1620,21 @@ void VulkanRenderer::draw_setRenderPass()
 		PerfLog::DepthStoreSkipped(true);
 	}
 
+	if (!overridePassReuse && !keptForSelfDependency && m_state.descriptorSetsChanged && m_state.activeRenderpassFBO == fboVk && sync_inputTexturesNeedAnotherPass())
+		overridePassReuse = true;
+
 	if (!overridePassReuse && m_state.activeRenderpassFBO == fboVk)
 	{
 		if (keptForSelfDependency)
 		{
 			// nothing written the sampled attachments since the render pass began and nothing else needs a barrier
 			// (checked above): only record the reads, as sync_inputTexturesChanged would, without a barrier
-			for (VkDescriptorSetInfo* ds : { m_state.activeVertexDS, m_state.activeGeometryDS, m_state.activePixelDS })
-				if (ds)
-					for (auto& tex : ds->list_fboCandidates)
-						tex->m_vkFlushIndex_read = m_state.currentFlushIndex;
 			PerfLog::SelfDependencyKept();
 		}
 		else if (m_state.descriptorSetsChanged || feedbackLoopHandlesSelfDependency)
 			sync_inputTexturesChanged(feedbackLoopHandlesSelfDependency);
+		if (m_state.descriptorSetsChanged || keptForSelfDependency || feedbackLoopHandlesSelfDependency)
+			sync_inputTexturesSampled();
 		if (UseAttachmentFeedbackLoop() && feedbackLoopAspect != m_state.feedbackLoopImageAspect)
 		{
 			m_state.feedbackLoopImageAspect = feedbackLoopAspect;
@@ -1652,6 +1648,7 @@ void VulkanRenderer::draw_setRenderPass()
 		sync_inputTexturesChanged();
 
 	sync_RenderPassLoadTextures(fboVk);
+	sync_inputTexturesSampled();
 	PassProfileBeginPass(fboVk);
 	for (LatteTexture* tex : fboVk->GetTextures())
 		static_cast<LatteTextureVk*>(tex)->MarkUsedInCurrentCommandBuffer();
@@ -1904,7 +1901,7 @@ bool VulkanRenderer::draw_canKeepRenderPassForSelfDependency(CachedFBOVk* fboVk,
 		{
 			if (std::find(attachments.begin(), attachments.end(), static_cast<LatteTexture*>(tex)) != attachments.end())
 				continue;
-			if (tex->m_vkFlushIndex_write == m_state.currentFlushIndex)
+			if (m_state.targetSync.NeedsBarrier(tex->m_targetSync, ds != m_state.activePixelDS && BarrierPrecise()))
 			{
 				PerfLog::SelfDependencyReason(2); // another sampled texture needs a barrier
 				return false;
@@ -2299,6 +2296,46 @@ static void FrameMapDraw(VkDescriptorSetInfo* pixelDS, uint32 count)
 	s_runCount += count;
 }
 
+// diagnostics: diag_draw_ps=<top 16 bits of the pixel shader base hash, decimal>: its draws are written to the log (indices,
+// vertices as the game stores them), and only diag_draw indices of them are drawn (-1: all), from index diag_draw_first
+static uint32 DiagShortenDraw(uint32 count, uint32& first, const void* indexData, uint32 guestCount, uint32 baseVertex, uint32 instanceCount, uint32 indexType)
+{
+	static const sint64 s_ps = PerfLog::Tunable("diag_draw_ps", -1), s_count = PerfLog::Tunable("diag_draw", -1), s_first = PerfLog::Tunable("diag_draw_first", 0);
+	if (s_ps < 0)
+		return count;
+	LatteDecompilerShader* ps = LatteSHRC_GetActivePixelShader();
+	if (!ps || (sint64)(ps->baseHash >> 48) != s_ps)
+		return count;
+	static sint32 s_logged = 0;
+	if (s_logged < 4)
+	{
+		s_logged++;
+		std::string t = fmt::format("diag_draw: {} indices of type {}, base {}, instances {}:", guestCount, indexType, baseVertex, instanceCount);
+		uint32 top = 0;
+		for (uint32 i = 0; indexData && i < guestCount; i++)
+		{
+			const uint32 v = indexType == (uint32)Latte::LATTE_VGT_DMA_INDEX_TYPE::E_INDEX_TYPE::U16_BE ? (uint32)((const uint16be*)indexData)[i] : (uint32)((const uint32be*)indexData)[i];
+			top = std::max(top, v);
+			t += fmt::format(" {}", v);
+		}
+		ecdLog_log(LogType::Force, "{}", t);
+		if (LatteFetchShader* fetch = LatteSHRC_GetActiveFetchShader())
+			for (auto& group : fetch->bufferGroups)
+			{
+				const uint32* r = LatteGPUState.contextRegister + mmSQ_VTX_ATTRIBUTE_BLOCK_START + group.attributeBufferIndex * 7;
+				const uint32 stride = (r[2] >> 11) & 0xFFFF;
+				ecdLog_log(LogType::Force, "  buffer {} at {:08x} size {:x} stride {}", group.attributeBufferIndex, r[0], r[1] + 1, stride);
+				for (uint32 v = 0; v <= std::min(top, 80u) && r[0] && stride >= 12; v++)
+				{
+					const float32be* p = (const float32be*)memory_getPointerFromPhysicalOffset(r[0] + (v + baseVertex) * stride);
+					ecdLog_log(LogType::Force, "    {}: {} {} {}", v, (float)p[0], (float)p[1], (float)p[2]);
+				}
+			}
+	}
+	first = (uint32)s_first;
+	return s_count < 0 ? count : std::min(count, (uint32)s_count);
+}
+
 static bool DiagSkipDraw(VkDescriptorSetInfo* pixelDS, uint32 count)
 {
 	FrameMapDraw(pixelDS, count);
@@ -2556,7 +2593,12 @@ void VulkanRenderer::draw_execute_first(uint32 baseVertex, uint32 baseInstance, 
 		if (streamoutDeindex && hostIndexType != INDEX_TYPE::NONE)
 			vkCmdDraw(m_state.currentCommandBuffer, hostIndexCount, instanceCount, 0, baseInstance);
 		else if (hostIndexType != INDEX_TYPE::NONE)
-			vkCmdDrawIndexed(m_state.currentCommandBuffer, hostIndexCount, instanceCount, 0, baseVertex, baseInstance);
+		{
+			uint32 firstIndex = 0;
+			if constexpr (PerfLog::kEnabled)
+				hostIndexCount = DiagShortenDraw(hostIndexCount, firstIndex, memory_getPointerFromVirtualOffset(indexDataMPTR), count, baseVertex, instanceCount, (uint32)indexType);
+			vkCmdDrawIndexed(m_state.currentCommandBuffer, hostIndexCount, instanceCount, firstIndex, baseVertex, baseInstance);
+		}
 		else
 			vkCmdDraw(m_state.currentCommandBuffer, count, instanceCount, baseVertex, baseInstance);
 		draw_xfbEnd();

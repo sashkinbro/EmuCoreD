@@ -4356,6 +4356,10 @@ void LatteDecompiler_emitGLSLShader(LatteDecompilerShaderContext* shaderContext,
 	for (uint32 i = 0; i < 8; i++)
 		if (emptyTargets & (1u << i))
 			src->addFmt("passPixelColor{} = vec4(0.0);" _CRLF, i);
+	// diagnostics: diag_flat_ps=<top 16 bits of the base hash, decimal>: that pixel shader does nothing but write one color
+	static const sint64 s_flatPs = PerfLog::Tunable("diag_flat_ps", -1);
+	if (PerfLog::kEnabled && s_flatPs >= 0 && shaderContext->shaderType == LatteConst::ShaderType::Pixel && (sint64)(shaderContext->shaderBaseHash >> 48) == s_flatPs)
+		src->add("passPixelColor0 = vec4(0.5); return;" _CRLF);
 
 	if (shaderContext->options->usesGeometryShader == false && shaderContext->shaderType == LatteConst::ShaderType::Vertex)
 	{

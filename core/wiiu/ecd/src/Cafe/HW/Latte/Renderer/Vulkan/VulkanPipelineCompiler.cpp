@@ -968,6 +968,32 @@ bool PipelineCompiler::InitFromCurrentGPUState(PipelineInfo* pipelineInfo, const
 
 	InitDepthStencilState(latteRegister);
 
+	// diagnostics: which part of the state of a pixel shader's pipelines the driver stumbles over. diag_state_ps=<top 16 bits
+	// of its base hash, decimal>, diag_state = 1 no blending, 2 EQUAL as LESS_OR_EQUAL, 4 no depth test, 8 no alpha writes,
+	// 16 no color from the blended ones, 32 no color from the others, 64 no depth writes, 128 no depth bias, 256 no culling
+	static const sint64 s_diagStatePs = PerfLog::Tunable("diag_state_ps", -1);
+	if (PerfLog::kEnabled && s_diagStatePs >= 0 && pipelineInfo->pixelShader && (sint64)(pipelineInfo->pixelShader->baseHash >> 48) == s_diagStatePs)
+	{
+		static const sint64 s_diagState = PerfLog::Tunable("diag_state", 0);
+		auto& blend = colorBlendAttachments[0];
+		if (blend.blendEnable ? (s_diagState & 16) : (s_diagState & 32))
+			blend.colorWriteMask = 0;
+		if (s_diagState & 1)
+			blend.blendEnable = VK_FALSE;
+		if ((s_diagState & 2) && depthStencilState.depthCompareOp == VK_COMPARE_OP_EQUAL)
+			depthStencilState.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
+		if (s_diagState & 4)
+			depthStencilState.depthTestEnable = VK_FALSE;
+		if (s_diagState & 8)
+			blend.colorWriteMask &= 7;
+		if (s_diagState & 64)
+			depthStencilState.depthWriteEnable = VK_FALSE;
+		if (s_diagState & 128)
+			rasterizer.depthBiasEnable = VK_FALSE;
+		if (s_diagState & 256)
+			rasterizer.cullMode = VK_CULL_MODE_NONE;
+	}
+
 	// ##########################################################################################################################################
 
 	InitDynamicState(pipelineInfo, usesBlendConstants, usesDepthBias);

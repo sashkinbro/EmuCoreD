@@ -338,7 +338,7 @@ void RendererShaderVk::CompileInternal(bool isRenderThread)
 	} perfScope{this};
 	const bool compileWithDebugInfo = ((VulkanRenderer*)g_renderer.get())->IsTracingToolEnabled();
 	// diagnostics that change the generated code (ps_sanitize) must not read or fill the SPIR-V cache
-	static const bool s_diagCodeEdits = PerfLog::Tunable("ps_sanitize", 0) != 0;
+	static const bool s_diagCodeEdits = PerfLog::Tunable("ps_sanitize", 0) != 0 || PerfLog::Tunable("diag_flat_ps", -1) >= 0;
 
 	const bool useContentKey = m_isGameShader && !m_isGfxPackShader && s_spirvCache && !compileWithDebugInfo && !s_diagCodeEdits && m_glslCode.size() >= SPIRV_CONTENT_KEY_MIN_SOURCE;
 	uint64 contentH1 = 0, contentH2 = 0;
