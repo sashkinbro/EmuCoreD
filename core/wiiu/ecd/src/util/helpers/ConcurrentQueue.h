@@ -2,7 +2,8 @@
 
 #include <mutex>
 #include <condition_variable>
-#include <queue>
+#include <deque>
+#include <algorithm>
 
 template <typename T> 
 class ConcurrentQueue
@@ -15,7 +16,7 @@ public:
 	size_t push(const T& item)
 	{
 		std::unique_lock<std::mutex> mlock(m_mutex);
-		m_queue.push(item);
+		m_queue.push_back(item);
 		const size_t result = m_queue.size();
 		mlock.unlock();
 		m_condVar.notify_one();
@@ -26,7 +27,7 @@ public:
 	size_t push(Args&& ... args)
 	{
 		std::unique_lock<std::mutex> mlock(m_mutex);
-		m_queue.emplace(std::forward<Args>(args)...);
+		m_queue.emplace_back(std::forward<Args>(args)...);
 		const size_t result = m_queue.size();
 		mlock.unlock();
 		m_condVar.notify_one();
@@ -50,7 +51,7 @@ public:
 		if (m_queue.empty())
 			return false;
 		item = m_queue.front();
-		m_queue.pop();
+		m_queue.pop_front();
 		return true;
 	}
 
@@ -63,7 +64,7 @@ public:
 		}
 
 		auto val = std::move(m_queue.front());
-		m_queue.pop();
+		m_queue.pop_front();
 		return val;
 	}
 
@@ -76,14 +77,27 @@ public:
 		}
 
 		item = std::move(m_queue.front());
-		m_queue.pop();
+		m_queue.pop_front();
+	}
+
+	// takes out the first one that fits, wherever it waits
+	template<typename TPredicate>
+	bool take(T& item, TPredicate&& fits)
+	{
+		std::unique_lock<std::mutex> mlock(m_mutex);
+		const auto it = std::find_if(m_queue.begin(), m_queue.end(), fits);
+		if (it == m_queue.end())
+			return false;
+		item = std::move(*it);
+		m_queue.erase(it);
+		return true;
 	}
 
 	void clear()
 	{
 		std::unique_lock<std::mutex> mlock(m_mutex);
 		while (!m_queue.empty())
-			m_queue.pop();
+			m_queue.pop_front();
 	}
 
 	size_t size()
@@ -101,5 +115,5 @@ public:
 private:
 	std::mutex m_mutex;
 	std::condition_variable m_condVar;
-	std::queue<T> m_queue;
+	std::deque<T> m_queue;
 };

@@ -74,6 +74,71 @@ bool Latte_HasLayout(TImage& image, uint32 layout)
 	return image.swizzle == layout;
 }
 
+// In how many frames in a row something was done to a picture. A draw whose shaders still compile may be left out of a
+// picture that is made in every frame: the next frame makes up for it. One left out of a picture that is drawn once is lost
+// for good: the cards in the menu of Wii Party U stayed black when the game was started for the first time.
+struct LatteFramesInRow
+{
+	uint32 last{};
+	uint32 count{};
+
+	void Note(uint32 frame)
+	{
+		if (frame == last && count != 0)
+			return;
+		count = frame - last <= 4 ? count + 1 : 1; // games may take turns between a few pictures
+		last = frame;
+	}
+	bool IsSteady(uint32 frame) const { return count >= 8 && frame - last <= 4; }
+};
+
+// A frame after one with few draws: a loading screen, a menu, the start of a scene. Games make pictures for later there, and
+// often in the target that they use for everything: each card of Wii Party U is a scene of 300 draws in one single frame, made
+// smaller into its picture. A stop is not felt there, while in play it is.
+class LatteSceneStart
+{
+public:
+	void NextFrame(uint32 drawCounter)
+	{
+		m_drawsBefore = drawCounter - m_counterAtStart + m_leftOut;
+		m_counterAtStart = drawCounter;
+		m_leftOut = 0;
+	}
+	void NoteLeftOut() { m_leftOut++; }
+	bool IsStart() const { return m_drawsBefore < 64; }
+
+private:
+	uint32 m_drawsBefore{};
+	uint32 m_counterAtStart{};
+	uint32 m_leftOut{};
+};
+inline LatteSceneStart g_latteSceneStart;
+
+// How long the game may stand still for draws that would better not be left out. On a slow phone a new scene can take many
+// seconds to compile, and there missing things are better than no picture at all.
+class LatteCompileWaits
+{
+public:
+	static constexpr uint64 kMostUs = 3'000'000;
+
+	bool MayWait(uint64 nowUs)
+	{
+		m_leftUs = std::min(kMostUs, m_leftUs + (nowUs - m_lastUs) / 4);
+		m_lastUs = nowUs;
+		return m_leftUs != 0;
+	}
+	void Waited(uint64 fromUs, uint64 toUs)
+	{
+		MayWait(fromUs);
+		m_leftUs -= std::min(m_leftUs, toUs - fromUs);
+		m_lastUs = toUs;
+	}
+
+private:
+	uint64 m_leftUs{kMostUs};
+	uint64 m_lastUs{};
+};
+
 // The size of a pass as the game sees it, and as it is drawn. Both are of the first image that is bound: the registers give
 // it in whole tiles, 1088 lines for 1080. With one from the registers and one from the image, a pass that has only a depth
 // buffer was a little lower than the picture drawn after it: Monster Hunter 3 Ultimate had holes in all models

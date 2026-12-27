@@ -691,6 +691,7 @@ void LatteRenderTarget_trackUpdates()
 		LatteTextureView* texView = sLatteRenderTargetState.rtUpdateList[i];
 		LatteTexture* baseTexture = texView->baseTexture;
 		LatteTexture_TrackTextureGPUWrite(baseTexture, texView->firstSlice, texView->firstMip, eventCounter);
+		baseTexture->drawn.Note(LatteGPUState.frameCounter);
 		// texture readback
 		if (baseTexture->enableReadback)
 		{
@@ -707,6 +708,7 @@ void LatteRenderTarget_itHLESwapScanBuffer()
 	LattePerformanceMonitor_frameEnd();
 	FrameBenchmarkHelper::FrameEnd();
 	LatteGPUState.frameCounter++;
+	g_latteSceneStart.NextFrame(LatteGPUState.drawCallCounter);
 	g_renderer->SwapBuffers(true, true);
 
 	catchOpenGLError();
@@ -755,7 +757,7 @@ void LatteRenderTarget_applyTextureColorClear(LatteTexture* texture, uint32 slic
 	}
 	else
 	{
-		texture->TrackClear(LatteGPUState.frameCounter);
+		texture->cleared.Note(LatteGPUState.frameCounter);
 		g_renderer->texture_clearColorSlice(texture, sliceIndex, mipIndex, r, g, b, a);
 		LatteTexture_MarkDynamicTextureAsChanged(texture->baseView, sliceIndex, mipIndex, eventCounter);
 		LatteRenderTarget_NoteClear(texture);

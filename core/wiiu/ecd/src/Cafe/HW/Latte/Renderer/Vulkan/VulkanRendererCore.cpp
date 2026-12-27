@@ -224,11 +224,35 @@ static bool BlendsOntoTransientTargets(const CachedFBOVk* fbo, uint8 unusedColor
 		const auto* view = fbo->colorBuffer[i].texture;
 		if (!view || (unusedColors & (1u << i)))
 			continue;
-		if ((blendMask & (1u << i)) == 0 || !view->baseTexture->IsDrawnAnewEachFrame(LatteGPUState.frameCounter))
+		if ((blendMask & (1u << i)) == 0 || !view->baseTexture->cleared.IsSteady(LatteGPUState.frameCounter))
 			return false;
 		hasTarget = true;
 	}
 	return hasTarget;
+}
+
+static LatteCompileWaits s_compileWaits;
+
+static uint64 CompileClockUs()
+{
+	return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+// All pictures that the draw goes to are made in every frame, not once
+static bool DrawsIntoSteadyTargets(const CachedFBOVk* fbo, LatteExtraTargets extraTargets)
+{
+	bool hasColor = false;
+	for (uint32 i = 0; i < std::size(fbo->colorBuffer); i++)
+	{
+		const auto* view = fbo->colorBuffer[i].texture;
+		if (!view || (extraTargets.color & (1u << i)))
+			continue;
+		if (!view->baseTexture->drawn.IsSteady(LatteGPUState.frameCounter))
+			return false;
+		hasColor = true;
+	}
+	// a depth buffer may serve both kinds, so it only counts alone
+	return hasColor || !fbo->depthBuffer.texture || extraTargets.depth || fbo->depthBuffer.texture->baseTexture->drawn.IsSteady(LatteGPUState.frameCounter);
 }
 
 // make a guess if a pipeline is not essential
@@ -245,6 +269,9 @@ bool VulkanRenderer::IsAsyncPipelineAllowed(uint32 numIndices)
 
 	// streamout (transform feedback) drawcalls produce data that later drawcalls or the CPU consume (GPGPU jobs in Watch Dogs), skipping one loses it
 	if (LatteGPUState.contextRegister[mmVGT_STRMOUT_EN] != 0)
+		return false;
+
+	if ((g_latteSceneStart.IsStart() || !DrawsIntoSteadyTargets(currentFBO, m_state.extraTargets)) && s_compileWaits.MayWait(CompileClockUs()))
 		return false;
 
 	if (ActiveSettings::IsTekkenTagTournament2())
@@ -331,18 +358,21 @@ PipelineInfo* VulkanRenderer::draw_createGraphicsPipeline(uint32 indexCount)
 	else
 	{
 		// synchronous compilation
-		const auto compileStart = std::chrono::steady_clock::now();
+		const uint64 compileStart = CompileClockUs();
 		pipelineCompiler->Compile(true, true, true);
 		delete pipelineCompiler;
 		// the render thread stood still for this: which draw was it
-		if (const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - compileStart).count(); ms >= 20)
+		const uint64 compileEnd = CompileClockUs();
+		s_compileWaits.Waited(compileStart, compileEnd);
+		if (const uint64 ms = (compileEnd - compileStart) / 1000; ms >= 20)
 		{
 			const auto extend = cachedFboVk->GetExtend();
 			if constexpr (PerfLog::kEnabled)
 				PerfLog::Event(fmt::format("sync_pipeline {:016x}", pipelineHash),
-				fmt::format("{} ms for a draw of {} indices into {}x{}{}, blend {:x}, cleared {} frames in a row", ms, indexCount, extend.width, extend.height,
+				fmt::format("{} ms for a draw of {} indices into {}x{}{}, blend {:x}, frames in a row: cleared {}, drawn {}", ms, indexCount, extend.width, extend.height,
 					cachedFboVk->hasDepthBuffer() ? " with depth" : "", LatteGPUState.contextNew.CB_COLOR_CONTROL.get_BLEND_MASK(),
-					cachedFboVk->colorBuffer[0].texture ? cachedFboVk->colorBuffer[0].texture->baseTexture->clearedFramesInRow : 0));
+					cachedFboVk->colorBuffer[0].texture ? cachedFboVk->colorBuffer[0].texture->baseTexture->cleared.count : 0,
+					cachedFboVk->colorBuffer[0].texture ? cachedFboVk->colorBuffer[0].texture->baseTexture->drawn.count : 0));
 		}
 	}
 
@@ -370,6 +400,13 @@ PipelineInfo* VulkanRenderer::draw_getOrCreateGraphicsPipeline(uint32 indexCount
 		ecd_assert_debug(cache_object->primitiveMode == currentPrimitiveMode);
 		ecd_assert_debug(cache_object->minimalStateHash == calcMinimalHash);
 #endif
+		// it may have been left to the pool by a draw that could be left out, and this one can't
+		if (auto* pipeline = cache_object->m_vkrObjPipeline; pipeline->GetPipeline() == VK_NULL_HANDLE && !pipeline->IsDone() && !IsAsyncPipelineAllowed(indexCount)) [[unlikely]]
+		{
+			const uint64 waitStart = CompileClockUs();
+			PipelineCompiler::CompileThreadPool_Finish(pipeline);
+			s_compileWaits.Waited(waitStart, CompileClockUs());
+		}
 		return cache_object;
 	}
 	//draw_debugPipelineHashState();
@@ -2465,6 +2502,7 @@ void VulkanRenderer::draw_execute_first(uint32 baseVertex, uint32 baseInstance, 
 		// invalid/uninitialized pipeline
 		m_state.activeVertexDS = nullptr;
 		m_state.drawSequenceSkip = true;
+		g_latteSceneStart.NoteLeftOut();
 		EmuCoreD_OcclusionQueryDrawLeftOut();
 		return;
 	}

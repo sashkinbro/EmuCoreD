@@ -226,11 +226,17 @@ public:
 	void SetPipeline(VkPipeline newPipeline);
 	VkPipeline GetPipeline() const { return m_pipeline; }
 
+	// The compile has come to an end, maybe without a pipeline
+	bool IsDone() const { return m_done.load(std::memory_order_acquire); }
+	void SetDone() { m_done.store(true, std::memory_order_release); m_done.notify_all(); }
+	void WaitUntilDone() const { m_done.wait(false, std::memory_order_acquire); }
+
 	VkDescriptorSetLayout m_vertexDSL = VK_NULL_HANDLE, m_pixelDSL = VK_NULL_HANDLE, m_geometryDSL = VK_NULL_HANDLE;
 	VkPipelineLayout m_pipelineLayout = VK_NULL_HANDLE;
 
 private:
 	VkPipeline m_pipeline = VK_NULL_HANDLE;
+	std::atomic<bool> m_done{};
 };
 
 class VKRObjectDescriptorSet : public VKRDestructibleObject

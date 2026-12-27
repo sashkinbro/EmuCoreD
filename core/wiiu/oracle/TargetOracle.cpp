@@ -67,6 +67,69 @@ namespace oracle
 					wrong++;
 			}
 		}
+		// A draw whose shaders still compile is left out of a picture that is made in every frame, never of one that is drawn
+		// once: it would stay without the draw for good
+		for (uint32 i = 0; i < 1000; i++)
+		{
+			const uint32 takeTurns = below(4) + 1, start = random() >> 32;
+			LatteFramesInRow steady, once, rare;
+			for (uint32 frame = 0; frame < 64; frame++)
+			{
+				const uint32 now = start + frame; // the counter may pass its end
+				const bool isDrawn = frame % takeTurns == 0;
+				if (isDrawn && steady.IsSteady(now) != (frame / takeTurns >= 8))
+					wrong++;
+				const uint32 draws = isDrawn ? below(3) + 1 : 0;
+				for (uint32 draw = 0; draw < draws; draw++)
+					steady.Note(now);
+				if (frame < i % 8)
+					once.Note(now);
+				if (frame % 5 == 0)
+					rare.Note(now);
+				if (once.IsSteady(now) || rare.IsSteady(now))
+					wrong++;
+			}
+			if (steady.IsSteady(start + 63 + 8))
+				wrong++;
+		}
+		// Only a frame after a nearly empty one is the start of a scene. Draws that were left out count too, or each frame of a
+		// scene that still compiles would be a start
+		for (uint32 i = 0; i < 1000; i++)
+		{
+			LatteSceneStart scene;
+			uint32 counter = random() >> 32, before = 0;
+			scene.NextFrame(counter);
+			scene.NextFrame(counter);
+			for (uint32 frame = 0; frame < 32; frame++)
+			{
+				if (scene.IsStart() != (before < 64))
+					wrong++;
+				before = below(130);
+				const uint32 leftOut = below(before + 1);
+				counter += before - leftOut;
+				for (uint32 draw = 0; draw < leftOut; draw++)
+					scene.NoteLeftOut();
+				scene.NextFrame(counter);
+			}
+		}
+		// The waits for one long compile after the other end after three seconds and come back in play
+		for (uint32 i = 0; i < 1000; i++)
+		{
+			LatteCompileWaits waits;
+			const uint64 start = random() >> 8, each = below(400000) + 1000;
+			uint64 now = start;
+			while (waits.MayWait(now))
+			{
+				waits.Waited(now, now + each);
+				now += each;
+			}
+			if (now - start < LatteCompileWaits::kMostUs || now - start > LatteCompileWaits::kMostUs + each || waits.MayWait(now) || !waits.MayWait(now + 100000))
+				wrong++;
+			waits.MayWait(now += 100'000'000);
+			waits.Waited(now, now + LatteCompileWaits::kMostUs - 1000);
+			if (!waits.MayWait(now + LatteCompileWaits::kMostUs - 1000))
+				wrong++;
+		}
 		for (uint32 frame = 0; frame < frames; frame++)
 		{
 			Picture direct[kPictures + kDepths], staying[kPictures + kDepths];

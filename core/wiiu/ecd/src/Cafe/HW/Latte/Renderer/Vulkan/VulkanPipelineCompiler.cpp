@@ -984,6 +984,14 @@ bool PipelineCompiler::InitFromCurrentGPUState(PipelineInfo* pipelineInfo, const
 
 bool PipelineCompiler::Compile(bool forceCompile, bool isRenderThread, bool showInOverlay)
 {
+	const bool done = CompileNow(forceCompile, isRenderThread, showInOverlay);
+	if (done)
+		m_vkrObjPipeline->SetDone();
+	return done;
+}
+
+bool PipelineCompiler::CompileNow(bool forceCompile, bool isRenderThread, bool showInOverlay)
+{
 	VulkanRenderer* vkRenderer = VulkanRenderer::GetInstance();
 
 	if (!vkRenderer->m_featureControl.deviceExtensions.pipeline_creation_cache_control)
@@ -1282,4 +1290,19 @@ void PipelineCompiler::CompileThreadPool_Stop()
 void PipelineCompiler::CompileThreadPool_QueueCompilation(PipelineCompiler* v)
 {
 	s_pipelineCompileRequests.push(v);
+}
+
+void PipelineCompiler::CompileThreadPool_Finish(VKRObjectPipeline* pipeline)
+{
+	if (pipeline->IsDone())
+		return;
+	// not behind all the others: still in the queue it is compiled here
+	PipelineCompiler* waiting = nullptr;
+	if (s_pipelineCompileRequests.take(waiting, [&](PipelineCompiler* v) { return v && v->m_vkrObjPipeline == pipeline; }))
+	{
+		waiting->Compile(true, true, true);
+		delete waiting;
+		return;
+	}
+	pipeline->WaitUntilDone();
 }

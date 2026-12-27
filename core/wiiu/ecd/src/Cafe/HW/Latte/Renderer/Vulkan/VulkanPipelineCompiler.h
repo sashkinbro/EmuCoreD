@@ -49,6 +49,7 @@ public:
 	static void CompileThreadPool_Start();
 	static void CompileThreadPool_Stop();
 	static void CompileThreadPool_QueueCompilation(PipelineCompiler* v);
+	static void CompileThreadPool_Finish(VKRObjectPipeline* pipeline); // for a draw that can't be left out
 
 	VkPipelineLayout m_pipelineLayout;
 	VKRObjectRenderPass* m_renderPassObj{};
@@ -92,5 +93,8 @@ public:
 
 	// returns true if the shader was compiled (even if errors occurred)
 	bool Compile(bool forceCompile, bool isRenderThread, bool showInOverlay);
+
+private:
+	bool CompileNow(bool forceCompile, bool isRenderThread, bool showInOverlay);
 
 };
