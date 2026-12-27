@@ -19,6 +19,13 @@ namespace oracle
 			uint64 content;
 		};
 
+		struct Image
+		{
+			sint32 width, height, scale;
+			void GetSize(sint32& w, sint32& h, sint32 mip) const { w = std::max(1, width >> mip), h = std::max(1, height >> mip); }
+			void GetEffectiveSize(sint32& w, sint32& h, sint32 mip) const { w = std::max(1, width * scale >> mip), h = std::max(1, height * scale >> mip); }
+		};
+
 		uint64 Drawn(uint64 before, uint64 draw) { return (before ^ draw) * 0x9E3779B97F4A7C15ull + 1; }
 	} // namespace
 
@@ -29,6 +36,19 @@ namespace oracle
 		const uint32 frames = settings.count ? settings.count : 20000;
 		uint64 draws = 0, passesBefore = 0, passesNow = 0;
 		uint32 wrong = 0;
+		// A pass with the depth buffer alone has to put everything where the pass with the picture does, whatever the scale,
+		// and also when the second image is the one with whole tiles.
+		for (uint32 i = 0; i < 1000; i++)
+		{
+			const Image picture{(sint32)below(1920) + 16, (sint32)below(1088) + 16, (sint32)below(3) + 1};
+			const Image depth{picture.width, below(2) ? picture.height : (picture.height + 15) & ~15, picture.scale};
+			LattePassSize both, alone;
+			both.Add(picture, 0);
+			both.Add(depth, 0);
+			alone.Add(depth, 0);
+			if (alone.drawnHeight != alone.height * picture.scale || both.drawnHeight != both.height * picture.scale || both.height != picture.height || alone.IsResized() != (picture.scale != 1))
+				wrong++;
+		}
 		for (uint32 frame = 0; frame < frames; frame++)
 		{
 			Picture direct[kPictures + kDepths], staying[kPictures + kDepths];

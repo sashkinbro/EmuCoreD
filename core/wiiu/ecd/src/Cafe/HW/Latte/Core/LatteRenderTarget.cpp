@@ -10,6 +10,7 @@
 #include "Cafe/HW/Latte/Core/LatteBufferCache.h"
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
 #include "Cafe/HW/Latte/Core/LatteCachedFBO.h"
+#include "Cafe/HW/Latte/Core/LatteOpenTargets.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
 #include "Cafe/HW/Latte/Core/LattePerformanceMonitor.h"
 #include "util/highresolutiontimer/HighResolutionTimer.h"
@@ -28,16 +29,9 @@ uint32 prevScissorHeight = 0;
 
 bool hasValidFramebufferAttached = false;
 
-struct LatteMRTQuad
-{
-	sint32 width;
-	sint32 height;
-};
-
 struct
 {
-	LatteMRTQuad currentRenderSize;
-	LatteMRTQuad currentEffectiveSize;
+	LattePassSize passSize;
 	struct
 	{
 		sint32 width;
@@ -230,7 +224,6 @@ LatteTextureView* LatteMRT_CreateDepthBuffer(MPTR depthBufferPhysMem, uint32 wid
 	return textureView;
 }
 
-sint32 _depthBufferSizeWarningCount = 0;
 
 LatteTextureView* LatteMRT::GetColorAttachmentTexture(uint32 index, bool createNew, bool checkForTextureChanges)
 {
@@ -544,16 +537,9 @@ bool LatteMRT::UpdateCurrentFBO()
 	const bool depthIdle = EmuCoreD_IdleDepth(LatteGPUState.contextNew);
 	bool depthBufferMask = !LatteSHRC_InStreamoutOnly() && (GetActiveDepthBufferMask(LatteGPUState.contextNew) || (depthIdle && EmuCoreD_IdleMode() != 2));
 
-	bool hasResizedTexture = false; // set to true if any of the color buffers or the depth buffer reference a resized texture (via graphic pack texture rules)
 	sLatteRenderTargetState.renderTargetIsResized = false;
-	// real size
-	LatteMRTQuad* rtRealSize = &sLatteRenderTargetState.currentRenderSize;
-	rtRealSize->width = 0;
-	rtRealSize->height = 0;
-	// effective size (differs from real size only if graphic pack rules overwrite texture sizes)
-	LatteMRTQuad* rtEffectiveSize = &sLatteRenderTargetState.currentEffectiveSize;
-	rtEffectiveSize->width = 0;
-	rtEffectiveSize->height = 0;
+	LattePassSize& passSize = sLatteRenderTargetState.passSize;
+	passSize = {};
 	// get scissor box
 	ecd_assert_debug(LatteGPUState.contextNew.PA_SC_GENERIC_SCISSOR_TL.get_WINDOW_OFFSET_DISABLE() == true); // todo (not exposed by GX2 API?)
 	uint32 scissorX = LatteGPUState.contextNew.PA_SC_GENERIC_SCISSOR_TL.get_TL_X();
@@ -577,27 +563,8 @@ bool LatteMRT::UpdateCurrentFBO()
 		sLatteRenderTargetState.rtUpdateList[sLatteRenderTargetState.rtUpdateListCount] = colorAttachmentView;
 		sLatteRenderTargetState.rtUpdateListCount++;
 
-		sint32 colorAttachmentWidth, colorAttachmentHeight;
-		colorAttachmentView->baseTexture->GetSize(colorAttachmentWidth, colorAttachmentHeight, colorAttachmentView->firstMip);
-
-		// set effective size
-		sint32 effectiveWidth, effectiveHeight;
-		colorAttachmentView->baseTexture->GetEffectiveSize(effectiveWidth, effectiveHeight, colorAttachmentView->firstMip);
-		if (rtEffectiveSize->width == 0 && rtEffectiveSize->height == 0)
-		{
-			rtEffectiveSize->width = effectiveWidth;
-			rtEffectiveSize->height = effectiveHeight;
-		}
-		else if (rtEffectiveSize->width != effectiveWidth && rtEffectiveSize->height != effectiveHeight)
-		{
-			ecdLog_logDebug(LogType::Force, "Color buffer size mismatch ({}x{}). Effective size: {}x{} Real size: {}x{} Mismatching texture: {:08x} {}x{} fmt {:04x}", rtEffectiveSize->width, rtEffectiveSize->height, effectiveWidth, effectiveHeight, colorAttachmentView->baseTexture->width, colorAttachmentView->baseTexture->height, colorAttachmentView->baseTexture->physAddress, colorAttachmentView->baseTexture->width, colorAttachmentView->baseTexture->height, (uint32)colorAttachmentView->baseTexture->format);
-		}
-		// currently the first color attachment defines the size of the current render target
-		if (rtRealSize->width == 0 && rtRealSize->height == 0)
-		{
-			rtRealSize->width = colorAttachmentWidth;
-			rtRealSize->height = colorAttachmentHeight;
-		}
+		// the first color attachment defines the size
+		passSize.Add(*colorAttachmentView->baseTexture, colorAttachmentView->firstMip);
 
 		if (colorAttachmentView)
 			continue;
@@ -636,21 +603,10 @@ bool LatteMRT::UpdateCurrentFBO()
 		{
 			SetDepthAndStencilAttachment(nullptr, false);
 			blockDepthBuffer = true;
-			// set effective size
-			if( rtEffectiveSize->width == 0 && rtEffectiveSize->height == 0 )
-			{
-				rtEffectiveSize->width = rtRealSize->width;
-				rtEffectiveSize->height = rtRealSize->height;
-			}
 		}
 
 		if (blockDepthBuffer == false)
 		{
-			if (rtRealSize->width == 0)
-			{
-				rtRealSize->width = depthBufferWidth;
-				rtRealSize->height = depthBufferHeight;
-			}
 			uint32 regDepthView = LatteGPUState.contextRegister[mmDB_DEPTH_VIEW];
 			uint32 depthBufferViewFirstSlice = (regDepthView & 0x7FF);
 			uint32 depthBufferViewNumSlices = ((regDepthView >> 13) & 0x7FF) - depthBufferViewFirstSlice + 1;
@@ -666,22 +622,7 @@ bool LatteMRT::UpdateCurrentFBO()
 			if (depthBufferPhysMem != MPTR_NULL)
 			{
 				LatteTextureView* depthBufferView = GetDepthAttachmentTexture(depthBufferPhysMem, depthBufferWidth, depthBufferHeight, depthBufferPitch, depthBufferViewFirstSlice, depthBufferFormat, depthBufferTileMode, depthBufferSwizzle, scissorAccessWidth, scissorAccessHeight);
-				// set effective size
-				sint32 effectiveWidth, effectiveHeight;
-				depthBufferView->baseTexture->GetEffectiveSize(effectiveWidth, effectiveHeight, depthBufferView->firstMip);
-				if (rtEffectiveSize->width == 0 && rtEffectiveSize->height == 0)
-				{
-					rtEffectiveSize->width = effectiveWidth;
-					rtEffectiveSize->height = effectiveHeight;
-				}
-				else if (rtEffectiveSize->width > effectiveWidth && rtEffectiveSize->height > effectiveHeight)
-				{
-					if (_depthBufferSizeWarningCount < 100)
-					{
-						ecdLog_logDebug(LogType::Force, "Depth buffer size too small. Effective size: {}x{} Real size: {}x{} Mismatching texture: {:08x} {}x{} fmt {:04x}", effectiveWidth, effectiveHeight, depthBufferView->baseTexture->width, depthBufferView->baseTexture->height, depthBufferView->baseTexture->physAddress, depthBufferView->baseTexture->width, depthBufferView->baseTexture->height, (uint32)depthBufferView->baseTexture->format);
-						_depthBufferSizeWarningCount++;
-					}
-				}
+				passSize.Add(*depthBufferView->baseTexture, depthBufferView->firstMip);
 				LatteTC_MarkTextureStillInUse(depthBufferView->baseTexture);
 				// after the drawcall mark the texture as updated
 				sLatteRenderTargetState.rtUpdateList[sLatteRenderTargetState.rtUpdateListCount] = depthBufferView;
@@ -708,12 +649,8 @@ bool LatteMRT::UpdateCurrentFBO()
 		hasValidFramebufferAttached = false;
 		return true;
 	}
-	if( rtEffectiveSize->width != rtRealSize->width || rtEffectiveSize->height != rtRealSize->height )
-	{
-		//debug_printf("RenderTarget rescaled. Real: %dx%d Resized: %dx%d\n", rtRealSize->width, rtRealSize->height, rtEffectiveSize->width, rtEffectiveSize->height);
-		sLatteRenderTargetState.renderTargetIsResized = true;
-	}
-	if (sLatteRenderTargetState.currentEffectiveSize.width == 0)
+	sLatteRenderTargetState.renderTargetIsResized = passSize.IsResized();
+	if (passSize.drawnWidth == 0)
 	{
 		debug_printf("Render target effective size is 0. May indicate a bug in ECD or invalid color/depth buffers\n");
 		return false;
@@ -726,8 +663,8 @@ void LatteMRT::GetCurrentFragCoordScale(float* coordScale)
 {
 	if (sLatteRenderTargetState.renderTargetIsResized)
 	{
-		coordScale[0] = (float)sLatteRenderTargetState.currentRenderSize.width / (float)sLatteRenderTargetState.currentEffectiveSize.width;
-		coordScale[1] = (float)sLatteRenderTargetState.currentRenderSize.height / (float)sLatteRenderTargetState.currentEffectiveSize.height;
+		coordScale[0] = (float)sLatteRenderTargetState.passSize.width / (float)sLatteRenderTargetState.passSize.drawnWidth;
+		coordScale[1] = (float)sLatteRenderTargetState.passSize.height / (float)sLatteRenderTargetState.passSize.drawnHeight;
 		coordScale[2] = sLatteRenderTargetState.currentGuestViewport.width;
 		coordScale[3] = sLatteRenderTargetState.currentGuestViewport.height;
 	}
@@ -1286,13 +1223,13 @@ void LatteRenderTarget_updateViewport()
 		{
 			const float* c = (const float*)(LatteGPUState.contextRegister + mmSQ_ALU_CONSTANT0_0 + 0x400);
 			const auto& r = LatteGPUState.contextNew;
-			FrameMap_Note(fmt::format("WINDOW vte {:08x} viewport {}x{} at {} {} z {} {} target {}x{} scissor {} {} - {} {} clip {:08x} su {:08x} | {} {} {} {} | {} {} {} {} | {} {} {} {} | {} {} {} {}", vte.getRawValue(), vpWidth, vpHeight, vpX, vpY, nearZ, farZ, sLatteRenderTargetState.currentRenderSize.width, sLatteRenderTargetState.currentRenderSize.height,
+			FrameMap_Note(fmt::format("WINDOW vte {:08x} viewport {}x{} at {} {} z {} {} target {}x{} scissor {} {} - {} {} clip {:08x} su {:08x} | {} {} {} {} | {} {} {} {} | {} {} {} {} | {} {} {} {}", vte.getRawValue(), vpWidth, vpHeight, vpX, vpY, nearZ, farZ, sLatteRenderTargetState.passSize.width, sLatteRenderTargetState.passSize.height,
 				(uint32)r.PA_SC_GENERIC_SCISSOR_TL.get_TL_X(), (uint32)r.PA_SC_GENERIC_SCISSOR_TL.get_TL_Y(), (uint32)r.PA_SC_GENERIC_SCISSOR_BR.get_BR_X(), (uint32)r.PA_SC_GENERIC_SCISSOR_BR.get_BR_Y(), r.PA_CL_CLIP_CNTL.getRawValue(), r.PA_SU_SC_MODE_CNTL.getRawValue(),
 				c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12], c[13], c[14], c[15]));
 		}
 		vpX = vpY = 0.0f;
-		vpWidth = (float)std::max<sint32>(sLatteRenderTargetState.currentRenderSize.width, 1);
-		vpHeight = (float)std::max<sint32>(sLatteRenderTargetState.currentRenderSize.height, 1);
+		vpWidth = (float)std::max<sint32>(sLatteRenderTargetState.passSize.width, 1);
+		vpHeight = (float)std::max<sint32>(sLatteRenderTargetState.passSize.height, 1);
 		nearZ = 0.0f;
 		farZ = 1.0f;
 	}
@@ -1305,10 +1242,10 @@ void LatteRenderTarget_updateViewport()
 	}
 	if (sLatteRenderTargetState.renderTargetIsResized)
 	{
-		vpX *= ((float)sLatteRenderTargetState.currentEffectiveSize.width / (float)sLatteRenderTargetState.currentRenderSize.width);
-		vpY *= ((float)sLatteRenderTargetState.currentEffectiveSize.height / (float)sLatteRenderTargetState.currentRenderSize.height);
-		vpWidth *= ((float)sLatteRenderTargetState.currentEffectiveSize.width / (float)sLatteRenderTargetState.currentRenderSize.width);
-		vpHeight *= ((float)sLatteRenderTargetState.currentEffectiveSize.height / (float)sLatteRenderTargetState.currentRenderSize.height);
+		vpX *= ((float)sLatteRenderTargetState.passSize.drawnWidth / (float)sLatteRenderTargetState.passSize.width);
+		vpY *= ((float)sLatteRenderTargetState.passSize.drawnHeight / (float)sLatteRenderTargetState.passSize.height);
+		vpWidth *= ((float)sLatteRenderTargetState.passSize.drawnWidth / (float)sLatteRenderTargetState.passSize.width);
+		vpHeight *= ((float)sLatteRenderTargetState.passSize.drawnHeight / (float)sLatteRenderTargetState.passSize.height);
 	}
 	g_renderer->renderTarget_setViewport(vpX, vpY, vpWidth, vpHeight, nearZ, farZ, halfZ);
 }
@@ -1322,10 +1259,10 @@ void LatteRenderTarget_updateScissorBox()
 	uint32 scissorHeight = LatteGPUState.contextNew.PA_SC_GENERIC_SCISSOR_BR.get_BR_Y() - scissorY;
 	if( sLatteRenderTargetState.renderTargetIsResized )
 	{
-		scissorX = (sint32)((float)scissorX * ((float)sLatteRenderTargetState.currentEffectiveSize.width / (float)sLatteRenderTargetState.currentRenderSize.width));
-		scissorY = (sint32)((float)scissorY * ((float)sLatteRenderTargetState.currentEffectiveSize.height / (float)sLatteRenderTargetState.currentRenderSize.height));
-		scissorWidth = (sint32)((float)scissorWidth * ((float)sLatteRenderTargetState.currentEffectiveSize.width / (float)sLatteRenderTargetState.currentRenderSize.width));
-		scissorHeight = (sint32)((float)scissorHeight * ((float)sLatteRenderTargetState.currentEffectiveSize.height / (float)sLatteRenderTargetState.currentRenderSize.height));
+		scissorX = (sint32)((float)scissorX * ((float)sLatteRenderTargetState.passSize.drawnWidth / (float)sLatteRenderTargetState.passSize.width));
+		scissorY = (sint32)((float)scissorY * ((float)sLatteRenderTargetState.passSize.drawnHeight / (float)sLatteRenderTargetState.passSize.height));
+		scissorWidth = (sint32)((float)scissorWidth * ((float)sLatteRenderTargetState.passSize.drawnWidth / (float)sLatteRenderTargetState.passSize.width));
+		scissorHeight = (sint32)((float)scissorHeight * ((float)sLatteRenderTargetState.passSize.drawnHeight / (float)sLatteRenderTargetState.passSize.height));
 	}
 
 	if( scissorX != prevScissorX || scissorY != prevScissorY || scissorWidth != prevScissorWidth || scissorHeight != prevScissorHeight )

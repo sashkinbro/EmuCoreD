@@ -52,3 +52,22 @@ inline bool Latte_CanStayInPass(const LatteTargetSet& open, const LatteTargetSet
 		extra.depth = true;
 	return usesAny;
 }
+
+// The size of a pass as the game sees it, and as it is drawn. Both are of the first image that is bound: the registers give
+// it in whole tiles, 1088 lines for 1080. With one from the registers and one from the image, a pass that has only a depth
+// buffer was a little lower than the picture drawn after it: Monster Hunter 3 Ultimate had holes in all models
+struct LattePassSize
+{
+	sint32 width{}, height{};
+	sint32 drawnWidth{}, drawnHeight{};
+
+	template<typename TImage>
+	void Add(const TImage& image, sint32 mip)
+	{
+		if (width != 0)
+			return;
+		image.GetSize(width, height, mip);
+		image.GetEffectiveSize(drawnWidth, drawnHeight, mip);
+	}
+	bool IsResized() const { return width != drawnWidth || height != drawnHeight; }
+};
