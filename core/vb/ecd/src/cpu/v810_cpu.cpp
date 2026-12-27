@@ -35,9 +35,9 @@
 #define FAST_RD8(A) (FAST_REGION(A).base ? FAST_REGION(A).base[(A) & FAST_REGION(A).mask] : Bus.read8(timestamp, (A)))
 #define FAST_RD16(A) (FAST_REGION(A).base ? LoadU16_LE((uint16 *)&FAST_REGION(A).base[(A) & FAST_REGION(A).mask]) : Bus.read16(timestamp, (A)))
 #define FAST_RD32(A) (FAST_REGION(A).base ? LoadU32_LE((uint32 *)&FAST_REGION(A).base[(A) & FAST_REGION(A).mask]) : ReadHalves(Bus, timestamp, (A)))
-#define FAST_WR8(A, V) do { const uint32 fa_ = (A); if(FAST_REGION(fa_).writable) { FAST_REGION(fa_).base[fa_ & FAST_REGION(fa_).mask] = (V); writes++; } else Bus.write8(timestamp, fa_, (V)); } while(0)
-#define FAST_WR16(A, V) do { const uint32 fa_ = (A); if(FAST_REGION(fa_).writable) { StoreU16_LE((uint16 *)&FAST_REGION(fa_).base[fa_ & FAST_REGION(fa_).mask], (V)); writes++; } else Bus.write16(timestamp, fa_, (V)); } while(0)
-#define FAST_WR32(A, V) do { const uint32 fa_ = (A); const uint32 fv_ = (V); if(FAST_REGION(fa_).writable) { StoreU32_LE((uint32 *)&FAST_REGION(fa_).base[fa_ & FAST_REGION(fa_).mask], fv_); writes++; } else { Bus.write16(timestamp, fa_, fv_ & 0xFFFF); Bus.write16(timestamp, fa_ | 2, fv_ >> 16); } } while(0)
+#define FAST_WR8(A, V) do { const uint32 fa_ = (A); if(FAST_REGION(fa_).writable) { FAST_REGION(fa_).base[fa_ & FAST_REGION(fa_).mask] = (V); Stored(fa_); } else Bus.write8(timestamp, fa_, (V)); } while(0)
+#define FAST_WR16(A, V) do { const uint32 fa_ = (A); if(FAST_REGION(fa_).writable) { StoreU16_LE((uint16 *)&FAST_REGION(fa_).base[fa_ & FAST_REGION(fa_).mask], (V)); Stored(fa_); } else Bus.write16(timestamp, fa_, (V)); } while(0)
+#define FAST_WR32(A, V) do { const uint32 fa_ = (A); const uint32 fv_ = (V); if(FAST_REGION(fa_).writable) { StoreU32_LE((uint32 *)&FAST_REGION(fa_).base[fa_ & FAST_REGION(fa_).mask], fv_); Stored(fa_); } else { Bus.write16(timestamp, fa_, fv_ & 0xFFFF); Bus.write16(timestamp, fa_ | 2, fv_ >> 16); } } while(0)
 
 static INLINE uint32 ReadHalves(const vb::CpuBus &bus, v810_timestamp_t &timestamp, uint32 A)
 {
@@ -298,10 +298,21 @@ void V810::SetPC(uint32 new_pc)
 #define RB_DECPCBY2()		{ PC_ptr -= 2; }
 #define RB_RDOP(PC_offset, ...)	LoadU16_LE((uint16 *)&PC_ptr[PC_offset])
 
-void V810::run(EventHandler event_handler)
+void V810::run(EventHandler events)
 {
- Running = true;
+   Running = true;
+   while(Running)
+   {
+      if(!IPendingCache && Halted)
+         clock = nextEvent;
+      else
+         interpret(INT32_MAX);
+      nextEvent = events(clock);
+   }
+}
 
+void V810::interpret(int32 steps)
+{
  #include "v810_oploop.inc"
 }
 
@@ -825,6 +836,8 @@ int V810::stateAction(StateMem *sm, int load, int data_only)
    int ret;
    int32 next_event_ts_delta;
    uint32 PC_tmp               = GetPC();
+
+   P_REG[0] = 0; /* What was written to it is gone before anybody reads it. */
 
    uint32 cache_tag[128], cache_data[128 * 2];
    bool cache_data_valid[128 * 2];

@@ -59,8 +59,8 @@ namespace vb
       /* Never below 0. */
       v810_timestamp_t clock     = 0;
       v810_timestamp_t nextEvent = 0x7FFFFFFF;
-      /* How many times the processor itself wrote to a plain region: it is unchanged as long as this is. */
-      uint32 writes = 0;
+      /* Not 0 after the processor itself wrote to a plain region. Whoever wants to know sets it back. */
+      uint64 wrote = 0;
 
       /* Takes `by` off both times, at the end of a frame. */
       void rebase(v810_timestamp_t by)
@@ -72,4 +72,6 @@ namespace vb
 
    /* The reference: one instruction after the other. */
    std::unique_ptr<Cpu> createInterpreter(const CpuBus &bus);
+   /* The same results from ARM64 code made as the program runs. NULL: the system gives no memory for code. */
+   std::unique_ptr<Cpu> createRecompiler(const CpuBus &bus);
 }

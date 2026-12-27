@@ -173,7 +173,12 @@ static NO_INLINE uint16 ReadXPSTTS(v810_timestamp_t &timestamp, uint32 A)
 {
    const uint16 value  = VIP_Read16(timestamp, A);
    const uint32 pc     = Processor->pc();
-   const uint32 writes = MemWriteCount + Processor->writes;
+   if (Processor->wrote)
+   {
+      Processor->wrote = 0;
+      MemWriteCount++;
+   }
+   const uint32 writes = MemWriteCount;
    const uint32 *regs  = Processor->registers();
 
    /* Cheap checks first. The 128-byte register snapshot is taken only once
@@ -409,6 +414,9 @@ extern "C" int StateAction(StateMem *sm, int load, int data_only)
 namespace vb
 {
    static size_t KnownStateSize;
+   static MakeProcessor Make = createRecompiler;
+
+   void setProcessor(MakeProcessor make) { Make = make; }
 
    void unload()
    {
@@ -451,7 +459,9 @@ namespace vb
       bus.read16    = MemRead16;
       bus.write8    = MemWrite8;
       bus.write16   = MemWrite16;
-      Processor     = createInterpreter(bus);
+      Processor     = Make(bus);
+      if(!Processor)
+         Processor = createInterpreter(bus);
 
       for(Blip_Buffer &buffer : sbuf)
       {

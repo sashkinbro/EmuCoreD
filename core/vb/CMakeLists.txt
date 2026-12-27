@@ -25,7 +25,7 @@ endif()
 
 if(ANDROID AND EMUCORED_BUILD_CORE_TESTS)
     # What compares two processors, and whole games: see oracle/README.md.
-    add_executable(ecd_vb_oracle oracle/oracle.cpp oracle/programs.cpp oracle/test_rom.cpp bridge/picture.cpp)
+    add_executable(ecd_vb_oracle oracle/oracle.cpp oracle/programs.cpp oracle/watched.cpp oracle/test_rom.cpp bridge/picture.cpp)
     target_include_directories(ecd_vb_oracle PRIVATE bridge)
     target_link_libraries(ecd_vb_oracle PRIVATE emucored_ecd)
     foreach(contract session run_ahead)

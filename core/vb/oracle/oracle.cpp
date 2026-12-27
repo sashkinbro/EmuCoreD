@@ -16,6 +16,7 @@
 #include "picture.h"
 #include "programs.h"
 #include "test_rom.h"
+#include "watched.h"
 
 namespace {
 std::map<std::string, std::string> options;
@@ -81,6 +82,74 @@ Played play(const std::string &name, int frames) {
   for (int i = 0; i < frames; ++i) add(p, step(i));
   p.state = stateHash();
   return p;
+}
+
+/** How much code the recompiler makes of a game. */
+void ratio(const std::string &name, int frames) {
+  vb::setProcessor(makeCounting);
+  if (!start(name)) return;
+  const int skip = number("skip", 0);
+  Work before;
+  for (int i = 0; i < skip + frames; ++i) {
+    if (i == skip) before = workDone();
+    step(i);
+  }
+  const Work after = workDone();
+  const double guest = after.guest - before.guest, host = after.host - before.host, interpreted = after.interpreted - before.interpreted;
+  printf("%-8s per frame: %.0f instructions, %.1f%% of them interpreted, %.0f blocks of %.1f; %.2f host instructions for each one\n", name.c_str(),
+         (guest + interpreted) / frames, interpreted / (guest + interpreted) * 100, (after.blocks - before.blocks) / double(frames), guest / (after.blocks - before.blocks), host / guest);
+  vb::setProcessor(vb::createRecompiler);
+}
+
+/** Whole games in both processors: picture, sound, save state and every event, frame by frame. Then the save states of
+ *  each are played on in the other. */
+int both(const std::string &name, int frames) {
+  struct Seen { Frame frame; uint64_t state, events; };
+  struct Saved { int frame; std::vector<uint8_t> state; vb::SoundTail tail; };
+  std::vector<Seen> first;
+  std::vector<Saved> saved[2];
+  const int every = std::max(1, frames / 12), after = std::min(24, every);
+  int failures = 0;
+  for (const auto make : {makeWatchedInterpreter, makeWatchedRecompiler}) {
+    vb::setProcessor(make);
+    auto &mine = saved[make == makeWatchedRecompiler];
+    if (!start(name)) { failures = 1; break; }
+    seenAtEvents = 0;
+    for (int i = 0; i < frames && !failures; ++i) {
+      if (i % every == every / 2) {
+        Saved &s = mine.emplace_back();
+        s.frame = i;
+        vb::saveState(s.state);
+        vb::saveSound(s.tail);
+      }
+      const Frame f = step(i);
+      const Seen now{f, i % 8 ? 0 : stateHash(), seenAtEvents};
+      if (make == makeWatchedInterpreter) {
+        first.push_back(now);
+        continue;
+      }
+      const Seen &was = first[i];
+      const char *what = now.events != was.events ? "events" : !(now.frame == was.frame) ? "picture or sound" : now.state != was.state ? "state" : nullptr;
+      if (what) printf("  FAIL %s: frame %d: other %s\n", name.c_str(), i, what), ++failures;
+    }
+  }
+  for (const auto make : {makeWatchedInterpreter, makeWatchedRecompiler}) {
+    if (failures) break;
+    vb::setProcessor(make);
+    if (!start(name)) return 1;
+    for (const Saved &s : saved[make == makeWatchedInterpreter]) {
+      bool same = vb::loadState(s.state.data(), s.state.size());
+      vb::loadSound(s.tail);
+      for (int i = s.frame; same && i < std::min(frames, s.frame + after); ++i) {
+        same = step(i) == first[i].frame && (i % 8 || stateHash() == first[i].state);
+        if (!same) printf("  FAIL %s: frame %d differs, from the other processor's state of frame %d\n", name.c_str(), i, s.frame);
+      }
+      failures += !same;
+    }
+  }
+  vb::setProcessor(vb::createRecompiler);
+  printf("%-8s %d frames in both processors%s\n", name.c_str(), frames, failures ? "" : ", ok");
+  return failures;
 }
 
 #define CHECK(what, ...)                  \
@@ -322,6 +391,7 @@ int main(int argc, char **argv) {
     if (equal == std::string::npos) words.push_back(word);
     else options[word.substr(0, equal)] = word.substr(equal + 1);
   }
+  if (option("processor", "") == "interpreter") vb::setProcessor(vb::createInterpreter);
   const std::string suite = words.empty() ? "all" : words[0];
   std::vector<std::string> games(words.begin() + std::min<size_t>(words.size(), 1), words.end());
   if (games.empty()) games = {"poll", "flag", "halt", "noise1", "noise2", "noise3", "noise4"};
@@ -330,12 +400,13 @@ int main(int argc, char **argv) {
   if (suite == "bench") for (const auto &g : games) bench(g, number("frames", 1500));
   else if (suite == "load") for (const auto &g : games) load(g, number("seconds", 10));
   else if (suite == "list") for (const auto &g : games) list(g, number("frames", 600));
+  else if (suite == "ratio") for (const auto &g : games) ratio(g, number("frames", 600));
   else if (suite == "rom") {
     std::ofstream file(option("to", "game.vb"), std::ios::binary);
     const auto rom = romByName(games[0]);
     file.write(reinterpret_cast<const char *>(rom.data()), static_cast<std::streamsize>(rom.size()));
   } else if (suite == "shot") return shot(games[0], number("frame", 100), option("to", "shot.ppm"));
-  else if (suite != "all" && suite != "cpu" && suite != "games" && suite != "golden" && suite != "fpu") return puts("see README.md"), 2;
+  else if (suite != "all" && suite != "cpu" && suite != "games" && suite != "golden" && suite != "fpu" && suite != "both") return puts("see README.md"), 2;
 
   if (suite == "all" || suite == "fpu") {
     const uint64_t hash = fpuHash();
@@ -348,11 +419,15 @@ int main(int argc, char **argv) {
     p.count = number("count", static_cast<int>(p.count));
     p.seed = number("seed", static_cast<int>(p.seed));
     p.examples = number("examples", static_cast<int>(p.examples));
-    failures += comparePrograms(vb::createInterpreter, vb::createInterpreter, p);
+    if (option("self", "").empty()) failures += comparePrograms(vb::createInterpreter, vb::createRecompiler, p);
+    else failures += comparePrograms(vb::createInterpreter, vb::createInterpreter, p);
   }
+  if (suite == "all" || suite == "cpu") failures += checkReplacedCode();
   if (suite == "all" || suite == "golden") failures += checkGolden();
+  if (suite == "all" || suite == "both")
+    for (const auto &g : games) failures += both(g, number("frames", 600));
   if (suite == "all" || suite == "games")
     for (const auto &g : games) failures += checkRom(g, number("frames", 600));
-  if (suite == "all" || suite == "cpu" || suite == "games" || suite == "golden" || suite == "fpu") puts(failures ? "FAILED" : "PASS");
+  if (suite == "all" || suite == "cpu" || suite == "games" || suite == "golden" || suite == "fpu" || suite == "both") puts(failures ? "FAILED" : "PASS");
   return failures ? 1 : 0;
 }

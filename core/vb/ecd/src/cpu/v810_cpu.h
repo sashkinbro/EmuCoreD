@@ -151,12 +151,32 @@ class V810 : public vb::Cpu
  void invalidate(uint32, uint32) override { }
  int stateAction(StateMem *sm, int load, int data_only) override;
 
- private:
-
- vb::CpuBus Bus;
+ protected:
 
  uint32 P_REG[32];  /* Program registers PR0-PR31 */
  uint32 S_REG[32];  /* System registers  SR0-SR31 */
+
+ /* For the recompiled code, which reaches only what is near the start of the object. */
+ struct
+ {
+    uint32 pc, left, reason, edge;
+    void *jumps;
+ } Hot = {};
+
+ vb::CpuBus Bus;
+
+ /* Goes on from `clock` until nextEvent, or for so many instructions. An unfinished bit string instruction comes first. */
+ void interpret(int32 steps);
+
+ /* 1 where compiled instructions are in RAM, for every 128 bytes; the two RAMs share it. NULL: nowhere. */
+ uint8 *CodeMap = nullptr;
+ virtual void codeWritten(uint32) { }
+ void Stored(uint32 A)
+ {
+    wrote = 1;
+    if(CodeMap && CodeMap[(A >> 7) & 511])
+       codeWritten(A);
+ }
  uint8 *PC_ptr;
  uint8 *PC_base;
 

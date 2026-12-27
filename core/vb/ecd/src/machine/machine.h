@@ -4,10 +4,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace vb
 {
+   class Cpu;
+   struct CpuBus;
    constexpr int kEyeWidth = 384, kWidth = 2 * kEyeWidth, kHeight = 224;
    constexpr int kSampleRate = 44100;
    constexpr double kFrameRate = 50.27;
@@ -32,6 +35,10 @@ namespace vb
    bool load(const uint8_t *rom, size_t size);
    void unload();
    void reset();
+   // For the tests: what makes the processor of the next game. As it is, the recompiler, or the interpreter where the
+   // system allows no code to be made.
+   using MakeProcessor = std::unique_ptr<Cpu> (*)(const CpuBus &);
+   void setProcessor(MakeProcessor make);
 
    // picture: kWidth x kHeight pixels (B, G, R, tag: see vip.c), the left eye first; null: nobody looks at this frame.
    // sound: left and right in turn, room for maxFrames of them. Returns how many came.

@@ -29,22 +29,14 @@
 
     #define CHECK_HALTED();	{ if(Halted && timestamp < nextEvent) { timestamp = nextEvent; } }
 
-    while(Running)
     {
      uint32 tmpop;
 
-     if(!IPendingCache)
+     if(!IPendingCache && in_bstr)
      {
-      if(Halted)
-      {
-       timestamp_rl = nextEvent;
-      }
-      else if(in_bstr)
-      {
-       tmpop = in_bstr_to;
-       opcode = tmpop >> 9;
-       goto op_BSTR;
-      }
+      tmpop = in_bstr_to;
+      opcode = tmpop >> 9;
+      goto op_BSTR;
      }
 
      while(timestamp_rl < nextEvent)
@@ -916,8 +908,9 @@
 	OpFinished:	;
 	lastop = opcode;
 	OpFinishedSkipLO: ;
+	if(--steps <= 0)
+	 break;
      }	/* end  while(timestamp_rl < nextEvent) */
-     nextEvent = event_handler(timestamp_rl);
     }
 
 clock = timestamp_rl;

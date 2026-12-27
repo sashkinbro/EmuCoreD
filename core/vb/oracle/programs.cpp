@@ -78,6 +78,7 @@ void seen(v810_timestamp_t clock, uint32_t address, uint32_t value) {
 uint32_t chipValue(v810_timestamp_t &clock, uint32_t address) {
   seen(clock, address, 0);
   if (address & 4) clock += address >> 3 & 3; // some chips make the processor wait
+  if ((address & 0x70) == 0x70) world.cpu->setInterrupt(-1); // and some take their interrupt back
   return static_cast<uint32_t>((address ^ ++world.counter * 0x9E3779B1u) * 2654435761u >> 9);
 }
 uint8_t read8(v810_timestamp_t &clock, uint32_t address) { return static_cast<uint8_t>(chipValue(clock, address)); }
@@ -85,6 +86,7 @@ uint16_t read16(v810_timestamp_t &clock, uint32_t address) { return static_cast<
 void write8(v810_timestamp_t &clock, uint32_t address, uint8_t value) {
   seen(clock, address, value);
   if ((address & 0x1C) == 0x1C) clock += 2;
+  if ((address & 0x60) == 0x60) world.cpu->setInterrupt(static_cast<int>(value & 7) - 1);
 }
 void write16(v810_timestamp_t &clock, uint32_t address, uint16_t value) { write8(clock, address, 0); world.chips.add(value); }
 
@@ -92,6 +94,7 @@ v810_timestamp_t onEvent(v810_timestamp_t clock) {
   const int64_t now = world.base + clock;
   while (world.next < world.schedule->size() && (*world.schedule)[world.next].time <= now) {
     world.events.add(static_cast<uint64_t>(now) << 32 ^ world.cpu->pc());
+    for (int i = 1; i < 32; ++i) world.events.add(static_cast<uint64_t>(world.cpu->registers()[i]) << 32 ^ world.cpu->systemRegisters()[i]);
     world.cpu->setInterrupt((*world.schedule)[world.next++].level);
   }
   int64_t due = world.next < world.schedule->size() ? (*world.schedule)[world.next].time : world.end;
@@ -271,6 +274,8 @@ public:
         kind = random_.chance(60) ? "alu" : random_.chance(60) ? "branches" : "memory";
       }
       if (p_.kind == "noise") add([&](Assembler &a) { a.half(random_.next()); });
+      else if (p_.kind == "changing" && random_.chance(20)) random_.chance(70) ? replaceAhead() : replaceAndJump();
+      else if (kind == "memory" && instructions > 12 && random_.chance(2)) for (int i = 0; i < 60; ++i) memory(); // longer than a block
       else if (kind == "alu") alu();
       else if (kind == "memory") memory();
       else if (kind == "branches") branches();
@@ -306,7 +311,40 @@ private:
     return (kind < 4 ? kRam : kind < 6 ? kCart : kind < 8 ? kRom : random_.below(5) << 24) + offset + (random_.next() & 0xF8000000);
   }
 
+  /** Writes over an instruction that comes right after, most likely in the same block. */
+  void replaceAhead() {
+    static constexpr Op kShort[] = {MOV, ADD, SUB, XOR, MOV_I, ADD_I, SETF, SHL_I};
+    const uint32_t between = random_.below(4);
+    const uint32_t place = p_.start + static_cast<uint32_t>(p_.flat().size()) * 2 + 12 + between * 2;
+    const auto low = static_cast<int16_t>(place);
+    Assembler other(0);
+    other.op(kShort[random_.below(std::size(kShort))], any(), 16 + random_.below(12));
+    add([&](Assembler &a) { a.imm(MOVEA, other.code[0], 0, 17); });
+    add([&](Assembler &a) { a.imm(MOVHI, (place - low) >> 16, 0, 18); });
+    add([&](Assembler &a) { a.store(ST_H, 17, low, 18); });
+    for (uint32_t i = 0; i <= between; ++i) add([&](Assembler &a) { a.op(kShort[random_.below(std::size(kShort))], any(), 19 + random_.below(9)); });
+  }
+  /** The instruction a jump leads to is another one every time. */
+  void replaceAndJump() {
+    const uint32_t place = p_.start + static_cast<uint32_t>(p_.flat().size()) * 2 + 24;
+    const auto low = static_cast<int16_t>(place);
+    add([&](Assembler &a) { a.imm(MOVHI, (place - low) >> 16, 0, 18); });
+    add([&](Assembler &a) { a.imm(MOVEA, low, 18, 18); });
+    add([&](Assembler &a) { a.op(ADD_I, 1, 6); });
+    add([&](Assembler &a) { a.imm(ANDI, 15, 6, 17); });
+    add([&](Assembler &a) { a.imm(ORI, MOV_I << 10 | 19 << 5, 17, 17); });
+    add([&](Assembler &a) { a.store(ST_H, 17, 0, 18); });
+    add([&](Assembler &a) { a.op(JMP, 18); });
+    add([&](Assembler &a) { a.op(MOV_I, 0, 19); });
+  }
   void alu() {
+    if (random_.chance(2)) { // the quotient that does not fit
+      const uint32_t r = 16 + random_.below(14);
+      add([&](Assembler &a) { a.imm(MOVHI, 0x8000, 0, r); });
+      add([&](Assembler &a) { a.op(MOV_I, static_cast<uint32_t>(-1), 7); });
+      add([&](Assembler &a) { a.op(random_.chance(80) ? DIV : DIVU, 7, r); });
+      return;
+    }
     static constexpr Op kPlain[] = {MOV, ADD, SUB, CMP, SHL, SHR, SAR, MUL, DIV, MULU, DIVU, OR, AND, XOR, NOT, MOV_I, ADD_I, SETF, CMP_I, SHL_I, SHR_I, SAR_I};
     static constexpr Op kWide[] = {MOVEA, ADDI, ORI, ANDI, XORI, MOVHI};
     if (random_.chance(70)) add([&](Assembler &a) { a.op(kPlain[random_.below(std::size(kPlain))], any(), target()); });
@@ -409,8 +447,13 @@ Program makeProgram(const std::string &kind, uint64_t seed) {
   p.seed = seed;
   p.kind = kind;
   Random random(seed);
-  p.start = kind == "changing" || random.chance(20) ? kRam + 0x100 * random.below(200) : random.chance(5) ? kRom + 0xFF80 : kRom + 0x40 * random.below(400);
-  Writer(p, random).write(p.start == kRom + 0xFF80 ? 12 : 4 + random.below(60));
+  p.start = kind == "changing" || random.chance(20) ? kRam + 0x100 * random.below(200) : random.chance(5) ? (random.chance(70) ? kRom : kRam) + 0xFF80 : kRom + 0x40 * random.below(400);
+  const bool atEnd = (p.start & 0xFFFF) == 0xFF80;
+  Writer(p, random).write(atEnd ? 12 : 4 + random.below(random.chance(30) ? 220 : 60));
+  if (atEnd && random.chance(60)) { // over the end of the memory
+    p.code.pop_back();
+    for (size_t size = p.flat().size() * 2; size < 0x80; size += 2) p.code.push_back({static_cast<uint16_t>(0x8000 | NOP << 9)});
+  }
   p.length = 200 + random.below(6000);
   for (int64_t time = random.below(400); random.chance(80) && p.events.size() < kTimes; time += 1 + random.below(900))
     p.events.push_back({time, random.chance(40) ? -1 : static_cast<int>(random.below(6))});
