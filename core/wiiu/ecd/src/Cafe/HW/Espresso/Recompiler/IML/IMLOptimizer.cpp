@@ -303,6 +303,7 @@ class IMLOptimizerRegIOAnalysis
 		m_regWritten.Init(m_segmentList.size(), (size_t)m_maxRegId + 1);
 		m_regNeeded.Init(m_segmentList.size(), (size_t)m_maxRegId + 1);
 		m_neededAtExit.Init(EXIT_KIND_COUNT, (size_t)m_maxRegId + 1);
+		m_deadAtCall.Init(1, (size_t)m_maxRegId + 1);
 		for (const auto& [name, reg] : ppcImlGenContext.mappedRegs)
 		{
 			if (IMLAbi_IsOn() && IMLAbi_IsTemporary(name))
@@ -310,7 +311,9 @@ class IMLOptimizerRegIOAnalysis
 			m_neededAtExit.Set(EXIT_OTHER, reg.GetRegID());
 			if (!IMLAbi_IsDeadAtReturn(name))
 				m_neededAtExit.Set(EXIT_RETURN, reg.GetRegID());
-			if (!IMLAbi_IsDeadAtCall(name))
+			if (IMLAbi_IsDeadAtCall(name))
+				m_deadAtCall.Set(0, reg.GetRegID());
+			else
 				m_neededAtExit.Set(EXIT_CALL, reg.GetRegID());
 		}
 	}
@@ -339,6 +342,7 @@ class IMLOptimizerRegIOAnalysis
 			}
 			index++;
 		}
+		KeepFlagsAcrossCalls();
 		// for every exit segment, import the registers which the code outside may read
 		for(auto& seg : m_segmentList)
 		{
@@ -352,42 +356,7 @@ class IMLOptimizerRegIOAnalysis
 			for (size_t w = 0; w < m_regNeeded.WordCount(); w++)
 				needed[w] |= exitNeeds[w] & ~written[w];
 		}
-		// broadcast dependencies across segment chains. Backwards, because that is the way they travel
-		std::vector<uint8> needsUpdate(m_segmentList.size(), 1);
-		bool anyUpdate = true;
-		while(anyUpdate)
-		{
-			anyUpdate = false;
-			for(size_t segId = m_segmentList.size(); segId-- > 0;)
-			{
-				if (!needsUpdate[segId])
-					continue;
-				needsUpdate[segId] = 0;
-				// forward the needed registers to earlier segments, unless the register is written there
-				auto forwardTo = [&](IMLSegment* prevSeg) {
-					const uint64* cur = m_regNeeded.Row(segId);
-					uint64* prev = m_regNeeded.Row(prevSeg->momentaryIndex);
-					const uint64* prevWritten = m_regWritten.Row(prevSeg->momentaryIndex);
-					uint64 added = 0;
-					for(size_t w = 0; w < m_regNeeded.WordCount(); w++)
-					{
-						const uint64 add = cur[w] & ~prevWritten[w] & ~prev[w];
-						prev[w] |= add;
-						added |= add;
-					}
-					if(added)
-					{
-						needsUpdate[prevSeg->momentaryIndex] = 1;
-						anyUpdate = true;
-					}
-				};
-				for(auto& prevSeg : m_segmentList[segId]->list_prevSegments)
-					forwardTo(prevSeg);
-				// same for hint links
-				for(auto& prevSeg : m_segmentList[segId]->list_deadCodeHintBy)
-					forwardTo(prevSeg);
-			}
-		}
+		Broadcast(m_regNeeded);
 	}
 
 	// regsNeeded has one row
@@ -439,9 +408,75 @@ class IMLOptimizerRegIOAnalysis
 		return EXIT_OTHER;
 	}
 
+	// broadcast dependencies across segment chains. Backwards, because that is the way they travel
+	void Broadcast(IMLRASegmentRegisterBits& regNeeded)
+	{
+		std::vector<uint8> needsUpdate(m_segmentList.size(), 1);
+		bool anyUpdate = true;
+		while(anyUpdate)
+		{
+			anyUpdate = false;
+			for(size_t segId = m_segmentList.size(); segId-- > 0;)
+			{
+				if (!needsUpdate[segId])
+					continue;
+				needsUpdate[segId] = 0;
+				// forward the needed registers to earlier segments, unless the register is written there
+				auto forwardTo = [&](IMLSegment* prevSeg) {
+					const uint64* cur = regNeeded.Row(segId);
+					uint64* prev = regNeeded.Row(prevSeg->momentaryIndex);
+					const uint64* prevWritten = m_regWritten.Row(prevSeg->momentaryIndex);
+					uint64 added = 0;
+					for(size_t w = 0; w < regNeeded.WordCount(); w++)
+					{
+						const uint64 add = cur[w] & ~prevWritten[w] & ~prev[w];
+						prev[w] |= add;
+						added |= add;
+					}
+					if(added)
+					{
+						needsUpdate[prevSeg->momentaryIndex] = 1;
+						anyUpdate = true;
+					}
+				};
+				for(auto& prevSeg : m_segmentList[segId]->list_prevSegments)
+					forwardTo(prevSeg);
+				// same for hint links
+				for(auto& prevSeg : m_segmentList[segId]->list_deadCodeHintBy)
+					forwardTo(prevSeg);
+			}
+		}
+	}
+
+	// A function can count on what it calls: the C library of Green Hills sets cr0.eq, calls the stub of a system call and looks
+	// at the bit afterwards (without it time() fails, and FIFA 13 has no date). So a flag that is read where a call comes back,
+	// and which the code up to there does not set again, stays alive over the calls of this function.
+	void KeepFlagsAcrossCalls()
+	{
+		const uint64* flags = m_deadAtCall.Row(0);
+		const size_t words = m_deadAtCall.WordCount();
+		IMLRASegmentRegisterBits read;
+		for (size_t i = 0; i < m_segmentList.size(); i++)
+			for (size_t w = 0; w < words; w++)
+				if (const uint64 found = m_regNeeded.Row(i)[w] & flags[w])
+				{
+					if (!read.WordCount())
+						read.Init(m_segmentList.size(), (size_t)m_maxRegId + 1);
+					read.Row(i)[w] = found;
+				}
+		if (!read.WordCount())
+			return;
+		Broadcast(read);
+		for (size_t i = 0; i < m_segmentList.size(); i++)
+			if (m_segmentList[i]->isEnterable)
+				for (size_t w = 0; w < words; w++)
+					m_neededAtExit.Row(EXIT_CALL)[w] |= read.Row(i)[w];
+	}
+
 	std::span<IMLSegment*> m_segmentList;
 	uint32 m_maxRegId;
 	IMLRASegmentRegisterBits m_neededAtExit; // a row for each ExitKind
+	IMLRASegmentRegisterBits m_deadAtCall; // one row: IMLAbi_IsDeadAtCall
 
 	IMLRASegmentRegisterBits m_regWritten; // registers which are modified in the segment
 	IMLRASegmentRegisterBits m_regNeeded; // registers whose value at the start of the segment is read in it or in a later one

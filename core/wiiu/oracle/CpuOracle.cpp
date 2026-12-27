@@ -841,6 +841,70 @@ namespace oracle
 			return wrong ? 1 : 0;
 		}
 
+		// A flag set before a call and read after it. Nothing in the calling convention keeps it, but the C library of Green Hills
+		// asks its system calls that way: FIFA 13 got no date, and stopped at the kick-off.
+		int FlagsOverCalls(uint32 count)
+		{
+			static State before, interpreter, recompiler;
+			uint32 wrong = 0;
+			for (uint32 round = 0; round < count; round++)
+			{
+				std::vector<uint32> code{D(37, 1, 1, -32), X(31, 6, 8, 0, 339), D(36, 6, 1, 20)};
+				std::vector<size_t> calls;
+				const auto filler = [&] {
+					for (uint32 i = rng.below(4); i; i--)
+						code.push_back(D(14, 4, 4, (sint32)rng.below(100)));
+				};
+				for (uint32 part = 1 + rng.below(4); part; part--)
+				{
+					const uint32 bit = rng.below(32);
+					const bool carry = rng.chance(20);
+					if (carry)
+						code.push_back(D(12, 5, 4, -(sint32)rng.below(0x8000))); // addic
+					else if (rng.chance(50))
+						code.push_back(X(19, bit, bit, bit, rng.chance(50) ? 289 : 193)); // crset, crclr
+					else
+						code.push_back(D(11, bit / 4 * 4, 3 + rng.below(3), (sint32)rng.below(40) - 20)); // cmpwi
+					if (rng.chance(30)) // read on one of two ways only
+						code.push_back(Bc(12, rng.below(32), 8)), code.push_back(D(14, 5, 5, 3));
+					for (uint32 times = 1 + rng.below(2); times; times--)
+					{
+						filler();
+						calls.push_back(code.size());
+						code.push_back(0);
+					}
+					filler();
+					if (carry)
+						code.push_back(X(31, 3, 3, 0, 202)); // addze
+					else
+						code.push_back(Bc(rng.chance(50) ? 12 : 4, bit, 8)), code.push_back(D(14, 3, 3, 1 + (sint32)rng.below(9)));
+				}
+				code.insert(code.end(), {D(32, 6, 1, 20), X(31, 6, 8, 0, 467), D(14, 1, 1, 32), kBlr});
+				// what it calls: short, long, or one that goes on somewhere else, like the stub of a system call
+				for (const size_t call : calls)
+				{
+					code[call] = Bl((sint32)(code.size() - call) * 4);
+					for (uint32 i = rng.chance(50) ? rng.below(3) : 20 + rng.below(20); i; i--)
+						code.push_back(D(14, 7 + rng.below(3), 7, (sint32)rng.below(100)));
+					code.push_back(kBlr);
+				}
+				const uint32 at = PlaceCode(code);
+				Prepare(before, Floats::Usual);
+				Apply(before, at);
+				RunInterpreter();
+				Capture(interpreter);
+				Apply(before, at);
+				uint32 interpreted;
+				const bool ended = RunRecompiler(interpreted);
+				Capture(recompiler);
+				const auto text = ended ? Difference(interpreter, recompiler, before) : "    does not end\n";
+				if (!text.empty() && wrong++ < 3)
+					printf("flags over calls: round %u differs\n%s", round, text.c_str());
+			}
+			printf("flags over calls: %u rounds, %u wrong\n", count, wrong);
+			return wrong ? 1 : 0;
+		}
+
 		void UseGameFpcr()
 		{
 			// as the game's threads have it: flush to zero, NaNs kept
@@ -1026,7 +1090,7 @@ namespace oracle
 		s_anyDouble = settings.anyDouble;
 		s_estimates = settings.estimates;
 		if (settings.suite == "links")
-			return Links(settings.count ? settings.count : 5000);
+			return Links(settings.count ? settings.count : 5000) | FlagsOverCalls(settings.count ? settings.count : 5000);
 		if (settings.suite == "atomics")
 			return Atomics(settings.count ? settings.count : 20, false) | Atomics(settings.count ? settings.count : 20, true);
 		if (settings.suite == "bench")

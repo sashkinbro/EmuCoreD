@@ -6,7 +6,7 @@
 |---|---|
 | `ops` | Runs every guest instruction, alone and six in a row, with random operands |
 | `random` | Runs whole random functions: branches, loops, calls, short time slices. `only=flags`: flags that are taken out of `mfcr` after later compares |
-| `links` | Runs functions that call each other while they are being replaced |
+| `links` | Runs functions that call each other while they are being replaced, and such that read a flag after a call |
 | `atomics` | Three guest cores work on one free list with `lwarx` and `stwcx.`: no entry may be lost or handed out twice |
 | `all` | `ops` and `random` |
 | `cheats` | Puts every pack in the folder `cheats` into each version of the game it names and takes it out again. A patch that uses `import.` needs a running game and is not applied here |
