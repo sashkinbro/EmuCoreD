@@ -278,7 +278,7 @@ enum class IMLType : uint8
 enum // IMLName
 {
 	PPCREC_NAME_NONE,
-	PPCREC_NAME_TEMPORARY = 1000,
+	PPCREC_NAME_TEMPORARY = 1000, // 0 to 3, and 4 to 7 for IMLOptimizer_ExpandCRReads
 	PPCREC_NAME_R0 = 2000,
 	PPCREC_NAME_SPR0 = 3000,
 	PPCREC_NAME_FPR_HALF = 4800, // Counts PS0 and PS1 separately. E.g. fp3.ps1 is at offset 3 * 2 + 1

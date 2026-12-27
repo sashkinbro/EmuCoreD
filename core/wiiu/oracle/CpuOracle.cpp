@@ -603,6 +603,26 @@ namespace oracle
 						if (rng.chance(30))
 							p.raw(M(21, all, Gpr(), (rng.below(32) + 1) & 31, 31, 31, 0), "rlwinm");
 					}
+					if ((kinds & kFlagBits) && rng.below(6) == 0)
+					{
+						// "a and b" without a branch: the flags of up to six compares are kept, and only then is one of each taken
+						// out. FIFA 13 decides that way who runs where
+						static const uint8 registers[] = {14, 15, 24, 25, 26, 27, 30, 31, 9, 10, 11, 12};
+						uint32 kept[6], bits[6];
+						const uint32 count = 2 + rng.below(5), first = rng.below(12);
+						const uint32 sharedBit = rng.below(32);
+						for (uint32 k = 0; k < count; k++)
+						{
+							kept[k] = registers[(first + k) % 12];
+							bits[k] = rng.chance(60) ? sharedBit : rng.below(32);
+							p.raw(D(11, bits[k] / 4 << 2, Gpr(), (sint32)rng.below(9) - 4), "cmpwi");
+							p.raw(X(31, kept[k], 0, 0, 19), "mfcr");
+						}
+						if (rng.chance(70))
+							p.raw(D(11, sharedBit / 4 << 2, Gpr(), (sint32)rng.below(9) - 4), "cmpwi");
+						for (uint32 k = 0; k < count; k++)
+							p.raw(M(21, kept[k], kept[k], (bits[k] + 1) & 31, 31, 31, 0), "rlwinm");
+					}
 					if (!s_anyDouble && !strncmp(op.name, "lfd", 3))
 						continue; // would bring in numbers wider than a single
 					if (!s_estimates && (!strcmp(op.name, "fres") || !strcmp(op.name, "frsqrte") || !strcmp(op.name, "ps_res") || !strcmp(op.name, "ps_rsqrte")))

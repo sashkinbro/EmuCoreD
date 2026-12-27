@@ -1197,7 +1197,7 @@ static_assert(isAdrImmValidGPR(offsetof(PPCInterpreter_t, spr.LR)));
 static_assert(isAdrImmValidGPR(offsetof(PPCInterpreter_t, spr.CTR)));
 static_assert(isAdrImmValidGPR(offsetof(PPCInterpreter_t, spr.XER)));
 static_assert(isAdrImmRangeValidGPR(offsetof(PPCInterpreter_t, spr.UGQR), sizeof(PPCInterpreter_t::spr.UGQR[0]) * (SPR_UGQR7 - SPR_UGQR0)));
-static_assert(isAdrImmRangeValidGPR(offsetof(PPCInterpreter_t, temporaryGPR_reg), sizeof(uint32) * 3));
+static_assert(isAdrImmRangeValidGPR(offsetof(PPCInterpreter_t, temporaryGPR_reg), sizeof(uint32) * 7));
 static_assert(isAdrImmValidGPR(offsetof(PPCInterpreter_t, xer_ca), 8));
 static_assert(isAdrImmValidGPR(offsetof(PPCInterpreter_t, xer_so), 8));
 static_assert(isAdrImmValidGPR(offsetof(PPCInterpreter_t, xer_ov), 8));
@@ -1236,7 +1236,7 @@ void AArch64GenContext_t::r_name(IMLInstruction* imlInstruction)
 			else
 				ecd_assert_suspicious();
 		}
-		else if (name >= PPCREC_NAME_TEMPORARY && name < PPCREC_NAME_TEMPORARY + 4)
+		else if (name >= PPCREC_NAME_TEMPORARY && name < PPCREC_NAME_TEMPORARY + 8)
 		{
 			ldr(regR, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, temporaryGPR_reg) + sizeof(uint32) * (name - PPCREC_NAME_TEMPORARY)));
 		}
@@ -1325,7 +1325,7 @@ void AArch64GenContext_t::name_r(IMLInstruction* imlInstruction)
 			else
 				ecd_assert_suspicious();
 		}
-		else if (name >= PPCREC_NAME_TEMPORARY && name < PPCREC_NAME_TEMPORARY + 4)
+		else if (name >= PPCREC_NAME_TEMPORARY && name < PPCREC_NAME_TEMPORARY + 8)
 		{
 			str(regR, AdrUimm(HCPU_REG, offsetof(PPCInterpreter_t, temporaryGPR_reg) + sizeof(uint32) * (name - PPCREC_NAME_TEMPORARY)));
 		}
