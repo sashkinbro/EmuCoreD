@@ -1846,7 +1846,7 @@
     <string name="home_library_options">Kitaplık seçenekleri</string>
 
     <string name="hardware_warning_title">Cihaz çok yavaş olabilir</string>
-    <string name="hardware_warning_body">Bu cihaz 3DS emülasyonu için önerilen donanımın altında, bu nedenle oyunlar yavaş çalışabilir veya takılabilir. Bu bir hata değil — çözünürlüğü düşürmeyi veya performans ayarlarını kullanmayı deneyin.</string>
+    <string name="hardware_warning_body">Bu cihaz 3DS / Wii U emülasyonu için önerilen donanımın altında, bu nedenle oyunlar yavaş çalışabilir veya takılabilir. Bu bir hata değil — çözünürlüğü düşürmeyi veya performans ayarlarını kullanmayı deneyin.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">Düşük puan veya olumsuz yorum bırakmadan önce EmuCoreD\'i en az Snapdragon 855, Dimensity 1000, Exynos 2200 veya Tensor G2\'li başka bir cihazda deneyin.</string>
     <string name="hardware_warning_continue">Anladım</string>

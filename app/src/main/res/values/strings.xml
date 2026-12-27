@@ -1883,7 +1883,7 @@
     <string name="home_library_options">Library options</string>
 
     <string name="hardware_warning_title">Device may be too slow</string>
-    <string name="hardware_warning_body">This device is below the recommended hardware for 3DS emulation, so games may run slowly or stutter. This is not an error — try lowering the resolution or using the performance settings.</string>
+    <string name="hardware_warning_body">This device is below the recommended hardware for 3DS / Wii U emulation, so games may run slowly or stutter. This is not an error — try lowering the resolution or using the performance settings.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">Before leaving a low rating or a negative review, check EmuCoreD on another device with at least a Snapdragon 855, Dimensity 1000, Exynos 2200 or Tensor G2.</string>
     <string name="hardware_warning_continue">Got it</string>

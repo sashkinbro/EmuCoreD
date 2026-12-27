@@ -1848,7 +1848,7 @@
     <string name="home_library_options">Bibliotheksoptionen</string>
 
     <string name="hardware_warning_title">Gerät möglicherweise zu langsam</string>
-    <string name="hardware_warning_body">Dieses Gerät liegt unter der empfohlenen Hardware für 3DS-Emulation, daher können Spiele langsam laufen oder ruckeln. Das ist kein Fehler – versuche, die Auflösung zu senken oder die Leistungseinstellungen zu verwenden.</string>
+    <string name="hardware_warning_body">Dieses Gerät liegt unter der empfohlenen Hardware für 3DS / Wii U-Emulation, daher können Spiele langsam laufen oder ruckeln. Das ist kein Fehler – versuche, die Auflösung zu senken oder die Leistungseinstellungen zu verwenden.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">Bevor du eine schlechte Bewertung abgibst, teste EmuCoreD auf einem anderen Gerät mit mindestens Snapdragon 855, Dimensity 1000, Exynos 2200 oder Tensor G2.</string>
     <string name="hardware_warning_continue">Verstanden</string>

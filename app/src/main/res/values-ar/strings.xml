@@ -1854,7 +1854,7 @@
     <string name="home_library_options">خيارات المكتبة</string>
 
     <string name="hardware_warning_title">قد يكون الجهاز بطيئًا جدًا</string>
-    <string name="hardware_warning_body">هذا الجهاز أقل من المتطلبات الموصى بها لمحاكاة 3DS، لذا قد تعمل الألعاب ببطء أو تتقطع. هذا ليس خطأً — جرّب خفض الدقة أو استخدام إعدادات الأداء.</string>
+    <string name="hardware_warning_body">هذا الجهاز أقل من المتطلبات الموصى بها لمحاكاة 3DS / Wii U، لذا قد تعمل الألعاب ببطء أو تتقطع. هذا ليس خطأً — جرّب خفض الدقة أو استخدام إعدادات الأداء.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">قبل ترك تقييم منخفض أو مراجعة سلبية، جرّب EmuCoreD على جهاز آخر بمعالج Snapdragon 855 أو Dimensity 1000 أو Exynos 2200 أو Tensor G2 على الأقل.</string>
     <string name="hardware_warning_continue">فهمت</string>

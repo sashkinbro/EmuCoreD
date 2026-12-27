@@ -1848,7 +1848,7 @@
     <string name="home_library_options">Options de la bibliothèque</string>
 
     <string name="hardware_warning_title">L\'appareil est peut-être trop lent</string>
-    <string name="hardware_warning_body">Cet appareil est en dessous du matériel recommandé pour l\'émulation 3DS, les jeux peuvent donc être lents ou saccadés. Ce n\'est pas une erreur — essayez de réduire la résolution ou d\'utiliser les réglages de performance.</string>
+    <string name="hardware_warning_body">Cet appareil est en dessous du matériel recommandé pour l\'émulation 3DS / Wii U, les jeux peuvent donc être lents ou saccadés. Ce n\'est pas une erreur — essayez de réduire la résolution ou d\'utiliser les réglages de performance.</string>
     <string name="hardware_warning_gpu">GPU : %1$s</string>
     <string name="hardware_warning_recommended">Avant de laisser une note faible ou un avis négatif, testez EmuCoreD sur un autre appareil avec au moins un Snapdragon 855, Dimensity 1000, Exynos 2200 ou Tensor G2.</string>
     <string name="hardware_warning_continue">Compris</string>

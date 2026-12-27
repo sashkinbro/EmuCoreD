@@ -1860,7 +1860,7 @@
     <string name="home_library_options">Opsi pustaka</string>
 
     <string name="hardware_warning_title">Perangkat mungkin terlalu lambat</string>
-    <string name="hardware_warning_body">Perangkat ini di bawah perangkat keras yang disarankan untuk emulasi 3DS, jadi game bisa berjalan lambat atau tersendat. Ini bukan kesalahan — coba turunkan resolusi atau gunakan pengaturan performa.</string>
+    <string name="hardware_warning_body">Perangkat ini di bawah perangkat keras yang disarankan untuk emulasi 3DS / Wii U, jadi game bisa berjalan lambat atau tersendat. Ini bukan kesalahan — coba turunkan resolusi atau gunakan pengaturan performa.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">Sebelum memberi rating rendah atau ulasan negatif, coba EmuCoreD di perangkat lain dengan setidaknya Snapdragon 855, Dimensity 1000, Exynos 2200, atau Tensor G2.</string>
     <string name="hardware_warning_continue">Mengerti</string>

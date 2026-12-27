@@ -1846,7 +1846,7 @@
     <string name="home_library_options">लाइब्रेरी विकल्प</string>
 
     <string name="hardware_warning_title">डिवाइस बहुत धीमा हो सकता है</string>
-    <string name="hardware_warning_body">यह डिवाइस 3DS एमुलेशन के लिए अनुशंसित हार्डवेयर से नीचे है, इसलिए गेम धीमे चल सकते हैं या रुक-रुक कर चल सकते हैं। यह कोई त्रुटि नहीं है — रिज़ॉल्यूशन कम करें या प्रदर्शन सेटिंग्स आज़माएँ।</string>
+    <string name="hardware_warning_body">यह डिवाइस 3DS / Wii U एमुलेशन के लिए अनुशंसित हार्डवेयर से नीचे है, इसलिए गेम धीमे चल सकते हैं या रुक-रुक कर चल सकते हैं। यह कोई त्रुटि नहीं है — रिज़ॉल्यूशन कम करें या प्रदर्शन सेटिंग्स आज़माएँ।</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">कम रेटिंग या नकारात्मक समीक्षा देने से पहले, कम से कम Snapdragon 855, Dimensity 1000, Exynos 2200 या Tensor G2 वाले किसी अन्य डिवाइस पर EmuCoreD आज़माएँ।</string>
     <string name="hardware_warning_continue">समझ गया</string>

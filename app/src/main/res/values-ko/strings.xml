@@ -1845,7 +1845,7 @@
     <string name="home_library_options">라이브러리 옵션</string>
 
     <string name="hardware_warning_title">기기가 너무 느릴 수 있습니다</string>
-    <string name="hardware_warning_body">이 기기는 3DS 에뮬레이션 권장 하드웨어보다 낮아 게임이 느리거나 끊길 수 있습니다. 오류가 아니며, 해상도를 낮추거나 성능 설정을 사용해 보세요.</string>
+    <string name="hardware_warning_body">이 기기는 3DS / Wii U 에뮬레이션 권장 하드웨어보다 낮아 게임이 느리거나 끊길 수 있습니다. 오류가 아니며, 해상도를 낮추거나 성능 설정을 사용해 보세요.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">낮은 평점이나 부정적인 리뷰를 남기기 전에 최소 Snapdragon 855, Dimensity 1000, Exynos 2200 또는 Tensor G2가 탑재된 다른 기기에서 EmuCoreD를 확인해 주세요.</string>
     <string name="hardware_warning_continue">확인</string>

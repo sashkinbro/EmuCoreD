@@ -1861,7 +1861,7 @@
     <string name="home_library_options">گزینه‌های کتابخانه</string>
 
     <string name="hardware_warning_title">ممکن است دستگاه بیش از حد کند باشد</string>
-    <string name="hardware_warning_body">این دستگاه پایین‌تر از سخت‌افزار توصیه‌شده برای شبیه‌سازی 3DS است، بنابراین بازی‌ها ممکن است کند اجرا شوند یا تکان بخورند. این خطا نیست — کاهش رزولوشن یا استفاده از تنظیمات عملکرد را امتحان کنید.</string>
+    <string name="hardware_warning_body">این دستگاه پایین‌تر از سخت‌افزار توصیه‌شده برای شبیه‌سازی 3DS / Wii U است، بنابراین بازی‌ها ممکن است کند اجرا شوند یا تکان بخورند. این خطا نیست — کاهش رزولوشن یا استفاده از تنظیمات عملکرد را امتحان کنید.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">پیش از ثبت امتیاز پایین یا نظر منفی، EmuCoreD را روی دستگاه دیگری با حداقل Snapdragon 855، Dimensity 1000، Exynos 2200 یا Tensor G2 امتحان کنید.</string>
     <string name="hardware_warning_continue">متوجه شدم</string>

@@ -1855,7 +1855,7 @@
     <string name="home_library_options">Параметры библиотеки</string>
 
     <string name="hardware_warning_title">Устройство может быть слишком слабым</string>
-    <string name="hardware_warning_body">Это устройство слабее рекомендованных требований для эмуляции 3DS, поэтому игры могут работать медленно или с подтормаживаниями. Это не ошибка — попробуйте снизить разрешение или использовать настройки производительности.</string>
+    <string name="hardware_warning_body">Это устройство слабее рекомендованных требований для эмуляции 3DS / Wii U, поэтому игры могут работать медленно или с подтормаживаниями. Это не ошибка — попробуйте снизить разрешение или использовать настройки производительности.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">Прежде чем ставить низкую оценку или негативный отзыв, проверьте EmuCoreD на другом устройстве с как минимум Snapdragon 855, Dimensity 1000, Exynos 2200 или Tensor G2.</string>
     <string name="hardware_warning_continue">Понятно</string>

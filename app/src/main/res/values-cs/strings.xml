@@ -1867,7 +1867,7 @@
     <string name="home_library_options">Možnosti knihovny</string>
 
     <string name="hardware_warning_title">Zařízení může být příliš pomalé</string>
-    <string name="hardware_warning_body">Toto zařízení je pod doporučenými požadavky pro emulaci 3DS, takže hry mohou běžet pomalu nebo se zasekávat. Není to chyba — zkuste snížit rozlišení nebo použít nastavení výkonu.</string>
+    <string name="hardware_warning_body">Toto zařízení je pod doporučenými požadavky pro emulaci 3DS / Wii U, takže hry mohou běžet pomalu nebo se zasekávat. Není to chyba — zkuste snížit rozlišení nebo použít nastavení výkonu.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">Než dáte nízké hodnocení nebo negativní recenzi, vyzkoušejte EmuCoreD na jiném zařízení s alespoň Snapdragon 855, Dimensity 1000, Exynos 2200 nebo Tensor G2.</string>
     <string name="hardware_warning_continue">Rozumím</string>

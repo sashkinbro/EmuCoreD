@@ -1867,7 +1867,7 @@
     <string name="home_library_options">Opcje biblioteki</string>
 
     <string name="hardware_warning_title">Urządzenie może być zbyt wolne</string>
-    <string name="hardware_warning_body">To urządzenie jest poniżej zalecanych wymagań dla emulacji 3DS, więc gry mogą działać wolno lub się zacinać. To nie błąd — spróbuj zmniejszyć rozdzielczość lub użyć ustawień wydajności.</string>
+    <string name="hardware_warning_body">To urządzenie jest poniżej zalecanych wymagań dla emulacji 3DS / Wii U, więc gry mogą działać wolno lub się zacinać. To nie błąd — spróbuj zmniejszyć rozdzielczość lub użyć ustawień wydajności.</string>
     <string name="hardware_warning_gpu">GPU: %1$s</string>
     <string name="hardware_warning_recommended">Zanim wystawisz niską ocenę lub negatywną opinię, sprawdź EmuCoreD na innym urządzeniu z co najmniej Snapdragon 855, Dimensity 1000, Exynos 2200 lub Tensor G2.</string>
     <string name="hardware_warning_continue">Rozumiem</string>

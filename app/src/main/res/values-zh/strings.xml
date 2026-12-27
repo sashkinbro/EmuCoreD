@@ -1847,7 +1847,7 @@
     <string name="home_library_options">游戏库选项</string>
 
     <string name="hardware_warning_title">设备可能太慢</string>
-    <string name="hardware_warning_body">此设备低于 3DS 模拟的推荐硬件要求，游戏可能会运行缓慢或卡顿。这不是错误——请尝试降低分辨率或使用性能设置。</string>
+    <string name="hardware_warning_body">此设备低于 3DS / Wii U 模拟的推荐硬件要求，游戏可能会运行缓慢或卡顿。这不是错误——请尝试降低分辨率或使用性能设置。</string>
     <string name="hardware_warning_gpu">GPU：%1$s</string>
     <string name="hardware_warning_recommended">在给出低评分或负面评价之前，请先在至少搭载 Snapdragon 855、Dimensity 1000、Exynos 2200 或 Tensor G2 的其他设备上试用 EmuCoreD。</string>
     <string name="hardware_warning_continue">知道了</string>
