@@ -7,21 +7,26 @@
 #include "OracleRenderer.h"
 
 #include "Cafe/HW/Latte/Core/Latte.h"
+#include "Cafe/HW/Latte/Core/LatteAsyncCommands.h"
 #include "Cafe/HW/Latte/Core/LatteCachedFBO.h"
 #include "Cafe/HW/Latte/Core/LatteShader.h"
 #include "Cafe/HW/Latte/Core/LatteSurfaceCopy.h"
 #include "Cafe/HW/Latte/Core/LatteTexture.h"
 #include "Cafe/HW/Latte/Core/LatteTextureLoader.h"
+#include "Cafe/HW/Latte/Core/LatteTextureReadbackInfo.h"
 #include "Cafe/HW/Latte/ISA/RegDefines.h"
 #include "Cafe/HW/Latte/LatteAddrLib/LatteAddrLib.h"
 #include "Cafe/HW/MMU/MMU.h"
+#include "Cafe/OS/libs/gx2/GX2_TilingAperture.h"
 
 #include <cmath>
 #include <cstring>
+#include <future>
 #include <random>
 
 void LatteTexture_updateTexturesForStage(LatteDecompilerShader* shaderContext, uint32 glBackendBaseTexUnit, _LatteRegisterSetTextureUnit* texRegBase);
 void LatteTC_CleanupUnusedTextures();
+extern std::atomic_bool sLatteThreadRunning; // LatteThread.cpp
 
 namespace oracle
 {
@@ -61,6 +66,19 @@ namespace oracle
 			std::vector<std::vector<uint8>> levels;
 		};
 
+		class StoredReadback : public LatteTextureReadbackInfo
+		{
+		public:
+			explicit StoredReadback(LatteTextureView* view) : LatteTextureReadbackInfo(view, view->firstMip), m_texture((StoredTexture*)view->baseTexture) { m_rowPitch = m_texture->Pitch(m_firstMip); }
+			void StartTransfer() override { m_pixels = m_texture->Level(m_firstSlice, m_firstMip); }
+			bool IsFinished() override { return true; }
+			uint8* GetData() override { return m_pixels.data(); }
+
+		private:
+			StoredTexture* m_texture;
+			std::vector<uint8> m_pixels;
+		};
+
 		class StoringRenderer : public RulesOnlyRenderer
 		{
 		public:
@@ -73,6 +91,7 @@ namespace oracle
 				return new StoredTexture(dim, physAddress, physMipAddress, format, width, height, depth, pitch, mipLevels, swizzle, tileMode, isDepth);
 			}
 			void texture_setLatteTexture(LatteTextureView* view, uint32 unit) override { bound = view; }
+			LatteTextureReadbackInfo* texture_createReadback(LatteTextureView* view) override { return new StoredReadback(view); }
 			void* texture_acquireTextureUploadBuffer(uint32 size) override { return malloc(size); }
 			void texture_releaseTextureUploadBuffer(uint8* memory) override { free(memory); }
 			TextureDecoder* texture_chooseDecodedFormat(E_GX2SURFFMT format, bool isDepth, E_DIM dim, uint32 width, uint32 height) override
@@ -132,7 +151,7 @@ namespace oracle
 			int Run()
 			{
 				const uint32 steps = m_settings.count ? m_settings.count : 20000;
-				uint32 sampled = 0, wrong = 0;
+				uint32 sampled = 0, opened = 0, wrong = 0;
 				// each picture is drawn once in full: before that nothing defines it
 				for (auto& picture : m_pictures)
 					DrawInto(picture, picture.depth ? E_GX2SURFFMT::D32_FLOAT : E_GX2SURFFMT::R8_G8_B8_A8_UNORM, picture.pitch, picture.rows);
@@ -147,6 +166,11 @@ namespace oracle
 						DrawInto(picture, format, picture.pitch, picture.rows);
 					else if (what == 10)
 						Clear(picture, format);
+					else if (what == 12 && !picture.depth)
+					{
+						opened++;
+						wrong += !Open(picture, format, step, wrong < m_settings.examples);
+					}
 					else
 					{
 						sampled++;
@@ -154,7 +178,7 @@ namespace oracle
 					}
 					LatteGPUState.drawCallCounter++;
 				}
-				printf("textures: %u pictures sampled, %u differ from what was drawn, %u copies\n", sampled, wrong, m_renderer->copies);
+				printf("textures: %u pictures sampled, %u opened by the processor, %u differ from what was drawn, %u copies\n", sampled, opened, wrong, m_renderer->copies);
 				return wrong ? 1 : 0;
 			}
 
@@ -273,17 +297,57 @@ namespace oracle
 					{
 						uint32 pixel;
 						memcpy(&pixel, pixels.data() + y * stored->Pitch(0) + x * 4, 4);
-						// a cleared color went through the curve and back
-						uint32 off = 0;
-						for (uint32 shift = 0; shift < 32; shift += 8)
-							off = std::max(off, (uint32)std::abs((sint32)(pixel >> shift & 0xFF) - (sint32)(picture.pixels[y * picture.pitch + x] >> shift & 0xFF)));
-						if (off > 1)
+						if (!IsSame(pixel, picture.pixels[y * picture.pitch + x]))
 						{
 							if (print)
 								printf("step %u: %08x %ux%u format %04x: pixel %u,%u is %08x instead of %08x\n", step, picture.address, width, height, (uint32)format, x, y, pixel, picture.pixels[y * picture.pitch + x]);
 							return false;
 						}
 					}
+				return true;
+			}
+
+			// the game opens the picture as a linear one, looks at it and closes it: what was drawn must be there, and stay
+			bool Open(const Picture& picture, E_GX2SURFFMT format, uint32 step, bool print)
+			{
+				constexpr MPTR kLinear = 0x28000000;
+				GX2::TilingAperture aperture{};
+				aperture.addr = kLinear;
+				aperture.size = picture.pitch * picture.rows * 4;
+				GX2Surface& surface = aperture.surface;
+				surface.dim = E_DIM::DIM_2D;
+				surface.width = picture.width;
+				surface.height = picture.height;
+				surface.depth = surface.numLevels = 1;
+				surface.format = format;
+				surface.resFlag = 3;
+				surface.tileMode = Latte::E_GX2TILEMODE::TM_2D_TILED_THIN1;
+				surface.imagePtr = picture.address;
+				for (const bool write : {false, true})
+				{
+					// the processor waits for the GPU thread, which is this one
+					auto done = std::async(std::launch::async, [&] { GX2::GX2TilingAperture_RetileTextureAsync(&aperture, write); });
+					while (done.wait_for(std::chrono::microseconds(20)) != std::future_status::ready)
+						LatteAsyncCommands_checkAndExecute();
+				}
+				const auto* pixels = (const uint32*)memory_getPointerFromVirtualOffset(kLinear);
+				for (uint32 y = 0; y < picture.height; y++)
+					for (uint32 x = 0; x < picture.width; x++)
+						if (const uint32 pixel = pixels[y * picture.pitch + x]; !IsSame(pixel, picture.pixels[y * picture.pitch + x]))
+						{
+							if (print)
+								printf("step %u: %08x %ux%u format %04x opened by the processor: pixel %u,%u is %08x instead of %08x\n", step, picture.address, picture.width, picture.height, (uint32)format, x, y, pixel, picture.pixels[y * picture.pitch + x]);
+							return false;
+						}
+				return true;
+			}
+
+			// a cleared color went through the curve and back
+			static bool IsSame(uint32 a, uint32 b)
+			{
+				for (uint32 shift = 0; shift < 32; shift += 8)
+					if (std::abs((sint32)(a >> shift & 0xFF) - (sint32)(b >> shift & 0xFF)) > 1)
+						return false;
 				return true;
 			}
 
@@ -506,6 +570,7 @@ namespace oracle
 		LatteGPUState.frameCounter = 100;
 		if (settings.filter == "pictures")
 		{
+			sLatteThreadRunning = true; // this one, commands for it are not dropped
 			static PictureGame* pictures = new PictureGame(settings);
 			return pictures->Run();
 		}

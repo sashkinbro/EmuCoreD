@@ -6,8 +6,10 @@
 #include "GX2_Resource.h"
 #include "GX2_TilingAperture.h"
 #include "Cafe/HW/Latte/LatteAddrLib/LatteAddrLib.h"
+#include "Cafe/HW/Latte/Core/LatteAsyncCommands.h"
 #include "bridge/SavedValues.h"
 #include "Cafe/HW/Latte/Core/LattePerfLog.h"
+#include "util/helpers/StateHasher.h"
 
 // GX2_Surface_Copy.cpp
 void gx2SurfaceCopySoftware(
@@ -25,6 +27,20 @@ namespace GX2
 	std::atomic_int s_numActiveTilingThreads{0};
 	SAVED_VALUE(s_tilingApertures);
 	SAVED_VALUE(s_apertureUseMask);
+	std::mutex s_drawnContentMtx;
+	std::unordered_map<MPTR, uint64> s_drawnContent; // apertures with what the host GPU drew, and the hash of that
+
+	static uint64 GX2TilingAperture_HashContent(const TilingAperture& tilingAperture)
+	{
+		const uint8* data = (const uint8*)memory_getPointerFromVirtualOffset(tilingAperture.addr);
+		DualStateHasher hasher;
+		uint32 i = 0;
+		for (; i + 16 <= tilingAperture.size; i += 16)
+			hasher.MixIn(*(const uint64*)(data + i), *(const uint64*)(data + i + 8));
+		for (; i < tilingAperture.size; i++)
+			hasher.MixInSingle(data[i]);
+		return hasher.Finish();
+	}
 
 	MPTR GX2TilingAperture_AllocateTilingMemory(uint32 size)
 	{
@@ -71,6 +87,13 @@ namespace GX2
 		return std::nullopt;
 	}
 
+	static bool GX2TilingAperture_MayBeDrawn(const TilingAperture& tilingAperture)
+	{
+		static const bool s_enabled = PerfLog::Tunable("aperture_reads_drawn", 1) != 0; // perf/tuning.txt
+		const GX2Surface& surface = tilingAperture.surface;
+		return s_enabled && tilingAperture.mipLevel == 0 && HAS_FLAG(surface.resFlag, GX2_RESFLAG_USAGE_COLOR_BUFFER) && !Latte::IsCompressedFormat(surface.format) && surface.format != Latte::E_GX2SURFFMT::D24_S8_UNORM;
+	}
+
 	void GX2TilingAperture_RetileTextureAsync(TilingAperture* tilingAperture, bool doWrite)
 	{
 		GX2Surface& surface = tilingAperture->surface;
@@ -90,6 +113,25 @@ namespace GX2
 			tiledAddress = surface.mipPtr + (mipLevel > 1 ? (uint32)surface.mipOffset[mipLevel - 1] : 0);
 		uint8* tiled = (uint8*)memory_getPointerFromVirtualOffset(tiledAddress);
 		uint8* aperture = (uint8*)memory_getPointerFromVirtualOffset(tilingAperture->addr);
+
+		// What the game drew is in a texture of the host and not in this memory. FIFA 13 draws the light of a stadium, reads it
+		// here and packs it: the pitch and the stands were black
+		if (doWrite)
+		{
+			std::unique_lock _l(s_drawnContentMtx);
+			const auto drawn = s_drawnContent.extract(tilingAperture->addr);
+			_l.unlock();
+			if (!drawn.empty() && drawn.mapped() == GX2TilingAperture_HashContent(*tilingAperture))
+				return; // only looked at
+		}
+		else if (GX2TilingAperture_MayBeDrawn(*tilingAperture) && surfaceInfo.bpp != 8 &&
+			LatteAsyncCommands_readTexture({surface.imagePtr, (uint32)surfaceInfo.surfSize, surface.format, surfaceInfo.hwTileMode, surface.swizzle, width, height, surfaceInfo.pitch, tilingAperture->sliceIndex, aperture}))
+		{
+			const uint64 hash = GX2TilingAperture_HashContent(*tilingAperture);
+			std::unique_lock _l(s_drawnContentMtx);
+			s_drawnContent.insert_or_assign(tilingAperture->addr, hash);
+			return;
+		}
 
 		const auto copy = [&](uint8* linear) {
 			constexpr uint32 LINEAR = 0;
@@ -120,7 +162,7 @@ namespace GX2
 	void GX2TilingAperture_RetileTexture(TilingAperture* tilingAperture, bool doWrite)
 	{
 		// retiling can be expensive so avoid blocking the CPU emulation thread for bigger textures
-		if (tilingAperture->surface.width < 16 && tilingAperture->surface.height < 16)
+		if (tilingAperture->surface.width < 16 && tilingAperture->surface.height < 16 && !GX2TilingAperture_MayBeDrawn(*tilingAperture))
 		{
 			GX2TilingAperture_RetileTextureAsync(tilingAperture, doWrite);
 		}
@@ -192,8 +234,8 @@ namespace GX2
 		_l.unlock();
 		static const bool s_log = PerfLog::Tunable("log_apertures", 0) != 0; // diagnostics
 		if (s_log)
-			ecdLog_log(LogType::Force, "Aperture {} opened: {:08x} mips {:08x} {}x{} fmt {:04x} tm {} level {} slice {} swizzle {:x} at {:08x}+{:x} endian {}", *handle, (uint32)surface->imagePtr, (uint32)surface->mipPtr, (uint32)surface->width, (uint32)surface->height,
-				(uint32)surfaceFormat, (uint32)surface->tileMode.value(), mipLevel, sliceIndex, (uint32)surface->swizzle, tilingAddress, tilingSize, endianMode);
+			ecdLog_log(LogType::Force, "Aperture {} opened: {:08x} mips {:08x} {}x{} fmt {:04x} tm {} level {} slice {} swizzle {:x} at {:08x}+{:x} endian {} use {:x}", *handle, (uint32)surface->imagePtr, (uint32)surface->mipPtr, (uint32)surface->width, (uint32)surface->height,
+				(uint32)surfaceFormat, (uint32)surface->tileMode.value(), mipLevel, sliceIndex, (uint32)surface->swizzle, tilingAddress, tilingSize, endianMode, (uint32)surface->resFlag);
 		GX2TilingAperture_RetileTexture(&apertureEntry, false);
 	}
 
@@ -228,6 +270,7 @@ namespace GX2
 		s_apertureUseMask = 0;
 		for (auto& it : s_tilingApertures)
 			it = {};
+		s_drawnContent.clear();
 	}
 
 	void GX2ApertureShutdown()

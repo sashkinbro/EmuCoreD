@@ -45,11 +45,19 @@ typedef struct
 			LatteSurfaceCopyRect rect;
 		}textureCopy;
 	};
+	std::shared_ptr<struct LatteTextureRead> textureRead;
 }LatteAsyncCommand_t;
+
+struct LatteTextureRead
+{
+	LatteTextureReadRequest request;
+	std::promise<bool> isRead;
+};
 
 #define ASYNC_CMD_FORCE_TEXTURE_READBACK		1
 #define ASYNC_CMD_DELETE_SHADER					2
 #define ASYNC_CMD_TEXTURE_COPY					3
+#define ASYNC_CMD_TEXTURE_READ					4
 
 std::queue<LatteAsyncCommand_t> LatteAsyncCommandQueue;
 
@@ -109,6 +117,37 @@ void LatteAsyncCommand_queueTextureCopy(const LatteSurfaceCopyParam& src, const 
 	TCL::TCLGPUWake();
 }
 
+bool LatteAsyncCommands_readTexture(const LatteTextureReadRequest& request)
+{
+	LatteAsyncCommand_t asyncCommand = {};
+	asyncCommand.type = ASYNC_CMD_TEXTURE_READ;
+	asyncCommand.textureRead = std::make_shared<LatteTextureRead>();
+	asyncCommand.textureRead->request = request;
+	auto isRead = asyncCommand.textureRead->isRead.get_future();
+
+	swl_gpuAsyncCommands.LockWrite();
+	LatteAsyncCommandQueue.push(asyncCommand);
+	swl_gpuAsyncCommands.UnlockWrite();
+	TCL::TCLGPUWake();
+	while (isRead.wait_for(std::chrono::milliseconds(20)) != std::future_status::ready)
+	{
+		if (Latte_GetStopSignal())
+			return false;
+	}
+	return isRead.get();
+}
+
+static bool LatteAsyncCommands_readTextureNow(const LatteTextureReadRequest& request)
+{
+	if (!LatteTexture_IsNewestOnGPU(request.address, request.size))
+		return false;
+	LatteTextureView* view = LatteTC_GetTextureSliceViewOrTryCreate(request.address, MPTR_NULL, request.format, request.tileMode, request.width, request.height, request.slice + 1, request.pitch, request.swizzle, request.slice, 0);
+	if (!view || view->baseTexture->isDepth || view->baseTexture->Is3DTexture())
+		return false;
+	LatteTexture_UpdateDataToLatest(view->baseTexture);
+	return LatteTextureReadback_ReadbackToLinearBlocking(view, request.output, request.width, request.height, request.pitch);
+}
+
 void LatteAsyncCommands_waitUntilAllProcessed()
 {
 	while (LatteAsyncCommandQueue.empty() == false)
@@ -157,6 +196,10 @@ void LatteAsyncCommands_checkAndExecute()
 		else if (asyncCommand.type == ASYNC_CMD_TEXTURE_COPY)
 		{
 			LatteSurfaceCopy_copySurfaceNew(asyncCommand.textureCopy.src, asyncCommand.textureCopy.dst, asyncCommand.textureCopy.rect);
+		}
+		else if (asyncCommand.type == ASYNC_CMD_TEXTURE_READ)
+		{
+			asyncCommand.textureRead->isRead.set_value(LatteAsyncCommands_readTextureNow(asyncCommand.textureRead->request));
 		}
 		else
 		{
