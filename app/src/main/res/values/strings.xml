@@ -7,7 +7,7 @@
     <string name="onboarding_core_card_title">Nine built-in emulation cores</string>
     <string name="onboarding_core_card_cpu">Dedicated cores for every supported Nintendo console use ARM64 dynamic recompilation for smooth performance.</string>
     <string name="onboarding_core_card_gpu">Vulkan and OpenGL rendering are available where the core supports them.</string>
-    <string name="onboarding_core_card_reference">No purchase tier is required; every core feature is available.</string>
+    <string name="onboarding_core_card_reference">No purchase is required; every core feature is available.</string>
     <string name="app_name">EmuCoreD</string>
 
     <!-- Navigation -->
@@ -129,7 +129,7 @@
     <string name="settings_second_screen_width">Panel width</string>
     <string name="settings_second_screen_swap_now">Swap top and bottom</string>
     <string name="settings_external_display">External physical display</string>
-    <string name="settings_external_display_desc">Automatically use a second physical display or dual-screen lid for DS &amp; 3DS.</string>
+    <string name="settings_external_display_desc">Automatically use a second physical display or a dual-screen lid for DS and 3DS.</string>
     <string name="settings_external_display_auto">Auto</string>
     <string name="settings_external_display_off">Off</string>
     <string name="settings_external_display_connected">Connected: %1$s</string>
@@ -557,7 +557,7 @@
     <string name="catalog_filter_any_rating">Any rating</string>
     <string name="catalog_filters_clear">Clear filters</string>
     <string name="catalog_missing_title">Catalog database not found</string>
-    <string name="catalog_missing_body">The Nintendo DS/DSi/3DS catalog is temporarily unavailable right now.</string>
+    <string name="catalog_missing_body">The Nintendo DS/DSi/3DS catalog is temporarily unavailable.</string>
     <string name="catalog_empty_title">No matches found</string>
     <string name="catalog_empty_body">Try a different game name or a shorter search phrase.</string>
     <string name="formats_title">Supported Formats</string>
@@ -2485,10 +2485,10 @@
     <string name="nintendoui_info_serial">Serial</string>
     <string name="nintendoui_info_size">Size</string>
     <string name="nintendoui_info_title">Game Information</string>
-    <string name="nintendoui_launching_game">Launching...</string>
-    <string name="nintendoui_launching_save">Loading Quick Save...</string>
-    <string name="nintendoui_loading_games">Scanning game library...</string>
-    <string name="nintendoui_loading_saves">Loading quick saves...</string>
+    <string name="nintendoui_launching_game">Launching…</string>
+    <string name="nintendoui_launching_save">Loading Quick Save…</string>
+    <string name="nintendoui_loading_games">Scanning game library…</string>
+    <string name="nintendoui_loading_saves">Loading quick saves…</string>
     <string name="nintendoui_motion_calm">Calm</string>
     <string name="nintendoui_motion_eco">Power Saver (30Hz)</string>
     <string name="nintendoui_motion_smooth">Smooth (60Hz)</string>
@@ -2644,7 +2644,7 @@
     <string name="controls_walk_help">While a button with the Walk modifier action is held, the left stick tilt is limited to this value. Assign the action to a custom on-screen button or a gamepad button.</string>
     <string name="controls_walk_percent">Stick tilt while walking</string>
     <string name="game_dock_actions_count">Shown: %1$d of %2$d</string>
-    <string name="game_dock_actions_desc">Choose what the quick-actions panel shows and in which order. \"Buttons\" hides or shows the on-screen controls.</string>
+    <string name="game_dock_actions_desc">Choose what the quick-actions panel shows and in which order. “Buttons” hides or shows the on-screen controls.</string>
     <string name="game_dock_actions_reset">Reset buttons</string>
     <string name="game_dock_actions_title">Quick-action buttons</string>
     <string name="game_dock_controls">Buttons</string>
@@ -2655,7 +2655,7 @@
     <string name="game_menu_edge_handle_open">Game menu handle</string>
     <string name="game_menu_handle_gestures">Handle gestures</string>
     <string name="game_menu_handle_gestures_dock_only">Quick actions only</string>
-    <string name="game_menu_handle_gestures_help">Quick actions is a small panel next to the handle: quick save, quick load, fast-forward, screenshot and the menu, without pausing the game. Choose which gesture opens it and which opens the full game menu. With \"Quick actions only\", the menu is one button away in the panel. Screenshots go to Pictures/EmuCoreD.</string>
+    <string name="game_menu_handle_gestures_help">Quick actions is a small panel next to the handle: quick save, quick load, fast-forward, screenshot and the menu, without pausing the game. Choose which gesture opens it and which opens the full game menu. With “Quick actions only”, the menu is one button away in the panel. Screenshots go to Pictures/EmuCoreD.</string>
     <string name="game_menu_handle_gestures_menu_only">Menu only</string>
     <string name="game_menu_handle_gestures_pull_dock">Tap: menu · Pull: quick actions</string>
     <string name="game_menu_handle_gestures_tap_dock">Tap: quick actions · Pull: menu</string>
@@ -2947,7 +2947,7 @@
     <string name="wiiu_packs_failed">The packs could not be installed</string>
     <string name="wiiu_error_disc_key">This disc image is encrypted and its key is missing. Add a keys.txt with the key of your disc in the Wii U settings, or use a WUA file.</string>
     <string name="wiiu_error_ticket">This installed title is encrypted. It needs its title.tik and the otp.bin of your own console. A WUA file or a folder with code, content and meta works without them.</string>
-    <string name="wiiu_error_base_missing">This is an update or an add-on. Open the game itself; the update is used on its own.</string>
+    <string name="wiiu_error_base_missing">This is an update or an add-on. Open the game itself; the update is applied automatically.</string>
     <string name="wiiu_error_vulkan">The graphics driver of this device cannot run Wii U games. On Adreno devices a newer Turnip driver may help.</string>
     <string name="wiiu_error_stopped">The Wii U core has stopped. Start the game again. If it happens in the same place, turn the resolution down or restore the default settings.</string>
     <string name="wiiu_files_title">Wii U keys</string>
