@@ -13,6 +13,7 @@ import com.sbro.emucored.core.BackupSessionGate
 import com.sbro.emucored.core.CrashLogger
 import com.sbro.emucored.core.DeviceGpuInfoProvider
 import com.sbro.emucored.core.EmulatorBridge
+import com.sbro.emucored.core.StaleTemporaryFiles
 import com.sbro.emucored.core.gcwii.EcdGcWiiServices
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.data.PlayTimeRepository
@@ -53,6 +54,9 @@ class EmuCoreDApp : Application() {
         val processStartedAtMs = System.currentTimeMillis()
         PlayTimeWrites.scope.launch {
             val _ = runCatching { PlayTimeRepository(this@EmuCoreDApp).recoverOpenSessions(processStartedAtMs) }
+        }
+        applicationScope.launch {
+            val _ = runCatching { StaleTemporaryFiles.delete(cacheDir, StaleTemporaryFiles.processStartedAtMs()) }
         }
         if (DriveBackupArchive.hasPendingRecovery(this)) applicationScope.launch {
             try { BackupSessionGate.whileStopped { DriveBackupArchive(this@EmuCoreDApp).recoverPending() } }
