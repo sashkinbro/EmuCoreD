@@ -40,6 +40,34 @@ class InputRemapConsoleTest {
         assertEquals(8, PadKeys.sticksFor(ConsolePlatform.GAMECUBE).size)
     }
 
+    @Test fun theStickDrivesTheDpadOfAConsoleWithoutOne() {
+        val withoutStick = setOf(ConsolePlatform.NDS, ConsolePlatform.GBA, ConsolePlatform.GB, ConsolePlatform.GBC,
+            ConsolePlatform.NES, ConsolePlatform.SNES, ConsolePlatform.VB)
+        // The worst global profile for such a console: it would leave its D-pad without any input.
+        val store = InputRemapStore(global = InputRemapProfile(dpadAsLeftStick = true, swapSticks = true))
+        ConsolePlatform.entries.forEach { console ->
+            val map = com.sbro.emucored.core.InputRemapper.buildKeyMap(store.inGame(null, console.id))
+            val stick = PadKeys.LEFT_STICK.map { map[it] ?: it }
+            val dpad = PadKeys.DPAD.map { map[it] ?: it }
+            if (console in withoutStick) {
+                assertEquals(console.id, PadKeys.DPAD, stick)
+                assertEquals(console.id, PadKeys.DPAD, dpad)
+                assertEquals(console.id, PadKeys.RIGHT_STICK, PadKeys.RIGHT_STICK.map { map[it] ?: it })
+            } else {
+                assertEquals(console.id, PadKeys.RIGHT_STICK, stick)
+                assertEquals(console.id, PadKeys.LEFT_STICK, dpad)
+            }
+        }
+        assertEquals(store.global, store.inGame(null, null))
+    }
+
+    @Test fun aRebuiltStickDirectionKeepsItsOwnButton() {
+        val own = InputRemapProfile(buttonRemap = mapOf(PadKeys.LEFT_STICK_UP to PadKeys.A))
+        val map = com.sbro.emucored.core.InputRemapper.buildKeyMap(InputRemapStore(global = own).inGame(null, "nes"))
+        assertEquals(PadKeys.A, map[PadKeys.LEFT_STICK_UP])
+        assertEquals(PadKeys.DOWN, map[PadKeys.LEFT_STICK_DOWN])
+    }
+
     @Test fun n64ShowsItsOwnButtonNames() {
         assertEquals("Z", PadKeys.label(PadKeys.ZL, ConsolePlatform.N64))
         assertEquals("C↑", PadKeys.label(PadKeys.RIGHT_STICK_UP, ConsolePlatform.N64))

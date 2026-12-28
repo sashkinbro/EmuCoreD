@@ -244,6 +244,17 @@ data class InputRemapStore(
     fun forGame(gameKey: String?, consoleId: String? = null): InputRemapProfile =
         gameKey?.let(games::get) ?: forConsole(consoleId)
 
+    /**
+     * What the pad does in a running game. A console without a stick has nothing for a gamepad's stick
+     * to move, so there it drives the D-pad, and the D-pad never turns into a stick.
+     */
+    fun inGame(gameKey: String?, consoleId: String?): InputRemapProfile {
+        val profile = forGame(gameKey, consoleId)
+        val console = com.sbro.emucored.core.platform.ConsolePlatform.fromId(consoleId) ?: return profile
+        if (com.sbro.emucored.core.platform.CoreCapabilities.forPlatform(console).supportsAnalogControls) return profile
+        return profile.copy(leftStickAsDpad = true, dpadAsLeftStick = false, swapSticks = false)
+    }
+
     /** What Settings → Controls edits for one console: its own profile, else the global one. */
     fun forConsole(consoleId: String?): InputRemapProfile = consoleId?.let(consoles::get) ?: global
 }
@@ -280,7 +291,7 @@ class InputRemapRepository(context: Context) {
             val next = transform(read())
             file.parentFile?.mkdirs()
             file.replaceAtomically { it.write(JSON.encodeToString(InputRemapStore.serializer(), next).toByteArray(Charsets.UTF_8)) }
-            com.sbro.emucored.core.InputRemapper.setProfile(next.forGame(activeGameKey, activeConsoleId))
+            com.sbro.emucored.core.InputRemapper.setProfile(next.inGame(activeGameKey, activeConsoleId))
             mutableActiveFeel.value = activeGameKey?.let(next.feel::get)
             next
         }
@@ -291,7 +302,7 @@ class InputRemapRepository(context: Context) {
         activeGameKey = gameKey
         activeConsoleId = consoleId
         val store = read()
-        com.sbro.emucored.core.InputRemapper.setProfile(store.forGame(gameKey, consoleId))
+        com.sbro.emucored.core.InputRemapper.setProfile(store.inGame(gameKey, consoleId))
         mutableActiveFeel.value = gameKey?.let(store.feel::get)
     }
 
