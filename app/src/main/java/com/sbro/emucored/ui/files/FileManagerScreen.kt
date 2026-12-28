@@ -3,11 +3,6 @@
 
 package com.sbro.emucored.ui.files
 
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.onSizeChanged
 import com.sbro.emucored.core.CoreFolders
 import android.content.ActivityNotFoundException
 import android.text.format.Formatter
@@ -113,6 +108,7 @@ import com.sbro.emucored.ui.common.StickyTabHeader
 import com.sbro.emucored.ui.common.appScreenTopPadding
 import com.sbro.emucored.ui.common.fadingHorizontalScroll
 import com.sbro.emucored.ui.common.focusFrame
+import com.sbro.emucored.ui.common.keptBelow
 import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.rememberStickyTabHeaderPinned
 import com.sbro.emucored.ui.common.showNoDocumentPickerMessage
@@ -467,19 +463,6 @@ private const val ROWS_START = 2
 
 /** How much of the list the buttons cover once they are pinned. */
 private fun LazyListState.pinnedHeight(): Int = layoutInfo.visibleItemsInfo.firstOrNull { it.key == BUTTONS }?.size ?: 0
-
-/** A row that a gamepad comes to is shown whole, not under the pinned buttons. */
-@Composable
-private fun Modifier.keptBelow(pinnedHeight: () -> Int): Modifier {
-    val view = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
-    val height = remember { intArrayOf(0) }
-    return bringIntoViewRequester(view)
-        .onSizeChanged { height[0] = it.height }
-        .onFocusChanged {
-            if (it.hasFocus) scope.launch { view.bringIntoView(Rect(0f, -pinnedHeight().toFloat(), 1f, height[0].toFloat())) }
-        }
-}
 
 private enum class Toolbar { ADDING, MARKING, PASTING }
 
