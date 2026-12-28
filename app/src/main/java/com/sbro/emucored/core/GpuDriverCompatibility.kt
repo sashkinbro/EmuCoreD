@@ -118,13 +118,15 @@ object GpuDriverRecommendations {
     }
 
     fun supportedFamilies(gpu: String): Set<AdrenoFamily> = buildSet {
-        val normalized = gpu.lowercase(Locale.US)
+        // "Adreno 6xx/7xx …; not Adreno 8xx" names a family only to rule it out.
+        val normalized = gpu.lowercase(Locale.US).replace(RULED_OUT, " ")
         AdrenoFamily.entries.forEach { family ->
             if (family.catalogToken in normalized) add(family)
         }
     }
 
     private val EXPLICIT_ADRENO_MODEL = Regex("8xx\\s*\\(([^)]+)\\)", RegexOption.IGNORE_CASE)
+    private val RULED_OUT = Regex("\\bnot\\b[^;,.()]*")
     private val ADRENO_MODEL = Regex("""adreno\s*(\d{3})""", RegexOption.IGNORE_CASE)
 }
 

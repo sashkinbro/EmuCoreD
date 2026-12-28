@@ -333,10 +333,11 @@ object N3dsCoreOptions {
 
     private val optionsByKey: Map<String, Option> by lazy { optionList.associateBy { it.key } }
 
-    /** Keys driven by dedicated app-level controls (renderer and upscale). */
+    /** Keys driven by dedicated app-level controls: a second row here would change nothing. */
     private val managedKeys = setOf(
         "graphics_api",
         "resolution_factor",
+        "aspect_ratio",
     )
 
     fun all(): List<Option> = optionList

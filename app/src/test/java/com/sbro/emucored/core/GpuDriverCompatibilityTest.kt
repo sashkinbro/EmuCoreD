@@ -78,6 +78,16 @@ class GpuDriverCompatibilityTest {
     }
 
     @Test
+    fun `a family the description rules out is not a compatible one`() {
+        val driver = driver(gpu = "Adreno 6xx/7xx (including Adreno 610 and 613); not Adreno 8xx")
+        assertEquals(setOf(AdrenoFamily.A6XX, AdrenoFamily.A7XX), GpuDriverRecommendations.supportedFamilies(driver.gpu))
+        val gen5 = GpuDriverRecommendations.profileForSoc("Snapdragon 8 Elite Gen 5")
+        val gen3 = GpuDriverRecommendations.profileForSoc("Snapdragon 8 Gen 3")
+        assertEquals(GpuDriverMatch.OTHER_FAMILY, GpuDriverRecommendations.match(driver, gen5))
+        assertEquals(GpuDriverMatch.COMPATIBLE, GpuDriverRecommendations.match(driver, gen3))
+    }
+
+    @Test
     fun `classifies device vendors from build strings`() {
         assertEquals(
             GpuDriverVendor.ADRENO,
