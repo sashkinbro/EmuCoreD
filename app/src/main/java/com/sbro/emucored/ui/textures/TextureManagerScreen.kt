@@ -74,6 +74,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.sbro.emucored.ui.common.FadingLazyColumn
+import com.sbro.emucored.ui.common.EmptyStateCard
 
 /** Texture packs are managed globally; the online catalog selects a compatible game. */
 @Composable
@@ -473,80 +474,37 @@ private fun TexturePackCard(
 
 @Composable
 private fun EmptyTexturePacksPanel(storageRoots: List<String>) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = neonShape(22.dp),
-        tonalElevation = 1.dp,
-        shadowElevation = 3.dp,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+    EmptyStateCard(
+        icon = Icons.Rounded.FolderZip,
+        title = stringResource(R.string.texture_manager_empty_title),
+        text = stringResource(R.string.texture_manager_empty_body)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                            shape = neonShape(16.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FolderZip,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+        storageRoots.filter(String::isNotBlank).forEach { root ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = neonShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+            ) {
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.texture_manager_empty_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.texture_manager_empty_body),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = stringResource(R.string.texture_manager_storage),
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-            }
-            storageRoots.filter(String::isNotBlank).forEach { root ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = neonShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.texture_manager_storage),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = root,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = root,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
-    }
+}
 }
 
 private fun formatBytes(bytes: Long): String {

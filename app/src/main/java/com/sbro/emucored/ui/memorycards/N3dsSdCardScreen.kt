@@ -48,6 +48,8 @@ import kotlinx.coroutines.withContext
 import com.sbro.emucored.ui.common.FadingLazyColumn
 import androidx.compose.foundation.rememberScrollState
 import com.sbro.emucored.ui.common.fadingHorizontalScroll
+import com.sbro.emucored.ui.common.EmptyStateCard
+import com.sbro.emucored.ui.common.horizontalViewportBleed
 
 @Composable
 fun N3dsSdCardScreen(onBackClick: () -> Unit) {
@@ -148,7 +150,8 @@ fun N3dsSdCardScreen(onBackClick: () -> Unit) {
             }
             if (neonThemeActive) item { NeonSystemBanner() }
             if (!cardExists) item {
-                Row(modifier = Modifier.fillMaxWidth().fadingHorizontalScroll(rememberScrollState()),
+                Row(modifier = Modifier.fillMaxWidth().horizontalViewportBleed(ScreenHorizontalPadding)
+                    .fadingHorizontalScroll(rememberScrollState()).padding(horizontal = ScreenHorizontalPadding),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FilledTonalButton(shape = neonButtonShape(),
                         onClick = { showCreateDialog = true }, enabled = !isWorking,
@@ -197,7 +200,9 @@ fun N3dsSdCardScreen(onBackClick: () -> Unit) {
                                     color = MaterialTheme.colorScheme.primary)
                             }
                         }
-                        Row(modifier = Modifier.fillMaxWidth().fadingHorizontalScroll(rememberScrollState()),
+                        // Scrolls up to the edges of the card.
+                        Row(modifier = Modifier.fillMaxWidth().horizontalViewportBleed(16.dp)
+                            .fadingHorizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(shape = neonButtonShape(),
                                 onClick = { backupLauncher.safeLaunch("EmuCoreD-3DS-SAVEDATA.zip") { context.showNoDocumentPickerMessage() } },
@@ -220,19 +225,11 @@ fun N3dsSdCardScreen(onBackClick: () -> Unit) {
                 }
             }
             if (!isLoading && !cardExists) item {
-                Surface(modifier = Modifier.fillMaxWidth(), shape = neonShape(22.dp),
-                    color = MaterialTheme.colorScheme.surface) {
-                    Column(Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.psp_memstick_empty_card),
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface)
-                        Text(stringResource(R.string.psp_memstick_create_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+                EmptyStateCard(
+                    icon = Icons.Rounded.Memory,
+                    title = stringResource(R.string.psp_memstick_empty_card),
+                    text = stringResource(R.string.psp_memstick_create_body)
+                )
             }
             if (!isLoading && cardExists) {
                 item {
@@ -242,27 +239,11 @@ fun N3dsSdCardScreen(onBackClick: () -> Unit) {
                         modifier = Modifier.padding(top = 10.dp))
                 }
                 if (saves.isEmpty()) item {
-                    Surface(modifier = Modifier.fillMaxWidth(), shape = neonShape(20.dp),
-                        tonalElevation = 1.dp, shadowElevation = 3.dp,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))) {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(64.dp).background(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                                neonShape(20.dp)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Save, contentDescription = null,
-                                    modifier = Modifier.size(30.dp),
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                            }
-                            Text(stringResource(R.string.psp_memstick_empty),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
+                    EmptyStateCard(
+                        icon = Icons.Rounded.Save,
+                        title = stringResource(R.string.psp_memstick_empty),
+                        text = null
+                    )
                 }
                 items(saves, key = { it.name }) { save ->
                     Surface(shape = neonShape(16.dp),

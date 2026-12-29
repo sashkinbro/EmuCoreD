@@ -57,7 +57,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ClipOp
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -90,6 +89,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.sbro.emucored.ui.theme.style.PassingChip
 
 /*
  * Tabs whose pages are swiped. The pager's position is the only record of which tab is open: the page, the
@@ -539,20 +539,11 @@ internal fun <T : Any> PagedTabStrip(
                     colors = colors,
                     modifier = Modifier.layoutId(MARK).focusProperties { canFocus = false }.clearAndSetSemantics { }
                 )
-                val passing = FilterChipDefaults.filterChipColors(
-                    containerColor = Color.Transparent,
-                    labelColor = scheme.onPrimaryContainer,
-                    iconColor = scheme.onPrimaryContainer
-                )
                 tabs.forEachIndexed { index, tab ->
-                    androidx.compose.material3.FilterChip(
-                        selected = false,
-                        onClick = {},
+                    PassingChip(
                         label = { TabLabel(label(tab)) },
                         leadingIcon = icon?.let { { TabIcon(it(tab)) } },
                         shape = shape,
-                        colors = passing,
-                        border = null,
                         modifier = Modifier
                             .layoutId(PASSING)
                             .focusProperties { canFocus = false }
