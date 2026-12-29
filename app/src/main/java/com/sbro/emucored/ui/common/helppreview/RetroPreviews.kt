@@ -69,7 +69,7 @@ internal val retroPreviews: List<Pair<Int, CustomPreview>> = listOf(
     R.string.core_option_help_ecd_dsp_echo_shadow to sides(retroEchoShadow),
 
     // N64.
-    R.string.core_option_help_n64_resolution to split(retroN64Resolution, null, resAndText(R.string.settings_upscale_native, "4×")),
+    R.string.core_option_help_n64_resolution to split(retroN64Resolution, null, previewTexts("1x", "4x")),
     R.string.core_option_help_n64_framebuffer to sides(retroN64Framebuffer),
     R.string.core_option_help_n64_rsp to sides(retroN64Rsp, null, previewTexts("HLE", "LLE (JIT)"))
 )

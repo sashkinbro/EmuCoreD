@@ -124,7 +124,7 @@
     <string name="settings_renderer_opengl">OpenGL</string>
     <string name="settings_renderer_software">Software</string>
     <string name="settings_upscale">Qualité d\'image</string>
-    <string name="settings_upscale_native">Native</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Format d\'image</string>
     <string name="settings_aspect_ratio_auto">Auto</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2250,7 +2250,7 @@
     <string name="game_picker_clear_search">Effacer la recherche</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">Résolution interne</string>
-    <string name="core_option_help_n64_resolution">Une résolution plus élevée rend la 3D plus nette, mais le GPU travaille plus. Redémarrez le jeu pour l\'appliquer. Commencez à 2× et augmentez seulement si le jeu reste fluide.</string>
+    <string name="core_option_help_n64_resolution">Une résolution plus élevée rend la 3D plus nette, mais le GPU travaille plus. Redémarrez le jeu pour l\'appliquer. Commencez à 2x et augmentez seulement si le jeu reste fluide.</string>
     <string name="core_option_n64_framebuffer">Émulation du framebuffer</string>
     <string name="core_option_help_n64_framebuffer">Active des effets nécessaires à de nombreux jeux. Désactivez-la seulement pour tester la vitesse ; un redémarrage est nécessaire. Laissez-la activée pour des graphismes corrects dans la plupart des jeux.</string>
     <string name="core_option_n64_rsp">Mode RSP</string>
@@ -2528,7 +2528,7 @@
     <string name="companion_status_paused">En pause</string>
     <string name="companion_sound_on">Son activé</string>
     <string name="companion_sound_muted">Son coupé</string>
-    <string name="companion_speed_normal">Vitesse 1×</string>
+    <string name="companion_speed_normal">Vitesse 1x</string>
     <string name="companion_speed_fast">Illimitée</string>
     <string name="picker_no_document_handler">Aucun gestionnaire de fichiers pour choisir des fichiers ou des dossiers. Installez-en un et réessayez.</string>
     <string name="settings_reset_all_confirm_button">Réinitialiser</string>
@@ -2889,7 +2889,7 @@
     <string name="core_option_wiiu_portuguese">Portugais</string>
     <string name="core_option_wiiu_russian">Russe</string>
     <string name="core_option_wiiu_taiwanese">Chinois (Taïwan)</string>
-    <string name="core_option_help_wiiu_resolution">Multiplie la résolution de l\'image. En dessous de 1×, elle est plus douce mais soulage le GPU : essayez si le jeu est plus lent qu\'il ne devrait. Au-dessus, elle est plus nette, mais demande un GPU plus rapide. Si vous avez ajouté un pack graphique qui fixe la résolution du jeu, c\'est lui qui compte. Le cœur ne monte que jusqu\'où la mémoire de l\'appareil le permet.</string>
+    <string name="core_option_help_wiiu_resolution">Multiplie la résolution de l\'image. En dessous de 1x, elle est plus douce mais soulage le GPU : essayez si le jeu est plus lent qu\'il ne devrait. Au-dessus, elle est plus nette, mais demande un GPU plus rapide. Si vous avez ajouté un pack graphique qui fixe la résolution du jeu, c\'est lui qui compte. Le cœur ne monte que jusqu\'où la mémoire de l\'appareil le permet.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Garde l\'image 16:9 de la console ou l\'étire sur tout l\'écran. Étirée, il n\'y a plus de bandes noires, mais tout est plus large. Laissez « Auto » pour voir le jeu tel qu\'il a été conçu.</string>
     <string name="core_option_help_wiiu_main_screen">Choisit laquelle des deux images est affichée en grand : celle du téléviseur ou celle du GamePad. L\'autre va sur le deuxième écran. Prenez GamePad pour les jeux qui se jouent sur l\'écran de la manette.</string>
     <string name="core_option_help_wiiu_upscale_filter">Comment agrandir une image plus petite que votre écran. Linear est le plus léger et convient à la plupart des appareils, Bicubic est plus doux, Hermite un peu plus net, Nearest garde des pixels carrés, et FSR et SGSR accentuent aussi les contours, mais demandent un GPU plus puissant.</string>

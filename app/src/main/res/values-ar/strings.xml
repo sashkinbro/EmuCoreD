@@ -182,7 +182,7 @@
     <string name="settings_updates_parallel_unavailable">لا يوجد ملف APK منفصل لهذا الإصدار.</string>
     <string name="common_close">إغلاق</string>
     <string name="settings_upscale">جودة الصورة</string>
-    <string name="settings_upscale_native">أصلية (Native)</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">نسبة الأبعاد</string>
     <string name="settings_aspect_ratio_auto">تلقائي</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2256,7 +2256,7 @@
     <string name="game_picker_clear_search">مسح البحث</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">الدقة الداخلية</string>
-    <string name="core_option_help_n64_resolution">الدقة الأعلى توضّح رسوم 3D لكنها تُثقل GPU أكثر. أعد تشغيل اللعبة للتطبيق. ابدأ بـ 2× ولا ترفعها إلا إذا بقيت اللعبة سلسة.</string>
+    <string name="core_option_help_n64_resolution">الدقة الأعلى توضّح رسوم 3D لكنها تُثقل GPU أكثر. أعد تشغيل اللعبة للتطبيق. ابدأ بـ 2x ولا ترفعها إلا إذا بقيت اللعبة سلسة.</string>
     <string name="core_option_n64_framebuffer">محاكاة مخزن الإطارات</string>
     <string name="core_option_help_n64_framebuffer">يفعّل مؤثرات تحتاج إليها ألعاب كثيرة. لا توقفه إلا لاختبار السرعة؛ ويلزم إعادة التشغيل. اتركه مفعّلًا لرسوم صحيحة في معظم الألعاب.</string>
     <string name="core_option_n64_rsp">وضع RSP</string>
@@ -2534,7 +2534,7 @@
     <string name="companion_status_paused">متوقف مؤقتًا</string>
     <string name="companion_sound_on">الصوت مفعّل</string>
     <string name="companion_sound_muted">مكتوم</string>
-    <string name="companion_speed_normal">السرعة 1×</string>
+    <string name="companion_speed_normal">السرعة 1x</string>
     <string name="companion_speed_fast">بلا حد</string>
     <string name="picker_no_document_handler">لا يوجد مدير ملفات لاختيار الملفات أو المجلدات. ثبّت تطبيق مدير ملفات ثم حاول مرة أخرى.</string>
     <string name="settings_reset_all_confirm_button">إعادة الضبط</string>
@@ -2895,7 +2895,7 @@
     <string name="core_option_wiiu_portuguese">البرتغالية</string>
     <string name="core_option_wiiu_russian">الروسية</string>
     <string name="core_option_wiiu_taiwanese">الصينية (تايوان)</string>
-    <string name="core_option_help_wiiu_resolution">عدد مرات مضاعفة دقة الصورة. الأقل من 1× تجعلها أنعم لكنها تخفف الحمل على GPU: جرّبها إذا كانت اللعبة أبطأ مما ينبغي. والأعلى توضّحها لكنها تحتاج إلى GPU أسرع. إذا أضفت حزمة رسوم تحدد دقة اللعبة فهي التي تسري. لا ترفع النواة الدقة إلا بقدر ما تسمح به ذاكرة الجهاز.</string>
+    <string name="core_option_help_wiiu_resolution">عدد مرات مضاعفة دقة الصورة. الأقل من 1x تجعلها أنعم لكنها تخفف الحمل على GPU: جرّبها إذا كانت اللعبة أبطأ مما ينبغي. والأعلى توضّحها لكنها تحتاج إلى GPU أسرع. إذا أضفت حزمة رسوم تحدد دقة اللعبة فهي التي تسري. لا ترفع النواة الدقة إلا بقدر ما تسمح به ذاكرة الجهاز.</string>
     <string name="core_option_help_wiiu_aspect_ratio">يبقي صورة الجهاز 16:9 أو يمددها على الشاشة كلها. عند التمديد تختفي الأشرطة السوداء لكن كل شيء يصبح أعرض. اترك «تلقائي» لترى اللعبة كما صُنعت.</string>
     <string name="core_option_help_wiiu_main_screen">أي الصورتين تُعرض كبيرة: صورة التلفاز أم صورة GamePad. تذهب الأخرى إلى الشاشة الثانية. اختر GamePad للألعاب التي تُلعب على شاشة يد التحكم نفسها.</string>
     <string name="core_option_help_wiiu_upscale_filter">طريقة تكبير الصورة الأصغر من شاشتك. Linear هو الأخف ويناسب معظم الأجهزة، وBicubic أنعم، وHermite أوضح قليلًا، وNearest يبقي البكسلات مربعة، أما FSR وSGSR فيزيدان حدة الحواف أيضًا لكنهما يحتاجان إلى GPU أقوى.</string>

@@ -227,7 +227,7 @@
     <string name="settings_updates_parallel_unavailable">Separate APK is not available for this release.</string>
     <string name="common_close">Close</string>
     <string name="settings_upscale">Image Quality</string>
-    <string name="settings_upscale_native">Native</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Aspect Ratio</string>
     <string name="settings_aspect_ratio_auto">Auto</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2278,7 +2278,7 @@
     <string name="onboarding_supported_consoles">Supported consoles</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">Internal resolution</string>
-    <string name="core_option_help_n64_resolution">Higher resolution sharpens 3D graphics but increases GPU load. Restart the game to apply. Start at 2× and raise it only if gameplay remains smooth.</string>
+    <string name="core_option_help_n64_resolution">Higher resolution sharpens 3D graphics but increases GPU load. Restart the game to apply. Start at 2x and raise it only if gameplay remains smooth.</string>
     <string name="core_option_n64_framebuffer">Framebuffer emulation</string>
     <string name="core_option_help_n64_framebuffer">Enables effects used by many games. Disable only when testing performance; restart required. Leave this enabled for accurate graphics in most games.</string>
     <string name="core_option_n64_rsp">RSP engine</string>
@@ -2550,7 +2550,7 @@
     <string name="companion_status_paused">Paused</string>
     <string name="companion_sound_on">Sound on</string>
     <string name="companion_sound_muted">Muted</string>
-    <string name="companion_speed_normal">1× Speed</string>
+    <string name="companion_speed_normal">1x Speed</string>
     <string name="companion_speed_fast">Uncapped</string>
     <string name="picker_no_document_handler">No file manager found to pick files or folders. Please install a file manager app and try again.</string>
     <string name="settings_reset_all_confirm_button">Reset</string>
@@ -2911,7 +2911,7 @@
     <string name="core_option_wiiu_portuguese">Portuguese</string>
     <string name="core_option_wiiu_russian">Russian</string>
     <string name="core_option_wiiu_taiwanese">Chinese (Taiwan)</string>
-    <string name="core_option_help_wiiu_resolution">Multiplies the resolution of the picture. Values below 1× make it softer but take load off the GPU: try them when a game runs slower than it should. Higher values make it sharper and need a faster GPU. If you added a graphic pack that sets the resolution of the game, that pack is used. The core goes only as high as the memory of your device allows.</string>
+    <string name="core_option_help_wiiu_resolution">Multiplies the resolution of the picture. Values below 1x make it softer but take load off the GPU: try them when a game runs slower than it should. Higher values make it sharper and need a faster GPU. If you added a graphic pack that sets the resolution of the game, that pack is used. The core goes only as high as the memory of your device allows.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Keeps the console’s 16:9 picture or stretches it over the whole screen. Stretching removes the black bars but makes everything wider. Leave Auto if you want the picture as the game was made.</string>
     <string name="core_option_help_wiiu_main_screen">Chooses which of the two pictures is shown large: the one for the TV or the one for the GamePad. The other one goes to the second screen. Choose GamePad for games that are played on the controller’s own screen.</string>
     <string name="core_option_help_wiiu_upscale_filter">How a picture smaller than your screen is enlarged. Linear is the lightest and suits most devices, Bicubic is softer, Hermite is a little sharper, nearest leaves square pixels, and FSR and SGSR also sharpen edges but need more GPU power.</string>

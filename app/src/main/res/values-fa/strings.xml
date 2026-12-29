@@ -200,7 +200,7 @@
     <string name="settings_updates_parallel_unavailable">این نسخه APK جداگانه ندارد.</string>
     <string name="common_close">بستن</string>
     <string name="settings_upscale">کیفیت تصویر</string>
-    <string name="settings_upscale_native">اصلی (Native)</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">نسبت تصویر</string>
     <string name="settings_aspect_ratio_auto">خودکار</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2263,7 +2263,7 @@
     <string name="game_picker_clear_search">پاک کردن جست‌وجو</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">وضوح داخلی</string>
-    <string name="core_option_help_n64_resolution">وضوح بالاتر گرافیک سه‌بعدی را واضح‌تر می‌کند اما بار GPU بیشتر می‌شود. برای اعمال، بازی را دوباره اجرا کنید. با 2× شروع کنید و فقط اگر بازی روان است بالا ببرید.</string>
+    <string name="core_option_help_n64_resolution">وضوح بالاتر گرافیک سه‌بعدی را واضح‌تر می‌کند اما بار GPU بیشتر می‌شود. برای اعمال، بازی را دوباره اجرا کنید. با 2x شروع کنید و فقط اگر بازی روان است بالا ببرید.</string>
     <string name="core_option_n64_framebuffer">شبیه‌سازی بافر فریم</string>
     <string name="core_option_help_n64_framebuffer">جلوه‌هایی را که بسیاری از بازی‌ها لازم دارند فعال می‌کند. فقط برای آزمایش سرعت خاموش کنید؛ اجرای دوباره لازم است. برای گرافیک درست در بیشتر بازی‌ها روشن بگذارید.</string>
     <string name="core_option_n64_rsp">حالت RSP</string>
@@ -2541,7 +2541,7 @@
     <string name="companion_status_paused">مکث‌شده</string>
     <string name="companion_sound_on">صدا روشن</string>
     <string name="companion_sound_muted">بی‌صدا</string>
-    <string name="companion_speed_normal">سرعت 1×</string>
+    <string name="companion_speed_normal">سرعت 1x</string>
     <string name="companion_speed_fast">نامحدود</string>
     <string name="picker_no_document_handler">برنامه‌ای برای انتخاب فایل یا پوشه پیدا نشد. یک مدیر فایل نصب کنید و دوباره امتحان کنید.</string>
     <string name="settings_reset_all_confirm_button">بازنشانی</string>
@@ -2902,7 +2902,7 @@
     <string name="core_option_wiiu_portuguese">پرتغالی</string>
     <string name="core_option_wiiu_russian">روسی</string>
     <string name="core_option_wiiu_taiwanese">چینی (تایوان)</string>
-    <string name="core_option_help_wiiu_resolution">وضوح تصویر چند برابر شود. کمتر از 1× تصویر را نرم‌تر می‌کند اما بار GPU را کم می‌کند: اگر بازی کندتر از حد معمول است امتحانش کنید. مقدار بیشتر تصویر را واضح‌تر می‌کند اما GPU سریع‌تری لازم دارد. اگر بستهٔ گرافیکی‌ای اضافه کرده‌اید که وضوح بازی را تعیین می‌کند، همان به کار می‌رود. هسته فقط تا جایی بالا می‌رود که حافظهٔ دستگاه اجازه دهد.</string>
+    <string name="core_option_help_wiiu_resolution">وضوح تصویر چند برابر شود. کمتر از 1x تصویر را نرم‌تر می‌کند اما بار GPU را کم می‌کند: اگر بازی کندتر از حد معمول است امتحانش کنید. مقدار بیشتر تصویر را واضح‌تر می‌کند اما GPU سریع‌تری لازم دارد. اگر بستهٔ گرافیکی‌ای اضافه کرده‌اید که وضوح بازی را تعیین می‌کند، همان به کار می‌رود. هسته فقط تا جایی بالا می‌رود که حافظهٔ دستگاه اجازه دهد.</string>
     <string name="core_option_help_wiiu_aspect_ratio">تصویر 16:9 کنسول را نگه می‌دارد یا آن را روی کل صفحه می‌کشد. با کشیدن، نوارهای سیاه از بین می‌روند اما همه چیز پهن‌تر می‌شود. برای دیدن بازی همان‌طور که ساخته شده «خودکار» را بگذارید.</string>
     <string name="core_option_help_wiiu_main_screen">کدام یک از دو تصویر بزرگ نشان داده شود: تصویر تلویزیون یا GamePad. دیگری به صفحهٔ دوم می‌رود. برای بازی‌هایی که روی صفحهٔ خود دسته بازی می‌شوند GamePad را انتخاب کنید.</string>
     <string name="core_option_help_wiiu_upscale_filter">تصویر کوچک‌تر از صفحهٔ شما چطور بزرگ شود. Linear سبک‌ترین است و برای بیشتر دستگاه‌ها مناسب، Bicubic نرم‌تر، Hermite کمی واضح‌تر، Nearest پیکسل‌ها را مربعی نگه می‌دارد و FSR و SGSR لبه‌ها را هم تیزتر می‌کنند اما GPU قوی‌تری لازم دارند.</string>

@@ -200,7 +200,7 @@
     <string name="settings_updates_parallel_unavailable">Rilis ini tidak punya APK terpisah.</string>
     <string name="common_close">Tutup</string>
     <string name="settings_upscale">Kualitas gambar</string>
-    <string name="settings_upscale_native">Asli</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Rasio aspek</string>
     <string name="settings_aspect_ratio_auto">Otomatis</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2262,7 +2262,7 @@
     <string name="game_picker_clear_search">Hapus pencarian</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">Resolusi internal</string>
-    <string name="core_option_help_n64_resolution">Resolusi lebih tinggi membuat grafis 3D lebih tajam, tetapi beban GPU bertambah. Mulai ulang game untuk menerapkan. Mulai dari 2× dan naikkan hanya selama game lancar.</string>
+    <string name="core_option_help_n64_resolution">Resolusi lebih tinggi membuat grafis 3D lebih tajam, tetapi beban GPU bertambah. Mulai ulang game untuk menerapkan. Mulai dari 2x dan naikkan hanya selama game lancar.</string>
     <string name="core_option_n64_framebuffer">Emulasi framebuffer</string>
     <string name="core_option_help_n64_framebuffer">Mengaktifkan efek yang diperlukan banyak game. Matikan hanya untuk menguji kecepatan; perlu mulai ulang. Biarkan aktif agar grafis benar di sebagian besar game.</string>
     <string name="core_option_n64_rsp">Mode RSP</string>
@@ -2540,7 +2540,7 @@
     <string name="companion_status_paused">Dijeda</string>
     <string name="companion_sound_on">Suara aktif</string>
     <string name="companion_sound_muted">Tanpa suara</string>
-    <string name="companion_speed_normal">Kecepatan 1×</string>
+    <string name="companion_speed_normal">Kecepatan 1x</string>
     <string name="companion_speed_fast">Tanpa batas</string>
     <string name="picker_no_document_handler">Pengelola file untuk memilih file atau folder tidak ditemukan. Pasang salah satu lalu coba lagi.</string>
     <string name="settings_reset_all_confirm_button">Reset</string>
@@ -2901,7 +2901,7 @@
     <string name="core_option_wiiu_portuguese">Portugis</string>
     <string name="core_option_wiiu_russian">Rusia</string>
     <string name="core_option_wiiu_taiwanese">Tionghoa (Taiwan)</string>
-    <string name="core_option_help_wiiu_resolution">Mengalikan resolusi gambar. Di bawah 1× gambar lebih lembut tetapi beban GPU berkurang: coba jika game berjalan lebih lambat dari seharusnya. Nilai lebih tinggi membuat gambar lebih tajam dan perlu GPU lebih cepat. Jika Anda menambahkan paket grafis yang mengatur resolusi game, paket itulah yang berlaku. Core hanya menaikkannya sejauh memori perangkat memungkinkan.</string>
+    <string name="core_option_help_wiiu_resolution">Mengalikan resolusi gambar. Di bawah 1x gambar lebih lembut tetapi beban GPU berkurang: coba jika game berjalan lebih lambat dari seharusnya. Nilai lebih tinggi membuat gambar lebih tajam dan perlu GPU lebih cepat. Jika Anda menambahkan paket grafis yang mengatur resolusi game, paket itulah yang berlaku. Core hanya menaikkannya sejauh memori perangkat memungkinkan.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Mempertahankan gambar 16:9 konsol atau meregangkannya ke seluruh layar. Jika diregangkan, bilah hitam hilang tetapi semuanya jadi lebih lebar. Biarkan “Otomatis” agar gambar tampil seperti aslinya.</string>
     <string name="core_option_help_wiiu_main_screen">Gambar mana dari keduanya yang ditampilkan besar: untuk TV atau untuk GamePad. Yang lain tampil di layar kedua. Pilih GamePad untuk game yang dimainkan di layar kontroler itu sendiri.</string>
     <string name="core_option_help_wiiu_upscale_filter">Cara memperbesar gambar yang lebih kecil dari layar. Linear paling ringan dan cocok untuk kebanyakan perangkat, Bicubic lebih lembut, Hermite sedikit lebih tajam, Nearest mempertahankan piksel kotak, sedangkan FSR dan SGSR juga mempertajam tepi tetapi perlu GPU lebih kuat.</string>

@@ -152,7 +152,7 @@
     <string name="settings_renderer_opengl">OpenGL</string>
     <string name="settings_renderer_software">Software</string>
     <string name="settings_upscale">तस्वीर की क्वालिटी</string>
-    <string name="settings_upscale_native">मूल (Native)</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">आस्पेक्ट रेशियो</string>
     <string name="settings_aspect_ratio_auto">ऑटो</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2248,7 +2248,7 @@
     <string name="game_picker_clear_search">खोज साफ़ करें</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">आंतरिक रिज़ॉल्यूशन</string>
-    <string name="core_option_help_n64_resolution">ज़्यादा रिज़ॉल्यूशन से 3D ग्राफ़िक्स साफ़ होता है, लेकिन GPU पर बोझ बढ़ता है। लागू करने के लिए गेम दोबारा शुरू करें। 2× से शुरू करें और तभी बढ़ाएँ जब गेम सहज चले।</string>
+    <string name="core_option_help_n64_resolution">ज़्यादा रिज़ॉल्यूशन से 3D ग्राफ़िक्स साफ़ होता है, लेकिन GPU पर बोझ बढ़ता है। लागू करने के लिए गेम दोबारा शुरू करें। 2x से शुरू करें और तभी बढ़ाएँ जब गेम सहज चले।</string>
     <string name="core_option_n64_framebuffer">फ़्रेमबफ़र एमुलेशन</string>
     <string name="core_option_help_n64_framebuffer">वे इफ़ेक्ट चालू करता है जो कई गेम को चाहिए। सिर्फ़ रफ़्तार जाँचने के लिए बंद करें; गेम दोबारा शुरू करना होगा। ज़्यादातर गेम में सही ग्राफ़िक्स के लिए चालू रखें।</string>
     <string name="core_option_n64_rsp">RSP मोड</string>
@@ -2526,7 +2526,7 @@
     <string name="companion_status_paused">रुका हुआ</string>
     <string name="companion_sound_on">आवाज़ चालू</string>
     <string name="companion_sound_muted">आवाज़ बंद</string>
-    <string name="companion_speed_normal">1× रफ़्तार</string>
+    <string name="companion_speed_normal">1x रफ़्तार</string>
     <string name="companion_speed_fast">बिना सीमा</string>
     <string name="picker_no_document_handler">फ़ाइल या फ़ोल्डर चुनने के लिए कोई फ़ाइल मैनेजर नहीं मिला। कोई फ़ाइल मैनेजर ऐप इंस्टॉल करके फिर कोशिश करें।</string>
     <string name="settings_reset_all_confirm_button">रीसेट करें</string>
@@ -2887,7 +2887,7 @@
     <string name="core_option_wiiu_portuguese">पुर्तगाली</string>
     <string name="core_option_wiiu_russian">रूसी</string>
     <string name="core_option_wiiu_taiwanese">चीनी (ताइवान)</string>
-    <string name="core_option_help_wiiu_resolution">तस्वीर का रिज़ॉल्यूशन कितने गुना हो। 1× से कम पर तस्वीर नरम होती है, लेकिन GPU को राहत मिलती है: गेम ज़रूरत से धीमा चले तो आज़माएँ। ज़्यादा पर तस्वीर साफ़ होती है, लेकिन तेज़ GPU चाहिए। रिज़ॉल्यूशन तय करने वाला ग्राफ़िक्स पैक जोड़ा हो तो वही चलता है। कोर उतना ही ऊपर जाता है जितनी डिवाइस की मेमोरी हो।</string>
+    <string name="core_option_help_wiiu_resolution">तस्वीर का रिज़ॉल्यूशन कितने गुना हो। 1x से कम पर तस्वीर नरम होती है, लेकिन GPU को राहत मिलती है: गेम ज़रूरत से धीमा चले तो आज़माएँ। ज़्यादा पर तस्वीर साफ़ होती है, लेकिन तेज़ GPU चाहिए। रिज़ॉल्यूशन तय करने वाला ग्राफ़िक्स पैक जोड़ा हो तो वही चलता है। कोर उतना ही ऊपर जाता है जितनी डिवाइस की मेमोरी हो।</string>
     <string name="core_option_help_wiiu_aspect_ratio">कंसोल की 16:9 तस्वीर रखता है या उसे पूरी स्क्रीन पर फैलाता है। फैलाने पर काली पट्टियाँ नहीं रहतीं, लेकिन सब कुछ चौड़ा दिखता है। गेम वैसा ही देखना हो जैसा बनाया गया, तो “ऑटो” रखें।</string>
     <string name="core_option_help_wiiu_main_screen">दो में से कौन सी तस्वीर बड़ी दिखे: टीवी वाली या GamePad वाली। दूसरी, दूसरी स्क्रीन पर जाती है। जो गेम कंट्रोलर की अपनी स्क्रीन पर खेले जाते हैं उनके लिए GamePad चुनें।</string>
     <string name="core_option_help_wiiu_upscale_filter">आपकी स्क्रीन से छोटी तस्वीर कैसे बड़ी हो। Linear सबसे हल्का है और ज़्यादातर डिवाइस के लिए ठीक है, Bicubic ज़्यादा नरम, Hermite थोड़ा ज़्यादा साफ़, Nearest पिक्सेल चौकोर रखता है, और FSR व SGSR किनारे भी तीखे करते हैं, लेकिन दमदार GPU चाहिए।</string>

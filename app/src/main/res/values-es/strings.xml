@@ -124,7 +124,7 @@
     <string name="settings_renderer_opengl">OpenGL</string>
     <string name="settings_renderer_software">Software</string>
     <string name="settings_upscale">Calidad de imagen</string>
-    <string name="settings_upscale_native">Nativa</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Relación de aspecto</string>
     <string name="settings_aspect_ratio_auto">Auto</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2250,7 +2250,7 @@
     <string name="game_picker_clear_search">Borrar búsqueda</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">Resolución interna</string>
-    <string name="core_option_help_n64_resolution">Con más resolución el 3D es más nítido, pero la GPU trabaja más. Reinicia el juego para aplicarlo. Empieza con 2× y súbela solo si el juego va fluido.</string>
+    <string name="core_option_help_n64_resolution">Con más resolución el 3D es más nítido, pero la GPU trabaja más. Reinicia el juego para aplicarlo. Empieza con 2x y súbela solo si el juego va fluido.</string>
     <string name="core_option_n64_framebuffer">Emulación del framebuffer</string>
     <string name="core_option_help_n64_framebuffer">Activa efectos que necesitan muchos juegos. Desactívalo solo para probar la velocidad; hay que reiniciar. Déjalo activado para que los gráficos sean correctos en la mayoría de los juegos.</string>
     <string name="core_option_n64_rsp">Modo de RSP</string>
@@ -2528,7 +2528,7 @@
     <string name="companion_status_paused">En pausa</string>
     <string name="companion_sound_on">Sonido activado</string>
     <string name="companion_sound_muted">Sin sonido</string>
-    <string name="companion_speed_normal">Velocidad 1×</string>
+    <string name="companion_speed_normal">Velocidad 1x</string>
     <string name="companion_speed_fast">Sin límite</string>
     <string name="picker_no_document_handler">No hay ningún gestor de archivos para elegir archivos o carpetas. Instala uno e inténtalo de nuevo.</string>
     <string name="settings_reset_all_confirm_button">Restablecer</string>
@@ -2889,7 +2889,7 @@
     <string name="core_option_wiiu_portuguese">Portugués</string>
     <string name="core_option_wiiu_russian">Ruso</string>
     <string name="core_option_wiiu_taiwanese">Chino (Taiwán)</string>
-    <string name="core_option_help_wiiu_resolution">Cuántas veces cambia la resolución de la imagen. Por debajo de 1× es más suave, pero alivia la GPU: pruébalo si el juego va más lento de lo debido. Valores más altos dan nitidez, pero piden una GPU más rápida. Si has añadido un paquete gráfico que define la resolución del juego, se usa ese. El núcleo solo sube hasta donde permite la memoria del dispositivo.</string>
+    <string name="core_option_help_wiiu_resolution">Cuántas veces cambia la resolución de la imagen. Por debajo de 1x es más suave, pero alivia la GPU: pruébalo si el juego va más lento de lo debido. Valores más altos dan nitidez, pero piden una GPU más rápida. Si has añadido un paquete gráfico que define la resolución del juego, se usa ese. El núcleo solo sube hasta donde permite la memoria del dispositivo.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Mantiene la imagen 16:9 de la consola o la estira a toda la pantalla. Al estirarla no hay barras negras, pero todo se ve más ancho. Deja «Auto» para ver el juego tal como se hizo.</string>
     <string name="core_option_help_wiiu_main_screen">Elige cuál de las dos imágenes se ve grande: la del televisor o la del GamePad. La otra va a la segunda pantalla. Elige GamePad para los juegos que se juegan en la pantalla del propio mando.</string>
     <string name="core_option_help_wiiu_upscale_filter">Cómo se amplía una imagen más pequeña que tu pantalla. Linear es el más ligero y sirve para la mayoría de los dispositivos, Bicubic es más suave, Hermite un poco más nítido, Nearest deja píxeles cuadrados, y FSR y SGSR además realzan los bordes, pero piden una GPU más potente.</string>

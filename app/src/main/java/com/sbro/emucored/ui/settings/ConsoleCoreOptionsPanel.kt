@@ -80,7 +80,7 @@ internal fun coreOptionHelpText(platform: ConsolePlatform, option: CoreOptionDef
 
 internal fun coreOptionNumericValue(key: String, value: String): String = when {
     key == "volume" || key == "interference_volume" || key == "gamepad_volume" || key == "cpu_clock" || key.endsWith("overclock") -> "$value%"
-    key == "speed" -> "${value}×"
+    key == "speed" -> "${value}x"
     else -> value
 }
 
@@ -210,11 +210,11 @@ internal fun coreOptionTitle(option: CoreOptionDefinition): String = stringResou
 
 @Composable
 internal fun coreOptionValue(value: String, key: String): String = when {
-    key == "resolution" -> "${value}×"
+    key == "resolution" -> "${value}x"
     key == "n64_resolution" -> n64ResolutionValue(value)
-    key == "msaa" && value != "1" -> "${value}× MSAA"
+    key == "msaa" && value != "1" -> "${value}x MSAA"
     key == "msaa" -> stringResource(R.string.settings_core_choice_disabled)
-    key == "anisotropy" && value != "default" -> "${value}×"
+    key == "anisotropy" && value != "default" -> "${value}x"
     key == "audio_buffer_size" || key == "audio_latency" -> "$value ms"
     key == "upscale_sharpness" -> "$value%"
     else -> coreOptionChoiceValue(value)
@@ -230,7 +230,7 @@ internal fun n64ResolutionMultiplier(value: String): Int? =
 @Composable
 private fun n64ResolutionValue(value: String): String {
     val multiplier = n64ResolutionMultiplier(value) ?: return value
-    return if (multiplier == 1) stringResource(R.string.settings_upscale_native) else "${multiplier}×"
+    return "${multiplier}x"
 }
 
 @Composable

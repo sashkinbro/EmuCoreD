@@ -204,7 +204,7 @@
     <string name="settings_updates_parallel_unavailable">To wydanie nie ma osobnego pliku APK.</string>
     <string name="common_close">Zamknij</string>
     <string name="settings_upscale">Jakość obrazu</string>
-    <string name="settings_upscale_native">Natywna</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Proporcje obrazu</string>
     <string name="settings_aspect_ratio_auto">Auto</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2269,7 +2269,7 @@
     <string name="game_picker_clear_search">Wyczyść wyszukiwanie</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">Rozdzielczość wewnętrzna</string>
-    <string name="core_option_help_n64_resolution">W wyższej rozdzielczości grafika 3D jest ostrzejsza, ale GPU pracuje ciężej. Aby zastosować, uruchom grę ponownie. Zacznij od 2× i zwiększaj, dopóki gra działa płynnie.</string>
+    <string name="core_option_help_n64_resolution">W wyższej rozdzielczości grafika 3D jest ostrzejsza, ale GPU pracuje ciężej. Aby zastosować, uruchom grę ponownie. Zacznij od 2x i zwiększaj, dopóki gra działa płynnie.</string>
     <string name="core_option_n64_framebuffer">Emulacja framebuffera</string>
     <string name="core_option_help_n64_framebuffer">Włącza efekty potrzebne wielu grom. Wyłączaj tylko po to, by sprawdzić szybkość; wymaga ponownego uruchomienia. Dla poprawnej grafiki w większości gier zostaw włączone.</string>
     <string name="core_option_n64_rsp">Tryb RSP</string>
@@ -2547,7 +2547,7 @@
     <string name="companion_status_paused">Wstrzymano</string>
     <string name="companion_sound_on">Dźwięk wł.</string>
     <string name="companion_sound_muted">Wyciszono</string>
-    <string name="companion_speed_normal">Szybkość 1×</string>
+    <string name="companion_speed_normal">Szybkość 1x</string>
     <string name="companion_speed_fast">Bez limitu</string>
     <string name="picker_no_document_handler">Nie znaleziono menedżera plików do wyboru plików lub folderów. Zainstaluj go i spróbuj ponownie.</string>
     <string name="settings_reset_all_confirm_button">Resetuj</string>
@@ -2908,7 +2908,7 @@
     <string name="core_option_wiiu_portuguese">Portugalski</string>
     <string name="core_option_wiiu_russian">Rosyjski</string>
     <string name="core_option_wiiu_taiwanese">Chiński (Tajwan)</string>
-    <string name="core_option_help_wiiu_resolution">Ile razy zmienić rozdzielczość obrazu. Poniżej 1× obraz jest bardziej miękki, ale GPU ma lżej: wypróbuj, jeśli gra działa wolniej, niż powinna. Wyższe wartości wyostrzają obraz, lecz wymagają szybszego GPU. Jeśli dodano pakiet graficzny ustalający rozdzielczość gry, obowiązuje on. Rdzeń zwiększa ją tylko na tyle, na ile pozwala pamięć urządzenia.</string>
+    <string name="core_option_help_wiiu_resolution">Ile razy zmienić rozdzielczość obrazu. Poniżej 1x obraz jest bardziej miękki, ale GPU ma lżej: wypróbuj, jeśli gra działa wolniej, niż powinna. Wyższe wartości wyostrzają obraz, lecz wymagają szybszego GPU. Jeśli dodano pakiet graficzny ustalający rozdzielczość gry, obowiązuje on. Rdzeń zwiększa ją tylko na tyle, na ile pozwala pamięć urządzenia.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Zachowuje obraz konsoli 16:9 lub rozciąga go na cały ekran. Po rozciągnięciu znikają czarne pasy, ale wszystko robi się szersze. Zostaw „Auto”, aby widzieć grę taką, jaką stworzono.</string>
     <string name="core_option_help_wiiu_main_screen">Który z dwóch obrazów pokazywać jako duży: ten dla telewizora czy ten dla GamePada. Drugi trafia na drugi ekran. Wybierz GamePad do gier, w które gra się na ekranie samego kontrolera.</string>
     <string name="core_option_help_wiiu_upscale_filter">Jak powiększać obraz mniejszy niż ekran. Linear jest najlżejszy i pasuje do większości urządzeń, Bicubic jest bardziej miękki, Hermite trochę ostrzejszy, Nearest zostawia kwadratowe piksele, a FSR i SGSR dodatkowo wyostrzają krawędzie, ale wymagają mocniejszego GPU.</string>

@@ -1199,7 +1199,7 @@ class EmulationViewModel(application: Application) : AndroidViewModel(applicatio
             )
         }
         val upscale = normalizeUpscale(state.upscale)
-        val upscaleLabel = if (upscale <= 1f) "Native" else "${upscale.roundToInt()}x"
+        val upscaleLabel = "${upscale.roundToInt().coerceAtLeast(1)}x"
         val baseWidth = if (dsActive) 256 else 400
         val baseHeight = if (dsActive) 386 else 240
         val resolution = scaledPerformanceResolution(baseWidth, baseHeight, upscale)

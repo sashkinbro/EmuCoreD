@@ -182,7 +182,7 @@
     <string name="settings_updates_parallel_unavailable">Bu sürüm için ayrı APK yok.</string>
     <string name="common_close">Kapat</string>
     <string name="settings_upscale">Görüntü kalitesi</string>
-    <string name="settings_upscale_native">Doğal</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">En boy oranı</string>
     <string name="settings_aspect_ratio_auto">Oto</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2248,7 +2248,7 @@
     <string name="game_picker_clear_search">Aramayı temizle</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">Dahili çözünürlük</string>
-    <string name="core_option_help_n64_resolution">Yüksek çözünürlükte 3D grafikler daha nettir ama GPU daha çok yorulur. Uygulamak için oyunu yeniden başlatın. 2× ile başlayın ve yalnızca oyun akıcı kaldığı sürece artırın.</string>
+    <string name="core_option_help_n64_resolution">Yüksek çözünürlükte 3D grafikler daha nettir ama GPU daha çok yorulur. Uygulamak için oyunu yeniden başlatın. 2x ile başlayın ve yalnızca oyun akıcı kaldığı sürece artırın.</string>
     <string name="core_option_n64_framebuffer">Framebuffer emülasyonu</string>
     <string name="core_option_help_n64_framebuffer">Birçok oyunun ihtiyaç duyduğu efektleri açar. Yalnızca hızı denemek için kapatın; yeniden başlatma gerekir. Çoğu oyunda doğru grafik için açık bırakın.</string>
     <string name="core_option_n64_rsp">RSP modu</string>
@@ -2526,7 +2526,7 @@
     <string name="companion_status_paused">Duraklatıldı</string>
     <string name="companion_sound_on">Ses açık</string>
     <string name="companion_sound_muted">Sessiz</string>
-    <string name="companion_speed_normal">Hız 1×</string>
+    <string name="companion_speed_normal">Hız 1x</string>
     <string name="companion_speed_fast">Sınırsız</string>
     <string name="picker_no_document_handler">Dosya veya klasör seçmek için dosya yöneticisi bulunamadı. Bir tane yükleyip tekrar deneyin.</string>
     <string name="settings_reset_all_confirm_button">Sıfırla</string>
@@ -2887,7 +2887,7 @@
     <string name="core_option_wiiu_portuguese">Portekizce</string>
     <string name="core_option_wiiu_russian">Rusça</string>
     <string name="core_option_wiiu_taiwanese">Çince (Tayvan)</string>
-    <string name="core_option_help_wiiu_resolution">Görüntü çözünürlüğünü katlar. 1×\'in altı görüntüyü yumuşatır ama GPU\'yu rahatlatır: oyun olması gerekenden yavaşsa deneyin. Yüksek değerler görüntüyü netleştirir ve daha hızlı GPU ister. Oyunun çözünürlüğünü belirleyen bir grafik paketi eklediyseniz o geçerli olur. Çekirdek, yalnızca cihaz belleğinin izin verdiği kadar yükselir.</string>
+    <string name="core_option_help_wiiu_resolution">Görüntü çözünürlüğünü katlar. 1x\'in altı görüntüyü yumuşatır ama GPU\'yu rahatlatır: oyun olması gerekenden yavaşsa deneyin. Yüksek değerler görüntüyü netleştirir ve daha hızlı GPU ister. Oyunun çözünürlüğünü belirleyen bir grafik paketi eklediyseniz o geçerli olur. Çekirdek, yalnızca cihaz belleğinin izin verdiği kadar yükselir.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Konsolun 16:9 görüntüsünü korur veya tüm ekrana yayar. Yayınca siyah çubuklar kaybolur ama her şey genişler. Oyunu yapıldığı gibi görmek için “Oto”yu bırakın.</string>
     <string name="core_option_help_wiiu_main_screen">İki görüntüden hangisinin büyük gösterileceği: TV için olan mı, GamePad için olan mı. Diğeri ikinci ekrana gider. Kolun kendi ekranında oynanan oyunlar için GamePad\'i seçin.</string>
     <string name="core_option_help_wiiu_upscale_filter">Ekranınızdan küçük bir görüntünün nasıl büyütüleceği. Linear en hafifidir ve çoğu cihaza uyar, Bicubic daha yumuşak, Hermite biraz daha nettir, Nearest kare pikselleri korur; FSR ve SGSR kenarları da keskinleştirir ama daha güçlü GPU ister.</string>

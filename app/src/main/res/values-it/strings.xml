@@ -152,7 +152,7 @@
     <string name="settings_renderer_opengl">OpenGL</string>
     <string name="settings_renderer_software">Software</string>
     <string name="settings_upscale">Qualità immagine</string>
-    <string name="settings_upscale_native">Nativa</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Proporzioni</string>
     <string name="settings_aspect_ratio_auto">Auto</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2248,7 +2248,7 @@
     <string name="game_picker_clear_search">Cancella ricerca</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">Risoluzione interna</string>
-    <string name="core_option_help_n64_resolution">Con una risoluzione più alta il 3D è più nitido, ma la GPU lavora di più. Riavvia il gioco per applicarla. Inizia da 2× e aumenta solo se il gioco resta fluido.</string>
+    <string name="core_option_help_n64_resolution">Con una risoluzione più alta il 3D è più nitido, ma la GPU lavora di più. Riavvia il gioco per applicarla. Inizia da 2x e aumenta solo se il gioco resta fluido.</string>
     <string name="core_option_n64_framebuffer">Emulazione del framebuffer</string>
     <string name="core_option_help_n64_framebuffer">Attiva effetti che servono a molti giochi. Disattivala solo per provare la velocità; serve un riavvio. Lasciala attivata per avere una grafica corretta nella maggior parte dei giochi.</string>
     <string name="core_option_n64_rsp">Modalità RSP</string>
@@ -2526,7 +2526,7 @@
     <string name="companion_status_paused">In pausa</string>
     <string name="companion_sound_on">Audio attivo</string>
     <string name="companion_sound_muted">Senza audio</string>
-    <string name="companion_speed_normal">Velocità 1×</string>
+    <string name="companion_speed_normal">Velocità 1x</string>
     <string name="companion_speed_fast">Senza limiti</string>
     <string name="picker_no_document_handler">Non c\'è un file manager con cui scegliere file o cartelle. Installane uno e riprova.</string>
     <string name="settings_reset_all_confirm_button">Ripristina</string>
@@ -2887,7 +2887,7 @@
     <string name="core_option_wiiu_portuguese">Portoghese</string>
     <string name="core_option_wiiu_russian">Russo</string>
     <string name="core_option_wiiu_taiwanese">Cinese (Taiwan)</string>
-    <string name="core_option_help_wiiu_resolution">Di quante volte cambia la risoluzione dell\'immagine. Sotto 1× è più morbida, ma alleggerisce la GPU: provala se il gioco va più lento del dovuto. Valori più alti la rendono più nitida, ma serve una GPU più veloce. Se hai aggiunto un pacchetto grafico che imposta la risoluzione del gioco, vale quello. Il core sale solo fin dove lo permette la memoria del dispositivo.</string>
+    <string name="core_option_help_wiiu_resolution">Di quante volte cambia la risoluzione dell\'immagine. Sotto 1x è più morbida, ma alleggerisce la GPU: provala se il gioco va più lento del dovuto. Valori più alti la rendono più nitida, ma serve una GPU più veloce. Se hai aggiunto un pacchetto grafico che imposta la risoluzione del gioco, vale quello. Il core sale solo fin dove lo permette la memoria del dispositivo.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Mantiene l\'immagine 16:9 della console o la estende a tutto lo schermo. Estesa, non ci sono bande nere, ma tutto è più largo. Lascia «Auto» per vedere il gioco come è stato creato.</string>
     <string name="core_option_help_wiiu_main_screen">Sceglie quale delle due immagini mostrare in grande: quella per la TV o quella per il GamePad. L\'altra va sul secondo schermo. Scegli GamePad per i giochi che si giocano sullo schermo del controller.</string>
     <string name="core_option_help_wiiu_upscale_filter">Come ingrandire un\'immagine più piccola del tuo schermo. Linear è il più leggero e va bene per quasi tutti i dispositivi, Bicubic è più morbido, Hermite un po\' più nitido, Nearest lascia pixel quadrati, mentre FSR e SGSR rendono anche i bordi più nitidi, ma vogliono una GPU più potente.</string>

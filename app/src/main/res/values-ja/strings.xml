@@ -182,7 +182,7 @@
     <string name="settings_updates_parallel_unavailable">このリリースには、別アプリ用のAPKがありません。</string>
     <string name="common_close">閉じる</string>
     <string name="settings_upscale">画質</string>
-    <string name="settings_upscale_native">ネイティブ</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">アスペクト比</string>
     <string name="settings_aspect_ratio_auto">自動</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2247,7 +2247,7 @@
     <string name="game_picker_clear_search">検索をクリア</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">内部解像度</string>
-    <string name="core_option_help_n64_resolution">解像度を上げると3Dがくっきりしますが、GPUの負荷が増えます。ゲームの再起動後に反映されます。2×から始め、なめらかに動く範囲で上げてください。</string>
+    <string name="core_option_help_n64_resolution">解像度を上げると3Dがくっきりしますが、GPUの負荷が増えます。ゲームの再起動後に反映されます。2xから始め、なめらかに動く範囲で上げてください。</string>
     <string name="core_option_n64_framebuffer">フレームバッファーエミュレーション</string>
     <string name="core_option_help_n64_framebuffer">多くのゲームが使う効果を有効にします。速さを確かめるときだけオフにしてください。再起動が必要です。ほとんどのゲームでは、正しい表示のためにオンのままにしてください。</string>
     <string name="core_option_n64_rsp">RSPの方式</string>
@@ -2525,7 +2525,7 @@
     <string name="companion_status_paused">一時停止中</string>
     <string name="companion_sound_on">音声オン</string>
     <string name="companion_sound_muted">ミュート</string>
-    <string name="companion_speed_normal">1× 速度</string>
+    <string name="companion_speed_normal">1x 速度</string>
     <string name="companion_speed_fast">無制限</string>
     <string name="picker_no_document_handler">ファイルやフォルダーを選ぶためのファイルマネージャーがありません。ファイルマネージャーをインストールして、もう一度お試しください。</string>
     <string name="settings_reset_all_confirm_button">リセット</string>
@@ -2886,7 +2886,7 @@
     <string name="core_option_wiiu_portuguese">ポルトガル語</string>
     <string name="core_option_wiiu_russian">ロシア語</string>
     <string name="core_option_wiiu_taiwanese">中国語（台湾）</string>
-    <string name="core_option_help_wiiu_resolution">映像の解像度を何倍にするかを決めます。1×より小さくすると少しぼやけますが、GPUの負荷が減ります。ゲームが遅いときに試してください。大きくするとくっきりしますが、速いGPUが必要です。解像度を決めるグラフィックパックを追加しているときは、そのパックが使われます。端末のメモリが許す範囲までしか上がりません。</string>
+    <string name="core_option_help_wiiu_resolution">映像の解像度を何倍にするかを決めます。1xより小さくすると少しぼやけますが、GPUの負荷が減ります。ゲームが遅いときに試してください。大きくするとくっきりしますが、速いGPUが必要です。解像度を決めるグラフィックパックを追加しているときは、そのパックが使われます。端末のメモリが許す範囲までしか上がりません。</string>
     <string name="core_option_help_wiiu_aspect_ratio">本体の16:9の映像のままにするか、画面全体に引き伸ばすかを選びます。引き伸ばすと黒い帯は消えますが、全体が横に広がります。ゲーム本来の映像がよければ「自動」のままにしてください。</string>
     <string name="core_option_help_wiiu_main_screen">テレビ用とGamePad用の映像のうち、どちらを大きく表示するかを選びます。もう一方は2つ目の画面に表示されます。コントローラーの画面で遊ぶゲームでは、GamePadを選んでください。</string>
     <string name="core_option_help_wiiu_upscale_filter">画面より小さい映像の拡大方法です。Linearは一番軽く、ほとんどの端末に向いています。Bicubicはやわらかく、Hermiteは少しくっきりし、Nearestは四角いピクセルのまま残ります。FSRとSGSRは輪郭もくっきりさせますが、高性能なGPUが必要です。</string>

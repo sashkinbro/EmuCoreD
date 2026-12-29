@@ -31,7 +31,7 @@ internal val gcWiiPreviews: List<Pair<Int, CustomPreview>> = listOf(
     // Backend and picture size.
     R.string.core_option_help_graphics_backend to
         side(dgGraphicsBackend, R.string.settings_renderer_vulkan to R.string.settings_renderer_opengl),
-    R.string.core_option_help_resolution to splitScene(dgResolution, null, previewTexts("1×", "3×")),
+    R.string.core_option_help_resolution to splitScene(dgResolution, null, previewTexts("1x", "3x")),
     R.string.core_option_help_aspect_ratio_gcwii to
         sideScene(dgAspectRatio, R.string.settings_aspect_ratio_43 to R.string.settings_aspect_ratio_169),
     R.string.core_option_help_widescreen_hack to side(dgWidescreenHack),
@@ -41,7 +41,7 @@ internal val gcWiiPreviews: List<Pair<Int, CustomPreview>> = listOf(
     R.string.core_option_help_msaa to splitScene(dgMsaa, null, PreviewLabelText {
         it.getString(R.string.settings_core_choice_disabled) to "4× MSAA"
     }),
-    R.string.core_option_help_anisotropy to splitScene(dgAnisotropy, null, previewTexts("1×", "16×")),
+    R.string.core_option_help_anisotropy to splitScene(dgAnisotropy, null, previewTexts("1x", "16x")),
     R.string.core_option_help_texture_filtering to
         split(dgTextureFiltering, R.string.core_option_nearest to R.string.core_option_linear),
 

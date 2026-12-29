@@ -124,7 +124,7 @@
     <string name="settings_renderer_opengl">OpenGL</string>
     <string name="settings_renderer_software">Software</string>
     <string name="settings_upscale">画质</string>
-    <string name="settings_upscale_native">原生</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">画面比例</string>
     <string name="settings_aspect_ratio_auto">自动</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2249,7 +2249,7 @@
     <string name="game_picker_clear_search">清除搜索</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">内部渲染分辨率</string>
-    <string name="core_option_help_n64_resolution">分辨率越高，3D 图形越清晰，但 GPU 负担也越大。重新启动游戏后生效。请从 2× 开始，只有游戏仍然流畅时才提高。</string>
+    <string name="core_option_help_n64_resolution">分辨率越高，3D 图形越清晰，但 GPU 负担也越大。重新启动游戏后生效。请从 2x 开始，只有游戏仍然流畅时才提高。</string>
     <string name="core_option_n64_framebuffer">帧缓冲模拟</string>
     <string name="core_option_help_n64_framebuffer">开启许多游戏需要的效果。只有测试速度时才关闭；需要重新启动。为了让大多数游戏画面正确，请保持开启。</string>
     <string name="core_option_n64_rsp">RSP 模式</string>
@@ -2527,7 +2527,7 @@
     <string name="companion_status_paused">已暂停</string>
     <string name="companion_sound_on">声音已开启</string>
     <string name="companion_sound_muted">静音</string>
-    <string name="companion_speed_normal">1× 速度</string>
+    <string name="companion_speed_normal">1x 速度</string>
     <string name="companion_speed_fast">不限速</string>
     <string name="picker_no_document_handler">没有可用来选择文件或文件夹的文件管理器。请安装一个，然后重试。</string>
     <string name="settings_reset_all_confirm_button">重置</string>
@@ -2888,7 +2888,7 @@
     <string name="core_option_wiiu_portuguese">葡萄牙语</string>
     <string name="core_option_wiiu_russian">俄语</string>
     <string name="core_option_wiiu_taiwanese">中文（台湾）</string>
-    <string name="core_option_help_wiiu_resolution">画面分辨率的倍数。低于 1× 会让画面柔和一些，但能减轻 GPU 负担：游戏偏慢时可以试试。更高的数值更清晰，但需要更快的 GPU。如果你添加了设定游戏分辨率的图形包，则使用该图形包。核心只会提高到设备内存允许的程度。</string>
+    <string name="core_option_help_wiiu_resolution">画面分辨率的倍数。低于 1x 会让画面柔和一些，但能减轻 GPU 负担：游戏偏慢时可以试试。更高的数值更清晰，但需要更快的 GPU。如果你添加了设定游戏分辨率的图形包，则使用该图形包。核心只会提高到设备内存允许的程度。</string>
     <string name="core_option_help_wiiu_aspect_ratio">保持主机的 16:9 画面，或拉伸至整个屏幕。拉伸后没有黑边，但所有东西都会变宽。想看到游戏原本的样子，请保留“自动”。</string>
     <string name="core_option_help_wiiu_main_screen">选择把哪个画面放大显示：电视画面还是 GamePad 画面。另一个显示在副屏上。在控制器自带屏幕上玩的游戏，请选择 GamePad。</string>
     <string name="core_option_help_wiiu_upscale_filter">决定比屏幕小的画面如何放大。Linear 负担最小，适合大多数设备；Bicubic 更柔和；Hermite 稍微清晰一些；Nearest 保留方形像素；FSR 和 SGSR 还会锐化边缘，但需要更强的 GPU。</string>

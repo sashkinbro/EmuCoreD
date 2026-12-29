@@ -124,7 +124,7 @@
     <string name="settings_renderer_opengl">OpenGL</string>
     <string name="settings_renderer_software">Software</string>
     <string name="settings_upscale">Качество изображения</string>
-    <string name="settings_upscale_native">Родное (Native)</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Соотношение сторон</string>
     <string name="settings_aspect_ratio_auto">Авто</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2257,7 +2257,7 @@
     <string name="game_picker_clear_search">Очистить поиск</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">Внутреннее разрешение</string>
-    <string name="core_option_help_n64_resolution">С более высоким разрешением 3D-графика чётче, но GPU нагружен больше. Чтобы применить, перезапустите игру. Начните с 2× и повышайте, только если игра идёт плавно.</string>
+    <string name="core_option_help_n64_resolution">С более высоким разрешением 3D-графика чётче, но GPU нагружен больше. Чтобы применить, перезапустите игру. Начните с 2x и повышайте, только если игра идёт плавно.</string>
     <string name="core_option_n64_framebuffer">Эмуляция буфера кадра</string>
     <string name="core_option_help_n64_framebuffer">Включает эффекты, которые нужны многим играм. Отключайте, только чтобы проверить скорость; нужен перезапуск. Для правильной графики в большинстве игр оставьте включённым.</string>
     <string name="core_option_n64_rsp">Режим RSP</string>
@@ -2529,7 +2529,7 @@
     <string name="companion_status_paused">Приостановлено</string>
     <string name="companion_sound_on">Звук вкл.</string>
     <string name="companion_sound_muted">Без звука</string>
-    <string name="companion_speed_normal">Скорость 1×</string>
+    <string name="companion_speed_normal">Скорость 1x</string>
     <string name="companion_speed_fast">Без ограничения</string>
     <string name="picker_no_document_handler">Не найден файловый менеджер для выбора файлов или папок. Установите его и попробуйте ещё раз.</string>
     <string name="settings_reset_all_confirm_button">Сбросить</string>
@@ -2890,7 +2890,7 @@
     <string name="core_option_wiiu_portuguese">Португальский</string>
     <string name="core_option_wiiu_russian">Русский</string>
     <string name="core_option_wiiu_taiwanese">Китайский (Тайвань)</string>
-    <string name="core_option_help_wiiu_resolution">Во сколько раз изменить разрешение изображения. Меньше 1× делает его мягче, но разгружает GPU: попробуйте, если игра идёт медленнее, чем должна. Больше делает чётче, но требует более быстрого GPU. Если вы добавили графический пакет, который задаёт разрешение игры, действует он. Ядро повышает его только настолько, насколько хватает памяти устройства.</string>
+    <string name="core_option_help_wiiu_resolution">Во сколько раз изменить разрешение изображения. Меньше 1x делает его мягче, но разгружает GPU: попробуйте, если игра идёт медленнее, чем должна. Больше делает чётче, но требует более быстрого GPU. Если вы добавили графический пакет, который задаёт разрешение игры, действует он. Ядро повышает его только настолько, насколько хватает памяти устройства.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Оставляет изображение консоли 16:9 или растягивает его на весь экран. Если растянуть, чёрных полос не будет, но всё станет шире. Оставьте «Авто», чтобы видеть игру такой, какой её сделали.</string>
     <string name="core_option_help_wiiu_main_screen">Какое из двух изображений показывать большим: для телевизора или для GamePad. Другое идёт на второй экран. Выберите GamePad для игр, в которые играют на экране самого контроллера.</string>
     <string name="core_option_help_wiiu_upscale_filter">Как увеличивать изображение, которое меньше вашего экрана. Linear самый лёгкий и подходит большинству устройств, Bicubic мягче, Hermite немного чётче, Nearest оставляет квадратные пиксели, а FSR и SGSR ещё и делают края резче, но требуют более мощного GPU.</string>

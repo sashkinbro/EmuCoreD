@@ -124,7 +124,7 @@
     <string name="settings_renderer_opengl">OpenGL</string>
     <string name="settings_renderer_software">Software</string>
     <string name="settings_upscale">Bildqualität</string>
-    <string name="settings_upscale_native">Nativ</string>
+    <string name="settings_upscale_native">1x</string>
     <string name="settings_aspect_ratio">Seitenverhältnis</string>
     <string name="settings_aspect_ratio_auto">Auto</string>
     <string name="settings_aspect_ratio_43">4:3</string>
@@ -2250,7 +2250,7 @@
     <string name="game_picker_clear_search">Suche löschen</string>
     <string name="console_n64">Nintendo 64</string>
     <string name="core_option_n64_resolution">Interne Auflösung</string>
-    <string name="core_option_help_n64_resolution">Mit höherer Auflösung wird die 3D-Grafik schärfer, die GPU aber stärker belastet. Starte das Spiel neu, damit es wirkt. Beginne mit 2× und erhöhe nur, solange das Spiel flüssig läuft.</string>
+    <string name="core_option_help_n64_resolution">Mit höherer Auflösung wird die 3D-Grafik schärfer, die GPU aber stärker belastet. Starte das Spiel neu, damit es wirkt. Beginne mit 2x und erhöhe nur, solange das Spiel flüssig läuft.</string>
     <string name="core_option_n64_framebuffer">Framebuffer-Emulation</string>
     <string name="core_option_help_n64_framebuffer">Schaltet Effekte ein, die viele Spiele brauchen. Schalte es nur aus, um das Tempo zu testen; ein Neustart ist nötig. Für richtige Grafik in den meisten Spielen anlassen.</string>
     <string name="core_option_n64_rsp">RSP-Modus</string>
@@ -2528,7 +2528,7 @@
     <string name="companion_status_paused">Pausiert</string>
     <string name="companion_sound_on">Ton an</string>
     <string name="companion_sound_muted">Stumm</string>
-    <string name="companion_speed_normal">Tempo 1×</string>
+    <string name="companion_speed_normal">Tempo 1x</string>
     <string name="companion_speed_fast">Unbegrenzt</string>
     <string name="picker_no_document_handler">Es gibt keinen Dateimanager, um Dateien oder Ordner auszuwählen. Installiere einen und versuche es noch einmal.</string>
     <string name="settings_reset_all_confirm_button">Zurücksetzen</string>
@@ -2889,7 +2889,7 @@
     <string name="core_option_wiiu_portuguese">Portugiesisch</string>
     <string name="core_option_wiiu_russian">Russisch</string>
     <string name="core_option_wiiu_taiwanese">Chinesisch (Taiwan)</string>
-    <string name="core_option_help_wiiu_resolution">Vervielfacht die Auflösung des Bildes. Unter 1× wird es weicher, die GPU hat aber weniger zu tun: Probiere das, wenn ein Spiel zu langsam läuft. Höhere Werte machen es schärfer und brauchen eine schnellere GPU. Hast du ein Grafikpaket hinzugefügt, das die Auflösung des Spiels festlegt, gilt dieses. Der Kern geht nur so hoch, wie der Speicher deines Geräts reicht.</string>
+    <string name="core_option_help_wiiu_resolution">Vervielfacht die Auflösung des Bildes. Unter 1x wird es weicher, die GPU hat aber weniger zu tun: Probiere das, wenn ein Spiel zu langsam läuft. Höhere Werte machen es schärfer und brauchen eine schnellere GPU. Hast du ein Grafikpaket hinzugefügt, das die Auflösung des Spiels festlegt, gilt dieses. Der Kern geht nur so hoch, wie der Speicher deines Geräts reicht.</string>
     <string name="core_option_help_wiiu_aspect_ratio">Behält das 16:9-Bild der Konsole bei oder streckt es über den ganzen Bildschirm. Beim Strecken verschwinden die schwarzen Balken, aber alles wird breiter. Lass „Auto“ eingestellt, um das Bild so zu sehen, wie das Spiel gemacht wurde.</string>
     <string name="core_option_help_wiiu_main_screen">Welches der beiden Bilder groß gezeigt wird: das für den Fernseher oder das für das GamePad. Das andere kommt auf den zweiten Bildschirm. Wähle GamePad für Spiele, die man auf dem Bildschirm des Controllers spielt.</string>
     <string name="core_option_help_wiiu_upscale_filter">Wie ein Bild vergrößert wird, das kleiner als dein Bildschirm ist. Linear braucht am wenigsten Leistung und passt für die meisten Geräte, Bicubic ist weicher, Hermite etwas schärfer, Nearest lässt eckige Pixel stehen; FSR und SGSR schärfen zusätzlich die Kanten, brauchen aber mehr GPU-Leistung.</string>

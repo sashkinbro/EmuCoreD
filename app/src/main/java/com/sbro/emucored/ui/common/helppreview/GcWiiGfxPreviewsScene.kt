@@ -237,7 +237,7 @@ internal val dgScaledEfbCopy = PreviewDrawer { c, w, h, t, after, scene, d ->
     val hw = 26f * d
     val hh = 11f * d
     val cx = Dg.cornerBadge(c, w, d, after, hw, hh)
-    Dg.token(c, if (after) "EFB 3×" else "EFB 1×", cx, Dg.badgeY(d, hh), 10f * d, if (after) TEAL else AMBER)
+    Dg.token(c, if (after) "EFB 3x" else "EFB 1x", cx, Dg.badgeY(d, hh), 10f * d, if (after) TEAL else AMBER)
 }
 
 /** The bright parts only (as a bloom pass), with red, green and blue rotated: what a wrong pixel format looks like. */
@@ -324,5 +324,5 @@ internal val dgVertexRounding = PreviewDrawer { c, w, h, t, after, scene, d ->
     val hw = 16f * d
     val hh = 11f * d
     val cx = Dg.cornerBadge(c, w, d, after, hw, hh)
-    Dg.token(c, "3×", cx, Dg.badgeY(d, hh), 11f * d, INK)
+    Dg.token(c, "3x", cx, Dg.badgeY(d, hh), 11f * d, INK)
 }
