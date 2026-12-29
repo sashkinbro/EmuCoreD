@@ -69,6 +69,7 @@ import com.sbro.emucored.ui.common.rememberDebouncedClick
 import com.sbro.emucored.ui.theme.ScreenHorizontalPadding
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.style.Surface
+import androidx.compose.runtime.remember
 
 /** How the settings are laid out: tabs to swipe between, or a list of sections to open. */
 enum class SettingsLook(val preferenceValue: Int) {
@@ -141,6 +142,8 @@ internal val SettingsTab.ofConsole: Boolean
 /**
  * The settings on a phone or a tablet: the bar, the strip of tabs, and what is open below them. The choice of a
  * console, [consoleChips], stays above the tabs, over the list of sections and in an open section of a console.
+ * There the bar goes up with the scroll and the consoles stay on top; it is kept only over a section of the whole
+ * app, which has none.
  */
 @Composable
 internal fun SettingsPages(
@@ -159,6 +162,13 @@ internal fun SettingsPages(
     val tabs = state.tabs
     val view = if (look == SettingsLook.SECTIONS && !state.sectionOpen) SettingsView.Sections else SettingsView.Pages
     LaunchedEffect(tabs) { snapshotFlow { tabs.settled }.collect(tabs::rewindOthers) }
+    // A section opens with the whole bar over it, and the list has it again on the way back.
+    var shownView by remember(state) { mutableStateOf(view) }
+    LaunchedEffect(view) {
+        if (view == shownView) return@LaunchedEffect
+        shownView = view
+        state.bar.comeBack()
+    }
 
     CollapsingHeaderLayout(
         state = state.bar,
@@ -170,8 +180,8 @@ internal fun SettingsPages(
             list
         },
         modifier = modifier,
-        // Over the list of sections and in an open one; between the tabs it makes room for them.
-        keepBar = look == SettingsLook.SECTIONS,
+        // With no consoles to pin, the bar with the way back is what stays.
+        keepBar = look == SettingsLook.SECTIONS && view == SettingsView.Pages && !tabs.current.ofConsole,
         bar = topBar,
         strip = {
             if (look == SettingsLook.TABS || view == SettingsView.Sections || tabs.current.ofConsole) {
