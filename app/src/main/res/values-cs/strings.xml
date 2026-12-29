@@ -1559,7 +1559,7 @@
     <string name="profile_leaderboard_games_format">Hry: %1$d</string>
     <string name="profile_leaderboard_no_results">Nenalezeni žádní odpovídající hráči.</string>
     <string name="profile_leaderboard_refresh">Aktualizovat žebříček</string>
-    <string name="profile_leaderboard_search_help">Zadejte alespoň 2 znaky nebo celé ID, například EX-A7K4P2.</string>
+    <string name="profile_leaderboard_search_help">Zadejte alespoň 2 znaky nebo celé ID, například EA-A7C40F2.</string>
     <string name="profile_leaderboard_search_hint">Jméno nebo ID</string>
     <string name="profile_name_character_count">Znaky: %1$d/32</string>
     <string name="profile_name_updated">Zobrazované jméno bylo aktualizováno.</string>
@@ -1630,7 +1630,6 @@
     <string name="profile_top_games_period_week">Týden</string>
     <string name="profile_top_games_period_month">Měsíc</string>
     <string name="profile_top_games_label_games">her</string>
-    <string name="profile_top_games_label_hours">hodin</string>
     <string name="profile_top_games_label_players">hráčů</string>
     <string name="profile_top_games_players_format">Hráči: %1$s</string>
     <string name="profile_top_games_your_time_format">Váš čas: %1$s</string>

@@ -1673,7 +1673,7 @@
     <string name="profile_leaderboard_games_format">%1$d games</string>
     <string name="profile_leaderboard_no_results">No matching players found.</string>
     <string name="profile_leaderboard_refresh">Refresh ranking</string>
-    <string name="profile_leaderboard_search_help">Enter at least 2 characters, or a full ID such as EX-A7K4P2.</string>
+    <string name="profile_leaderboard_search_help">Enter at least 2 characters, or a full ID such as EA-A7C40F2.</string>
     <string name="profile_leaderboard_search_hint">Name or ID</string>
     <string name="profile_name_character_count">%1$d/32 characters</string>
     <string name="profile_name_updated">Display name updated.</string>
@@ -1744,7 +1744,6 @@
     <string name="profile_top_games_period_week">Week</string>
     <string name="profile_top_games_period_month">Month</string>
     <string name="profile_top_games_label_games">games</string>
-    <string name="profile_top_games_label_hours">hours</string>
     <string name="profile_top_games_label_players">players</string>
     <string name="profile_top_games_players_format">%1$s players</string>
     <string name="profile_top_games_your_time_format">Your time: %1$s</string>

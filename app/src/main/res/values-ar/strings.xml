@@ -1546,7 +1546,7 @@
     <string name="profile_leaderboard_games_format">الألعاب: %1$d</string>
     <string name="profile_leaderboard_no_results">لا يوجد لاعبون مطابقون.</string>
     <string name="profile_leaderboard_refresh">تحديث الترتيب</string>
-    <string name="profile_leaderboard_search_help">أدخل حرفين على الأقل، أو ID كاملًا مثل EX-A7K4P2.</string>
+    <string name="profile_leaderboard_search_help">أدخل حرفين على الأقل، أو ID كاملًا مثل EA-A7C40F2.</string>
     <string name="profile_leaderboard_search_hint">الاسم أو ID</string>
     <string name="profile_name_character_count">الأحرف: %1$d/32</string>
     <string name="profile_name_updated">تم تحديث الاسم الظاهر.</string>
@@ -1617,7 +1617,6 @@
     <string name="profile_top_games_period_week">الأسبوع</string>
     <string name="profile_top_games_period_month">الشهر</string>
     <string name="profile_top_games_label_games">لعبة</string>
-    <string name="profile_top_games_label_hours">ساعة</string>
     <string name="profile_top_games_label_players">لاعب</string>
     <string name="profile_top_games_players_format">اللاعبون: %1$s</string>
     <string name="profile_top_games_your_time_format">وقتك: %1$s</string>

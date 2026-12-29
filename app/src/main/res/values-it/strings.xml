@@ -1538,7 +1538,7 @@
     <string name="profile_leaderboard_games_format">Giochi: %1$d</string>
     <string name="profile_leaderboard_no_results">Nessun giocatore trovato.</string>
     <string name="profile_leaderboard_refresh">Aggiorna classifica</string>
-    <string name="profile_leaderboard_search_help">Inserisci almeno 2 caratteri o un ID completo, per esempio EX-A7K4P2.</string>
+    <string name="profile_leaderboard_search_help">Inserisci almeno 2 caratteri o un ID completo, per esempio EA-A7C40F2.</string>
     <string name="profile_leaderboard_search_hint">Nome o ID</string>
     <string name="profile_name_character_count">%1$d/32 caratteri</string>
     <string name="profile_name_updated">Nome visualizzato aggiornato.</string>
@@ -1609,7 +1609,6 @@
     <string name="profile_top_games_period_week">Settimana</string>
     <string name="profile_top_games_period_month">Mese</string>
     <string name="profile_top_games_label_games">giochi</string>
-    <string name="profile_top_games_label_hours">ore</string>
     <string name="profile_top_games_label_players">giocatori</string>
     <string name="profile_top_games_players_format">Giocatori: %1$s</string>
     <string name="profile_top_games_your_time_format">Il tuo tempo: %1$s</string>

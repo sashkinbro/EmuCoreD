@@ -1563,7 +1563,7 @@
     <string name="profile_leaderboard_games_format">Игр: %1$d</string>
     <string name="profile_leaderboard_no_results">Подходящих игроков не найдено.</string>
     <string name="profile_leaderboard_refresh">Обновить рейтинг</string>
-    <string name="profile_leaderboard_search_help">Введите не менее 2 символов или полный ID, например EX-A7K4P2.</string>
+    <string name="profile_leaderboard_search_help">Введите не менее 2 символов или полный ID, например EA-A7C40F2.</string>
     <string name="profile_leaderboard_search_hint">Имя или ID</string>
     <string name="profile_name_character_count">Символов: %1$d/32</string>
     <string name="profile_name_updated">Отображаемое имя обновлено.</string>
@@ -1634,7 +1634,6 @@
     <string name="profile_top_games_period_week">Неделя</string>
     <string name="profile_top_games_period_month">Месяц</string>
     <string name="profile_top_games_label_games">игр</string>
-    <string name="profile_top_games_label_hours">часов</string>
     <string name="profile_top_games_label_players">игроков</string>
     <string name="profile_top_games_players_format">Игроков: %1$s</string>
     <string name="profile_top_games_your_time_format">Ваше время: %1$s</string>
