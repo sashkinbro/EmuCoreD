@@ -2796,6 +2796,7 @@
     <string name="companion_monitor_clock">Saat</string>
     <string name="companion_monitor_battery">Pil</string>
     <string name="companion_monitor_temperature">Sıcaklık</string>
+    <string name="game_menu_case">Kasa</string>
     <string name="companion_touchpad_hint">Etrafa bakmak için parmağınızı kaydırın</string>
     <string name="companion_touchpad_pointer_hint">Wii Remote işaretçisini yönlendirmek için dokunun</string>
     <string name="settings_dual_screen_gameplay">Oyunu ikinci ekranda göster</string>

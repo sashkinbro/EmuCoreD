@@ -2817,6 +2817,7 @@
     <string name="companion_monitor_clock">Čas</string>
     <string name="companion_monitor_battery">Baterie</string>
     <string name="companion_monitor_temperature">Teplota</string>
+    <string name="game_menu_case">Kryt</string>
     <string name="companion_touchpad_hint">Tažením se rozhlížíte</string>
     <string name="companion_touchpad_pointer_hint">Dotykem zamíříte ukazatel Wii Remote</string>
     <string name="settings_dual_screen_gameplay">Zobrazovat hru na druhém displeji</string>

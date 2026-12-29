@@ -2798,6 +2798,7 @@
     <string name="companion_monitor_clock">Heure</string>
     <string name="companion_monitor_battery">Batterie</string>
     <string name="companion_monitor_temperature">Température</string>
+    <string name="game_menu_case">Boîtier</string>
     <string name="companion_touchpad_hint">Glissez le doigt pour regarder autour de vous</string>
     <string name="companion_touchpad_pointer_hint">Touchez pour déplacer le pointeur de la Wii Remote</string>
     <string name="settings_dual_screen_gameplay">Afficher le jeu sur le second écran</string>

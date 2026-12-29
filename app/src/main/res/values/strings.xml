@@ -2820,6 +2820,7 @@
     <string name="companion_monitor_clock">Time</string>
     <string name="companion_monitor_battery">Battery</string>
     <string name="companion_monitor_temperature">Temperature</string>
+    <string name="game_menu_case">Case</string>
     <string name="companion_touchpad_hint">Drag to look around</string>
     <string name="companion_touchpad_pointer_hint">Touch to aim the Wii Remote pointer</string>
     <string name="settings_dual_screen_gameplay">Show game on second display</string>

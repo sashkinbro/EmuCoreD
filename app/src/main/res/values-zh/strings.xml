@@ -2797,6 +2797,7 @@
     <string name="companion_monitor_clock">时间</string>
     <string name="companion_monitor_battery">电量</string>
     <string name="companion_monitor_temperature">温度</string>
+    <string name="game_menu_case">机身</string>
     <string name="companion_touchpad_hint">拖动以转动视角</string>
     <string name="companion_touchpad_pointer_hint">触摸以移动 Wii Remote 的指针</string>
     <string name="settings_dual_screen_gameplay">在副屏上显示游戏</string>

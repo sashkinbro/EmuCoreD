@@ -2810,6 +2810,7 @@
     <string name="companion_monitor_clock">Jam</string>
     <string name="companion_monitor_battery">Baterai</string>
     <string name="companion_monitor_temperature">Suhu</string>
+    <string name="game_menu_case">Bodi</string>
     <string name="companion_touchpad_hint">Geser jari untuk melihat sekeliling</string>
     <string name="companion_touchpad_pointer_hint">Sentuh untuk membidikkan penunjuk Wii Remote</string>
     <string name="settings_dual_screen_gameplay">Tampilkan game di layar kedua</string>

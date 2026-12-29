@@ -2795,6 +2795,7 @@
     <string name="companion_monitor_clock">時刻</string>
     <string name="companion_monitor_battery">バッテリー</string>
     <string name="companion_monitor_temperature">温度</string>
+    <string name="game_menu_case">本体</string>
     <string name="companion_touchpad_hint">ドラッグで視点を動かす</string>
     <string name="companion_touchpad_pointer_hint">触れた場所にWii Remoteのポインターを合わせます</string>
     <string name="settings_dual_screen_gameplay">ゲームを2つ目の画面に表示</string>
