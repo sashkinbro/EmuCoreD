@@ -551,13 +551,13 @@ internal class TelemetryRing(private val capacity: Int) {
 /** FPS figures are formatted for the device locale, so "59,9" is as common as "59.9". */
 internal fun parseCompanionFps(text: String): Float = text.trim().replace(',', '.').toFloatOrNull() ?: 0f
 
-private data class BatteryInfo(val percent: Int, val charging: Boolean, val celsius: Float?)
+internal data class BatteryInfo(val percent: Int, val charging: Boolean, val celsius: Float?)
 
-private fun readBattery(context: Context): BatteryInfo? {
+internal fun readBattery(context: Context): BatteryInfo? {
     val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
     val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
     val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-    if (level < 0 || scale <= 0) return null
+    if (level < 0 || scale <= 0 || !intent.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true)) return null
     val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
     val temp = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
     return BatteryInfo(

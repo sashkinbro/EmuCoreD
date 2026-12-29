@@ -4511,7 +4511,7 @@ private fun EmulationSidebarMenu(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
@@ -4523,61 +4523,67 @@ private fun EmulationSidebarMenu(
                                 )
                             )
                             .padding(horizontal = 18.dp, vertical = 18.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        GameCoverArt(
-                            coverPath = uiState.currentGameCoverPath,
-                            fallbackTitle = menuTitle,
-                            contentScale = ContentScale.Fit,
-                            preserveContentScale = true,
-                            showPlaceholder = false,
-                            shape = RectangleShape,
-                            modifier = Modifier
-                                .width(64.dp)
-                                .aspectRatio(
-                                    gameCoverAspectRatio(
-                                        uiState.currentGameCoverPath,
-                                        com.sbro.emucored.ui.common.GameCoverAspectRatio
-                                    )
-                                )
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = menuTitle,
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = uiState.currentGameSubtitle.ifBlank { consolePlatformLabel(uiState.gamePlatform.console) },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End
-                            ) {
-                                Surface(
-                                    shape = neonShape(999.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.emulation_play_time_badge,
-                                            formatPlayTime(activePlayTime.collectAsState().value)
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            GameCoverArt(
+                                coverPath = uiState.currentGameCoverPath,
+                                fallbackTitle = menuTitle,
+                                contentScale = ContentScale.Fit,
+                                preserveContentScale = true,
+                                showPlaceholder = false,
+                                shape = RectangleShape,
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .aspectRatio(
+                                        gameCoverAspectRatio(
+                                            uiState.currentGameCoverPath,
+                                            com.sbro.emucored.ui.common.GameCoverAspectRatio
+                                        )
                                     )
-                                }
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = menuTitle,
+                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = uiState.currentGameSubtitle.ifBlank { consolePlatformLabel(uiState.gamePlatform.console) },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                        // The state of the device, and at the lower right the time played.
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            DeviceHealthBadges(Modifier.weight(1f))
+                            Surface(
+                                shape = neonShape(999.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.emulation_play_time_badge,
+                                        formatPlayTime(activePlayTime.collectAsState().value)
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
                             }
                         }
                     }
