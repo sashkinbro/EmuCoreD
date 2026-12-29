@@ -576,8 +576,7 @@ open class MainActivity : ComponentActivity() {
         // unbinds. The legacy path remains for D-pad-only remotes that cannot use
         // the keyboard mapping layer.
         val device = event.device ?: return false
-        if (device.supportsSource(android.view.InputDevice.SOURCE_KEYBOARD)) return false
-        return isHostPadKeyCode(event.keyCode)
+        return !device.supportsSource(android.view.InputDevice.SOURCE_KEYBOARD) && isHostPadKeyCode(event.keyCode)
     }
 
     private fun isHostPadKeyCode(keyCode: Int): Boolean {
