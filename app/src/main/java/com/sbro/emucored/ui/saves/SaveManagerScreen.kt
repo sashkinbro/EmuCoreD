@@ -84,6 +84,11 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import com.sbro.emucored.ui.common.FadingLazyColumn
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.ui.draw.clip
+import com.sbro.emucored.ui.common.GameCoverAspectRatio
+import com.sbro.emucored.ui.common.gameCoverAspectRatio
+import com.sbro.emucored.data.GamePlatform
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -120,6 +125,13 @@ fun SaveManagerScreen(
     val pendingDelete = remember(gamePath, gameTitle, gameSerial) { mutableStateOf<SaveStateEntryInfo?>(null) }
     var importPreview by remember(gamePath, gameTitle, gameSerial) { mutableStateOf<SaveStateImportPreview?>(null) }
     var refreshGeneration by remember(gamePath, gameTitle, gameSerial) { mutableIntStateOf(0) }
+
+    // The newest comes first, so the games go in the order they were last saved in. Titles and serials
+    // repeat from one console to another, and saves of DS games without a serial share a made-up one.
+    val games = remember(entries) {
+        entries.groupBy { "${it.platform?.console?.id}|${it.serial}|${it.gameTitle}" }
+            .map { (key, saves) -> SavedGame(key, saves) }
+    }
 
     val isFiltered = !gamePath.isNullOrBlank()
     val screenSubtitle = remember(isFiltered, gameTitle, entries) {
@@ -388,16 +400,12 @@ fun SaveManagerScreen(
                         EmptyStateCard(isFiltered = isFiltered)
                     }
                 } else {
-                    items(entries, key = { it.absolutePath }) { entry ->
-                        SaveEntryCard(
-                            entry = entry,
-                            preview = previewPaths[entry.absolutePath],
-                            showLoadUnavailable = true,
-                            onLoadClick = {
-                                val path = entry.gamePath ?: return@SaveEntryCard
-                                onLoadClick(path, entry.slot)
-                            },
-                            onDeleteClick = { pendingDelete.value = entry }
+                    items(games, key = { it.key }) { game ->
+                        SaveGameCard(
+                            game = game,
+                            previews = previewPaths,
+                            onLoadClick = { entry -> entry.gamePath?.let { onLoadClick(it, entry.slot) } },
+                            onDeleteClick = { pendingDelete.value = it }
                         )
                     }
                 }
@@ -538,59 +546,118 @@ private fun SaveManagerHeader(
     }
 }
 
+private class SavedGame(val key: String, val saves: List<SaveStateEntryInfo>) {
+    val title: String get() = saves.first().gameTitle
+    val serial: String get() = saves.first().serial
+    val platform: GamePlatform? get() = saves.first().platform
+    val cover: String? get() = saves.firstNotNullOfOrNull { it.coverArtPath }
+    val canLoad: Boolean get() = saves.any { it.canLoad }
+    val bytes: Long = saves.sumOf { it.sizeBytes }
+}
+
 @Composable
-private fun SaveEntryCard(
+private fun SaveGameCard(
+    game: SavedGame,
+    previews: Map<String, SaveStatePreview>,
+    onLoadClick: (SaveStateEntryInfo) -> Unit,
+    onDeleteClick: (SaveStateEntryInfo) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = neonShape(20.dp),
+        tonalElevation = 1.dp,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val coverModifier = Modifier
+                    .width(46.dp)
+                    .aspectRatio(gameCoverAspectRatio(game.cover, GameCoverAspectRatio))
+                    .clip(neonShape(8.dp))
+                if (game.cover.isNullOrBlank()) {
+                    // The title does not fit here and stands beside it anyway.
+                    Box(coverModifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.SportsEsports, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                    }
+                } else {
+                    GameCoverArt(
+                        coverPath = game.cover,
+                        fallbackTitle = game.title,
+                        modifier = coverModifier,
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = game.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    // The console, the serial where it says more than the console, how many saves and their size.
+                    val console = game.platform?.let { stringResource(gamePlatformLabelResource(it)) }
+                    Text(
+                        text = listOfNotNull(
+                            console,
+                            game.serial.takeUnless { it.equals(game.platform?.console?.id, true) },
+                            stringResource(R.string.card_saves_count, game.saves.size),
+                            formatBytes(game.bytes)
+                        ).filter(String::isNotBlank).joinToString(" • "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (!game.canLoad) {
+                        Text(
+                            text = stringResource(R.string.save_manager_load_unavailable),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+            game.saves.forEach { entry ->
+                SaveSlotRow(
+                    entry = entry,
+                    preview = previews[entry.absolutePath],
+                    onLoadClick = { onLoadClick(entry) },
+                    onDeleteClick = { onDeleteClick(entry) }
+                )
+            }
+        }
+    }
+}
+
+/** One save: what was on the screen, where and when it was made, and the two things to do with it. */
+@Composable
+private fun SaveSlotRow(
     entry: SaveStateEntryInfo,
     preview: SaveStatePreview?,
-    showLoadUnavailable: Boolean,
     onLoadClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val slotName = if (entry.isAutoSave) {
+        stringResource(R.string.save_manager_auto_save_label)
+    } else {
+        stringResource(R.string.companion_slot_label, entry.slot)
+    }
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("save-entry-${entry.absolutePath}"),
-        shape = neonShape(20.dp),
-        tonalElevation = 1.dp,
-        shadowElevation = 3.dp,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-        )
+        shape = neonShape(14.dp),
+        color = scheme.surfaceVariant.copy(alpha = 0.32f)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                Surface(
-                    modifier = if (preview == null) {
-                        Modifier.size(48.dp)
-                    } else {
-                        Modifier
-                            .width(152.dp)
-                            .aspectRatio(16f / 9f)
-                    },
-                    shape = neonShape(4.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp
-                ) {
+        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val pictureModifier = Modifier.width(112.dp).aspectRatio(16f / 9f).clip(neonShape(4.dp))
+                Box(pictureModifier.background(scheme.surfaceVariant.copy(alpha = 0.42f)), contentAlignment = Alignment.Center) {
                     if (preview == null) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Save,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Icon(Icons.Rounded.Save, contentDescription = null, tint = scheme.onSurfaceVariant)
                     } else {
                         GameCoverArt(
                             coverPath = preview.path,
@@ -600,118 +667,37 @@ private fun SaveEntryCard(
                         )
                     }
                 }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        text = entry.gameTitle,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = entry.platform?.let { platform ->
-                            val label = stringResource(gamePlatformLabelResource(platform))
-                            if (entry.serial.equals(platform.console.id, true)) label else "$label • ${entry.serial}"
-                        } ?: entry.serial,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (entry.isAutoSave) {
-                            stringResource(R.string.save_manager_auto_save_label)
-                        } else {
-                            stringResource(R.string.save_manager_entry_meta, entry.serial, entry.slot)
-                                .substringAfter('•')
-                                .trim()
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = slotName,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = scheme.onSurface
                     )
                     Text(
                         text = formatSaveEntryDate(entry.lastModified),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = stringResource(
-                            R.string.save_manager_entry_size,
-                            formatBytes(entry.sizeBytes)
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (showLoadUnavailable && !entry.canLoad) {
-                        Text(
-                            text = stringResource(R.string.save_manager_load_unavailable),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(formatBytes(entry.sizeBytes), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
-
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
-                    shape = neonButtonShape(),
                     onClick = onLoadClick,
                     enabled = entry.canLoad,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                        contentColor = MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.save_manager_load_action),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                OutlinedButton(
                     shape = neonButtonShape(),
-                    onClick = onDeleteClick,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.primary
-                    )
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.save_manager_delete_action),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.save_manager_load_action), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedButton(onClick = onDeleteClick, shape = neonButtonShape(), modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.save_manager_delete_action), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
