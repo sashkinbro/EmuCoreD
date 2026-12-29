@@ -26,7 +26,7 @@ internal class MovedGameData(
     fun adopt(platform: ConsolePlatform, identity: String, known: Collection<String>): String? {
         val key = ConsoleSessionStorage.identityKey(identity)
         val adopted = runCatching { takeOver(platform, identity, key, known) }.getOrNull()
-        runCatching { remember(saves(platform, key), identity) }
+        val _ = runCatching { remember(saves(platform, key), identity) }
         return adopted
     }
 

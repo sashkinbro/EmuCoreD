@@ -65,8 +65,8 @@ class TvTransferServer(
     }
 
     fun stop() {
-        runCatching { socket.close() }
-        synchronized(connections) { connections.toList() }.forEach { runCatching { it.close() } }
+        val _ = runCatching { socket.close() }
+        synchronized(connections) { connections.toList() }.forEach { val _ = runCatching { it.close() } }
         workers.shutdownNow()
         workers.awaitTermination(1, TimeUnit.SECONDS)
     }
@@ -86,7 +86,7 @@ class TvTransferServer(
 
     private fun close(connection: Socket) {
         connections -= connection
-        runCatching { connection.close() }
+        val _ = runCatching { connection.close() }
     }
 
     private fun serve(connection: Socket) {
@@ -116,7 +116,7 @@ class TvTransferServer(
             send(output, 403)
             output.flush()
             if (wrongPins.incrementAndGet() >= MAX_WRONG_PINS) {
-                runCatching { socket.close() }
+                val _ = runCatching { socket.close() }
                 listener.onStopped()
             }
             return

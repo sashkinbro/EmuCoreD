@@ -3754,7 +3754,7 @@ internal fun TouchButtonGroup(
 
     fun releaseTouchscreenPointer() {
         if (touchPointerId == null) return
-        currentOnGuestTouch(0f, 0f, GuestTouchPhase.UP)
+        val _ = currentOnGuestTouch(0f, 0f, GuestTouchPhase.UP)
         touchPointerId = null
     }
 

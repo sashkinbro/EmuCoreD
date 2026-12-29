@@ -737,7 +737,7 @@ private fun ProfileBottomNav(
             LaunchedEffect(state) {
                 snapshotFlow { state.current }.drop(1).collect {
                     withFrameNanos { }
-                    if (focused) runCatching { focus.requestFocus() }
+                    if (focused) { val _ = runCatching { focus.requestFocus() } }
                 }
             }
             Box(

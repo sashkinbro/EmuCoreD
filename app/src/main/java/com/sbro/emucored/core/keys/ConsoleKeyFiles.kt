@@ -101,7 +101,7 @@ class ConsoleKeyFiles(private val context: Context) {
     }
 
     private fun reloadN3ds() {
-        if (EmuCoreNative.isLoaded) runCatching { EmuCoreNative.reloadKeys() }
+        if (EmuCoreNative.isLoaded) { val _ = runCatching { EmuCoreNative.reloadKeys() } }
         N3dsGameMetadataReader.forget()
     }
 

@@ -524,7 +524,7 @@ internal fun <T : Any> PagedTabStrip(
         // Its focus goes on to the tab that opens, while the pages still move and only the highlight shows it.
         snapshotFlow { state.current }.drop(1).collect {
             withFrameNanos { }
-            if (focused) runCatching { selectedTabFocusRequester.requestFocus() }
+            if (focused) { val _ = runCatching { selectedTabFocusRequester.requestFocus() } }
         }
     }
 
@@ -624,7 +624,7 @@ internal fun <T : Any> PagedTabStrip(
 internal fun <T : Any> PagedTabsState<T>.turn(offset: Int, scope: CoroutineScope, tabFocus: FocusRequester) {
     val index = tabs.indexOf(aimedAt)
     if (index < 0) return
-    runCatching { tabFocus.requestFocus() }
+    val _ = runCatching { tabFocus.requestFocus() }
     goTo(tabs[(index + offset + tabs.size) % tabs.size], scope)
 }
 

@@ -45,7 +45,7 @@ object WiiUGameMetadataReader {
     }
 
     private fun saveIcon(context: Context, path: String, pixels: IntArray, width: Int, height: Int) {
-        runCatching {
+        val _ = runCatching {
             val target = iconFile(context, path)
             target.parentFile?.mkdirs()
             val temporary = File.createTempFile("icon", ".tmp", target.parentFile)

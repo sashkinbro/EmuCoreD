@@ -48,6 +48,7 @@ class EmuCoreDApp : Application() {
         CrashLogger.init(this)
         // For the system's suggestions Compose looks through all elements of the screen whenever one moves, so it did
         // for every picture while a finger was on the stick.
+        @Suppress("DEPRECATION")
         getSystemService(ContentCaptureManager::class.java)?.isContentCaptureEnabled = false
         com.sbro.emucored.core.gcwii.GcWiiKeyFolder.path = com.sbro.emucored.core.keys.ConsoleKeyFiles.wiiFolder(this).absolutePath
         // Close play sessions a killed process left open, at their last heartbeat. Queued on the

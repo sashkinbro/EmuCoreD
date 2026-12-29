@@ -909,7 +909,7 @@ class HomeViewModel(application: Application, private val savedStateHandle: Save
         gcWiiPrepared = true
         viewModelScope.launch(Dispatchers.IO) {
             delay(2000.milliseconds)
-            runCatching { EcdGcWiiSessionEngine.prepareSystemData(getApplication()) }
+            val _ = runCatching { EcdGcWiiSessionEngine.prepareSystemData(getApplication()) }
         }
     }
 

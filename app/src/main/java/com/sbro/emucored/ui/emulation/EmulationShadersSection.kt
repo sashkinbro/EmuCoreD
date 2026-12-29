@@ -671,12 +671,12 @@ private fun ShaderPresetPickerDialog(
                 // The header and the search field are the first two items.
                 // Scroll them out of the way so presets use the whole dialog.
                 if (!tv) listState.scrollToItem(2)
-                focusedCategoryKey?.let { runCatching { rowFocusRequester.requestFocus() } }
+                focusedCategoryKey?.let { val _ = runCatching { rowFocusRequester.requestFocus() } }
             }
             restoreCategoryScroll -> {
                 restoreCategoryScroll = false
                 listState.scrollToItem(savedCategoryIndex, savedCategoryOffset)
-                focusedCategoryKey?.let { runCatching { rowFocusRequester.requestFocus() } }
+                focusedCategoryKey?.let { val _ = runCatching { rowFocusRequester.requestFocus() } }
             }
             query.isBlank() -> listState.scrollToItem(0)
         }

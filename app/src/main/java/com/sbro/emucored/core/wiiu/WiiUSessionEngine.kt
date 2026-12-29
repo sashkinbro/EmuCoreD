@@ -69,8 +69,8 @@ class WiiUSessionEngine(override val coreId: CoreId) : CoreSessionEngine {
             }
         }
         override fun onKeyboardClosed() = SoftwareKeyboard.cancelPending()
-        override fun onDriverFallback() { notice?.invoke("wiiu_driver_fallback"); Unit }
-        override fun onCheatsNotForThisVersion(count: Int) { notice?.invoke("wiiu_cheats_other_version"); Unit }
+        override fun onDriverFallback() { notice?.invoke("wiiu_driver_fallback") }
+        override fun onCheatsNotForThisVersion(count: Int) { notice?.invoke("wiiu_cheats_other_version") }
         override fun onEnded(failure: String?) = quiet()
     }
     private fun quiet() {

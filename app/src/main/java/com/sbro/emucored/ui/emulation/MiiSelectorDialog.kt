@@ -89,5 +89,5 @@ fun MiiSelectorDialog(request: MiiSelector.Request) {
         }
     )
 
-    LaunchedEffect(request) { runCatching { focusRequester.requestFocus() } }
+    LaunchedEffect(request) { val _ = runCatching { focusRequester.requestFocus() } }
 }
