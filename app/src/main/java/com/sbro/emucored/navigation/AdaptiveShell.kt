@@ -37,27 +37,12 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Gamepad
-import androidx.compose.material.icons.rounded.RateReview
-import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.Tune
 import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
