@@ -188,7 +188,7 @@ fun GameCoverArt(
     } else {
         Box(
             modifier = imageModifier
-                .clip(neonShape(20.dp))
+                .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 .shimmer(showShimmer = isLoading),
             contentAlignment = Alignment.Center
