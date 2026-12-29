@@ -42,8 +42,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import com.sbro.emucored.data.TouchLayoutDocument
-import com.sbro.emucored.ui.theme.style.DropdownMenuItem
-import com.sbro.emucored.ui.theme.style.DropdownMenu
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -143,6 +141,9 @@ import com.sbro.emucored.ui.emulation.EmulationUiState
 import com.sbro.emucored.ui.theme.neon.neonShape
 import java.util.UUID
 import kotlin.math.roundToInt
+import com.sbro.emucored.ui.common.AppMenu
+import com.sbro.emucored.ui.common.AppMenuItem
+import com.sbro.emucored.ui.common.AppMenuDivider
 
 // The extra D-pad spec already carries the current offset in x/y, so drag clamping must
 // start from the un-offset base; otherwise the offset is counted twice and the reachable
@@ -1413,23 +1414,22 @@ private fun ControlsEditorScreenContent(
                             testTag = "controls_editor_more"
                         )
                         AppThemed {
-                            DropdownMenu(
-                                expanded = showMoreMenu,
-                                onDismissRequest = { showMoreMenu = false }
-                            ) {
+                            AppMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
                                 if (onRestoreLayout != null) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.controls_editor_layouts)) },
-                                        leadingIcon = { Icon(Icons.Rounded.Bookmarks, contentDescription = null) },
+                                    AppMenuItem(
+                                        text = stringResource(R.string.controls_editor_layouts),
+                                        icon = Icons.Rounded.Bookmarks,
                                         onClick = {
                                             showMoreMenu = false
                                             showLayoutsDialog = true
                                         }
                                     )
+                                    AppMenuDivider()
                                 }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.controls_editor_reset_all)) },
-                                    leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
+                                AppMenuItem(
+                                    text = stringResource(R.string.controls_editor_reset_all),
+                                    icon = Icons.Rounded.Refresh,
+                                    danger = true,
                                     onClick = {
                                         showMoreMenu = false
                                         onResetLayout()

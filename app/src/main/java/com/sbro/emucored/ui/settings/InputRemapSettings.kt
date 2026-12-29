@@ -21,8 +21,8 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.TrackChanges
-import com.sbro.emucored.ui.theme.style.DropdownMenu
-import com.sbro.emucored.ui.theme.style.DropdownMenuItem
+import com.sbro.emucored.ui.common.AppMenu
+import com.sbro.emucored.ui.common.AppMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -595,18 +595,21 @@ private fun RemapRow(source: Int, platform: ConsolePlatform, targets: List<Int>,
                 )
             }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.controls_remap_default, PadKeys.label(source, platform))) },
+        AppMenu(expanded = expanded, onDismissRequest = { expanded = false }, minWidth = 180.dp) {
+            AppMenuItem(
+                text = stringResource(R.string.controls_remap_default, PadKeys.label(source, platform)),
+                selected = target == null,
                 onClick = { expanded = false; onSelect(null) }
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.controls_remap_disabled)) },
+            AppMenuItem(
+                text = stringResource(R.string.controls_remap_disabled),
+                selected = target == PadKeys.NONE,
                 onClick = { expanded = false; onSelect(PadKeys.NONE) }
             )
             targets.filter { it != source }.forEach { key ->
-                DropdownMenuItem(
-                    text = { Text(PadKeys.label(key, platform)) },
+                AppMenuItem(
+                    text = PadKeys.label(key, platform),
+                    selected = target == key,
                     onClick = { expanded = false; onSelect(key) }
                 )
             }
@@ -672,14 +675,16 @@ private fun HotkeyRow(label: String, partner: Int?, onSelect: (Int?) -> Unit) {
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.controls_remap_disabled)) },
+                AppMenu(expanded = expanded, onDismissRequest = { expanded = false }, minWidth = 180.dp) {
+                    AppMenuItem(
+                        text = stringResource(R.string.controls_remap_disabled),
+                        selected = partner == null,
                         onClick = { expanded = false; onSelect(null) }
                     )
                     (PadKeys.BUTTONS - setOf(PadKeys.SELECT, PadKeys.HOME, PadKeys.L3, PadKeys.R3, PadKeys.MIC)).forEach { key ->
-                        DropdownMenuItem(
-                            text = { Text("Select + ${PadKeys.label(key)}") },
+                        AppMenuItem(
+                            text = "Select + ${PadKeys.label(key)}",
+                            selected = partner == key,
                             onClick = { expanded = false; onSelect(key) }
                         )
                     }

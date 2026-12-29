@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 
 /** ECD Room multiplayer controls shown in the settings Network tab. */
 @Composable
-fun MultiplayerSettingsSection() {
+fun MultiplayerSettingsSection(active: Boolean = true) {
     val scope = rememberCoroutineScope()
     var joined by remember { mutableStateOf(false) }
     var hosting by remember { mutableStateOf(false) }
@@ -74,7 +74,8 @@ fun MultiplayerSettingsSection() {
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
         withContext(Dispatchers.IO) { NetPlayManager.init() }
         refreshStatus()
         while (isActive) {

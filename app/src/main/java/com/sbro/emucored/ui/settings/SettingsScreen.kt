@@ -193,6 +193,13 @@ import com.sbro.emucored.ui.theme.neon.neonCornerAccent
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.common.FadingLazyColumn
 import com.sbro.emucored.ui.common.fadingVerticalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.ViewCarousel
+import androidx.compose.ui.platform.LocalResources
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -218,12 +225,13 @@ fun SettingsScreen(
     val horizontalSystemBarPadding = navigationBarsHorizontalPaddingValues()
     val secondaryDisplay = rememberSecondaryDisplay()
     val hasSecondaryDisplay = secondaryDisplay != null
-    var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab.toSettingsTab()) }
     var selectedPlatformId by rememberSaveable(initialTab) {
         mutableStateOf(if (initialTab.isDsSettingsLink() || DsSession.isActive) ConsolePlatform.NDS.id else ConsolePlatform.N3DS.id)
     }
     val selectedPlatform = ConsolePlatform.fromId(selectedPlatformId) ?: ConsolePlatform.N3DS
-    val activeTab = ConsoleSettingsPolicy.normalizeCategory(selectedPlatform, selectedTab, hasSecondaryDisplay)
+    // The pager's position is the only record of the open tab, on a TV too, where nothing is swiped.
+    val pages = rememberSettingsPagesState(initialTab.toSettingsTab(), direct = initialTab != "general")
+    val tabsState = pages.tabs
     val pendingGamepadActionId = remember { mutableStateOf<String?>(null) }
     var pendingGamepadPadIndex by rememberSaveable { mutableIntStateOf(0) }
     var showGamepadAssignmentDialog by rememberSaveable { mutableStateOf(false) }
@@ -237,8 +245,8 @@ fun SettingsScreen(
     var showResetCustomCoversDialog by rememberSaveable { mutableStateOf(false) }
     var showEmulatorDataLocationDialog by remember { mutableStateOf(false) }
     val pendingCoverUrl = remember { mutableStateOf("") }
-    var searchEnabled by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    // Null while nothing is searched for.
+    var search by remember { mutableStateOf<String?>(null) }
     val selectedTabFocusRequester = remember { FocusRequester() }
     val shouldRequestGamepadFocus = tvUiEnabled || remember { GamepadManager.isGamepadConnected() }
     val scope = rememberCoroutineScope()
@@ -286,7 +294,8 @@ fun SettingsScreen(
         // Recovery path when the first snapshot was lost to a concurrent state write.
         if (!uiState.isLoaded) viewModel.ensureSettingsLoaded()
     }
-    if (!uiState.isLoaded) {
+    val savedLook by viewModel.settingsLook.collectAsState()
+    if (!uiState.isLoaded || savedLook == null) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -350,14 +359,30 @@ fun SettingsScreen(
         }
     )
     val openLanguageSheet = rememberDebouncedClick(onClick = { onOpenLanguageScreen?.invoke() })
-    val settingsTabs = remember(selectedPlatform, hasSecondaryDisplay) {
-        ConsoleSettingsPolicy.categories(selectedPlatform, hasSecondaryDisplay)
+    val look = if (tvUiEnabled) SettingsLook.TABS else savedLook ?: SettingsLook.TABS
+    val settingsTabs = remember(selectedPlatform, hasSecondaryDisplay, tabsState) {
+        // The pages get them before they are laid out, so that a tab this console does not have never shows.
+        ConsoleSettingsPolicy.categories(selectedPlatform, hasSecondaryDisplay).also(tabsState::update)
+    }
+    fun openTab(tab: SettingsTab) {
+        if (tvUiEnabled) tabsState.snapTo(tab) else tabsState.goTo(tab, scope)
+    }
+    /** From outside the tabs: in the list of sections it opens the section too. */
+    fun openSection(tab: SettingsTab) {
+        if (look == SettingsLook.SECTIONS && !pages.sectionOpen) {
+            tabsState.snapTo(tab)
+            pages.openedDirectly = false
+            pages.sectionOpen = true
+        } else {
+            openTab(tab)
+        }
     }
     fun selectRelativeTab(offset: Int) {
-        val currentIndex = settingsTabs.indexOf(selectedTab).coerceAtLeast(0)
-        selectedTab = settingsTabs[(currentIndex + offset + settingsTabs.size) % settingsTabs.size]
-        searchEnabled = false
-        searchQuery = ""
+        val currentIndex = settingsTabs.indexOf(tabsState.aimedAt).coerceAtLeast(0)
+        // From inside a page the focus goes up first, to the tabs.
+        if (!tvUiEnabled && look == SettingsLook.TABS) runCatching { selectedTabFocusRequester.requestFocus() }
+        openTab(settingsTabs[(currentIndex + offset + settingsTabs.size) % settingsTabs.size])
+        search = null
     }
 
     if (showEmulatorDataLocationDialog) {
@@ -375,21 +400,23 @@ fun SettingsScreen(
         )
     }
 
-    LaunchedEffect(selectedTab, shouldRequestGamepadFocus) {
-        if (shouldRequestGamepadFocus && !tvUiEnabled) {
-            selectedTabFocusRequester.requestFocus()
+    LaunchedEffect(tabsState, look, pages.sectionOpen, shouldRequestGamepadFocus) {
+        if (!shouldRequestGamepadFocus || tvUiEnabled || look == SettingsLook.SECTIONS && pages.sectionOpen) return@LaunchedEffect
+        snapshotFlow { tabsState.current }.collect {
+            withFrameNanos { }
+            runCatching { selectedTabFocusRequester.requestFocus() }
         }
     }
     // A shader pack can be downloaded from the in-game Shaders tab; re-read
     // presets when the Graphics tab opens so both stay in sync.
-    LaunchedEffect(activeTab) {
-        if (activeTab == SettingsTab.Graphics) {
-            viewModel.refreshShaderPresets()
+    LaunchedEffect(tabsState) {
+        snapshotFlow { tabsState.settled }.collect { tab ->
+            if (tab == SettingsTab.Graphics) viewModel.refreshShaderPresets()
         }
     }
     RequestFocusOnResume(
         focusRequester = selectedTabFocusRequester,
-        enabled = shouldRequestGamepadFocus
+        enabled = shouldRequestGamepadFocus && (look == SettingsLook.TABS || !pages.sectionOpen)
     )
     DisposableEffect(pendingGamepadActionId.value) {
         val actionId = pendingGamepadActionId.value
@@ -440,7 +467,7 @@ fun SettingsScreen(
         }
     }
     ProvideGamepadShoulderActions(
-        enabled = !searchEnabled,
+        enabled = search == null && (look == SettingsLook.TABS || pages.sectionOpen),
         onPrevious = { selectRelativeTab(-1) },
         onNext = { selectRelativeTab(1) }
     )
@@ -505,12 +532,13 @@ fun SettingsScreen(
     }
     val coreOptionsRevision by viewModel.coreOptionsRevision.collectAsState()
     val consoleCoreOptions = remember(selectedPlatform, coreOptionsRevision) { viewModel.coreOptions(selectedPlatform) }
-    val searchEntries = if (searchQuery.isNotBlank()) {
+    val absentTitles = absentSettingTitles()
+    val searchEntries = if (search != null) {
         rememberSettingsSearchEntries(selectedPlatform, uiState.dsRenderer, hasSecondaryDisplay)
+            .filterNot { it.titleRes in absentTitles }
     } else {
         emptyList()
     }
-    val absentTitles = absentSettingTitles()
     // What a tab holds, as list items.
     val content: LazyListScope.(SettingsTab) -> Unit = { tab ->
         if (selectedPlatform !in setOf(ConsolePlatform.N3DS, ConsolePlatform.NDS) &&
@@ -524,7 +552,10 @@ fun SettingsScreen(
             SettingsTab.GameMenu -> gameMenuTab(uiState, selectedPlatform, viewModel)
             SettingsTab.Audio -> audioTab(uiState, viewModel)
             SettingsTab.Controls -> controlsTab(uiState, selectedPlatform, consoleCoreOptions, viewModel, actions, tabState)
-            SettingsTab.Multiplayer -> settingsPart("multiplayer") { MultiplayerSettingsSection() }
+            SettingsTab.Multiplayer -> settingsPart("multiplayer") {
+                // The page beside the open one is made ahead: the network starts only once it is opened.
+                MultiplayerSettingsSection(active = tabsState.settled == SettingsTab.Multiplayer)
+            }
             SettingsTab.Library -> libraryTab(uiState, viewModel, actions)
             SettingsTab.Graphics -> graphicsTab(uiState, selectedPlatform, viewModel, actions, tabState)
             SettingsTab.DualScreen -> dualScreenTab(secondaryDisplay)
@@ -539,12 +570,61 @@ fun SettingsScreen(
             SettingsTab.About -> aboutTab(uiState)
         }
     }
-    // A tab is a list of parts: another one is shown from its start, under the pinned tabs.
-    var shownTab by rememberSaveable { mutableStateOf(activeTab.name) }
-    LaunchedEffect(activeTab) {
-        if (shownTab == activeTab.name) return@LaunchedEffect
-        shownTab = activeTab.name
-        if (settingsListState.firstVisibleItemIndex > 0) settingsListState.scrollToItem(1)
+    val chooseConsole: (ConsolePlatform) -> Unit = { platform ->
+        if (platform != selectedPlatform) {
+            selectedPlatformId = platform.id
+            // The sections of a console hold other options now.
+            SettingsTab.entries.filter { it.ofConsole }.forEach { tabsState.list(it).requestScrollToItem(0) }
+            if (search != null) search = ""
+        }
+    }
+
+    // A section another screen led to goes back to that screen; one opened here goes back to the list.
+    val toSections = look == SettingsLook.SECTIONS && pages.sectionOpen && !pages.openedDirectly
+    val closeSection = { pages.sectionOpen = false }
+    BackHandler(enabled = toSections) { closeSection() }
+
+    val sectionList = look == SettingsLook.SECTIONS && !pages.sectionOpen
+    val topBar: @Composable () -> Unit = {
+        SettingsCompactTopBar(
+            title = if (look == SettingsLook.SECTIONS && !sectionList) tabsState.current.label() else stringResource(R.string.settings_title),
+            subtitle = when {
+                tvUiEnabled && search != null -> stringResource(R.string.settings_search_subtitle)
+                sectionList -> stringResource(R.string.settings_sections_hint)
+                look == SettingsLook.SECTIONS -> stringResource(R.string.settings_title)
+                else -> tabsState.current.label()
+            },
+            topInset = (topInset - stickyTabInset).coerceAtLeast(0.dp),
+            onBackClick = if (toSections) closeSection else onBackClick,
+            menuExpanded = showTopBarMenu,
+            onMenuExpandedChange = { showTopBarMenu = it },
+            onResetAllSettingsClick = {
+                showTopBarMenu = false
+                showResetAllSettingsDialog.value = true
+            },
+            // On a phone the search comes up in a sheet of its own.
+            searchEnabled = tvUiEnabled && search != null,
+            searchQuery = search.orEmpty(),
+            onSearchEnabledChange = { search = if (it) "" else null },
+            onSearchQueryChange = { search = it },
+            menu = if (tvUiEnabled) null else SettingsMenuActions(
+                themes = onOpenThemeManager,
+                language = openLanguageSheet.takeIf { onOpenLanguageScreen != null },
+                backup = actions.launchSettingsBackupExport,
+                restore = actions.launchSettingsBackupImport,
+                drive = actions.launchCloudBackup,
+                updates = { openSection(SettingsTab.Updates) },
+                about = { openSection(SettingsTab.About) },
+                resetAll = { showResetAllSettingsDialog.value = true }
+            ),
+            look = if (tvUiEnabled) null else look,
+            onLookChange = { chosen ->
+                // From the tabs to the list of sections, and back to the tab that was open in it.
+                pages.sectionOpen = false
+                pages.bar.show()
+                viewModel.setSettingsLook(chosen)
+            }
+        )
     }
 
     Box(
@@ -553,72 +633,92 @@ fun SettingsScreen(
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontalSystemBarPadding)
     ) {
-        FadingLazyColumn(
-            state = settingsListState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = stickyTabInset),
-            contentPadding = PaddingValues(bottom = bottomInset + 24.dp)
-        ) {
-            item(key = "settings-top-bar") {
-            SettingsCompactTopBar(
-                title = stringResource(R.string.settings_title),
-                subtitle = if (searchEnabled) stringResource(R.string.settings_search_subtitle) else activeTab.label(),
-                topInset = (topInset - stickyTabInset).coerceAtLeast(0.dp),
-                onBackClick = onBackClick,
-                menuExpanded = showTopBarMenu,
-                onMenuExpandedChange = { showTopBarMenu = it },
-                onResetAllSettingsClick = {
-                    showTopBarMenu = false
-                    showResetAllSettingsDialog.value = true
-                },
-                searchEnabled = searchEnabled,
-                searchQuery = searchQuery,
-                onSearchEnabledChange = {
-                    searchEnabled = it
-                    if (!it) searchQuery = ""
-                },
-                onSearchQueryChange = { searchQuery = it }
-            )
+        if (tvUiEnabled) {
+            val activeTab = tabsState.current
+            // A tab is a list of parts: another one is shown from its start, under the pinned tabs.
+            var shownTab by rememberSaveable { mutableStateOf(activeTab.name) }
+            LaunchedEffect(activeTab) {
+                if (shownTab == activeTab.name) return@LaunchedEffect
+                shownTab = activeTab.name
+                if (settingsListState.firstVisibleItemIndex > 0) settingsListState.scrollToItem(1)
             }
+            FadingLazyColumn(
+                state = settingsListState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = stickyTabInset),
+                contentPadding = PaddingValues(bottom = bottomInset + 24.dp)
+            ) {
+                item(key = "settings-top-bar") { topBar() }
 
-            stickyHeader(key = "settings-tabs") {
-                StickyTabHeader(showDivider = settingsTabsPinned) {
-                    ConsoleSelector(selectedPlatform) { platform ->
-                        selectedPlatformId = platform.id
-                        selectedTab = ConsoleSettingsPolicy.normalizeCategory(platform, selectedTab, hasSecondaryDisplay)
-                        searchQuery = ""
+                stickyHeader(key = "settings-tabs") {
+                    StickyTabHeader(showDivider = settingsTabsPinned) {
+                        ConsoleSelector(selectedPlatform, chooseConsole)
+                        SettingsTabRow(
+                            tabs = settingsTabs,
+                            selectedTab = activeTab,
+                            onSelected = ::openTab,
+                            selectedTabFocusRequester = selectedTabFocusRequester
+                        )
                     }
-                    SettingsTabRow(
-                        tabs = settingsTabs,
-                        selectedTab = activeTab,
-                        onSelected = { tab ->
-                            if (selectedTab == tab) return@SettingsTabRow
-                            selectedTab = tab
-                        },
-                        selectedTabFocusRequester = selectedTabFocusRequester
-                    )
                 }
-            }
 
-            item(key = "settings-top-space") { Spacer(Modifier.height(12.dp)) }
-            if (searchQuery.isNotBlank()) {
-                settingsPart("search-results") {
-                    SettingsSearchResults(
-                        query = searchQuery,
-                        entries = searchEntries.filter { it.titleRes !in absentTitles },
-                        onOpen = { tab ->
-                            selectedTab = tab
-                            searchEnabled = false
-                            searchQuery = ""
-                        }
-                    )
+                item(key = "settings-top-space") { Spacer(Modifier.height(12.dp)) }
+                val query = search
+                if (!query.isNullOrBlank()) {
+                    settingsPart("search-results") {
+                        SettingsSearchResults(
+                            query = query,
+                            entries = searchEntries,
+                            onOpen = { tab ->
+                                openTab(tab)
+                                search = null
+                            }
+                        )
+                    }
+                } else {
+                    content(activeTab)
                 }
-            } else {
-                content(activeTab)
+                item(key = "settings-bottom-space") { Spacer(Modifier.imePadding().height(10.dp)) }
             }
-            item(key = "settings-bottom-space") { Spacer(Modifier.imePadding().height(10.dp)) }
+        } else {
+            SettingsPages(
+                state = pages,
+                look = look,
+                onTab = ::openTab,
+                onOpenSection = { tab ->
+                    if (tab != tabsState.current) tabsState.snapTo(tab)
+                    pages.openedDirectly = false
+                    pages.sectionOpen = true
+                },
+                focusRequester = selectedTabFocusRequester,
+                bottomInset = bottomInset,
+                modifier = Modifier.fillMaxSize().padding(top = stickyTabInset),
+                topBar = topBar,
+                consoleName = consolePlatformLabel(selectedPlatform),
+                consoleChips = { ConsoleSelector(selectedPlatform, chooseConsole) },
+                content = content
+            )
         }
+    }
+
+    val query = search
+    if (query != null && !tvUiEnabled) {
+        val found by viewModel.settingsFound.collectAsState()
+        SettingsSearchSheet(
+            query = query,
+            onQueryChange = { search = it },
+            hits = remember(searchEntries, query) { if (query.isBlank()) emptyList() else findSettings(searchEntries, query) },
+            recent = found.mapNotNull { ref -> searchEntries.find { it.ref == ref } },
+            onForgetRecent = { viewModel.forgetFoundSettings() },
+            onOpen = { entry ->
+                tabsState.snapTo(entry.tab)
+                pages.sectionOpen = true
+                pages.openedDirectly = false
+                viewModel.rememberFoundSetting(entry.ref)
+            },
+            onDismiss = { search = null }
+        )
     }
 
     if (showGamepadAssignmentDialog) {
@@ -991,7 +1091,11 @@ private fun SettingsCompactTopBar(
     searchEnabled: Boolean,
     searchQuery: String,
     onSearchEnabledChange: (Boolean) -> Unit,
-    onSearchQueryChange: (String) -> Unit
+    onSearchQueryChange: (String) -> Unit,
+    /** The longer menu of a phone or a tablet; without it the menu only resets. */
+    menu: SettingsMenuActions? = null,
+    look: SettingsLook? = null,
+    onLookChange: (SettingsLook) -> Unit = {}
 ) {
     HeaderSurface(
         modifier = Modifier
@@ -1047,6 +1151,12 @@ private fun SettingsCompactTopBar(
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
+                        // Next to three buttons a long word is made smaller rather than cut.
+                        autoSize = if (look == null) null else TextAutoSize.StepBased(
+                            minFontSize = 13.sp,
+                            maxFontSize = MaterialTheme.typography.titleLarge.fontSize,
+                            stepSize = 1.sp
+                        ),
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -1065,6 +1175,18 @@ private fun SettingsCompactTopBar(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (look != null) {
+                val other = if (look == SettingsLook.TABS) SettingsLook.SECTIONS else SettingsLook.TABS
+                IconButton(onClick = { onLookChange(other) }) {
+                    Icon(
+                        imageVector = if (other == SettingsLook.SECTIONS) Icons.Rounded.ViewAgenda else Icons.Rounded.ViewCarousel,
+                        contentDescription = stringResource(
+                            if (other == SettingsLook.SECTIONS) R.string.settings_look_sections else R.string.settings_look_tabs
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             Box {
                 IconButton(onClick = { onMenuExpandedChange(true) }) {
                     Icon(
@@ -1073,7 +1195,9 @@ private fun SettingsCompactTopBar(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                DropdownMenu(
+                if (menu != null) {
+                    SettingsMenu(expanded = menuExpanded, onDismiss = { onMenuExpandedChange(false) }, actions = menu)
+                } else DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { onMenuExpandedChange(false) },
                     shape = neonShape(20.dp)
@@ -1379,11 +1503,13 @@ private fun CoverUrlExampleRow(
     }
 }
 
-private data class SettingsSearchEntry(
+internal data class SettingsSearchEntry(
     val tab: SettingsTab,
     val title: String,
     val summary: String,
-    @param:StringRes val titleRes: Int = 0
+    @param:StringRes val titleRes: Int = 0,
+    /** Names the option in the list of the ones found before, whatever the language. */
+    val ref: String
 )
 
 @Composable
@@ -1392,6 +1518,7 @@ private fun rememberSettingsSearchEntries(
     dsRenderer: Int,
     hasSecondaryDisplay: Boolean
 ): List<SettingsSearchEntry> {
+    val resources = LocalResources.current
     @Composable
     fun entry(tab: SettingsTab, @StringRes titleRes: Int): SettingsSearchEntry? {
         if (tab !in ConsoleSettingsPolicy.categories(platform, hasSecondaryDisplay)) return null
@@ -1410,7 +1537,13 @@ private fun rememberSettingsSearchEntries(
             )
             else -> false
         }) return null
-        return SettingsSearchEntry(tab = tab, title = stringResource(titleRes), summary = tab.label(), titleRes = titleRes)
+        return SettingsSearchEntry(
+            tab = tab,
+            title = stringResource(titleRes),
+            summary = tab.label(),
+            titleRes = titleRes,
+            ref = "${tab.name}:${resources.getResourceEntryName(titleRes)}"
+        )
     }
     val legacy = listOfNotNull(
         entry(SettingsTab.General, R.string.settings_language),
@@ -1524,11 +1657,18 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.DualScreen, R.string.settings_companion_show_performance)
     )
     val keys = if (platform in keyConsoles) listOf(SettingsSearchEntry(SettingsTab.Emulation, stringResource(
-        if (platform == ConsolePlatform.WIIU) R.string.wiiu_files_title else R.string.console_keys_section), SettingsTab.Emulation.label())) else emptyList()
-    return legacy + keys + CoreOptionSchema.options(platform).map { option ->
-        SettingsSearchEntry(option.category, coreOptionTitle(option), option.category.label())
-    }
+        if (platform == ConsolePlatform.WIIU) R.string.wiiu_files_title else R.string.console_keys_section), SettingsTab.Emulation.label(),
+        ref = "${SettingsTab.Emulation.name}:keys")) else emptyList()
+    return (legacy + keys + CoreOptionSchema.options(platform).map { option ->
+        SettingsSearchEntry(option.category, coreOptionTitle(option), option.category.label(),
+            ref = "${option.category.name}:core:${option.key}")
+    }).distinctBy { it.ref }
+}
 
+/** The options whose name or tab has the words of [query]. */
+private fun findSettings(entries: List<SettingsSearchEntry>, query: String): List<SettingsSearchEntry> {
+    val wanted = normalizeSettingsSearchToken(query)
+    return entries.filter { entry -> normalizeSettingsSearchToken("${entry.title} ${entry.summary}").contains(wanted) }
 }
 
 @Composable
@@ -1537,13 +1677,7 @@ private fun SettingsSearchResults(
     entries: List<SettingsSearchEntry>,
     onOpen: (SettingsTab) -> Unit
 ) {
-    val normalizedQuery = remember(query) { normalizeSettingsSearchToken(query) }
-    val filtered = remember(entries, normalizedQuery) {
-        entries.filter { entry ->
-            val haystack = normalizeSettingsSearchToken("${entry.title} ${entry.summary}")
-            haystack.contains(normalizedQuery)
-        }
-    }
+    val filtered = remember(entries, query) { findSettings(entries, query) }
     SettingsSection(title = stringResource(R.string.settings_search_results_title)) {
         if (filtered.isEmpty()) {
             Box(
