@@ -97,6 +97,7 @@ import com.sbro.emucored.data.store.StoreKind
 import com.sbro.emucored.data.store.StoreSoundPacks
 import com.sbro.emucored.data.store.StoreSnapshot
 import com.sbro.emucored.ui.common.ScreenTopBar
+import com.sbro.emucored.ui.common.SheetBackHandler
 import com.sbro.emucored.ui.common.appScreenTopPadding
 import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.rememberDebouncedClick
@@ -837,6 +838,7 @@ internal fun StoreProSheet(price: String?, onDismiss: () -> Unit, viewModel: Sto
         ),
         shape = neonShape(28.dp)
     ) {
+        SheetBackHandler(onDismiss)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
