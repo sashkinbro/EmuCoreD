@@ -90,7 +90,6 @@ import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import com.sbro.emucored.ui.common.skipGamepadTextFieldFocus
 import com.sbro.emucored.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucored.ui.common.AppMenu
 import com.sbro.emucored.ui.common.AppMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -204,6 +203,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalConfiguration
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 private enum class ProfileTab {
     Overview,

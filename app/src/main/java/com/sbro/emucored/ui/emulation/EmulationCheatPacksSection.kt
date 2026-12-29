@@ -42,7 +42,6 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Refresh
 import com.sbro.emucored.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -79,6 +78,7 @@ import com.sbro.emucored.ui.theme.neon.neonShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 /**
  * In-game cheat pack browser. It mirrors the cheat manager catalog but stays

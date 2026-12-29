@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +37,7 @@ import com.sbro.emucored.data.InstalledCheatPack
 import com.sbro.emucored.ui.common.horizontalViewportBleed
 import com.sbro.emucored.ui.theme.ScreenHorizontalPadding
 import com.sbro.emucored.ui.theme.neon.neonShape
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 /**
  * Horizontal list of catalog packs installed for the selected game. The row is

@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FolderZip
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucored.ui.theme.style.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +74,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.sbro.emucored.ui.common.FadingLazyColumn
 import com.sbro.emucored.ui.common.EmptyStateCard
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 /** Texture packs are managed globally; the online catalog selects a compatible game. */
 @Composable

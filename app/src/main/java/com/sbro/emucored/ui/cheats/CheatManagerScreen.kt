@@ -37,7 +37,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import com.sbro.emucored.ui.theme.style.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -96,6 +95,7 @@ import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.neon.neonButtonShape
 import java.net.URLDecoder
 import com.sbro.emucored.ui.common.FadingLazyColumn
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 private fun cheatPackDisplayTitle(id: String, blocks: List<CheatBlock>): String {
     val hashedId = id.split('-').any { part ->

@@ -9,6 +9,7 @@ import android.view.contentcapture.ContentCaptureManager
 import androidx.annotation.RequiresApi
 import com.sbro.emucored.core.AppAnalytics
 import com.sbro.emucored.core.AppIconManager
+import com.sbro.emucored.core.AppMotion
 import com.sbro.emucored.core.BackupSessionGate
 import com.sbro.emucored.core.CrashLogger
 import com.sbro.emucored.core.DeviceGpuInfoProvider
@@ -68,6 +69,7 @@ class EmuCoreDApp : Application() {
                 }
             }
         }
+        AppMotion.install(this, AppPreferences(this).getAnimationSpeedsSync())
         AppAnalytics.initialize(this)
         applicationScope.launch {
             try {

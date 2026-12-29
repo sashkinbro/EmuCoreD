@@ -50,6 +50,7 @@ import androidx.compose.foundation.rememberScrollState
 import com.sbro.emucored.ui.common.fadingHorizontalScroll
 import com.sbro.emucored.ui.common.EmptyStateCard
 import com.sbro.emucored.ui.common.horizontalViewportBleed
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 @Composable
 fun N3dsSdCardScreen(onBackClick: () -> Unit) {

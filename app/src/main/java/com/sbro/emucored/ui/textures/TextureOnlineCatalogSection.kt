@@ -26,7 +26,6 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Info
 import com.sbro.emucored.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.sbro.emucored.ui.theme.style.OutlinedButton
@@ -63,6 +62,7 @@ import com.sbro.emucored.ui.theme.neon.neonShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 internal data class TextureOnlineSelection(
     val matchingPacks: List<RemoteTexturePack>,

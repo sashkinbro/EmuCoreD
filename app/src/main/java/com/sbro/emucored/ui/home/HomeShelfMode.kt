@@ -85,6 +85,12 @@ import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.theme.neon.neonButtonShape
+import com.sbro.emucored.core.AppMotion
+import com.sbro.emucored.core.MotionKind
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 
 @Composable
 internal fun HomeShelfMode(
@@ -128,9 +134,15 @@ internal fun HomeShelfMode(
     val cardFocusRequesters = remember(games) { List(games.size) { FocusRequester() } }
     val currentPage = pagerState.currentPage.coerceIn(0, games.lastIndex)
     val activeGame = games[currentPage]
+    // Compose leaves the settling of a page at its usual speed, so the speed goes into the spring.
+    val pageSpeed = AppMotion.total(MotionKind.PAGES)
     val pagerFlingBehavior = PagerDefaults.flingBehavior(
         state = pagerState,
-        pagerSnapDistance = PagerSnapDistance.atMost(4)
+        pagerSnapDistance = PagerSnapDistance.atMost(4),
+        snapAnimationSpec = if (pageSpeed == 0f) snap() else spring(
+            stiffness = Spring.StiffnessMediumLow / (pageSpeed * pageSpeed),
+            visibilityThreshold = Int.VisibilityThreshold.toFloat()
+        )
     )
 
     LaunchedEffect(games.size) {

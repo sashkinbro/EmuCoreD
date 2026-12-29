@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Update
 import com.sbro.emucored.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucored.ui.theme.style.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -84,6 +83,7 @@ import com.sbro.emucored.ui.theme.neon.neonButtonShape
 import com.sbro.emucored.ui.theme.neon.neonShape
 import java.text.NumberFormat
 import java.util.Locale
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 /** Weekly and monthly counters hold neither players nor the last play, so they cannot be sorted by them. */
 internal fun topGamesSorts(period: GameTopPeriod): List<TopGamesSort> =

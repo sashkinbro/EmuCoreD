@@ -35,7 +35,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Save
 import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucored.ui.theme.style.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -95,6 +94,7 @@ import com.sbro.emucored.ui.common.AppMenu
 import com.sbro.emucored.ui.common.AppMenuItem
 import com.sbro.emucored.ui.common.EmptyStateCard
 import com.sbro.emucored.core.LocalTvUiEnvironment
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

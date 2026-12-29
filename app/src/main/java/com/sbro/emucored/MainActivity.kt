@@ -35,6 +35,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.sbro.emucored.core.AppLocaleManager
+import com.sbro.emucored.core.AppMotion
 import com.sbro.emucored.core.InterfaceScale
 import com.sbro.emucored.core.EmulatorBridge
 import com.sbro.emucored.core.GamepadManager
@@ -188,6 +189,15 @@ open class MainActivity : ComponentActivity() {
             preferences.interfaceScale.collect { scale ->
                 preferences.rememberInterfaceScale(scale)
                 InterfaceScale.apply(this@MainActivity, windowConfiguration, scale)
+            }
+        }
+
+        AppMotion.applyToDialogs(this)
+        lifecycleScope.launch {
+            preferences.animationSpeeds.collect { speeds ->
+                preferences.rememberAnimationSpeeds(speeds)
+                AppMotion.apply(speeds)
+                AppMotion.applyToDialogs(this@MainActivity)
             }
         }
 

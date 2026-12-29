@@ -100,7 +100,6 @@ import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material.icons.rounded.Warning
 import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
 import com.sbro.emucored.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
 import com.sbro.emucored.ui.theme.style.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -197,6 +196,7 @@ import com.sbro.emucored.ui.theme.neon.neonButtonShape
 import com.sbro.emucored.ui.theme.neon.neonShape
 import com.sbro.emucored.ui.common.FadingLazyVerticalGrid
 import com.sbro.emucored.ui.common.fadingVerticalScroll
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 private fun GameItem.isCiaImage(): Boolean =
     N3dsGameFormats.isCiaFile(fileName) || N3dsGameFormats.isCiaFile(path)

@@ -54,7 +54,6 @@ import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import com.sbro.emucored.ui.theme.style.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import com.sbro.emucored.ui.theme.style.IconButton
 import com.sbro.emucored.ui.theme.style.LinearProgressIndicator
@@ -99,6 +98,7 @@ import com.sbro.emucored.ui.theme.neon.neonChipShape
 import com.sbro.emucored.ui.theme.neon.neonShape
 import java.io.File
 import java.util.Locale
+import com.sbro.emucored.ui.theme.style.CircularProgressIndicator
 
 private const val SHADER_PRESET_USE_GLOBAL = "__emucored_use_global_shader__"
 

@@ -117,6 +117,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
+import com.sbro.emucored.core.AppMotion
+import com.sbro.emucored.core.MotionKind
 
 @Serializable
 object HomeRoute
@@ -239,18 +241,20 @@ internal fun shouldReleaseStartupSplash(destination: StartupDestination?): Boole
 
 private const val TAG = "AppNavigation"
 
+private fun screenMillis(usual: Int): Int = AppMotion.millis(MotionKind.SCREENS, usual)
+
 private fun appScreenEnterTransition(): EnterTransition = appScreenPopEnterTransition()
 
 private fun appScreenExitTransition(): ExitTransition = ExitTransition.None
 
 internal fun appScreenPopEnterTransition(): EnterTransition {
-    return fadeIn(animationSpec = tween(durationMillis = 260, delayMillis = 70, easing = EaseOut)) +
-        scaleIn(initialScale = 0.96f, animationSpec = tween(260, delayMillis = 70, easing = EaseOut))
+    return fadeIn(animationSpec = tween(screenMillis(260), delayMillis = screenMillis(70), easing = EaseOut)) +
+        scaleIn(initialScale = 0.96f, animationSpec = tween(screenMillis(260), delayMillis = screenMillis(70), easing = EaseOut))
 }
 
 internal fun appScreenPopExitTransition(): ExitTransition {
-    return fadeOut(animationSpec = tween(durationMillis = 110, easing = EaseIn)) +
-        scaleOut(targetScale = 1.0f, animationSpec = tween(110, easing = EaseIn))
+    return fadeOut(animationSpec = tween(screenMillis(110), easing = EaseIn)) +
+        scaleOut(targetScale = 1.0f, animationSpec = tween(screenMillis(110), easing = EaseIn))
 }
 
 @Composable
@@ -763,13 +767,13 @@ fun AppNavigation(
                     AnimatedVisibility(
                         visible = detailBackStack.isNotEmpty(),
                         enter = slideInHorizontally(
-                            animationSpec = tween(durationMillis = 260, easing = EaseOut),
+                            animationSpec = tween(screenMillis(260), easing = EaseOut),
                             initialOffsetX = { it / 5 }
-                        ) + fadeIn(animationSpec = tween(durationMillis = 180)),
+                        ) + fadeIn(animationSpec = tween(screenMillis(180))),
                         exit = slideOutHorizontally(
-                            animationSpec = tween(durationMillis = 220, easing = EaseIn),
+                            animationSpec = tween(screenMillis(220), easing = EaseIn),
                             targetOffsetX = { it / 5 }
-                        ) + fadeOut(animationSpec = tween(durationMillis = 180))
+                        ) + fadeOut(animationSpec = tween(screenMillis(180)))
                     ) {
                         detailBackStack.lastOrNull()?.let { contentId ->
                             TvPage {

@@ -11,6 +11,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sbro.emucored.BuildConfig
 import com.sbro.emucored.core.AndroidTouchHaptics
+import com.sbro.emucored.core.AnimationSpeeds
+import com.sbro.emucored.core.MotionKind
 import com.sbro.emucored.core.AudioDefaults
 import com.sbro.emucored.core.AppUpdateRelease
 import com.sbro.emucored.core.AppUpdateRepository
@@ -599,6 +601,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         ) }
     }
 
+    /** A ready-made speed takes the separate ones along; they are for those who want them different afterwards. */
+    fun setAnimationSpeed(scale: Float) = viewModelScope.launch {
+        preferences.setAnimationSpeeds(AnimationSpeeds(all = scale))
+    }
+
+    fun setAnimationSpeed(kind: MotionKind, scale: Float) = viewModelScope.launch {
+        preferences.setAnimationSpeeds(preferences.animationSpeeds.first().with(kind, scale))
+    }
+
     fun setInterfaceScale(scale: Float) = viewModelScope.launch {
         preferences.setInterfaceScale(scale)
     }
@@ -636,6 +647,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     // A flow of its own: the constructor of the state of the screen has no room to spare.
     val drawerItemOrder: StateFlow<List<DrawerItemId>> = preferences.drawerItemOrder
         .stateIn(viewModelScope, SharingStarted.Eagerly, DefaultDrawerItemOrder)
+
+    // A flow of its own as well, for the same reason.
+    val animationSpeeds: StateFlow<AnimationSpeeds> = preferences.animationSpeeds
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AnimationSpeeds())
 
     /** Changes places with the item before or after it in its part of the drawer. */
     fun moveDrawerItem(item: DrawerItemId, direction: Int) = viewModelScope.launch {
@@ -900,6 +915,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferences.clearCustomFont()
         preferences.setAppFontScale(AppPreferences.DEFAULT_APP_FONT_SCALE)
         preferences.setInterfaceScale(AppPreferences.DEFAULT_INTERFACE_SCALE)
+        preferences.setAnimationSpeeds(AnimationSpeeds())
         preferences.setTouchControlVisualStyle(TouchControlVisualStyle.CLASSIC)
         preferences.setTouchControlSkinPack(null)
         preferences.setTouchControlPressEffect(TouchControlPressEffect.GROW)
