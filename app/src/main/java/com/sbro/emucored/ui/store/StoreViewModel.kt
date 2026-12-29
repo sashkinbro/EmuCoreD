@@ -185,7 +185,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         withContext(Dispatchers.IO) {
             runCatching {
                 val games = GameLibraryCacheRepository(application)
-                    .loadSnapshot(GameLibraryCacheRepository.libraryKey(paths), english).games
+                    .loadLibrary(paths, english)
                 N3dsCatalogRepository(application).libraryGenreCounts(games)
             }.getOrDefault(emptyMap())
         }

@@ -34,7 +34,7 @@ internal object GameCodeReader {
     }.getOrNull()
 
     private fun fromLibrary(context: Context, path: String, platform: GamePlatform, libraryPaths: List<String>): String? {
-        val games = GameLibraryCacheRepository(context).loadSnapshot(GameLibraryCacheRepository.libraryKey(libraryPaths)).games
+        val games = GameLibraryCacheRepository(context).loadLibrary(libraryPaths)
             .filter { it.platform == platform && !it.serial.isNullOrBlank() }
         // Another launcher names the same file differently.
         val name = DocumentPathResolver.getDisplayName(context, path)
