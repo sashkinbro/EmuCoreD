@@ -130,6 +130,25 @@ import com.sbro.emucored.ui.theme.style.FilterChip
 import com.sbro.emucored.ui.theme.style.Surface
 import com.sbro.emucored.ui.theme.style.Switch
 import kotlin.math.roundToInt
+import com.sbro.emucored.data.DrawerGroupId
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Apps
+import com.sbro.emucored.ui.theme.style.IconButton
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
 
 internal fun LazyListScope.customizationTab(uiState: SettingsUiState, viewModel: SettingsViewModel, actions: SettingsActions) {
     settingsPart("customization-preview") { HomePreviewSection(uiState, viewModel) }
@@ -577,54 +596,33 @@ private fun SideArtworkSection(uiState: SettingsUiState, viewModel: SettingsView
 
 @Composable
 private fun DrawerSection(uiState: SettingsUiState, viewModel: SettingsViewModel) {
+    val drawerItemOrder by viewModel.drawerItemOrder.collectAsState()
     SettingsSection(title = stringResource(R.string.settings_customization_drawer_section)) {
         SettingsInlineNote(stringResource(R.string.settings_customization_drawer_summary))
         DrawerVisualStylePicker(
             selected = uiState.drawerVisualStyle,
             onSelect = viewModel::setDrawerVisualStyle
         )
-        val groups = listOf(
-            stringResource(R.string.shell_quick_actions) to listOf(
-                DrawerItemId.LIBRARY,
-                DrawerItemId.CATALOG_SEARCH,
-                DrawerItemId.HUB,
-                DrawerItemId.PLAY_TIME
-            ),
-            stringResource(R.string.shell_executables_section) to listOf(
-                DrawerItemId.LAUNCH_GAME
-            ),
-            stringResource(R.string.shell_app_section) to listOf(
-                DrawerItemId.DATA_TRANSFER,
-                DrawerItemId.RESET_SETTINGS
-            ),
-            stringResource(R.string.shell_tools_section) to listOf(
-                DrawerItemId.GAME_SETTINGS,
-                DrawerItemId.CHEAT_MANAGER,
-                DrawerItemId.TEXTURE_MANAGER,
-                DrawerItemId.SAVE_STATES
-            ),
-            stringResource(R.string.settings_customization_drawer_other) to listOf(
-                DrawerItemId.APP_SETTINGS,
-                DrawerItemId.SUPPORTED_FORMATS,
-                DrawerItemId.FEEDBACK,
-                DrawerItemId.DISCORD
-            )
-        )
-        groups.forEach { (title, items) ->
-            Text(
-                text = title,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
-            )
-            items.forEach { item ->
-                DrawerItemEditorRow(
-                    icon = drawerItemIcon(item),
-                    title = drawerItemLabel(item),
-                    visible = item !in uiState.hiddenDrawerItems,
-                    required = item.required,
-                    onVisibleChange = { viewModel.setDrawerItemVisible(item, it) }
-                )
+        DrawerGroupId.entries.forEach { group ->
+            val items = group.ordered(drawerItemOrder)
+            FoldingListCard(
+                key = group.name,
+                icon = group.icon,
+                title = stringResource(group.title),
+                summary = stringResource(R.string.game_dock_actions_count, items.count { it !in uiState.hiddenDrawerItems }, items.size)
+            ) {
+                items.forEachIndexed { index, item ->
+                    DrawerItemEditorRow(
+                        icon = drawerItemIcon(item),
+                        title = drawerItemLabel(item),
+                        visible = item !in uiState.hiddenDrawerItems,
+                        required = item.required,
+                        canMoveUp = index > 0,
+                        canMoveDown = index < items.lastIndex,
+                        onVisibleChange = { viewModel.setDrawerItemVisible(item, it) },
+                        onMove = { viewModel.moveDrawerItem(item, it) }
+                    )
+                }
             }
         }
         SettingsInlineNote(stringResource(R.string.settings_customization_drawer_required_note))
@@ -940,7 +938,10 @@ private fun DrawerItemEditorRow(
     title: String,
     visible: Boolean,
     required: Boolean,
-    onVisibleChange: (Boolean) -> Unit
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onVisibleChange: (Boolean) -> Unit,
+    onMove: (Int) -> Unit
 ) {
     // With a remote the whole row is the switch.
     val rowSwitch = LocalTvUiEnvironment.current.enabled && !required
@@ -982,6 +983,14 @@ private fun DrawerItemEditorRow(
                     .padding(start = 12.dp),
                 style = MaterialTheme.typography.bodyLarge
             )
+            if (!LocalTvUiEnvironment.current.enabled) {
+                IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
+                    Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.settings_move_up))
+                }
+                IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
+                    Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.settings_move_down))
+                }
+            }
             if (required) {
                 Icon(
                     imageVector = Icons.Rounded.Lock,
@@ -998,7 +1007,7 @@ private fun DrawerItemEditorRow(
     }
 }
 
-private fun drawerItemIcon(item: DrawerItemId): ImageVector = when (item) {
+internal fun drawerItemIcon(item: DrawerItemId): ImageVector = when (item) {
     // The same icons as the drawer itself, so the list to customise it matches what it shows.
     DrawerItemId.LIBRARY -> Icons.Rounded.Home
     DrawerItemId.CATALOG_SEARCH -> Icons.Rounded.Search
@@ -1018,10 +1027,27 @@ private fun drawerItemIcon(item: DrawerItemId): ImageVector = when (item) {
     DrawerItemId.APP_SETTINGS -> Icons.Rounded.Settings
     DrawerItemId.FEEDBACK -> Icons.Rounded.RateReview
     DrawerItemId.DISCORD -> Icons.Rounded.Forum
+    DrawerItemId.PROJECTS -> Icons.Rounded.Apps
 }
 
+internal val DrawerGroupId.title: Int
+    get() = when (this) {
+        DrawerGroupId.QUICK -> R.string.shell_quick_actions
+        DrawerGroupId.LAUNCH -> R.string.shell_executables_section
+        DrawerGroupId.TOOLS -> R.string.shell_tools_section
+        DrawerGroupId.APP -> R.string.shell_app_section
+    }
+
+internal val DrawerGroupId.icon: ImageVector
+    get() = when (this) {
+        DrawerGroupId.QUICK -> Icons.Rounded.Home
+        DrawerGroupId.LAUNCH -> Icons.Rounded.PlayArrow
+        DrawerGroupId.TOOLS -> Icons.Rounded.Tune
+        DrawerGroupId.APP -> Icons.Rounded.Settings
+    }
+
 @Composable
-private fun drawerItemLabel(item: DrawerItemId): String = when (item) {
+internal fun drawerItemLabel(item: DrawerItemId): String = when (item) {
     DrawerItemId.LIBRARY -> stringResource(R.string.shell_library)
     DrawerItemId.CATALOG_SEARCH -> stringResource(R.string.shell_catalog_search)
     DrawerItemId.HUB -> stringResource(R.string.hub_title)
@@ -1040,6 +1066,58 @@ private fun drawerItemLabel(item: DrawerItemId): String = when (item) {
     DrawerItemId.SUPPORTED_FORMATS -> stringResource(R.string.shell_supported_formats)
     DrawerItemId.FEEDBACK -> stringResource(R.string.feedback_title)
     DrawerItemId.DISCORD -> stringResource(R.string.discord_title)
+    DrawerItemId.PROJECTS -> stringResource(R.string.projects_title)
+}
+
+/** A card with a list that would take a whole screen: a press unfolds it, and it stays as it was left. */
+@Composable
+internal fun FoldingListCard(
+    key: String,
+    icon: ImageVector,
+    title: String,
+    summary: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    var open by rememberSaveable(key) { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "fold")
+    val shape = neonShape(20.dp)
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusFrame(shape)
+                    .clip(shape)
+                    .clickable { open = !open }
+                    .semantics { stateDescription = summary }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
+                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(
+                    Icons.Rounded.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.graphicsLayer { rotationZ = turn }
+                )
+            }
+            AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    content = content
+                )
+            }
+        }
+    }
 }
 
 @Composable

@@ -83,6 +83,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.sbro.emucored.data.DrawerGroupId
+import com.sbro.emucored.data.DefaultDrawerItemOrder
 
 data class SettingsUiState(
     val isLoaded: Boolean = false,
@@ -631,6 +633,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferences.setDrawerVisualStyle(style)
     }
 
+    // A flow of its own: the constructor of the state of the screen has no room to spare.
+    val drawerItemOrder: StateFlow<List<DrawerItemId>> = preferences.drawerItemOrder
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DefaultDrawerItemOrder)
+
+    /** Changes places with the item before or after it in its part of the drawer. */
+    fun moveDrawerItem(item: DrawerItemId, direction: Int) = viewModelScope.launch {
+        val order = drawerItemOrder.value
+        val group = DrawerGroupId.entries.first { item in it.items }.ordered(order)
+        val other = group.getOrNull(group.indexOf(item) + direction) ?: return@launch
+        preferences.setDrawerItemOrder(order.map { if (it == item) other else if (it == other) item else it })
+    }
+
     fun setDrawerItemVisible(item: DrawerItemId, visible: Boolean) = viewModelScope.launch {
         if (item.required) return@launch
         val hidden = _uiState.value.hiddenDrawerItems.toMutableSet()
@@ -890,6 +904,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         preferences.setTouchControlSkinPack(null)
         preferences.setTouchControlPressEffect(TouchControlPressEffect.GROW)
         preferences.setDrawerVisualStyle(DrawerVisualStyle.CLASSIC)
+        preferences.setDrawerItemOrder(DefaultDrawerItemOrder)
         preferences.setHiddenDrawerItems(emptySet())
         preferences.setCustomTheme(CustomThemeConfig.Default)
         _uiState.update { it.copy(

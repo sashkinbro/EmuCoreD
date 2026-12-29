@@ -706,7 +706,6 @@
     <string name="settings_customization_background_removed">Vlastní pozadí bylo odebráno</string>
     <string name="settings_customization_drawer_section">Boční menu</string>
     <string name="settings_customization_drawer_summary">Zvolte, které položky se zobrazí v bočním menu. Skryté sekce zůstanou dostupné na jiných místech aplikace.</string>
-    <string name="settings_customization_drawer_other">Navigace a komunita</string>
     <string name="settings_customization_drawer_required_note">„Knihovna“ a „Nastavení aplikace“ jsou dostupné vždy, abyste neztratili přístup k ostatním sekcím.</string>
     <string name="settings_customization_grid_size">Velikost obalů her</string>
     <string name="settings_customization_grid_size_help">S menšími obaly se na obrazovku vejde víc her. Mřížka se přizpůsobí orientaci na výšku i na šířku, tabletům a skládacím zařízením.</string>
@@ -3194,4 +3193,6 @@
     <string name="settings_section_graphics_desc">Vykreslovač, rozlišení, poměr stran a shadery</string>
     <string name="settings_section_about_desc">Verze, jádra emulátoru a odkazy</string>
     <string name="settings_search_start_hint">Napište název volby nebo sekce.</string>
+    <string name="settings_move_up">Posunout nahoru</string>
+    <string name="settings_move_down">Posunout dolů</string>
 </resources>
