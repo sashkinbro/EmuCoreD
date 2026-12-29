@@ -1455,6 +1455,17 @@
     <string name="pro_price_loading">가격 불러오는 중</string>
     <string name="pro_price_unavailable">Pro는 아직 사용할 수 없습니다</string>
     <string name="pro_purchase_busy">Play 스토어 여는 중</string>
+    <string name="pro_promo_library_title">나만의 EmuCoreD 만들기</string>
+    <string name="pro_promo_library_body">테마, Crimson, 골드 아이콘, 통계, 플레이어 카드. 한 번 구매로 계속 사용합니다.</string>
+    <string name="pro_promo_themes_title">나만의 테마 만들기</string>
+    <string name="pro_promo_themes_body">실시간으로 확인하면서 나만의 테마를 만들고 저장하세요.</string>
+    <string name="pro_promo_controls_title">나만의 화면 버튼</string>
+    <string name="pro_promo_controls_body">동작, 모양, 색상을 직접 정하는 버튼.</string>
+    <string name="pro_promo_profile_title">상세 통계와 플레이어 카드</string>
+    <string name="pro_promo_profile_body">주간·월간 통계, 연속 일수, 순위, 공유할 수 있는 플레이어 카드.</string>
+    <string name="pro_promo_hide">지금은 숨기기</string>
+    <string name="pro_reminder_title">EmuCoreD Pro 잠금 해제</string>
+    <string name="pro_reminder_later">나중에</string>
     <string name="pro_status_active">Pro 사용 중</string>
     <string name="pro_theme_name">Crimson 테마</string>
     <string name="profile_accent_blue">파란색</string>

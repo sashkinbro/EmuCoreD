@@ -40,6 +40,7 @@ internal class SettingsActions(
     val openLanguageSheet: () -> Unit,
     val onRequestGamepadBinding: (padIndex: Int, actionId: String) -> Unit,
     val onOpenGamepadAssignment: () -> Unit,
+    val onOpenProTab: () -> Unit,
     val onOpenControlsLayoutEditor: (() -> Unit)?,
     val onOpenGpuDriver: (() -> Unit)?,
     val onOpenFileManager: (() -> Unit)?,

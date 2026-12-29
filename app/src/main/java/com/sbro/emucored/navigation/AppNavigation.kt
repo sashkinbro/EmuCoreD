@@ -484,6 +484,9 @@ fun AppNavigation(
                 backDispatcher != null
             }
         )
+        com.sbro.emucored.ui.common.ProReminderHost(
+            isHomeVisible = currentBackStackEntry?.destination?.hasRoute<HomeRoute>() == true
+        )
         NavHost(
             navController = navController,
             startDestination = startDestination,
@@ -609,6 +612,11 @@ fun AppNavigation(
                             }
                         },
                         onMenuClick = openDrawer,
+                        onOpenProSettings = {
+                            navController.navigate(SettingsRoute(tab = "pro")) {
+                                launchSingleTop = true
+                            }
+                        },
                         hostInShelfMode = !homeDrawerEnabled,
                         onShelfModeChanged = { isShelfMode ->
                             homeDrawerEnabled = !isShelfMode
@@ -1315,6 +1323,11 @@ fun AppNavigation(
                         onBackClick = { navController.popBackStack() },
                         onOpenGameDetails = { catalogGameId ->
                             navController.navigate(GameDetailRoute(catalogGameId = catalogGameId)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenProSettings = {
+                            navController.navigate(SettingsRoute(tab = "pro")) {
                                 launchSingleTop = true
                             }
                         }

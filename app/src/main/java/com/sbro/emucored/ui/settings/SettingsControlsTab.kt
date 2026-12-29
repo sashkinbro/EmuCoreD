@@ -54,6 +54,9 @@ import com.sbro.emucored.core.platform.CoreCapabilities
 import com.sbro.emucored.core.platform.SettingsCategory
 import com.sbro.emucored.data.AppPreferences
 import com.sbro.emucored.ui.common.FadingLazyRow
+import com.sbro.emucored.ui.common.ProPromoCard
+import com.sbro.emucored.ui.common.ProPromoVariant
+import com.sbro.emucored.ui.theme.ScreenHorizontalPadding
 import com.sbro.emucored.ui.common.gamepadFocusableCard
 import com.sbro.emucored.ui.common.premiumFilterChipColors
 import com.sbro.emucored.ui.common.tvFocusGroup
@@ -73,6 +76,13 @@ internal fun LazyListScope.controlsTab(
     tabState: SettingsTabState
 ) {
     val supportsN3dsOptions = CoreCapabilities.forPlatform(platform).supportsN3dsOptions
+    settingsPart("controls-pro") {
+        ProPromoCard(
+            variant = ProPromoVariant.CONTROLS,
+            modifier = Modifier.padding(horizontal = ScreenHorizontalPadding),
+            onLearnMore = actions.onOpenProTab
+        )
+    }
     settingsPart("controls-console") {
         ConsoleCoreOptionsPanel(platform, SettingsCategory.Controls, consoleCoreOptions,
             onChange = { key, value -> viewModel.setConsoleCoreOption(platform, key, value) })

@@ -1455,6 +1455,17 @@
     <string name="pro_price_loading">価格を読み込み中</string>
     <string name="pro_price_unavailable">Proはまだ利用できません</string>
     <string name="pro_purchase_busy">Play ストアを開いています</string>
+    <string name="pro_promo_library_title">EmuCoreDを自分好みに</string>
+    <string name="pro_promo_library_body">テーマ、Crimson、ゴールドのアイコン、統計、プレイヤーカード。ずっと使えます。</string>
+    <string name="pro_promo_themes_title">自分だけのテーマを作成</string>
+    <string name="pro_promo_themes_body">その場で確認しながら、自分のテーマを作って保存できます。</string>
+    <string name="pro_promo_controls_title">自分だけの画面ボタン</string>
+    <string name="pro_promo_controls_body">動作、形、色を自由に決められるボタン。</string>
+    <string name="pro_promo_profile_title">詳細な統計とプレイヤーカード</string>
+    <string name="pro_promo_profile_body">週と月の統計、連続日数、順位、共有できるプレイヤーカード。</string>
+    <string name="pro_promo_hide">今は表示しない</string>
+    <string name="pro_reminder_title">EmuCoreD Proを解除</string>
+    <string name="pro_reminder_later">あとで</string>
     <string name="pro_status_active">Proは有効です</string>
     <string name="pro_theme_name">Crimsonテーマ</string>
     <string name="profile_accent_blue">ブルー</string>

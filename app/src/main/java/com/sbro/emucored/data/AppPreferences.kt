@@ -698,11 +698,17 @@ class AppPreferences(private val context: Context) {
             "welcome_dialog_shown", "hardware_warning_shown", "mediatek_settings_notice_shown",
             "in_app_review_qualifying_session_count", "in_app_review_total_active_play_time_ms",
             "in_app_review_last_attempt_at_ms", "in_app_review_requested",
-            "last_core_binary_fingerprint", "overlay_layout_version"
+            "last_core_binary_fingerprint", "overlay_layout_version",
+            "pro_reminder_last_shown_at_ms", "pro_reminder_dismiss_streak"
         )
 
-        internal fun survivesSettingsReset(key: Preferences.Key<*>): Boolean = key.name in SETTINGS_RESET_KEPT_NAMES
+        internal fun survivesSettingsReset(key: Preferences.Key<*>): Boolean =
+            key.name in SETTINGS_RESET_KEPT_NAMES || key.name.startsWith("pro_promo_")
         private val PRO_UNLOCKED = booleanPreferencesKey("pro_unlocked")
+        private val PRO_REMINDER_LAST_SHOWN_AT_MS = longPreferencesKey("pro_reminder_last_shown_at_ms")
+        private val PRO_REMINDER_DISMISS_STREAK = intPreferencesKey("pro_reminder_dismiss_streak")
+        private fun proPromoHiddenUntilKey(id: String) = longPreferencesKey("pro_promo_hidden_until_" + id)
+        private fun proPromoDismissStreakKey(id: String) = intPreferencesKey("pro_promo_dismiss_streak_" + id)
         private val WELCOME_DIALOG_SHOWN = booleanPreferencesKey("welcome_dialog_shown")
         private val HARDWARE_WARNING_SHOWN = booleanPreferencesKey("hardware_warning_shown")
         private val LAST_CORE_BINARY_FINGERPRINT =
@@ -1882,6 +1888,51 @@ class AppPreferences(private val context: Context) {
 
     suspend fun setWelcomeDialogShown(shown: Boolean) {
         context.dataStore.edit { prefs -> prefs[WELCOME_DIALOG_SHOWN] = shown }
+    }
+
+    val inAppReviewLastAttemptAtMs: Flow<Long> = context.dataStore.data
+        .map { prefs -> prefs[IN_APP_REVIEW_LAST_ATTEMPT_AT_MS] ?: 0L }
+        .distinctUntilChanged()
+
+    val proReminderLastShownAtMs: Flow<Long> = context.dataStore.data
+        .map { prefs -> prefs[PRO_REMINDER_LAST_SHOWN_AT_MS] ?: 0L }
+        .distinctUntilChanged()
+
+    val proReminderDismissStreak: Flow<Int> = context.dataStore.data
+        .map { prefs -> prefs[PRO_REMINDER_DISMISS_STREAK] ?: 0 }
+        .distinctUntilChanged()
+
+    suspend fun markProReminderShown(nowMs: Long) {
+        context.dataStore.edit { prefs -> prefs[PRO_REMINDER_LAST_SHOWN_AT_MS] = nowMs }
+    }
+
+    suspend fun setProReminderDismissStreak(streak: Int) {
+        context.dataStore.edit { prefs -> prefs[PRO_REMINDER_DISMISS_STREAK] = streak }
+    }
+
+    fun proPromoHiddenUntil(id: String): Flow<Long> = context.dataStore.data
+        .map { prefs -> prefs[proPromoHiddenUntilKey(id)] ?: 0L }
+        .distinctUntilChanged()
+
+    suspend fun hideProPromo(id: String, untilMs: Long) {
+        context.dataStore.edit { prefs -> prefs[proPromoHiddenUntilKey(id)] = untilMs }
+    }
+
+    /** Counts one more X on promo card [id] and returns the new consecutive-dismissal streak. */
+    suspend fun incrementProPromoDismissStreak(id: String): Int {
+        var streak = 0
+        context.dataStore.edit { prefs ->
+            streak = (prefs[proPromoDismissStreakKey(id)] ?: 0) + 1
+            prefs[proPromoDismissStreakKey(id)] = streak
+        }
+        return streak
+    }
+
+    suspend fun proPromoDismissStreak(id: String): Int =
+        context.dataStore.data.first()[proPromoDismissStreakKey(id)] ?: 0
+
+    suspend fun resetProPromoDismissStreak(id: String) {
+        context.dataStore.edit { prefs -> prefs.remove(proPromoDismissStreakKey(id)) }
     }
 
     val hardwareWarningShown: Flow<Boolean> = context.dataStore.data

@@ -1477,6 +1477,17 @@
     <string name="pro_price_loading">Wczytywanie ceny</string>
     <string name="pro_price_unavailable">Pro nie jest jeszcze dostępne</string>
     <string name="pro_purchase_busy">Otwieranie Sklepu Play</string>
+    <string name="pro_promo_library_title">Dopasuj EmuCoreD do siebie</string>
+    <string name="pro_promo_library_body">Motywy, Crimson, złota ikona, statystyki i karta gracza. Na zawsze.</string>
+    <string name="pro_promo_themes_title">Twórz własne motywy</string>
+    <string name="pro_promo_themes_body">Twórz i zapisuj własne motywy z podglądem na żywo.</string>
+    <string name="pro_promo_controls_title">Własne przyciski ekranowe</string>
+    <string name="pro_promo_controls_body">Przyciski z własnymi akcjami, kształtem i kolorem.</string>
+    <string name="pro_promo_profile_title">Zaawansowane statystyki i karta gracza</string>
+    <string name="pro_promo_profile_body">Statystyki tygodnia i miesiąca, serie, miejsce w rankingu i karta gracza do udostępniania.</string>
+    <string name="pro_promo_hide">Na razie ukryj</string>
+    <string name="pro_reminder_title">Odblokuj EmuCoreD Pro</string>
+    <string name="pro_reminder_later">Później</string>
     <string name="pro_status_active">Pro jest aktywne</string>
     <string name="pro_theme_name">Motyw Crimson</string>
     <string name="profile_accent_blue">Niebieski</string>

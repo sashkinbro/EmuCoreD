@@ -523,6 +523,7 @@ fun SettingsScreen(
                 pendingGamepadActionId.value = actionId
             },
             onOpenGamepadAssignment = { showGamepadAssignmentDialog = true },
+            onOpenProTab = { openTab(SettingsTab.Pro) },
             onOpenControlsLayoutEditor = onOpenControlsLayoutEditor?.let { open -> { open(selectedPlatform) } },
             onOpenGpuDriver = onOpenGpuDriver?.let { open -> { open(selectedPlatform) } },
             onOpenFileManager = onOpenFileManager,

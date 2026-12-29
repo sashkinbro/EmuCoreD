@@ -3,6 +3,8 @@
 
 package com.sbro.emucored.ui.profile
 
+import com.sbro.emucored.ui.common.ProPromoCard
+import com.sbro.emucored.ui.common.ProPromoVariant
 import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.premiumFilterChipColors
 import kotlinx.coroutines.launch
@@ -226,6 +228,7 @@ private enum class StatsActivityState {
 fun ProfileScreen(
     onBackClick: () -> Unit,
     onOpenGameDetails: (Long) -> Unit,
+    onOpenProSettings: (() -> Unit)? = null,
     viewModel: ProfileViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -444,6 +447,12 @@ fun ProfileScreen(
                                 ) {
                                     when (tab) {
                                         ProfileTab.Overview -> {
+                                            item {
+                                                ProPromoCard(
+                                                    variant = ProPromoVariant.PROFILE,
+                                                    onLearnMore = onOpenProSettings
+                                                )
+                                            }
                                             item {
                                                 RevealOnEnter(revealKey = "overview-${uiState.account?.uid}") {
                                                     ProfileOverview(

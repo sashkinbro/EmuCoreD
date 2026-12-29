@@ -1471,6 +1471,17 @@
     <string name="pro_price_loading">در حال بارگذاری قیمت</string>
     <string name="pro_price_unavailable">Pro هنوز در دسترس نیست</string>
     <string name="pro_purchase_busy">در حال باز کردن Google Play</string>
+    <string name="pro_promo_library_title">EmuCoreD به سلیقهٔ شما</string>
+    <string name="pro_promo_library_body">تم‌ها، Crimson، آیکون طلایی، آمار و کارت بازیکن. برای همیشه.</string>
+    <string name="pro_promo_themes_title">تم‌های خودتان را بسازید</string>
+    <string name="pro_promo_themes_body">تم‌های خودتان را با پیش‌نمایش زنده بسازید و ذخیره کنید.</string>
+    <string name="pro_promo_controls_title">دکمه‌های لمسی خودتان</string>
+    <string name="pro_promo_controls_body">دکمه‌هایی با کار، شکل و رنگ دلخواه شما.</string>
+    <string name="pro_promo_profile_title">آمار پیشرفته و کارت بازیکن</string>
+    <string name="pro_promo_profile_body">آمار هفتگی و ماهانه، روزهای پیاپی، رتبه و کارت بازیکن برای هم‌رسانی.</string>
+    <string name="pro_promo_hide">فعلاً پنهان شود</string>
+    <string name="pro_reminder_title">باز کردن EmuCoreD Pro</string>
+    <string name="pro_reminder_later">بعداً</string>
     <string name="pro_status_active">Pro فعال است</string>
     <string name="pro_theme_name">تم Crimson</string>
     <string name="profile_accent_blue">آبی</string>

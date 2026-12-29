@@ -106,6 +106,33 @@ object AppAnalytics {
         }
     }
 
+    fun logProPromoImpression(placement: String) {
+        logEvent("pro_promo_impression") {
+            putString("placement", AnalyticsDimensions.proPlacement(placement))
+        }
+    }
+
+    fun logProPromoAction(placement: String, action: String, dismissStreak: Int) {
+        logEvent("pro_promo_action") {
+            putString("placement", AnalyticsDimensions.proPlacement(placement))
+            putString("action", AnalyticsDimensions.proPromoAction(action))
+            putLong("dismiss_streak", dismissStreak.toLong().coerceIn(0L, 99L))
+        }
+    }
+
+    fun logProReminderShown(dismissStreak: Int) {
+        logEvent("pro_reminder_shown") {
+            putLong("dismiss_streak", dismissStreak.toLong().coerceIn(0L, 99L))
+        }
+    }
+
+    fun logProReminderAction(action: String, dismissStreak: Int) {
+        logEvent("pro_reminder_action") {
+            putString("action", AnalyticsDimensions.proReminderAction(action))
+            putLong("dismiss_streak", dismissStreak.toLong().coerceIn(0L, 99L))
+        }
+    }
+
     private inline fun logEvent(name: String, buildParams: Bundle.() -> Unit) {
         if (!ready.get()) return
         val analytics = firebaseAnalytics ?: return
@@ -123,6 +150,15 @@ internal object AnalyticsDimensions {
     private val launchTypes = setOf("game", "autotest", "smoke_test")
     private val failureReasons = setOf("console_not_recognized", "image_unreadable", "core_start_failed")
     private val saveStateActions = setOf("save", "load")
+    private val proPlacements = setOf("library", "themes", "controls", "profile")
+    private val proPromoActions = setOf("get_pro", "learn_more", "dismiss")
+    private val proReminderActions = setOf("get_pro", "later")
+
+    fun proPlacement(value: String): String = value.takeIf(proPlacements::contains) ?: "unknown"
+
+    fun proPromoAction(value: String): String = value.takeIf(proPromoActions::contains) ?: "unknown"
+
+    fun proReminderAction(value: String): String = value.takeIf(proReminderActions::contains) ?: "unknown"
 
     fun sanitizeLaunchType(value: String): String = value.takeIf(launchTypes::contains) ?: "unknown"
 

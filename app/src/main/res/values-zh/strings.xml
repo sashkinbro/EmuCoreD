@@ -1457,6 +1457,17 @@
     <string name="pro_price_loading">正在加载价格</string>
     <string name="pro_price_unavailable">Pro 暂不可用</string>
     <string name="pro_purchase_busy">正在打开 Play 商店</string>
+    <string name="pro_promo_library_title">让 EmuCoreD 更像你的</string>
+    <string name="pro_promo_library_body">主题、Crimson、金色图标、统计和玩家卡片，永久拥有。</string>
+    <string name="pro_promo_themes_title">制作自己的主题</string>
+    <string name="pro_promo_themes_body">创建并保存自己的主题，实时预览效果。</string>
+    <string name="pro_promo_controls_title">自己的屏幕按键</string>
+    <string name="pro_promo_controls_body">按键的功能、形状和颜色由你决定。</string>
+    <string name="pro_promo_profile_title">详细统计和玩家卡片</string>
+    <string name="pro_promo_profile_body">每周和每月统计、连续天数、排名，以及可分享的玩家卡片。</string>
+    <string name="pro_promo_hide">暂时隐藏</string>
+    <string name="pro_reminder_title">解锁 EmuCoreD Pro</string>
+    <string name="pro_reminder_later">稍后</string>
     <string name="pro_status_active">Pro 已激活</string>
     <string name="pro_theme_name">Crimson 主题</string>
     <string name="profile_accent_blue">蓝色</string>

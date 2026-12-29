@@ -1456,6 +1456,17 @@
     <string name="pro_price_loading">कीमत लोड हो रही है</string>
     <string name="pro_price_unavailable">Pro अभी उपलब्ध नहीं है</string>
     <string name="pro_purchase_busy">Play Store खुल रहा है</string>
+    <string name="pro_promo_library_title">EmuCoreD को अपने जैसा बनाएँ</string>
+    <string name="pro_promo_library_body">थीम, Crimson, सुनहरा आइकन, आँकड़े और प्लेयर कार्ड। हमेशा के लिए आपके।</string>
+    <string name="pro_promo_themes_title">अपनी थीम बनाएँ</string>
+    <string name="pro_promo_themes_body">तुरंत प्रीव्यू देखते हुए अपनी थीम बनाएँ और सेव करें।</string>
+    <string name="pro_promo_controls_title">अपने स्क्रीन बटन</string>
+    <string name="pro_promo_controls_body">ऐसे बटन जिनका काम, आकार और रंग आप चुनते हैं।</string>
+    <string name="pro_promo_profile_title">विस्तृत आँकड़े और प्लेयर कार्ड</string>
+    <string name="pro_promo_profile_body">हफ़्ते और महीने के आँकड़े, लगातार दिन, रैंक और शेयर करने लायक प्लेयर कार्ड।</string>
+    <string name="pro_promo_hide">अभी छिपाएँ</string>
+    <string name="pro_reminder_title">EmuCoreD Pro पाएँ</string>
+    <string name="pro_reminder_later">बाद में</string>
     <string name="pro_status_active">Pro चालू है</string>
     <string name="pro_theme_name">Crimson थीम</string>
     <string name="profile_accent_blue">नीला</string>

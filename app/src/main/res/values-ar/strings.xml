@@ -1464,6 +1464,17 @@
     <string name="pro_price_loading">جارٍ تحميل السعر</string>
     <string name="pro_price_unavailable">Pro غير متاح بعد</string>
     <string name="pro_purchase_busy">جارٍ فتح متجر Play</string>
+    <string name="pro_promo_library_title">خصّص EmuCoreD على ذوقك</string>
+    <string name="pro_promo_library_body">سمات وCrimson وأيقونة ذهبية وإحصاءات وبطاقة لاعب. لك إلى الأبد.</string>
+    <string name="pro_promo_themes_title">أنشئ سماتك الخاصة</string>
+    <string name="pro_promo_themes_body">أنشئ سماتك واحفظها مع معاينة مباشرة.</string>
+    <string name="pro_promo_controls_title">أزرار شاشة خاصة بك</string>
+    <string name="pro_promo_controls_body">أزرار تختار وظيفتها وشكلها ولونها.</string>
+    <string name="pro_promo_profile_title">إحصاءات مفصلة وبطاقة لاعب</string>
+    <string name="pro_promo_profile_body">إحصاءات الأسبوع والشهر والأيام المتتالية والترتيب وبطاقة لاعب للمشاركة.</string>
+    <string name="pro_promo_hide">إخفاء الآن</string>
+    <string name="pro_reminder_title">احصل على EmuCoreD Pro</string>
+    <string name="pro_reminder_later">لاحقًا</string>
     <string name="pro_status_active">Pro مفعّل</string>
     <string name="pro_theme_name">سمة Crimson</string>
     <string name="profile_accent_blue">أزرق</string>

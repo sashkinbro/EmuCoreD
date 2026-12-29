@@ -104,6 +104,9 @@ import com.sbro.emucored.data.UiSoundSettings
 import com.sbro.emucored.data.store.StoreKind
 import com.sbro.emucored.data.store.StoreSoundPacks
 import com.sbro.emucored.data.store.StoreWallpapers
+import com.sbro.emucored.ui.common.ProPromoCard
+import com.sbro.emucored.ui.common.ProPromoVariant
+import com.sbro.emucored.ui.theme.ScreenHorizontalPadding
 import com.sbro.emucored.ui.common.EmulationSideArtworkOverlay
 import com.sbro.emucored.ui.common.EmulationSideArtworkThumbnail
 import com.sbro.emucored.ui.common.FadingLazyRow
@@ -159,6 +162,13 @@ import com.sbro.emucored.core.AnimationSpeeds
 import com.sbro.emucored.core.MotionKind
 
 internal fun LazyListScope.customizationTab(uiState: SettingsUiState, viewModel: SettingsViewModel, actions: SettingsActions) {
+    settingsPart("customization-pro") {
+        ProPromoCard(
+            variant = ProPromoVariant.THEMES,
+            modifier = Modifier.padding(horizontal = ScreenHorizontalPadding),
+            onLearnMore = actions.onOpenProTab
+        )
+    }
     settingsPart("customization-preview") { HomePreviewSection(uiState, viewModel) }
     settingsPart("customization-background") { HomeBackgroundSection(uiState, viewModel, actions) }
     settingsPart("customization-side-artwork") { SideArtworkSection(uiState, viewModel, actions) }

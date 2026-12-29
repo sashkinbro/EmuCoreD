@@ -1458,6 +1458,17 @@
     <string name="pro_price_loading">Preis wird geladen</string>
     <string name="pro_price_unavailable">Pro ist noch nicht verfügbar</string>
     <string name="pro_purchase_busy">Play Store wird geöffnet</string>
+    <string name="pro_promo_library_title">Mach EmuCoreD zu deinem</string>
+    <string name="pro_promo_library_body">Designs, Crimson, goldenes Symbol, Statistiken und Spielerkarte. Für immer.</string>
+    <string name="pro_promo_themes_title">Gestalte eigene Designs</string>
+    <string name="pro_promo_themes_body">Erstelle und speichere eigene Designs mit Live-Vorschau.</string>
+    <string name="pro_promo_controls_title">Eigene Bildschirmtasten</string>
+    <string name="pro_promo_controls_body">Tasten mit eigenen Aktionen, Formen und Farben.</string>
+    <string name="pro_promo_profile_title">Erweiterte Statistiken und Spielerkarte</string>
+    <string name="pro_promo_profile_body">Wochen- und Monatsstatistik, Serien, Rang und eine Spielerkarte zum Teilen.</string>
+    <string name="pro_promo_hide">Vorerst ausblenden</string>
+    <string name="pro_reminder_title">EmuCoreD Pro freischalten</string>
+    <string name="pro_reminder_later">Später</string>
     <string name="pro_status_active">Pro ist aktiv</string>
     <string name="pro_theme_name">Crimson-Design</string>
     <string name="profile_accent_blue">Blau</string>

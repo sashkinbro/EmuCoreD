@@ -1456,6 +1456,17 @@
     <string name="pro_price_loading">Fiyat yükleniyor</string>
     <string name="pro_price_unavailable">Pro henüz satışta değil</string>
     <string name="pro_purchase_busy">Play Store açılıyor</string>
+    <string name="pro_promo_library_title">EmuCoreD\'yi kendinize göre yapın</string>
+    <string name="pro_promo_library_body">Temalar, Crimson, altın simge, istatistikler ve oyuncu kartı. Sonsuza dek sizin.</string>
+    <string name="pro_promo_themes_title">Kendi temalarınızı oluşturun</string>
+    <string name="pro_promo_themes_body">Canlı önizlemeyle kendi temalarınızı oluşturup kaydedin.</string>
+    <string name="pro_promo_controls_title">Kendi ekran düğmeleriniz</string>
+    <string name="pro_promo_controls_body">İşlevi, şekli ve rengi size ait düğmeler.</string>
+    <string name="pro_promo_profile_title">Gelişmiş istatistikler ve oyuncu kartı</string>
+    <string name="pro_promo_profile_body">Haftalık ve aylık istatistikler, seriler, sıralama ve paylaşılabilir oyuncu kartı.</string>
+    <string name="pro_promo_hide">Şimdilik gizle</string>
+    <string name="pro_reminder_title">EmuCoreD Pro\'nun kilidini açın</string>
+    <string name="pro_reminder_later">Sonra</string>
     <string name="pro_status_active">Pro aktif</string>
     <string name="pro_theme_name">Crimson teması</string>
     <string name="profile_accent_blue">Mavi</string>

@@ -6,6 +6,8 @@ package com.sbro.emucored.ui.home
 import androidx.core.content.pm.ShortcutManagerCompat
 import com.sbro.emucored.tv.LocalTvFilePicker
 import androidx.compose.runtime.mutableIntStateOf
+import com.sbro.emucored.ui.common.ProPromoCard
+import com.sbro.emucored.ui.common.ProPromoVariant
 import com.sbro.emucored.ui.common.StickyTabHeader
 import com.sbro.emucored.ui.common.keptBelow
 import com.sbro.emucored.ui.common.pinnedHeight
@@ -215,6 +217,7 @@ fun HomeScreen(
     onManageGameClick: (GameItem) -> Unit,
     onCreateShortcutClick: (GameItem) -> Unit,
     onOpenPlayTimeClick: ((GameItem) -> Unit)? = null,
+    onOpenProSettings: () -> Unit = {},
     onLaunchSaveSlot: (String, Int) -> Unit = { _, _ -> },
     onMenuClick: (() -> Unit)? = null,
     onShelfModeChanged: (Boolean) -> Unit = {},
@@ -236,6 +239,7 @@ fun HomeScreen(
             onManageGameClick = onManageGameClick,
             onCreateShortcutClick = onCreateShortcutClick,
             onLaunchSaveSlot = onLaunchSaveSlot,
+            onOpenProSettings = onOpenProSettings,
             onMenuClick = onMenuClick,
             onShelfModeChanged = onShelfModeChanged,
             hostInShelfMode = hostInShelfMode,
@@ -254,6 +258,7 @@ private fun HomeScreenContent(
     onManageGameClick: (GameItem) -> Unit,
     onCreateShortcutClick: (GameItem) -> Unit,
     onLaunchSaveSlot: (String, Int) -> Unit,
+    onOpenProSettings: () -> Unit,
     onMenuClick: (() -> Unit)?,
     onShelfModeChanged: (Boolean) -> Unit,
     hostInShelfMode: Boolean,
@@ -751,6 +756,14 @@ private fun HomeScreenContent(
                                         )
                                     }
                                 }
+                            }
+
+                            item(key = "pro", contentType = "pro", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                                ProPromoCard(
+                                    variant = ProPromoVariant.LIBRARY,
+                                    modifier = Modifier.padding(horizontal = horizontalInset),
+                                    onLearnMore = onOpenProSettings
+                                )
                             }
 
                             if (uiState.showHomeSearch) {
