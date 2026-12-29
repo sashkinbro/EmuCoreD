@@ -247,6 +247,8 @@ fun SettingsScreen(
     val pendingCoverUrl = remember { mutableStateOf("") }
     // Null while nothing is searched for.
     var search by remember { mutableStateOf<String?>(null) }
+    // The option a search result has just led to.
+    var searchJump by remember { mutableStateOf<SettingsJump?>(null) }
     val selectedTabFocusRequester = remember { FocusRequester() }
     val shouldRequestGamepadFocus = tvUiEnabled || remember { GamepadManager.isGamepadConnected() }
     val scope = rememberCoroutineScope()
@@ -692,6 +694,7 @@ fun SettingsScreen(
                     pages.openedDirectly = false
                     pages.sectionOpen = true
                 },
+                jump = searchJump,
                 focusRequester = selectedTabFocusRequester,
                 bottomInset = bottomInset,
                 modifier = Modifier.fillMaxSize().padding(top = stickyTabInset),
@@ -717,6 +720,7 @@ fun SettingsScreen(
                 tabsState.snapTo(entry.tab)
                 pages.sectionOpen = true
                 pages.openedDirectly = false
+                searchJump = SettingsJump(entry.tab, entry.title)
                 viewModel.rememberFoundSetting(entry.ref)
             },
             onDismiss = { search = null }
@@ -1282,7 +1286,7 @@ internal fun SettingsSection(
                     letterSpacing = if (neon) 1.2.sp else MaterialTheme.typography.titleLarge.letterSpacing
                 ),
                 color = if (neon) LocalThemeExtras.current.accent1 else MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(horizontal = horizontalPadding)
+                modifier = Modifier.padding(horizontal = horizontalPadding).settingsJumpAnchor(title)
             )
             if (neon) {
                 Row(
@@ -1356,6 +1360,7 @@ internal fun SettingsItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding)
+            .settingsJumpAnchor(label)
             .neonCornerAccent(
                 accent = neonAccentColor(label.hashCode().mod(3)),
                 markSize = 9.dp
@@ -1528,9 +1533,10 @@ private fun rememberSettingsSearchEntries(
             tab in setOf(SettingsTab.Graphics, SettingsTab.Audio)) return null
         if (platform == ConsolePlatform.NDS && dsRenderer == 13 && titleRes == R.string.settings_upscale) return null
         if (platform != ConsolePlatform.N3DS && when (tab) {
-            SettingsTab.Graphics -> titleRes !in setOf(R.string.settings_renderer, R.string.settings_upscale)
+            SettingsTab.Graphics -> titleRes !in setOf(R.string.settings_renderer, R.string.settings_upscale, R.string.settings_core_label_layout_option)
             SettingsTab.Controls -> titleRes !in setOf(
                 R.string.settings_overlay_scale, R.string.settings_overlay_opacity,
+                R.string.settings_edit_global_controls,
                 R.string.settings_gamepad_mode, R.string.settings_gamepad_hide_overlay,
                 R.string.settings_gamepad_mapping_title, R.string.settings_gamepad_assignment_title,
                 R.string.settings_touch_haptics,
@@ -1552,9 +1558,12 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.General, R.string.settings_tv_interface),
         entry(SettingsTab.General, R.string.settings_theme),
         entry(SettingsTab.General, R.string.settings_theme_manager),
+        entry(SettingsTab.General, R.string.settings_live_theme_background),
         entry(SettingsTab.Customization, R.string.settings_customization_background),
+        entry(SettingsTab.Customization, R.string.settings_customization_side_artwork_section),
         entry(SettingsTab.Customization, R.string.settings_customization_grid_size),
         entry(SettingsTab.Customization, R.string.settings_customization_font),
+        entry(SettingsTab.Customization, R.string.settings_customization_import_font),
         entry(SettingsTab.Customization, R.string.settings_customization_font_size),
         entry(SettingsTab.Customization, R.string.settings_customization_interface_scale),
         entry(SettingsTab.Customization, R.string.settings_animation_speed),
@@ -1565,10 +1574,16 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.Customization, R.string.settings_customization_touch_controls_style),
         entry(SettingsTab.Customization, R.string.settings_customization_drawer_style),
         entry(SettingsTab.Customization, R.string.settings_customization_touch_press_effect),
+        entry(SettingsTab.Customization, R.string.touch_control_creator_settings_entry),
+        entry(SettingsTab.Customization, R.string.settings_customization_reset),
         entry(SettingsTab.GameMenu, R.string.settings_game_menu_tabs_section),
         entry(SettingsTab.GameMenu, R.string.game_menu_edge_handle),
+        entry(SettingsTab.GameMenu, R.string.game_menu_handle_gestures),
+        entry(SettingsTab.GameMenu, R.string.game_menu_handle_side),
+        entry(SettingsTab.GameMenu, R.string.game_menu_handle_size),
+        entry(SettingsTab.GameMenu, R.string.game_menu_handle_opacity),
         entry(SettingsTab.GameMenu, R.string.settings_game_menu_layout_section),
-        entry(SettingsTab.GameMenu, R.string.settings_game_menu_session_sections),
+        entry(SettingsTab.GameMenu, R.string.settings_game_menu_reset),
         entry(SettingsTab.General, R.string.settings_keep_screen_on),
         entry(SettingsTab.General, R.string.settings_emulation_both_orientations),
         entry(SettingsTab.General, R.string.settings_respect_display_cutout),
@@ -1584,6 +1599,7 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.Audio, R.string.settings_audio_output_latency),
         entry(SettingsTab.Audio, R.string.settings_audio_minimal_latency),
         entry(SettingsTab.Controls, R.string.settings_overlay_scale),
+        entry(SettingsTab.Controls, R.string.settings_edit_global_controls),
         entry(SettingsTab.Controls, R.string.controls_remap_title),
         entry(SettingsTab.Controls, R.string.controls_floating_left_stick),
         entry(SettingsTab.Controls, R.string.controls_floating_right_stick),
@@ -1593,6 +1609,8 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.Controls, R.string.controls_overlay_auto_dim),
         entry(SettingsTab.Controls, R.string.controls_hotkeys),
         entry(SettingsTab.Controls, R.string.settings_overlay_opacity),
+        entry(SettingsTab.Controls, R.string.settings_touchscreen_left_stick),
+        entry(SettingsTab.Controls, R.string.settings_touchscreen_left_stick_sensitivity),
         entry(SettingsTab.Controls, R.string.settings_touchscreen_right_stick),
         entry(SettingsTab.Controls, R.string.settings_touchscreen_right_stick_sensitivity),
         entry(SettingsTab.Controls, R.string.settings_racing_mode),
@@ -1610,9 +1628,12 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.Controls, R.string.settings_touch_haptics_preset),
         entry(SettingsTab.Controls, R.string.settings_touch_haptics_strength),
         entry(SettingsTab.Controls, R.string.settings_touch_haptics_test),
+        entry(SettingsTab.Controls, R.string.settings_gamepad_button_haptics),
         entry(SettingsTab.Controls, R.string.settings_gyro_mode),
         entry(SettingsTab.Controls, R.string.settings_gyro_sensitivity),
         entry(SettingsTab.Controls, R.string.settings_gyro_smoothing),
+        entry(SettingsTab.Controls, R.string.settings_gyro_invert_x),
+        entry(SettingsTab.Controls, R.string.settings_gyro_invert_y),
         entry(SettingsTab.Controls, R.string.settings_gamepad_stick_deadzone),
         entry(SettingsTab.Controls, R.string.settings_gamepad_left_stick_sensitivity),
         entry(SettingsTab.Controls, R.string.settings_gamepad_right_stick_sensitivity),
@@ -1645,11 +1666,17 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.Library, R.string.drive_title),
         entry(SettingsTab.Pro, R.string.settings_theme_pro),
         entry(SettingsTab.Graphics, R.string.settings_renderer),
+        entry(SettingsTab.Graphics, R.string.settings_core_label_layout_option),
         entry(SettingsTab.Graphics, R.string.settings_upscale),
         entry(SettingsTab.Graphics, R.string.settings_aspect_ratio),
+        entry(SettingsTab.Graphics, R.string.settings_display_crop),
         entry(SettingsTab.Graphics, R.string.settings_retroarch_shaders),
         entry(SettingsTab.Graphics, R.string.settings_shader_preset),
+        entry(SettingsTab.Graphics, R.string.settings_shader_pack_download),
+        entry(SettingsTab.Graphics, R.string.settings_shader_pack_import),
         entry(SettingsTab.Emulation, R.string.settings_show_fps),
+        entry(SettingsTab.Emulation, R.string.settings_frame_limit),
+        entry(SettingsTab.Emulation, R.string.settings_target_fps),
         entry(SettingsTab.Emulation, R.string.settings_fps_overlay_mode),
         entry(SettingsTab.Emulation, R.string.settings_fps_overlay_position),
         entry(SettingsTab.Emulation, R.string.settings_fps_overlay_scale),
@@ -1657,6 +1684,10 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.Updates, R.string.settings_updates_tab),
         entry(SettingsTab.DualScreen, R.string.settings_dual_screen_tab),
         entry(SettingsTab.DualScreen, R.string.settings_external_display),
+        entry(SettingsTab.DualScreen, R.string.dual_start_on_second),
+        entry(SettingsTab.DualScreen, R.string.dual_keep_main_overlay),
+        entry(SettingsTab.DualScreen, R.string.dual_touchpad_sensitivity),
+        entry(SettingsTab.DualScreen, R.string.dual_dim_after),
         entry(SettingsTab.DualScreen, R.string.settings_companion_display_mode),
         entry(SettingsTab.DualScreen, R.string.settings_companion_show_performance)
     )
@@ -1731,6 +1762,7 @@ internal fun ToggleItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = settingsRowHorizontalPadding())
+            .settingsJumpAnchor(title)
             .then(
                 if (tvUiEnabled && helpText != null) {
                     Modifier
@@ -1844,6 +1876,7 @@ internal fun ActionItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = settingsRowHorizontalPadding())
+            .settingsJumpAnchor(title)
             .then(
                 if (tvUiEnabled && helpText != null) {
                     Modifier
@@ -1959,6 +1992,7 @@ internal fun SliderItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = settingsRowHorizontalPadding())
+            .settingsJumpAnchor(title)
             .sliderCardFocus(sliderFocus)
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -2670,7 +2704,7 @@ internal fun ChoiceSection(
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
     val resetToast = stringResource(R.string.settings_reset_to_default_toast)
-    NameAndChoices(8.dp) {
+    NameAndChoices(8.dp, Modifier.settingsJumpAnchor(title, inset = 8.dp)) {
         Row(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
@@ -2773,7 +2807,7 @@ internal fun CoreStringChoiceSection(
     val inGameMenu = horizontalPadding == 0.dp
     val scrollBleed = LocalSettingsHorizontalScrollBleed.current
     val scrollContentPadding = horizontalPadding + scrollBleed
-    NameAndChoices(8.dp) {
+    NameAndChoices(8.dp, Modifier.settingsJumpAnchor(title, inset = 8.dp)) {
         Row(
             modifier = Modifier
                 .padding(horizontal = if (inGameMenu) 4.dp else horizontalPadding)

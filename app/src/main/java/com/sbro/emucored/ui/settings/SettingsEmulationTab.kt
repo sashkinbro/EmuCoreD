@@ -206,7 +206,7 @@ private fun BitmaskChoiceSection(
     val horizontalPadding = settingsRowHorizontalPadding()
     val scrollBleed = LocalSettingsHorizontalScrollBleed.current
     val scrollContentPadding = horizontalPadding + scrollBleed
-    NameAndChoices(8.dp) {
+    NameAndChoices(8.dp, Modifier.settingsJumpAnchor(title, inset = 8.dp)) {
         Row(
             modifier = Modifier
                 .padding(horizontal = horizontalPadding)
