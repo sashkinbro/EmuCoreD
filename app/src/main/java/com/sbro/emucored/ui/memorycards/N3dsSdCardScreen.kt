@@ -46,8 +46,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.sbro.emucored.ui.common.FadingLazyColumn
+import androidx.compose.foundation.rememberScrollState
+import com.sbro.emucored.ui.common.fadingHorizontalScroll
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun N3dsSdCardScreen(onBackClick: () -> Unit) {
     val context = LocalContext.current
@@ -147,9 +148,8 @@ fun N3dsSdCardScreen(onBackClick: () -> Unit) {
             }
             if (neonThemeActive) item { NeonSystemBanner() }
             if (!cardExists) item {
-                FlowRow(modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().fadingHorizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FilledTonalButton(shape = neonButtonShape(),
                         onClick = { showCreateDialog = true }, enabled = !isWorking,
                         colors = ButtonDefaults.filledTonalButtonColors(
@@ -197,8 +197,8 @@ fun N3dsSdCardScreen(onBackClick: () -> Unit) {
                                     color = MaterialTheme.colorScheme.primary)
                             }
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth().fadingHorizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(shape = neonButtonShape(),
                                 onClick = { backupLauncher.safeLaunch("EmuCoreD-3DS-SAVEDATA.zip") { context.showNoDocumentPickerMessage() } },
                                 enabled = !isWorking) {

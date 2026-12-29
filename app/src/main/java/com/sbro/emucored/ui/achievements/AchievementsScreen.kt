@@ -40,7 +40,7 @@ import com.sbro.emucored.ui.common.tvDialogContent
 import androidx.compose.material.icons.rounded.SportsEsports
 import com.sbro.emucored.ui.theme.style.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import com.sbro.emucored.ui.theme.style.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import com.sbro.emucored.ui.theme.style.Surface
