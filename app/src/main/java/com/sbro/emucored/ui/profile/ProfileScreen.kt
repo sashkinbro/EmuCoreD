@@ -3,10 +3,14 @@
 
 package com.sbro.emucored.ui.profile
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.onFocusChanged
 import com.sbro.emucored.ui.common.ProPromoCard
 import com.sbro.emucored.ui.common.ProPromoVariant
 import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
 import com.sbro.emucored.ui.common.premiumFilterChipColors
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import com.sbro.emucored.core.LocalTvUiEnvironment
@@ -728,6 +732,14 @@ private fun ProfileBottomNav(
                 }
             }
             SideEffect { if (state.bounds != bounds) state.bounds = bounds }
+            // A gamepad's focus that stands on the tabs goes on to the one that opens.
+            var focused by remember { mutableStateOf(false) }
+            LaunchedEffect(state) {
+                snapshotFlow { state.current }.drop(1).collect {
+                    withFrameNanos { }
+                    if (focused) runCatching { focus.requestFocus() }
+                }
+            }
             Box(
                 Modifier
                     .align(AbsoluteAlignment.TopLeft)
@@ -735,7 +747,7 @@ private fun ProfileBottomNav(
                     .size(width = tabWidth, height = NAV_TAB_HEIGHT)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), neonShape(22.dp))
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(NAV_TAB_GAP)) {
+            Row(Modifier.onFocusChanged { focused = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(NAV_TAB_GAP)) {
                 tabs.forEachIndexed { index, tab ->
                     val interactionSource = remember(tab) { MutableInteractionSource() }
                     // Names only where there is room to spare: a phone keeps its row of icons.
