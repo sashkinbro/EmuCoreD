@@ -4,6 +4,7 @@
 package com.sbro.emucored.ui.profile
 
 import com.sbro.emucored.ui.common.navigationBarsHorizontalPaddingValues
+import com.sbro.emucored.ui.common.premiumFilterChipColors
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import com.sbro.emucored.core.LocalTvUiEnvironment
@@ -1332,6 +1333,7 @@ private fun AchievementFilterRow(selected: String, onSelect: (String) -> Unit) {
             "hidden" to R.string.achievement_filter_hidden
         ).forEach { (key, label) ->
             FilterChip(
+                colors = premiumFilterChipColors(),
                 shape = neonChipShape(),
                 selected = selected == key,
                 onClick = { onSelect(key) },
@@ -1635,8 +1637,10 @@ internal fun CloudProfilesDialog(
     ProfileFeatureDialog(title = stringResource(R.string.profile_cloud_title), onDismiss = onDismiss) {
         if (firebaseAvailable) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
+                colors = premiumFilterChipColors(),
                 shape = neonChipShape(),selected = cloudTab == 0, onClick = { cloudTab = 0 }, label = { Text(stringResource(R.string.drive_settings_tab)) })
             FilterChip(
+                colors = premiumFilterChipColors(),
                 shape = neonChipShape(),selected = cloudTab == 1, onClick = { cloudTab = 1 }, label = { Text(stringResource(R.string.drive_title)) })
         }
         if (cloudTab == 1 || !firebaseAvailable) {
@@ -2560,7 +2564,7 @@ private fun ProfileGamePlatformLabel(game: PlayerGamePlayStat) {
     Text(
         text = profilePlatformLabel(game.profilePlatform()),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.secondary,
+        color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
@@ -2577,6 +2581,7 @@ private fun ProfilePlatformFilterRow(selected: ProfilePlatformFilter, onSelect: 
     ) {
         items(ProfilePlatformFilter.entries, key = { it.name }) { filter ->
             FilterChip(
+                colors = premiumFilterChipColors(),
                 selected = selected == filter,
                 onClick = { onSelect(filter) },
                 label = {

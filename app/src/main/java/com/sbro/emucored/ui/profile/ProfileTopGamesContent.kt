@@ -365,7 +365,7 @@ internal fun TopGameStatRow(
                     Text(
                         text = profilePlatformLabel(game.platform),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

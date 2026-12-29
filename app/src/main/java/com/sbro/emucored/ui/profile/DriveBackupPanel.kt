@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import com.sbro.emucored.ui.common.AppAlertDialog as AlertDialog
+import com.sbro.emucored.ui.common.premiumFilterChipColors
 import com.sbro.emucored.ui.theme.style.Switch
 import com.sbro.emucored.ui.theme.style.FilterChip
 import com.sbro.emucored.ui.theme.style.TextButton
@@ -177,6 +178,7 @@ internal fun DriveBackupPanel(viewModel: DriveBackupViewModel = sharedDriveViewM
                 ) {
                     listOf(0, 6, 12, 24).forEach { hours ->
                         FilterChip(
+                            colors = premiumFilterChipColors(),
                             shape = neonChipShape(),selected = settings.intervalHours == hours, enabled = !state.busy,
                             onClick = { viewModel.configure { it.copy(intervalHours = hours) } },
                             label = { Text(if (hours == 0) stringResource(R.string.drive_manual) else stringResource(R.string.drive_hours, hours)) })
@@ -195,6 +197,7 @@ internal fun DriveBackupPanel(viewModel: DriveBackupViewModel = sharedDriveViewM
                 ) {
                     listOf(1, 3, 5, 10, 20).forEach { count ->
                         FilterChip(
+                            colors = premiumFilterChipColors(),
                             shape = neonChipShape(),selected = settings.keepCopies == count, enabled = !state.busy,
                             onClick = { viewModel.configure { it.copy(keepCopies = count) } }, label = { Text(count.toString()) })
                     }
