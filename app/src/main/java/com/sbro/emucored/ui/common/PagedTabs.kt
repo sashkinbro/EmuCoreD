@@ -504,7 +504,13 @@ internal fun <T : Any> PagedTabStrip(
         travelReady = true
     }
 
+    // While the pages move the frame of the focus travels on the highlight, not on any of the chips. One that
+    // stood on another tab, which was then pressed, stays there and the highlight comes to it.
     var focused by remember { mutableStateOf(false) }
+    var focusedTab by remember(state) { mutableStateOf<T?>(null) }
+    val frameOfMark = remember(state, moving) {
+        moving && Snapshot.withoutReadObservation { focused && focusedTab == tabs.getOrNull(state.pager.currentPage) }
+    }
     // The strip follows the highlight then; the chip that takes the focus must not pull it elsewhere.
     val ownBringIntoView = LocalBringIntoViewSpec.current
     val bringIntoView = remember(state, ownBringIntoView) {
@@ -535,14 +541,16 @@ internal fun <T : Any> PagedTabStrip(
             .horizontalScroll(scroll),
         content = {
             if (travelReady || moving) {
-                FilterChip(
-                    selected = true,
-                    onClick = {},
-                    label = {},
-                    shape = shape,
-                    colors = colors,
-                    modifier = Modifier.layoutId(MARK).focusProperties { canFocus = false }.clearAndSetSemantics { }
-                )
+                CompositionLocalProvider(LocalFocusFrameShown provides frameOfMark) {
+                    FilterChip(
+                        selected = true,
+                        onClick = {},
+                        label = {},
+                        shape = shape,
+                        colors = colors,
+                        modifier = Modifier.layoutId(MARK).focusProperties { canFocus = false }.clearAndSetSemantics { }
+                    )
+                }
                 tabs.forEachIndexed { index, tab ->
                     PassingChip(
                         label = { TabLabel(label(tab)) },
@@ -556,19 +564,22 @@ internal fun <T : Any> PagedTabStrip(
                     )
                 }
             }
-            tabs.forEachIndexed { index, tab ->
-                FilterChip(
-                    selected = tab == open && !moving,
-                    onClick = { onSelected(tab) },
-                    label = { TabLabel(label(tab)) },
-                    leadingIcon = icon?.let { { TabIcon(it(tab)) } },
-                    shape = shape,
-                    colors = colors,
-                    modifier = Modifier
-                        .layoutId(CHIP)
-                        .then(if (tab == open) Modifier.focusRequester(selectedTabFocusRequester) else Modifier)
-                        .cutByMark(state, index, inside = false)
-                )
+            CompositionLocalProvider(LocalFocusFrameShown provides if (frameOfMark) false else null) {
+                tabs.forEachIndexed { index, tab ->
+                    FilterChip(
+                        selected = tab == open && !moving,
+                        onClick = { onSelected(tab) },
+                        label = { TabLabel(label(tab)) },
+                        leadingIcon = icon?.let { { TabIcon(it(tab)) } },
+                        shape = shape,
+                        colors = colors,
+                        modifier = Modifier
+                            .layoutId(CHIP)
+                            .then(if (tab == open) Modifier.focusRequester(selectedTabFocusRequester) else Modifier)
+                            .onFocusChanged { if (it.hasFocus) focusedTab = tab }
+                            .cutByMark(state, index, inside = false)
+                    )
+                }
             }
         }
     ) { measurables, constraints ->
@@ -609,7 +620,7 @@ internal fun <T : Any> PagedTabStrip(
     } }
 }
 
-/** To the tab beside the open one, by a shoulder button; the focus goes up to the tabs. */
+/** To the tab beside the open one, by a shoulder button; the focus goes up to the tabs, and its frame with the highlight. */
 internal fun <T : Any> PagedTabsState<T>.turn(offset: Int, scope: CoroutineScope, tabFocus: FocusRequester) {
     val index = tabs.indexOf(aimedAt)
     if (index < 0) return
