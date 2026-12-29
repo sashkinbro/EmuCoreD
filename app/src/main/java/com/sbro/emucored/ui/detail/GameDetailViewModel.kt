@@ -16,6 +16,7 @@ import com.sbro.emucored.data.CommentRatingSummary
 import com.sbro.emucored.data.GameComment
 import com.sbro.emucored.data.PlayerProfileRepository
 import com.sbro.emucored.R
+import com.sbro.emucored.data.DeviceMarketName
 import android.app.Activity
 import com.sbro.emucored.data.GameCommentDeviceInfo
 import com.sbro.emucored.data.GameCommentsRepository
@@ -219,7 +220,7 @@ class GameDetailViewModel(application: Application) : AndroidViewModel(applicati
             phoneBrand = brand,
             phoneId = Build.DEVICE.orEmpty().ifBlank { Build.ID.orEmpty() },
             phoneModel = model,
-            phoneName = listOf(brand, model).filter { it.isNotBlank() }.joinToString(" "),
+            phoneName = DeviceMarketName.current,
             phoneCpu = MobileSocNameMapper.currentDeviceName(),
             phoneRam = totalRamGb
         )

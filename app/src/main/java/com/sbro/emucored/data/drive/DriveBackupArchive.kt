@@ -4,9 +4,9 @@
 package com.sbro.emucored.data.drive
 
 import android.content.Context
-import android.os.Build
 import android.util.AtomicFile
 import com.sbro.emucored.BuildConfig
+import com.sbro.emucored.data.DeviceMarketName
 import com.sbro.emucored.core.BackupSessionGate
 import com.sbro.emucored.core.EmulatorStorage
 import com.sbro.emucored.data.AppPreferences
@@ -154,7 +154,7 @@ class DriveBackupArchive(
         )
         val manifest = JSONObject().put("format", FORMAT).put("schema", 1)
             .put("appVersion", BuildConfig.VERSION_NAME).put("coreVersion", ProfileDeviceInfoProvider.CORE_VERSION)
-            .put("createdAt", System.currentTimeMillis()).put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
+            .put("createdAt", System.currentTimeMillis()).put("device", DeviceMarketName.current)
             .put("deviceId", deviceId())
         try {
             ZipOutputStream(file.outputStream().buffered()).use { zip ->
