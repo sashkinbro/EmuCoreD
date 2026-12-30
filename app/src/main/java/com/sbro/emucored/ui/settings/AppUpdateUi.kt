@@ -102,6 +102,11 @@ fun AppUpdateTab(
                 selectedHistoryRelease.value = null
                 historyRelease.htmlUrl.takeIf(String::isNotBlank)?.let { uriHandler.openSafely(context, it) }
             },
+            onDownloadRelease = {
+                historyRelease.apkDownloadUrl
+                    ?.takeIf(String::isNotBlank)
+                    ?.let { uriHandler.openSafely(context, it) }
+            },
             onDownloadParallelRelease = {
                 historyRelease.parallelApkDownloadUrl
                     ?.takeIf(String::isNotBlank)
@@ -318,6 +323,7 @@ private fun ReleaseHistoryDialog(
     release: AppUpdateRelease,
     onDismiss: () -> Unit,
     onOpenRelease: () -> Unit,
+    onDownloadRelease: () -> Unit,
     onDownloadParallelRelease: () -> Unit
 ) {
     Dialog(
@@ -451,6 +457,38 @@ private fun ReleaseHistoryDialog(
                                     text = stringResource(R.string.settings_updates_parallel_download),
                                     modifier = Modifier.padding(start = 8.dp)
                                 )
+                            }
+                        }
+                    }
+
+                    if (!release.apkDownloadUrl.isNullOrBlank()) {
+                        UpdateSectionCard(
+                            title = stringResource(R.string.settings_updates_regular_title),
+                            contentPadding = PaddingValues(14.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                UpdateInfoRow(
+                                    icon = Icons.Rounded.CloudDownload,
+                                    title = stringResource(R.string.settings_updates_regular_package),
+                                    body = formatBytes(release.apkSizeBytes) + "\n" +
+                                        stringResource(R.string.settings_updates_regular_hint)
+                                )
+
+                                Button(
+                                    shape = neonButtonShape(),
+                                    onClick = onDownloadRelease,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CloudDownload,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_updates_parallel_download),
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                }
                             }
                         }
                     }
