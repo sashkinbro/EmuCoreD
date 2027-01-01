@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.home
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import com.sbro.emucored.data.GameItem
 internal fun homeLibraryRowKey(game: GameItem): String = "row_${game.path}"
 
 internal fun LazyGridScope.homeLibraryItems(
+    clear: RecentGamesClear<*>,
     sections: List<HomeLibrarySection>,
     columns: Int,
     listView: Boolean,
@@ -26,7 +28,7 @@ internal fun LazyGridScope.homeLibraryItems(
                 contentType = "platform",
                 span = { GridItemSpan(maxLineSpan) }
             ) {
-                header(section)
+                Box(glidesUp(clear)) { header(section) }
             }
         }
         items(
@@ -36,7 +38,7 @@ internal fun LazyGridScope.homeLibraryItems(
             span = { GridItemSpan(maxLineSpan) }
         ) { index ->
             val start = index * count
-            row(section.games.subList(start, minOf(start + count, section.games.size)), count)
+            Box(glidesUp(clear)) { row(section.games.subList(start, minOf(start + count, section.games.size)), count) }
         }
     }
 }
