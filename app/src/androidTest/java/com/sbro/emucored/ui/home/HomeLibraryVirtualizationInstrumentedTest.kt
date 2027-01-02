@@ -31,8 +31,9 @@ class HomeLibraryVirtualizationInstrumentedTest {
         val active = mutableSetOf<String>()
         val catalog = List(10000) { index -> GameItem("Game $index", "/game/$index", "$index.3ds", 1, 0) }
         compose.setContent {
+            val clear = rememberRecentGamesClear<GameItem>()
             LazyVerticalGrid(GridCells.Fixed(1), Modifier.testTag("library")) {
-                homeLibraryItems(listOf(HomeLibrarySection(null, catalog)), 6, listView, header = {}) { games, _ ->
+                homeLibraryItems(clear, listOf(HomeLibrarySection(null, catalog)), 6, listView, header = {}) { games, _ ->
                     Row(Modifier.fillMaxWidth().height(120.dp)) {
                         games.forEach { game ->
                             DisposableEffect(game.path) {

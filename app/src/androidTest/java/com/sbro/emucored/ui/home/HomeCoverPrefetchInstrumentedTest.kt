@@ -84,10 +84,11 @@ class HomeCoverPrefetchInstrumentedTest {
             compose.setContent {
                 gridState = rememberLazyGridState()
                 HomeCoverPrefetch(gridState, window, enabled.value, load)
+                val clear = rememberRecentGamesClear<GameItem>()
                 LazyVerticalGrid(
                     GridCells.Fixed(1), Modifier.height(300.dp).testTag("library"), state = gridState
                 ) {
-                    homeLibraryItems(listOf(HomeLibrarySection(null, games)), 1, true, header = {}) { _, _ ->
+                    homeLibraryItems(clear, listOf(HomeLibrarySection(null, games)), 1, true, header = {}) { _, _ ->
                         Box(Modifier.fillMaxWidth().height(100.dp))
                     }
                 }
