@@ -88,18 +88,32 @@ private val aaRecentGames = PreviewDrawer { c, w, h, t, after, _, d ->
     AudioAppKit.endScreen(c, false)
 }
 
-/** The place a swipe of the home screen leads to: the small squares of the Hub, or the rows of the settings. */
+/** The place a swipe of the home screen leads to: the cubes of the Nintendo mode, or the rows of the settings. */
 private fun aaSwipeTarget(c: Canvas, t: Float, settings: Boolean) {
     val u = screen.width() / 20f
     rr(c, screen.left, screen.top, screen.right, screen.bottom, 0f, APP_BG)
     if (!settings) {
-        bar(c, screen.left + u * 2f, screen.top + u * 4f, u * 6f, u, INK)
-        for (i in 0 until 3) rr(c, screen.left + u * (1.5f + 5.8f * i), screen.top + u * 6f, screen.left + u * (6.7f + 5.8f * i), screen.top + u * 8f, u, if (i == 0) RED else PANEL_HI)
-        for (i in 0 until 15) {
-            val x = screen.left + u * (1.5f + 5.8f * (i % 3))
-            val y = screen.top + u * (9.6f + 5.8f * (i / 3)) + sin(t * 2f + i) * u * 0.12f
-            AudioAppKit.cover(c, x, y, x + u * 5.2f, y + u * 5.2f, i + 1, u * 1.2f)
+        rr(c, screen.left, screen.top, screen.right, screen.bottom, 0f, 0xFF2A2165.toInt())
+        glow(c, screen.centerX(), screen.top + u * 15f, u * 13f, 0xFF7C6BFF.toInt(), 0.8f)
+        for (i in 0 until 6) {
+            val x = screen.left + u * (2.5f + 7f * (i % 3))
+            val y = screen.top + u * (6f + 20f * (i / 3)) + sin(t * 1.4f + i * 1.7f) * u * 0.8f
+            rr(c, x - u, y - u, x + u, y + u, u * 0.5f, alpha(0xFFC3B9FF.toInt(), 0.3f))
         }
+        val turn = frac(t * 0.25f)
+        for (i in -2..2) {
+            val x = screen.centerX() + u * 6.4f * (i - ease(smooth(0.6f, 1f, turn)) + 0.5f)
+            val near = (1f - kotlin.math.abs(x - screen.centerX()) / (u * 8f)).coerceIn(0f, 1f)
+            val half = u * (1.9f + 1.5f * near)
+            val y = screen.top + u * 15f
+            val skew = half * 0.45f
+            val face = mix(0xFF5A4BB8.toInt(), 0xFFB9AEFF.toInt(), near)
+            for (k in 6 downTo 1) rr(c, x - half + skew * k / 6f, y - half - skew * k / 6f, x + half + skew * k / 6f, y + half - skew * k / 6f, u * 0.5f, mix(face, 0xFF2A2165.toInt(), 0.5f))
+            rr(c, x - half, y - half, x + half, y + half, u * 0.5f, face)
+            AudioAppKit.cover(c, x - half * 0.72f, y - half * 0.72f, x + half * 0.72f, y + half * 0.72f, i + 4, u * 0.4f, 0.3f * (1f - near))
+        }
+        bar(c, screen.centerX() - u * 4f, screen.top + u * 21.5f, u * 8f, u, 0xFFB9AEFF.toInt())
+        bar(c, screen.centerX() - u * 2.5f, screen.top + u * 23.4f, u * 5f, u * 0.6f, 0xFF8474FF.toInt())
         return
     }
     bar(c, screen.left + u * 2f, screen.top + u * 4f, u * 8f, u, INK)

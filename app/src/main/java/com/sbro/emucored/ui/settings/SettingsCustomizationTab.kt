@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.settings
 
+import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1107,6 +1108,7 @@ internal fun drawerItemIcon(item: DrawerItemId): ImageVector = when (item) {
     DrawerItemId.LIBRARY -> Icons.Rounded.Home
     DrawerItemId.CATALOG_SEARCH -> Icons.Rounded.Search
     DrawerItemId.HUB -> Icons.Rounded.Newspaper
+    DrawerItemId.NINTENDO_MODE -> Icons.Rounded.ViewCarousel
     DrawerItemId.LAUNCH_GAME -> Icons.Rounded.PlayArrow
     DrawerItemId.GAME_SETTINGS -> Icons.Rounded.Tune
     DrawerItemId.DATA_TRANSFER -> Icons.Rounded.SwapVert
@@ -1146,6 +1148,7 @@ internal fun drawerItemLabel(item: DrawerItemId): String = when (item) {
     DrawerItemId.LIBRARY -> stringResource(R.string.shell_library)
     DrawerItemId.CATALOG_SEARCH -> stringResource(R.string.shell_catalog_search)
     DrawerItemId.HUB -> stringResource(R.string.hub_title)
+    DrawerItemId.NINTENDO_MODE -> stringResource(R.string.shell_nintendo_mode)
     DrawerItemId.LAUNCH_GAME -> stringResource(R.string.shell_launch_game)
     DrawerItemId.GAME_SETTINGS -> stringResource(R.string.shell_game_settings_manager)
     DrawerItemId.DATA_TRANSFER -> stringResource(R.string.shell_data_transfer)
