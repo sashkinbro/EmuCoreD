@@ -3,6 +3,7 @@
 
 package com.sbro.emucored.ui.settings
 
+import com.sbro.emucored.data.HomeSwipes
 import kotlinx.coroutines.flow.Flow
 import android.app.Activity
 import android.app.Application
@@ -286,6 +287,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     val orientationLock: StateFlow<Int> = preferences.orientationLock
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppPreferences.ORIENTATION_LOCK_AUTO)
+    val homeSwipes: StateFlow<HomeSwipes> = preferences.homeSwipes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeSwipes())
     val emulationAllowsBothOrientations: StateFlow<Boolean> = preferences.emulationAllowsBothOrientations
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     private var mediatekCompatibilityNoticeChecked = false
@@ -1150,6 +1153,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setOrientationLock(value: Int) {
         viewModelScope.launch { preferences.setOrientationLock(value) }
+    }
+    fun setHomeSwipes(swipes: HomeSwipes) {
+        viewModelScope.launch { preferences.setHomeSwipes(swipes) }
     }
 
     fun setEmulationAllowsBothOrientations(enabled: Boolean) {

@@ -3,6 +3,9 @@
 
 package com.sbro.emucored.ui.settings
 
+import androidx.compose.material.icons.rounded.Swipe
+import com.sbro.emucored.data.DrawerItemId
+import com.sbro.emucored.data.HomeSwipes
 import android.app.Activity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -44,6 +47,20 @@ internal fun LazyListScope.generalTab(uiState: SettingsUiState, viewModel: Setti
     settingsPart("general") { GeneralSection(uiState, viewModel, actions) }
 }
 
+/** What one swipe of the home screen opens, by the names the side menu gives the screens. */
+@Composable
+private fun HomeSwipeChoice(title: Int, chosen: DrawerItemId?, usual: DrawerItemId?, onChosen: (DrawerItemId?) -> Unit) {
+    ChoiceSection(
+        title = stringResource(title),
+        options = HomeSwipes.TARGETS.mapIndexed { index, place -> index to drawerItemLabel(place) } +
+            (-1 to stringResource(R.string.settings_gyro_off)),
+        selectedValue = HomeSwipes.TARGETS.indexOf(chosen),
+        onSelect = { onChosen(HomeSwipes.TARGETS.getOrNull(it)) },
+        helpText = stringResource(R.string.settings_help_home_swipes),
+        onResetToDefault = { onChosen(usual) }
+    )
+}
+
 @Composable
 private fun GeneralSection(uiState: SettingsUiState, viewModel: SettingsViewModel, actions: SettingsActions) {
     val context = LocalContext.current
@@ -52,6 +69,7 @@ private fun GeneralSection(uiState: SettingsUiState, viewModel: SettingsViewMode
     val screenTurns = LocalTvUiEnvironment.current.let { !it.enabled || !it.launchedFromTv }
     val floatingQuickActionsEnabled by viewModel.floatingQuickActionsEnabled.collectAsState()
     val orientationLock by viewModel.orientationLock.collectAsState()
+    val homeSwipes by viewModel.homeSwipes.collectAsState()
     val emulationAllowsBothOrientations by viewModel.emulationAllowsBothOrientations.collectAsState()
     SettingsSection(title = stringResource(R.string.settings_general_tab)) {
         SettingsItem(
@@ -104,6 +122,25 @@ private fun GeneralSection(uiState: SettingsUiState, viewModel: SettingsViewMode
                 viewModel.setOrientationLock(AppPreferences.ORIENTATION_LOCK_AUTO)
             }
         )
+        if (touch) {
+            ToggleItem(
+                icon = Icons.Rounded.Swipe,
+                title = stringResource(R.string.settings_home_swipes),
+                subtitle = stringResource(R.string.settings_home_swipes_desc),
+                checked = homeSwipes.on,
+                onCheckedChange = { viewModel.setHomeSwipes(homeSwipes.copy(on = it)) },
+                helpText = stringResource(R.string.settings_help_home_swipes),
+                onResetToDefault = { viewModel.setHomeSwipes(HomeSwipes()) }
+            )
+            if (homeSwipes.on) {
+                HomeSwipeChoice(R.string.settings_home_swipe_left, homeSwipes.left, HomeSwipes().left) {
+                    viewModel.setHomeSwipes(homeSwipes.copy(left = it))
+                }
+                HomeSwipeChoice(R.string.settings_home_swipe_right, homeSwipes.right, HomeSwipes().right) {
+                    viewModel.setHomeSwipes(homeSwipes.copy(right = it))
+                }
+            }
+        }
         val installedThemePackages by remember {
             ThemePackageRepository.getInstance(context)
         }.installed.collectAsState()

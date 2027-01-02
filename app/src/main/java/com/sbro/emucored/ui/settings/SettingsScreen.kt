@@ -1588,6 +1588,7 @@ private fun rememberSettingsSearchEntries(
         entry(SettingsTab.General, R.string.settings_emulation_both_orientations),
         entry(SettingsTab.General, R.string.settings_respect_display_cutout),
         entry(SettingsTab.General, R.string.settings_orientation_lock),
+        entry(SettingsTab.General, R.string.settings_home_swipes),
         entry(SettingsTab.General, R.string.settings_back_button_exits_game),
         entry(SettingsTab.General, R.string.settings_confirm_save_load_actions),
         entry(SettingsTab.General, R.string.settings_floating_quick_actions),
